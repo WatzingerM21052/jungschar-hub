@@ -14,17 +14,28 @@
 	let {
 		n,
 		form,
-		wann
+		wann,
+		ungelesen = false
 	}: {
 		n: Neuigkeit;
+		/** Ungelesener Elternbrief: kleiner Punkt und „Neu“. */
+		ungelesen?: boolean;
 		form: 'karte' | 'zeile' | 'ticket' | 'foto';
 		/** Datum als Text, z. B. „Di., 1. Dez.“ */
 		wann: string;
 	} = $props();
 
 	const roh = $derived(n.id.slice(n.id.indexOf(':') + 1));
-	const bild = $derived(asset(n.art === 'aktion' ? aktionsBild(roh) : albumBild(roh)));
-	const artText = $derived(n.art === 'aktion' ? 'Neue Aktion' : 'Neues Album');
+	const bild = $derived(
+		asset(
+			(n.bild ?? (n.art === 'aktion' ? aktionsBild(roh) : albumBild(roh))) as Parameters<
+				typeof asset
+			>[0]
+		)
+	);
+	const artText = $derived(
+		n.art === 'aktion' ? 'Neue Aktion' : n.art === 'brief' ? 'Elternbrief' : 'Neues Album'
+	);
 	const titel = $derived(n.titel.replace(/^Neues Album: /, ''));
 </script>
 
@@ -35,7 +46,11 @@
 	<span class="bild"><img src={bild} alt="" loading="lazy" /></span>
 	<span class="text">
 		{#if form !== 'foto'}
-			<span class="art"><Icon name={neuigkeitIcon[n.art]} groesse={15} />{artText}</span>
+			<span class="art"
+				><Icon name={neuigkeitIcon[n.art]} groesse={15} />{artText}{#if ungelesen}<span class="neu"
+						>Neu</span
+					>{/if}</span
+			>
 		{/if}
 		<strong>{titel}</strong>
 		<span class="unter">{n.unter}{form === 'zeile' || form === 'foto' ? ` · ${wann}` : ''}</span>
@@ -46,6 +61,16 @@
 </a>
 
 <style>
+	.neu {
+		margin-left: 6px;
+		padding: 1px 7px;
+		border-radius: 999px;
+		background: var(--farbe-petrol-600, #0b5b62);
+		color: #fff;
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+	}
 	.eintrag {
 		display: grid;
 		color: var(--text);

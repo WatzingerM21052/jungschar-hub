@@ -26,6 +26,8 @@ export type Neuigkeit = {
 	pfad: string;
 	/** ISO-Zeitpunkt, seit wann es den Inhalt gibt. */
 	zeit: string;
+	/** Eigenes Bild (Pfad ohne Basis), z. B. das Motiv der Brief-Vorlage. */
+	bild?: string;
 };
 
 /** Ältere Inhalte erscheinen nicht mehr, wie bei der Glocke. */
@@ -86,7 +88,7 @@ export function neuigkeitenFuer(e: {
 	leitungGruppen?: readonly string[];
 	infos: readonly GruppenInfo[];
 	/** Verschickte Elternbriefe, die das Konto sieht (Block F1). */
-	briefe?: readonly { id: string; titel: string; unter: string; zeit: string }[];
+	briefe?: readonly { id: string; titel: string; unter: string; zeit: string; bild?: string }[];
 	aktionen: readonly AktionDetail[];
 	alben: readonly Album[];
 	heute: string;
@@ -125,7 +127,8 @@ export function neuigkeitenFuer(e: {
 		titel: b.titel,
 		unter: b.unter,
 		pfad: `/neuigkeiten/brief/${b.id}`,
-		zeit: b.zeit
+		zeit: b.zeit,
+		...(b.bild ? { bild: b.bild } : {})
 	}));
 
 	const aktionen: Neuigkeit[] = e.aktionen

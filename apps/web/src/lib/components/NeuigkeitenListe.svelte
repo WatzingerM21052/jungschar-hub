@@ -1,8 +1,9 @@
 <script lang="ts" module>
-	export type NeuigkeitenFilter = 'alle' | 'infos' | 'aktionen' | 'alben';
+	export type NeuigkeitenFilter = 'alle' | 'infos' | 'briefe' | 'aktionen' | 'alben';
 	export const NEUIGKEITEN_FILTER: readonly NeuigkeitenFilter[] = [
 		'alle',
 		'infos',
+		'briefe',
 		'aktionen',
 		'alben'
 	];
@@ -26,6 +27,7 @@
 	import { demo, infoIstGelesen } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { NEUIGKEIT_TAGE, type Neuigkeit } from '#lib/neuigkeiten.ts';
+	import { briefIstGelesen } from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import type { GruppenInfo } from '#lib/demo/infos.ts';
 
 	/*
@@ -71,6 +73,10 @@
 
 	// Ungelesene Infos der Familie (nur „Gelesen“ zählt), als Zahl am Chip.
 	const ungelesenZahl = $derived(eltern ? infos.filter((i) => !infoIstGelesen(i.id)).length : 0);
+	// Elternbriefe (Block F1): ungelesen nur für Familien, wie bei den Infos.
+	const briefUngelesen = (n: Neuigkeit) =>
+		eltern && n.art === 'brief' && !briefIstGelesen(n.id.slice('brief:'.length));
+	const briefeNeu = $derived(neuigkeiten.filter(briefUngelesen).length);
 	// Ohne Infos (Jugendliche) gibt es den Filter nicht; ein vorgewählter fällt auf „Alle“.
 	const wirksam = $derived<NeuigkeitenFilter>(filter === 'infos' && !mitInfos ? 'alle' : filter);
 	const optionen = $derived([
@@ -80,6 +86,14 @@
 					{
 						id: 'infos' as const,
 						label: ungelesenZahl ? `Infos der Leitung · ${ungelesenZahl} neu` : 'Infos der Leitung'
+					}
+				]
+			: []),
+		...(neuigkeiten.some((n) => n.art === 'brief') || filter === 'briefe'
+			? [
+					{
+						id: 'briefe' as const,
+						label: briefeNeu ? `Elternbriefe · ${briefeNeu} neu` : 'Elternbriefe'
 					}
 				]
 			: []),
@@ -97,7 +111,14 @@
 		n.art === 'info' ? demo.infos.find((i) => `info:${i.id}` === n.id) : undefined;
 	const zeilen = $derived.by((): Zeile[] => {
 		if (wirksam === 'infos') return infos.map((info) => ({ art: 'info', info, zeit: info.zeit }));
-		const art = wirksam === 'aktionen' ? 'aktion' : wirksam === 'alben' ? 'album' : null;
+		const art =
+			wirksam === 'aktionen'
+				? 'aktion'
+				: wirksam === 'alben'
+					? 'album'
+					: wirksam === 'briefe'
+						? 'brief'
+						: null;
 		return neuigkeiten
 			.filter((n) => !art || n.art === art)
 			.map((n): Zeile => {
@@ -132,10 +153,15 @@
 				? { titel: 'Keine neuen Aktionen', text: 'Neue Aktionen zum Anmelden stehen dann hier.' }
 				: wirksam === 'alben'
 					? { titel: 'Keine neuen Alben', text: 'Neue Fotoalben stehen dann hier.' }
-					: {
-							titel: 'Gerade gibt es nichts Neues.',
-							text: 'Neue Infos, Aktionen und Alben stehen dann hier.'
-						}
+					: wirksam === 'briefe'
+						? {
+								titel: 'Keine neuen Elternbriefe',
+								text: 'Briefe der Leitung an eure Gruppen stehen dann hier.'
+							}
+						: {
+								titel: 'Gerade gibt es nichts Neues.',
+								text: 'Neue Infos, Elternbriefe, Aktionen und Alben stehen dann hier.'
+							}
 	);
 
 	const datum = new Intl.DateTimeFormat('de-AT', {
@@ -177,7 +203,11 @@
 	});
 	// Erst das Neue: ungelesene Infos der Familie obenauf, der Rest nach Woche.
 	const neu = $derived(
-		eltern ? sichtbar.filter((z) => z.art === 'info' && !infoIstGelesen(z.info.id)) : []
+		eltern
+			? sichtbar.filter((z) =>
+					z.art === 'info' ? !infoIstGelesen(z.info.id) : briefUngelesen(z.n)
+				)
+			: []
 	);
 	const rest = $derived(sichtbar.filter((z) => !neu.includes(z)));
 </script>
@@ -207,6 +237,7 @@
 			n={z.n}
 			form={z.n.art === 'album' && form === 'ticket' ? 'foto' : form}
 			wann={wann(z)}
+			ungelesen={briefUngelesen(z.n)}
 		/>
 	{/if}
 {/snippet}

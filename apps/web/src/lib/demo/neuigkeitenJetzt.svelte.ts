@@ -39,7 +39,8 @@ function briefeFuerNeuigkeiten() {
 			demo.rolle === 'leitung'
 				? `Elternbrief ${briefEmpfaengerText(b)} · von ${b.verschickt!.von}`
 				: `Elternbrief ${briefEmpfaengerText(b)}`,
-		zeit: b.verschickt!.zeit
+		zeit: b.verschickt!.zeit,
+		bild: `bilder/briefe/${b.vorlage}.svg`
 	}));
 }
 
