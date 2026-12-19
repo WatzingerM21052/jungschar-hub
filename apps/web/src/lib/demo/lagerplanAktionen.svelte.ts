@@ -2,8 +2,8 @@
  * Lagerprogramm ändern (Block E1, 19.12.2026). Jede Aktion prüft ihr Recht
  * selbst: nur die Jungschar-Leitung mit dem Recht „planen“ (nicht die reine
  * Minis-Leitung). Alles gibt eine Umkehr zurück (Rückgängig). Programmpunkte
- * sind keine Personendaten und kommen darum nicht ins Protokoll, wie bei den
- * Gruppenstunden.
+ * enthalten keine Kinderdaten (nur, wer aus der Leitung übernimmt) und kommen
+ * darum nicht ins Protokoll, wie bei den Gruppenstunden.
  */
 import { aktionen } from './aktionen';
 import {

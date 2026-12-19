@@ -65,13 +65,10 @@
 	}
 
 	let druck = $state<'woche' | 'tage' | 'material'>('woche');
-	let drucken = $state(false);
 	async function druckStarten(was: typeof druck) {
 		druck = was;
-		drucken = true;
 		await tick();
 		window.print();
-		drucken = false;
 	}
 </script>
 
@@ -181,9 +178,8 @@
 		<ZeitenBearbeiten bind:offen={zeitenOffen} aktionId={aktion.id} tag={zeitenTag} />
 	{/if}
 
-	{#if drucken}
-		<LagerDruck was={druck} titel={aktion.titel} {plan} {sammlung} {material} {hinweise} />
-	{/if}
+	<!-- Immer da (am Bildschirm unsichtbar), wie bei den Spielgeschichten: nur `was` wechselt. -->
+	<LagerDruck was={druck} titel={aktion.titel} {plan} {sammlung} {material} {hinweise} />
 {/if}
 
 <style>

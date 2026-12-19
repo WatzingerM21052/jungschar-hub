@@ -341,7 +341,7 @@
 	}
 	.weg:hover {
 		color: var(--text);
-		background: var(--flaeche-gedaempft, color-mix(in srgb, var(--text) 6%, transparent));
+		background: color-mix(in srgb, var(--text) 6%, transparent);
 	}
 	.suche {
 		display: flex;

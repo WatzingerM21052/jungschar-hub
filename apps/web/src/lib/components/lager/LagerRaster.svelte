@@ -351,7 +351,7 @@
 		border-color: var(--warnung-rand);
 	}
 	.block.regen {
-		background: color-mix(in srgb, var(--info, #3b82f6) 8%, var(--flaeche));
+		background: color-mix(in srgb, var(--akzent) 14%, var(--flaeche));
 	}
 	.block-kopf {
 		display: flex;
