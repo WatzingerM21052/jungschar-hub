@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { startGruppenstunden } from './gruppenstunden';
 import {
-	STANDARD_GERUEST,
+	STANDARD_ABLAUF,
+	ablaufAm,
+	ablaufFehler,
 	herkunft,
 	lagerMaterial,
 	lagerPruefen,
@@ -9,9 +11,9 @@ import {
 	planStand,
 	punktInfo,
 	startLagerplaene,
-	zeitenAm,
-	zeitenInReihe,
+	tagKurz,
 	zeitfenster,
+	type Ablauf,
 	type LagerPunkt,
 	type Lagerplan,
 	type Sammlung
@@ -21,7 +23,7 @@ import { spiele } from './spiele';
 import { startSpielgeschichten } from './spielgeschichten';
 
 /*
- * Lagerprogramm (Block E1, 19.12.): Zeitfenster aus dem Tagesgerüst,
+ * Lagerprogramm (Block E1, 19.12.): Zeitfenster aus dem Tagesablauf,
  * Prüfregeln, Gesamtmaterial mit Herkunft und der mitgelieferte Startplan.
  */
 const sammlung: Sammlung = {
@@ -40,29 +42,66 @@ const frei = (
 ): LagerPunkt => ({ frei: { titel, text: '', minuten, ort, tempo, material } });
 
 function planMit(tag = leererTag('2027-07-12')): Lagerplan {
-	return { aktionId: 'test', geruest: { ...STANDARD_GERUEST }, tage: [tag] };
+	return { aktionId: 'test', ablauf: structuredClone(STANDARD_ABLAUF), tage: [tag] };
 }
 
-describe('Zeitfenster', () => {
-	it('rechnet die Blöcke aus dem Gerüst mit Pausen nach dem Essen', () => {
-		const z = STANDARD_GERUEST;
-		expect(zeitfenster(z, 'vormittag')).toEqual({ von: '08:30', bis: '12:00', minuten: 210 });
-		expect(zeitfenster(z, 'nachmittag')).toEqual({ von: '13:00', bis: '18:00', minuten: 300 });
-		expect(zeitfenster(z, 'abend')).toEqual({ von: '18:30', bis: '21:30', minuten: 180 });
+const zeitSetzen = (a: Ablauf, id: string, zeit: string) =>
+	a.map((e) => (e.id === id && e.art === 'fix' ? { ...e, zeit } : e));
+
+describe('Tagesablauf und Zeitfenster', () => {
+	it('rechnet die Blöcke vom Ende des Punkts davor bis zum nächsten', () => {
+		const a = STANDARD_ABLAUF;
+		expect(zeitfenster(a, 'vormittag')).toEqual({ von: '08:30', bis: '12:00', minuten: 210 });
+		expect(zeitfenster(a, 'nachmittag')).toEqual({ von: '13:00', bis: '18:00', minuten: 300 });
+		expect(zeitfenster(a, 'abend')).toEqual({ von: '18:30', bis: '21:30', minuten: 180 });
+		expect(zeitfenster(a, 'gibt-es-nicht').minuten).toBe(0);
 	});
 
-	it('wird nie negativ, auch bei Zeiten außer der Reihe', () => {
-		const z = { ...STANDARD_GERUEST, mittag: '07:50' };
-		expect(zeitenInReihe(z)).toBe(false);
-		expect(zeitfenster(z, 'vormittag').minuten).toBe(0);
-		expect(zeitenInReihe(STANDARD_GERUEST)).toBe(true);
-		expect(zeitenInReihe({ ...STANDARD_GERUEST, wecken: '7:30' })).toBe(false);
+	it('die Vorlage ist gültig, Zeiten außer der Reihe nicht (Fenster nie negativ)', () => {
+		expect(ablaufFehler(STANDARD_ABLAUF)).toEqual([]);
+		const a = zeitSetzen(STANDARD_ABLAUF, 'mittag', '07:50');
+		expect(ablaufFehler(a).join(' ')).toMatch(/Mittagessen.*muss nach/);
+		expect(zeitfenster(a, 'vormittag').minuten).toBe(0);
+		expect(ablaufFehler(zeitSetzen(STANDARD_ABLAUF, 'wecken', '7:30')).join()).toMatch(
+			/fehlt die Uhrzeit/
+		);
 	});
 
-	it('nimmt Abweichungen des Tages vor dem Gerüst', () => {
-		const z = zeitenAm(planMit(), { zeiten: { mittag: '13:00' } });
-		expect(z.mittag).toBe('13:00');
-		expect(z.wecken).toBe(STANDARD_GERUEST.wecken);
+	it('Punkte dürfen sich nicht überlappen', () => {
+		// Frühstück 08:00 dauert 30 Min, ein Punkt um 08:15 überlappt.
+		const a = structuredClone(STANDARD_ABLAUF);
+		a.splice(2, 0, {
+			art: 'fix',
+			id: 'lob',
+			text: 'Morgenlob',
+			zeit: '08:15',
+			minuten: 15,
+			icon: 'church'
+		});
+		expect(ablaufFehler(a).join()).toMatch(/Morgenlob.*bis 08:30/);
+		a[2] = { ...a[2], zeit: '08:30' } as (typeof a)[2];
+		expect(ablaufFehler(a)).toEqual([]);
+		expect(zeitfenster(a, 'vormittag').von).toBe('08:45');
+	});
+
+	it('verlangt feste Punkte am Rand und zwischen zwei Blöcken, eindeutige Blocknamen', () => {
+		expect(ablaufFehler(STANDARD_ABLAUF.slice(1, 3)).join()).toMatch(/Anfang und am Ende/);
+		const zwei = STANDARD_ABLAUF.filter((e) => e.id !== 'mittag');
+		expect(ablaufFehler(zwei).join()).toMatch(/Zwischen „Vormittag“ und „Nachmittag“/);
+		const doppelt = STANDARD_ABLAUF.map((e) =>
+			e.id === 'abend' ? { ...e, text: 'vormittag' } : e
+		);
+		expect(ablaufFehler(doppelt).join()).toMatch(/zweimal/);
+		const ohneBlock = STANDARD_ABLAUF.filter((e) => e.art === 'fix');
+		expect(ablaufFehler(ohneBlock).join()).toMatch(/mindestens einen Programmblock/);
+		const leer = STANDARD_ABLAUF.map((e) => (e.id === 'abend' ? { ...e, text: ' ' } : e));
+		expect(ablaufFehler(leer).join()).toMatch(/braucht einen Namen/);
+	});
+
+	it('nimmt den eigenen Ablauf des Tages vor der Vorlage', () => {
+		const eigen = zeitSetzen(STANDARD_ABLAUF, 'mittag', '13:00');
+		expect(ablaufAm(planMit(), { ablauf: eigen })).toBe(eigen);
+		expect(ablaufAm(planMit(), {})).toEqual(STANDARD_ABLAUF);
 	});
 });
 
@@ -111,7 +150,7 @@ describe('Prüfung', () => {
 			expect(punktInfo(p, sammlung).tempo).toBeNull();
 	});
 
-	it('meldet Alter, Dunkelheit außerhalb des Abends und verschwundene Ideen', () => {
+	it('meldet Alter, Dunkelheit vor dem späten Abend und verschwundene Ideen', () => {
 		const klein = spiele.find((s) => s.alterBis <= 10 && !s.abends && s.dauer <= 60)!;
 		const dunkel = spiele.find((s) => s.abends && s.alterVon <= 9 && s.alterBis >= 12)!;
 		const tag = leererTag('2027-07-12');
@@ -137,7 +176,12 @@ describe('Gesamtmaterial', () => {
 		const liste = lagerMaterial(planMit(tag), sammlung);
 		expect(liste.map((m) => m.text)).toEqual(['Seile', 'Kreide']);
 		expect(liste[0].spiele).toEqual(['Mo · Vormittag', 'Mo · Vormittag (Plan B)']);
-		expect(herkunft(tag, 'abend')).toBe('Mo · Abend');
+		expect(liste[0].quellen).toEqual([
+			{ tag: 0, block: 'vormittag', planB: false },
+			{ tag: 0, block: 'vormittag', planB: true }
+		]);
+		expect(herkunft(planMit(tag), tag, 'abend')).toBe('Mo · Abend');
+		expect(tagKurz('2027-07-12')).toBe('Mo 12.');
 	});
 
 	it('übernimmt das Material verknüpfter Ideen', () => {
@@ -152,7 +196,7 @@ describe('Gesamtmaterial', () => {
 describe('Startplan Jungscharlager 2027', () => {
 	const plan = startLagerplaene['lager-2027'];
 
-	it('hat sieben Tage am Stück mit gültigen Zeiten', () => {
+	it('hat sieben Tage am Stück mit gültigem Tagesablauf', () => {
 		expect(plan.tage.map((t) => t.datum)).toEqual([
 			'2027-07-12',
 			'2027-07-13',
@@ -162,7 +206,7 @@ describe('Startplan Jungscharlager 2027', () => {
 			'2027-07-17',
 			'2027-07-18'
 		]);
-		for (const t of plan.tage) expect(zeitenInReihe(zeitenAm(plan, t)), t.datum).toBe(true);
+		for (const t of plan.tage) expect(ablaufFehler(ablaufAm(plan, t)), t.datum).toEqual([]);
 	});
 
 	it('hat für alles Belegte keinen einzigen Hinweis', () => {

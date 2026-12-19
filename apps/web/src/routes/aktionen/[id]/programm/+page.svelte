@@ -7,11 +7,11 @@
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import AblaufBearbeiten from '#lib/components/lager/AblaufBearbeiten.svelte';
 	import BlockBearbeiten from '#lib/components/lager/BlockBearbeiten.svelte';
 	import LagerDruck from '#lib/components/lager/LagerDruck.svelte';
 	import LagerMaterial from '#lib/components/lager/LagerMaterial.svelte';
 	import LagerRaster from '#lib/components/lager/LagerRaster.svelte';
-	import ZeitenBearbeiten from '#lib/components/lager/ZeitenBearbeiten.svelte';
 	import {
 		HINWEIS_ICON,
 		herkunft,
@@ -30,8 +30,8 @@
 	import type { PageProps } from './$types';
 
 	/*
-	 * Lagerprogramm (Block E1, 19.12.2026): Tage × Vormittag, Nachmittag,
-	 * Abend für ein Lager, nur für die Jungschar-Leitung. Familien sehen das
+	 * Lagerprogramm (Block E1, 19.12.2026): Tage × Programmblöcke nach einem
+	 * frei gestalteten Tagesablauf für ein Lager, nur für die Jungschar-Leitung. Familien sehen das
 	 * Programm nicht (wie beim Wochenplan: Überraschungen bleiben geheim).
 	 */
 	let { data }: PageProps = $props();
@@ -142,7 +142,7 @@
 						<button type="button" disabled={!planen} onclick={() => blockOeffnen(h.tag, h.block)}>
 							<Icon name={HINWEIS_ICON[h.art]} groesse={16} />
 							<span>
-								<b>{herkunft(t, h.block, h.planB)}</b>
+								<b>{herkunft(plan, t, h.block, h.planB)}</b>
 								{h.text}
 							</span>
 						</button>
@@ -165,7 +165,7 @@
 
 	<section class="material-abschnitt" aria-labelledby="{uid}-material">
 		<h2 id="{uid}-material">Material fürs ganze Lager</h2>
-		<LagerMaterial liste={material} />
+		<LagerMaterial liste={material} tage={plan.tage} />
 	</section>
 
 	{#if planen}
@@ -175,7 +175,7 @@
 			tag={gewaehlt.tag}
 			block={gewaehlt.block}
 		/>
-		<ZeitenBearbeiten bind:offen={zeitenOffen} aktionId={aktion.id} tag={zeitenTag} />
+		<AblaufBearbeiten bind:offen={zeitenOffen} aktionId={aktion.id} tag={zeitenTag} />
 	{/if}
 
 	<!-- Immer da (am Bildschirm unsichtbar), wie bei den Spielgeschichten: nur `was` wechselt. -->

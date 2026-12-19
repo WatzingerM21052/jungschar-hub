@@ -9,7 +9,6 @@
 	import {
 		IDEE_ART_TEXT,
 		punktInfo,
-		type BlockId,
 		type IdeeArt,
 		type LagerHinweis,
 		type LagerPunkt,
@@ -29,7 +28,7 @@
 		name,
 		sammlung,
 		rahmen,
-		block,
+		dunkel,
 		fenster,
 		hinweise,
 		nurDrinnen = false
@@ -39,7 +38,8 @@
 		name: string;
 		sammlung: Sammlung;
 		rahmen: LagerRahmen;
-		block: BlockId;
+		/** Geht der Block bis in die Dunkelheit (Nachtspiele passen)? */
+		dunkel: boolean;
 		/** Minuten bis zum nächsten Fixpunkt. */
 		fenster: number;
 		hinweise: LagerHinweis[];
@@ -88,7 +88,7 @@
 			const passt =
 				alterOk &&
 				info.minuten <= fenster &&
-				(!info.abends || block === 'abend') &&
+				(!info.abends || dunkel) &&
 				!(nurDrinnen && info.ort === 'draussen');
 			liste.push({ art, id, titel: info.titel, passt });
 		};

@@ -3,10 +3,13 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import {
-		BLOECKE,
+		DUNKEL_AB,
+		ablaufAm,
+		blockName,
+		istZeit,
 		lagerPruefen,
+		minutenVon,
 		wochentag,
-		zeitenAm,
 		zeitfenster,
 		type BlockId,
 		type LagerBlock,
@@ -39,8 +42,12 @@
 	const uid = $props.id();
 	const plan = $derived(demo.lagerplaene[aktionId]);
 	const lagerTag = $derived(plan?.tage[tag]);
-	const blockText = $derived(BLOECKE.find((b) => b.id === block)?.text ?? '');
-	const fenster = $derived(plan && lagerTag ? zeitfenster(zeitenAm(plan, lagerTag), block) : null);
+	const ablauf = $derived(plan && lagerTag ? ablaufAm(plan, lagerTag) : null);
+	const blockText = $derived(ablauf ? blockName(ablauf, block) : '');
+	const fenster = $derived(ablauf ? zeitfenster(ablauf, block) : null);
+	const dunkel = $derived(
+		!!fenster && istZeit(fenster.bis) && minutenVon(fenster.bis) >= minutenVon(DUNKEL_AB)
+	);
 
 	let reiter = $state<'punkt' | 'planB'>('punkt');
 	let punkt = $state<LagerPunkt | undefined>();
@@ -138,7 +145,7 @@
 						name="Programm"
 						sammlung={lagerSammlung()}
 						rahmen={lagerRahmen(aktionId)}
-						{block}
+						{dunkel}
 						fenster={fenster.minuten}
 						hinweise={hinweise.filter((h) => !h.planB && h.art !== 'wer' && h.art !== 'planB')}
 					/>
@@ -148,7 +155,7 @@
 						name="Plan B"
 						sammlung={lagerSammlung()}
 						rahmen={lagerRahmen(aktionId)}
-						{block}
+						{dunkel}
 						fenster={fenster.minuten}
 						hinweise={hinweise.filter((h) => h.planB || h.art === 'planB')}
 						nurDrinnen
