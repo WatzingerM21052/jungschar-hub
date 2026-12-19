@@ -24,6 +24,7 @@
 	import { istJungscharLeitung } from '#lib/verwaltung/rechte.ts';
 	import LagerKarte from '#lib/components/lager/LagerKarte.svelte';
 	import LagerOrgaKarte from '#lib/components/lager/LagerOrgaKarte.svelte';
+	import ElternbriefKarte from '#lib/components/briefe/ElternbriefKarte.svelte';
 	import { darfLagerSehen } from '#lib/demo/lagerplanAktionen.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -104,6 +105,7 @@
 			<LagerKarte aktionId={aktion.id} titel="Tage, Blöcke, Material" />
 			<LagerOrgaKarte aktionId={aktion.id} titel="Essen, Einkauf, Dienste, Kassa" />
 		{/if}
+		<ElternbriefKarte aktionId={aktion.id} vorlage={aktion.art === 'lager' ? 'lager' : 'aktion'} />
 		<section class="karte">
 			<h2>Worum geht's?</h2>
 			<p>{aktion.beschreibung}</p>
