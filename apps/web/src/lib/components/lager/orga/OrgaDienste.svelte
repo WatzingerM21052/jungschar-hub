@@ -104,7 +104,7 @@
 	{:else}
 		<div class="zaehlung" aria-label="Dienste je Kleingruppe">
 			{#each orga.kleingruppen as g (g.id)}
-				<span class="chip akzent">{g.name} {zaehlung[g.id] ?? 0}×</span>
+				<span class="chip akzent">{g.name}: {zaehlung[g.id] ?? 0} Dienste</span>
 			{/each}
 		</div>
 		<div class="tag-zeile kopf" aria-hidden="true">

@@ -157,7 +157,7 @@
 				{#each jeGericht as h, i (i)}
 					<li>
 						<Icon name="triangle-alert" groesse={16} />
-						<span><b>{h.name}</b>{h.mal > 1 ? ` (${h.mal}×)` : ''}: {h.bedarf.join(', ')}</span>
+						<span><b>{h.name}</b>{h.mal > 1 ? ` (${h.mal}-mal)` : ''}: {h.bedarf.join(', ')}</span>
 					</li>
 				{/each}
 			</ul>
@@ -257,7 +257,7 @@
 						{#if g.allergene.length}<span class="chip" title="Allergene"
 								>{g.allergene.join(' ')}</span
 							>{/if}
-						<span class="chip">{n}× geplant</span>
+						<span class="chip">{n}-mal geplant</span>
 						<span class="leise">{g.zutaten.length} Zutaten</span>
 					</span>
 				</span>
@@ -343,7 +343,7 @@
 			{@const n = gerichtVerwendet(aktionId, loeschen.id)}
 			<p>
 				„{loeschen.name}“ verschwindet aus der Sammlung.{n
-					? ` Es ist ${n}× geplant; diese Mahlzeiten sind danach wieder offen.`
+					? ` Es ist ${n}-mal geplant; diese Mahlzeiten sind danach wieder offen.`
 					: ''}
 			</p>
 		{/if}

@@ -58,7 +58,7 @@ describe('Block E2: Lager-Organisation', () => {
 		anmelden('leitung');
 		await zeigen();
 		await page.getByRole('button', { name: 'Löschen: Frühstücksbuffet' }).click();
-		await expect.element(page.getByText(/Es ist 2× geplant/)).toBeVisible();
+		await expect.element(page.getByText(/Es ist 2-mal geplant/)).toBeVisible();
 		await page.getByRole('button', { name: 'Löschen', exact: true }).click();
 		await expect.poll(() => o().gerichte.some((g) => g.id === 'fruehstueck')).toBe(false);
 	});

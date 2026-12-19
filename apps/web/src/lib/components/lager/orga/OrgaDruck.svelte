@@ -156,10 +156,17 @@
 			padding: 0.6mm 0;
 		}
 		.haken li::before {
-			content: '☐ ';
+			content: '';
+			display: inline-block;
+			width: 3mm;
+			height: 3mm;
+			margin-right: 2mm;
+			border: 1px solid #000;
+			vertical-align: -0.3mm;
 		}
-		.punkte li::before {
-			content: '✕ ';
+		.punkte {
+			list-style: disc;
+			padding-left: 5mm;
 		}
 		table {
 			width: 100%;
