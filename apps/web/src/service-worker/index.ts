@@ -7,7 +7,14 @@
 import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
 import { self } from '$app/service-worker';
-import { basisAus, istNachladen, mitBasis, seitenPfad, strategie } from '../lib/pwa/strategie';
+import {
+	basisAus,
+	istAppSeite,
+	istThemeWelt,
+	mitBasis,
+	seitenPfad,
+	strategie
+} from '../lib/pwa/strategie';
 
 const SPEICHER = `hub-${version}`;
 const basis = basisAus(self.location.pathname);
@@ -31,8 +38,9 @@ const HUELLE = `${basis}/`;
 const dateien = [...immutable, ...assets]
 	.filter((d) => !d.path.endsWith('.woff'))
 	.map((d) => mitBasis(basis, d.path));
-/* Welten der Themes und der PDF-Leser erst bei Bedarf (siehe `istNachladen`). */
-const nachladen = new Set(dateien.filter(istNachladen));
+/* Welten der Themes erst bei Bedarf (siehe `istThemeWelt`). pdf.js steht gar
+ * nicht in der Liste: es liegt unter `_app/pdfjs/` (Block E2b, vite.config.ts). */
+const nachladen = new Set(dateien.filter(istThemeWelt));
 const paket = new Set([...dateien.filter((d) => !nachladen.has(d)), HUELLE]);
 
 self.addEventListener('install', (ereignis) => {
@@ -69,9 +77,30 @@ async function nachgeladen(pfad: string, anfrage: Request): Promise<Response> {
 	return antwort;
 }
 
+/*
+ * Seitenaufrufe zuerst aus dem Netz (E2b, 19.12.): Vorher kam immer die
+ * gespeicherte Hülle. Wartete nach einem Deploy schon ein neuer Service
+ * Worker, lieferte der alte weiter die alte App aus; die kannte neue Seiten
+ * nicht, lud die Seite neu und bekam wieder die alte Hülle (Neulade-Schleife
+ * in Brave). Jetzt die frische Seite, und nur ohne Netz oder nach
+ * `NETZ_FRIST` die gespeicherte Hülle. GitHub Pages liefert tiefe Links als
+ * 404.html mit Status 404: Auch das ist die App, also gilt jede HTML-Antwort.
+ */
+const NETZ_FRIST = 3500;
+
 async function seite(anfrage: Request): Promise<Response> {
 	const speicher = await caches.open(SPEICHER);
-	return (await speicher.match(HUELLE)) ?? fetch(anfrage);
+	const huelle = () => speicher.match(HUELLE);
+	try {
+		const antwort = await Promise.race([
+			fetch(anfrage),
+			new Promise<never>((_, nein) => setTimeout(() => nein(new Error('Frist')), NETZ_FRIST))
+		]);
+		if (istAppSeite(antwort.status, antwort.headers.get('content-type'))) return antwort;
+		return (await huelle()) ?? antwort;
+	} catch {
+		return (await huelle()) ?? Response.error();
+	}
 }
 
 self.addEventListener('fetch', (ereignis) => {

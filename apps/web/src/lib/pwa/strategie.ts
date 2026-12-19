@@ -90,11 +90,9 @@ export const istThemeWelt = (pfad: string): boolean =>
 	/(^|\/)landschaft\/[a-z]+\/(ebene|szene)-[a-z-]+\.svg$/.test(pfad);
 
 /**
- * Der PDF-Leser der Rezeptsammlung (pdf.js und sein Worker, zusammen etwa
- * 1,7 MB, Block E2b) kommt erst beim ersten PDF-Import, nicht ins Paket.
+ * Ist eine Netz-Antwort auf einen Seitenaufruf die App (E2b)? Jede HTML-Seite
+ * unter 500, auch 404 (GitHub Pages: tiefe Links über 404.html). Bei
+ * Serverfehlern oder fremden Inhalten nimmt der Service Worker die Hülle.
  */
-export const istPdfLeser = (pfad: string): boolean =>
-	/\/_app\/immutable\/(chunks|assets)\/pdf(\.worker)?(\.min)?[.-][^/]*\.m?js$/.test(pfad);
-
-/** Alles, was erst bei Bedarf gespeichert wird. */
-export const istNachladen = (pfad: string): boolean => istThemeWelt(pfad) || istPdfLeser(pfad);
+export const istAppSeite = (status: number, typ: string | null): boolean =>
+	status > 0 && status < 500 && /text\/html/i.test(typ ?? '');

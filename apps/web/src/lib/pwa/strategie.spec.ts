@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	basisAus,
 	installLage,
-	istNachladen,
+	istAppSeite,
 	istThemeWelt,
 	mitBasis,
 	seitenPfad,
@@ -72,13 +72,12 @@ describe('Welten der Themes (6.12.)', () => {
 		expect(istThemeWelt('/hub/landschaft/klar/szene-nacht-nachtwanderung-licht.svg')).toBe(true);
 	});
 
-	it('PDF-Leser (Block E2b) erst bei Bedarf, andere Pakete nicht', () => {
-		expect(istNachladen('/hub/_app/immutable/chunks/pdf.BxY12.js')).toBe(true);
-		expect(istNachladen('/hub/_app/immutable/assets/pdf.worker.min.Ab3-x.mjs')).toBe(true);
-		expect(istNachladen('/hub/_app/immutable/chunks/jspdf.es.min.Cq1.js')).toBe(false);
-		expect(istNachladen('/hub/_app/immutable/chunks/pdfExport.Dd.js')).toBe(false);
-		expect(istNachladen('/hub/landschaft/alm/ebene-lager.svg')).toBe(true);
-		expect(istNachladen('/hub/_app/immutable/a.js')).toBe(false);
+	it('Seitenaufruf aus dem Netz gilt, wenn es die App ist (auch 404.html)', () => {
+		expect(istAppSeite(200, 'text/html; charset=utf-8')).toBe(true);
+		expect(istAppSeite(404, 'text/html')).toBe(true);
+		expect(istAppSeite(503, 'text/html')).toBe(false);
+		expect(istAppSeite(200, 'application/json')).toBe(false);
+		expect(istAppSeite(0, null)).toBe(false);
 	});
 
 	it('Datei zum Nachladen: aus dem Netz, dann gespeichert', () => {

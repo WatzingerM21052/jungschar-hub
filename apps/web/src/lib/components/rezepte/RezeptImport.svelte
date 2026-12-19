@@ -180,6 +180,7 @@
 			<Feld
 				id="{uid}-text"
 				label={weg === 'pdf' ? 'Text aus dem PDF' : 'Rezepttext'}
+				pflicht
 				hilfe="Titel, Zutaten mit Mengen und die Zubereitung. Der Quelltext einer Rezeptseite geht auch."
 			>
 				{#snippet children(a)}
@@ -187,7 +188,7 @@
 						{...a}
 						rows="10"
 						maxlength={TEXT_MAX}
-						placeholder={'Kaiserschmarrn\nfür 8 Personen\n400 g Mehl\n1 l Milch\n…'}
+						placeholder={BEISPIEL}
 						bind:value={text}></textarea>
 				{/snippet}
 			</Feld>

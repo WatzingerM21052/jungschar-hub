@@ -1,11 +1,32 @@
 /*
  * PDF im Browser lesen (Block E2b). pdf.js und sein Worker (zusammen etwa
  * 1,7 MB) werden erst beim ersten PDF geladen und gehören nicht ins
- * Offline-Paket (`istNachladen` in `pwa/strategie.ts`). Die Datei verlässt
+ * Offline-Paket: Im Build liegen sie unverändert unter `_app/pdfjs/<Version>/`
+ * (Plugin `pdfjsAlsDatei` in `vite.config.ts`), den Pfad kennt der Service
+ * Worker nicht. Beim Entwickeln und im Test kommen sie wie gewohnt aus
+ * `node_modules`. Die Datei verlässt
  * das Gerät nicht. Gescannte PDFs ohne Text brauchen Texterkennung (OCR),
  * die kommt mit dem Server.
  */
+import { asset } from '$app/paths';
 import { zeilenAusStuecken, type TextStueck } from './pdfZeilen';
+
+type PdfJs = typeof import('pdfjs-dist');
+declare const __PDFJS_VERSION__: string;
+
+async function pdfjsLaden(): Promise<{ pdfjs: PdfJs; worker: string }> {
+	if (import.meta.env.DEV) {
+		const [pdfjs, worker] = await Promise.all([
+			import('pdfjs-dist'),
+			import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+		]);
+		return { pdfjs, worker: worker.default };
+	}
+	// `asset` setzt die Basis davor (GitHub Pages: /jungschar-hub).
+	const ordner = asset(`/_app/pdfjs/${__PDFJS_VERSION__}` as '/');
+	const pdfjs = (await import(/* @vite-ignore */ `${ordner}/pdf.min.mjs`)) as PdfJs;
+	return { pdfjs, worker: `${ordner}/pdf.worker.min.mjs` };
+}
 
 export const PDF_MAX_BYTES = 10 * 1024 * 1024;
 export const PDF_MAX_SEITEN = 20;
@@ -14,11 +35,8 @@ export class PdfFehler extends Error {}
 
 export async function pdfText(daten: ArrayBuffer): Promise<string> {
 	if (daten.byteLength > PDF_MAX_BYTES) throw new PdfFehler('Das PDF ist größer als 10 MB.');
-	const [pdfjs, worker] = await Promise.all([
-		import('pdfjs-dist'),
-		import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-	]);
-	pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+	const { pdfjs, worker } = await pdfjsLaden();
+	pdfjs.GlobalWorkerOptions.workerSrc = worker;
 	const aufgabe = pdfjs.getDocument({
 		data: new Uint8Array(daten),
 		// Keine Formulare und keine Schriften einbinden: Es geht nur um den Text.

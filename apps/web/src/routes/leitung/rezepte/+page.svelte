@@ -174,7 +174,7 @@
 		{#if darf}
 			<Knopf variante="haupt" onclick={neu}><Icon name="plus" groesse={18} /> Neues Rezept</Knopf>
 			<MehrMenue
-				bezeichnung="Weitere Aktionen für Rezepte"
+				bezeichnung="Rezepte"
 				eintraege={[
 					{ text: 'Rezepte importieren', aktion: () => (importOffen = true) },
 					{ text: 'Sammlung exportieren', aktion: exportieren }
