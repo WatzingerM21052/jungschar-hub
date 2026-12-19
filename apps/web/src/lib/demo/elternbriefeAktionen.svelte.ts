@@ -28,6 +28,7 @@ import type { Bezug, BriefVorlageId, Elternbrief } from '../elternbriefe/modell'
 import { briefWerte, fuellenText, type BriefKontext } from '../elternbriefe/platzhalter';
 import { briefGehtAn, briefeFuerGruppen, hatBriefFehler } from '../elternbriefe/pruefung';
 import { briefAusVorlage } from '../elternbriefe/vorlagen';
+import { briefTermine } from '../elternbriefe/termine';
 
 const kopie = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const ichPerson = () => demo.personen.find((p) => p.id === demo.ichId);
@@ -86,7 +87,8 @@ export function briefKontext(b: Pick<Elternbrief, 'gruppen' | 'bezug'>): BriefKo
 		heute: heute(),
 		aktion,
 		gruppenNamen: gruppen.map((g) => g.name),
-		leitung
+		leitung,
+		termine: briefTermine(demo.termine, empfaengerGruppen(b))
 	};
 	if (!aktion) return kontext;
 	const plan = demo.lagerplaene[aktion.id];

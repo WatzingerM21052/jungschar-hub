@@ -1,0 +1,131 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { createRawSnippet } from 'svelte';
+import '#lib/design/tokens.css';
+import BriefBlatt from './BriefBlatt.svelte';
+import { aktionen } from '../../demo/aktionen';
+import { briefAusVorlage } from '../../elternbriefe/vorlagen';
+import type { BriefKontext } from '../../elternbriefe/platzhalter';
+import type { Bezug, BriefVorlageId } from '../../elternbriefe/modell';
+import { FOTO_PUNKTE } from '../../verwaltung/fotos';
+
+/* Block F1: ein Blatt für Vorschau, Lesen und Druck. */
+const lager = aktionen.find((a) => a.id === 'lager-2027')!;
+let n = 0;
+const brief = (v: BriefVorlageId, bezug: Bezug = { art: 'aktion', id: 'lager-2027' }) =>
+	briefAusVorlage(v, bezug, {
+		id: 'b-test',
+		heute: '2026-12-19',
+		zeit: '2026-12-19T10:00',
+		von: 'Katrin',
+		vonId: 'p-katrin',
+		gruppen: ['fuechse'],
+		aktion: bezug.art === 'aktion' ? lager : undefined,
+		schluessel: () => `k${++n}`
+	});
+const kontext: BriefKontext = {
+	heute: '2026-12-19',
+	aktion: lager,
+	lager: {
+		abfahrt: '2027-07-12',
+		rueckkehr: '2027-07-18',
+		tage: [
+			{ datum: '2027-07-12', titel: 'Ankommen' },
+			{ datum: '2027-07-13', titel: 'Waldtag' }
+		],
+		packliste: [{ kategorie: 'Schlafen', posten: ['Schlafsack', 'Isomatte'] }]
+	},
+	gruppenNamen: ['Füchse'],
+	leitung: ['Katrin', 'Michael'],
+	termine: [{ start: '2027-01-15T16:00', titel: 'Faschingsfest', ort: 'Pfarrheim' }]
+};
+
+const VERBOTEN = /[→›‹←✓⋯×✕]/u;
+
+describe('BriefBlatt', () => {
+	it('Vorschau: offener Platzhalter gelb markiert, Text sauber gefüllt', async () => {
+		const { container } = await render(BriefBlatt, {
+			brief: brief('lager'),
+			kontext,
+			modus: 'vorschau'
+		});
+		const eck = container.querySelector('.art-eckdaten')!;
+		const offen = [...eck.querySelectorAll('.eck-zeile')].find((z) => z.querySelector('mark'));
+		expect(offen?.querySelector('dt')?.textContent).toBe('Im Notfall');
+		expect(offen?.querySelector('mark')?.textContent).toBe('noch eintragen');
+		expect(container.textContent).toContain('Liebe Eltern der Füchse,');
+		expect(container.querySelector('.betreff')?.textContent).toBe(`Einladung zum ${lager.titel}`);
+		expect(container.textContent).not.toMatch(VERBOTEN);
+	});
+
+	it('Lesen: keine Markierung, Lücke statt Platzhalter; Anmeldung als Snippet', async () => {
+		const knopf = createRawSnippet((frage: () => string) => ({
+			render: () => `<button class="anmelden">${frage()}</button>`
+		}));
+		const { container } = await render(BriefBlatt, {
+			brief: brief('lager'),
+			kontext,
+			modus: 'lesen',
+			rueckmeldung: knopf
+		});
+		expect(container.querySelector('mark')).toBeNull();
+		expect(container.querySelector('.luecke')).not.toBeNull();
+		expect(container.querySelector('.anmelden')?.textContent).toBe(
+			`Mein Kind fährt mit auf das ${lager.titel}.`
+		);
+		expect(container.textContent).not.toContain('Unterschrift');
+	});
+
+	it('Druck: Rückmeldung zum Abtrennen mit Unterschrift, Packliste, Tage', async () => {
+		const { container } = await render(BriefBlatt, {
+			brief: brief('lager'),
+			kontext,
+			modus: 'druck'
+		});
+		const abschnitt = container.querySelector('.art-rueckmeldung')!;
+		expect(abschnitt.textContent).toContain('Unterschrift eines Elternteils');
+		expect(abschnitt.querySelector('.schnitt')).not.toBeNull();
+		expect(container.querySelector('.pack')?.textContent).toContain('Schlafsack');
+		expect(container.querySelector('.tage')?.textContent).toContain('Waldtag');
+		expect(container.querySelector('.waehlen')).toBeNull();
+	});
+
+	it('Foto-Einwilligung im Druck: alle Punkte zum Ankreuzen', async () => {
+		const { container } = await render(BriefBlatt, {
+			brief: brief('foto', { art: 'keiner' }),
+			kontext,
+			modus: 'druck'
+		});
+		const foto = container.querySelector('.art-foto')!;
+		for (const p of FOTO_PUNKTE) expect(foto.textContent).toContain(p.text);
+		expect(foto.querySelectorAll('.kaestchen').length).toBe(FOTO_PUNKTE.length);
+	});
+
+	it('Jahresbrief: Team und Termine aus dem Zeitraum', async () => {
+		const { container } = await render(BriefBlatt, {
+			brief: brief('jahr', { art: 'keiner' }),
+			kontext,
+			modus: 'lesen'
+		});
+		expect(container.querySelector('.team')?.textContent).toContain('Michael');
+		expect(container.querySelector('.termine')?.textContent).toContain('Faschingsfest');
+	});
+
+	it('Vorschau: Klick wählt den Baustein, der aktive ist markiert', async () => {
+		const b = brief('aktion');
+		const onwahl = vi.fn();
+		const { container } = await render(BriefBlatt, {
+			brief: b,
+			kontext,
+			modus: 'vorschau',
+			aktiv: b.bausteine[1].k,
+			onwahl
+		});
+		const knoepfe = container.querySelectorAll<HTMLButtonElement>('button.waehlen');
+		expect(knoepfe.length).toBe(b.bausteine.length);
+		expect(knoepfe[1].getAttribute('aria-pressed')).toBe('true');
+		expect(knoepfe[1].closest('section')?.classList.contains('aktiv')).toBe(true);
+		knoepfe[0].click();
+		expect(onwahl).toHaveBeenCalledWith(b.bausteine[0].k);
+	});
+});

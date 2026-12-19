@@ -9,6 +9,7 @@
 import type { AktionDetail } from '../demo/aktionen';
 import { PFARRE } from '../ort';
 import type { Baustein, EckFeld, Elternbrief } from './modell';
+import type { BriefTermin } from './termine';
 
 export type PlatzhalterId =
 	| 'Aktion'
@@ -74,6 +75,8 @@ export type BriefKontext = {
 	gruppenNamen: string[];
 	/** Vornamen der Leitung dieser Gruppen. */
 	leitung: string[];
+	/** Termine der Gruppen, Aktionen und Pfarre (`briefTermine`), für den Baustein „Termine“. */
+	termine?: BriefTermin[];
 };
 
 export type PlatzhalterWerte = Partial<Record<PlatzhalterId, string>>;
