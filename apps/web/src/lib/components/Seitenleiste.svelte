@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { PFARRE_KURZ } from '#lib/ort.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
@@ -99,7 +100,7 @@
 		{#if !kompakt}
 			<span class="marke-text">
 				<span class="name">Jungschar-Hub</span>
-				<span class="ort">Hofkirchen a. d. Trattnach</span>
+				<span class="ort">{PFARRE_KURZ}</span>
 				<span class="wappen" aria-hidden="true"><i></i><i></i><i></i></span>
 			</span>
 		{/if}

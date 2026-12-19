@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { PFARRE_KURZ } from '#lib/ort.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Wiesenkulisse from './Wiesenkulisse.svelte';
@@ -48,7 +49,7 @@
 		<div class="innen">
 			<p class="marke">
 				<span class="name">Jungschar-Hub</span>
-				<span class="ort">Hofkirchen a. d. Trattnach</span>
+				<span class="ort">{PFARRE_KURZ}</span>
 			</p>
 			<nav aria-label="Rechtliches und Hilfe">
 				<ul>
