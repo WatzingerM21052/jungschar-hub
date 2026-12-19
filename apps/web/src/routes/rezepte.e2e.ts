@@ -3,7 +3,7 @@ import { alsLeitung, expect, test } from '../lib/e2e-hilfen';
 
 /*
  * Block E2b (19.12.): Rezeptsammlung im fertigen Build. Das PDF entsteht im
- * Test (selbst geschriebener Text), damit kein Datendatei im Repo liegt.
+ * Test (selbst geschriebener Text), damit keine Datendatei im Repo liegt.
  * Geprüft wird auch, dass pdf.js aus `_app/pdfjs/` kommt.
  */
 function testPdf(): Buffer {
@@ -25,7 +25,7 @@ function testPdf(): Buffer {
 	return Buffer.from(d.output('arraybuffer'));
 }
 
-test('Rezepte: Reiter unter Anmeldungen & Küche, PDF importieren, im Lager wählbar', async ({
+test('Rezepte: Reiter unter Anmeldungen & Küche, PDF importieren, hochgerechnet', async ({
 	page
 }) => {
 	await alsLeitung(page);
