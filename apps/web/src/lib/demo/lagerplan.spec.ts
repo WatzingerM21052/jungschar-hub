@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import { startGruppenstunden } from './gruppenstunden';
+import {
+	STANDARD_GERUEST,
+	herkunft,
+	lagerMaterial,
+	lagerPruefen,
+	leererTag,
+	planStand,
+	punktInfo,
+	startLagerplaene,
+	zeitenAm,
+	zeitenInReihe,
+	zeitfenster,
+	type LagerPunkt,
+	type Lagerplan,
+	type Sammlung
+} from './lagerplan';
+import { startRituale } from './rituale';
+import { spiele } from './spiele';
+import { startSpielgeschichten } from './spielgeschichten';
+
+/*
+ * Lagerprogramm (Block E1, 19.12.): Zeitfenster aus dem Tagesgerüst,
+ * Prüfregeln, Gesamtmaterial mit Herkunft und der mitgelieferte Startplan.
+ */
+const sammlung: Sammlung = {
+	spiele,
+	gruppenstunden: startGruppenstunden,
+	spielgeschichten: startSpielgeschichten,
+	rituale: startRituale
+};
+const rahmen = { alterVon: 8, alterBis: 13 };
+const frei = (
+	titel: string,
+	minuten: number,
+	ort: 'drinnen' | 'draussen' | 'beides' = 'drinnen',
+	tempo: 'bewegt' | 'mittel' | 'ruhig' = 'mittel',
+	material: string[] = []
+): LagerPunkt => ({ frei: { titel, text: '', minuten, ort, tempo, material } });
+
+function planMit(tag = leererTag('2027-07-12')): Lagerplan {
+	return { aktionId: 'test', geruest: { ...STANDARD_GERUEST }, tage: [tag] };
+}
+
+describe('Zeitfenster', () => {
+	it('rechnet die Blöcke aus dem Gerüst mit Pausen nach dem Essen', () => {
+		const z = STANDARD_GERUEST;
+		expect(zeitfenster(z, 'vormittag')).toEqual({ von: '08:30', bis: '12:00', minuten: 210 });
+		expect(zeitfenster(z, 'nachmittag')).toEqual({ von: '13:00', bis: '18:00', minuten: 300 });
+		expect(zeitfenster(z, 'abend')).toEqual({ von: '18:30', bis: '21:30', minuten: 180 });
+	});
+
+	it('wird nie negativ, auch bei Zeiten außer der Reihe', () => {
+		const z = { ...STANDARD_GERUEST, mittag: '07:50' };
+		expect(zeitenInReihe(z)).toBe(false);
+		expect(zeitfenster(z, 'vormittag').minuten).toBe(0);
+		expect(zeitenInReihe(STANDARD_GERUEST)).toBe(true);
+		expect(zeitenInReihe({ ...STANDARD_GERUEST, wecken: '7:30' })).toBe(false);
+	});
+
+	it('nimmt Abweichungen des Tages vor dem Gerüst', () => {
+		const z = zeitenAm(planMit(), { zeiten: { mittag: '13:00' } });
+		expect(z.mittag).toBe('13:00');
+		expect(z.wecken).toBe(STANDARD_GERUEST.wecken);
+	});
+});
+
+describe('Prüfung', () => {
+	it('meldet zu lang, niemand übernimmt und draußen ohne Plan B', () => {
+		const tag = leererTag('2027-07-12');
+		tag.bloecke.vormittag = { punkt: frei('Wanderung', 240, 'draussen', 'bewegt'), wer: [] };
+		const arten = lagerPruefen(planMit(tag), rahmen, sammlung).map((h) => h.art);
+		expect(arten.sort()).toEqual(['planB', 'wer', 'zeit']);
+	});
+
+	it('verlangt Plan B nur bei draußen, nicht bei drinnen & draußen', () => {
+		const tag = leererTag('2027-07-12');
+		tag.bloecke.vormittag = { punkt: frei('Werkstatt', 60, 'beides'), wer: ['p-katrin'] };
+		expect(lagerPruefen(planMit(tag), rahmen, sammlung)).toEqual([]);
+	});
+
+	it('meldet einen Plan B, der selbst draußen ist', () => {
+		const tag = leererTag('2027-07-12');
+		tag.bloecke.vormittag = {
+			punkt: frei('Wanderung', 120, 'draussen'),
+			planB: frei('Auch draußen', 60, 'draussen'),
+			wer: ['p-katrin']
+		};
+		const h = lagerPruefen(planMit(tag), rahmen, sammlung);
+		expect(h).toHaveLength(1);
+		expect(h[0]).toMatchObject({ art: 'planB', planB: true });
+	});
+
+	it('meldet zwei bewegte Blöcke direkt hintereinander, nicht über eine Lücke', () => {
+		const tag = leererTag('2027-07-12');
+		tag.bloecke.vormittag = { punkt: frei('A', 60, 'beides', 'bewegt'), wer: ['x'] };
+		tag.bloecke.nachmittag = { punkt: frei('B', 60, 'beides', 'bewegt'), wer: ['x'] };
+		expect(lagerPruefen(planMit(tag), rahmen, sammlung).map((h) => h.art)).toEqual(['tempo']);
+		tag.bloecke.nachmittag = { wer: [] };
+		tag.bloecke.abend = { punkt: frei('C', 60, 'beides', 'bewegt'), wer: ['x'] };
+		expect(lagerPruefen(planMit(tag), rahmen, sammlung)).toEqual([]);
+	});
+
+	it('kennt kein Tempo bei Gruppenstunden, Spielgeschichten und Ritualen', () => {
+		for (const p of [
+			{ idee: { art: 'gruppenstunde', id: startGruppenstunden[0].id } },
+			{ idee: { art: 'spielgeschichte', id: startSpielgeschichten[0].id } },
+			{ idee: { art: 'ritual', id: startRituale[0].id } }
+		] as LagerPunkt[])
+			expect(punktInfo(p, sammlung).tempo).toBeNull();
+	});
+
+	it('meldet Alter, Dunkelheit außerhalb des Abends und verschwundene Ideen', () => {
+		const klein = spiele.find((s) => s.alterBis <= 10 && !s.abends && s.dauer <= 60)!;
+		const dunkel = spiele.find((s) => s.abends && s.alterVon <= 9 && s.alterBis >= 12)!;
+		const tag = leererTag('2027-07-12');
+		tag.bloecke.vormittag = { punkt: { idee: { art: 'spiel', id: klein.id } }, wer: ['x'] };
+		tag.bloecke.nachmittag = { punkt: { idee: { art: 'spiel', id: dunkel.id } }, wer: ['x'] };
+		tag.bloecke.abend = { punkt: { idee: { art: 'spiel', id: 'gibt-es-nicht' } }, wer: ['x'] };
+		const h = lagerPruefen(planMit(tag), rahmen, sammlung);
+		expect(h.find((x) => x.block === 'vormittag')?.art).toBe('alter');
+		expect(h.some((x) => x.block === 'nachmittag' && x.art === 'dunkel')).toBe(true);
+		expect(h.find((x) => x.block === 'abend')?.art).toBe('fehlt');
+		expect(punktInfo({ idee: { art: 'spiel', id: 'gibt-es-nicht' } }, sammlung).fehlt).toBe(true);
+	});
+});
+
+describe('Gesamtmaterial', () => {
+	it('legt gleiche Zeilen zusammen und nennt Tag, Block und Plan B', () => {
+		const tag = leererTag('2027-07-12');
+		tag.bloecke.vormittag = {
+			punkt: frei('A', 60, 'draussen', 'mittel', ['Seile', 'Kreide']),
+			planB: frei('B', 60, 'drinnen', 'mittel', ['seile']),
+			wer: []
+		};
+		const liste = lagerMaterial(planMit(tag), sammlung);
+		expect(liste.map((m) => m.text)).toEqual(['Seile', 'Kreide']);
+		expect(liste[0].spiele).toEqual(['Mo · Vormittag', 'Mo · Vormittag (Plan B)']);
+		expect(herkunft(tag, 'abend')).toBe('Mo · Abend');
+	});
+
+	it('übernimmt das Material verknüpfter Ideen', () => {
+		const g = startGruppenstunden.find((x) => x.material.length > 0)!;
+		const tag = leererTag('2027-07-12');
+		tag.bloecke.abend = { punkt: { idee: { art: 'gruppenstunde', id: g.id } }, wer: [] };
+		const texte = lagerMaterial(planMit(tag), sammlung).map((m) => m.text);
+		expect(texte).toContain(g.material[0]);
+	});
+});
+
+describe('Startplan Jungscharlager 2027', () => {
+	const plan = startLagerplaene['lager-2027'];
+
+	it('hat sieben Tage am Stück mit gültigen Zeiten', () => {
+		expect(plan.tage.map((t) => t.datum)).toEqual([
+			'2027-07-12',
+			'2027-07-13',
+			'2027-07-14',
+			'2027-07-15',
+			'2027-07-16',
+			'2027-07-17',
+			'2027-07-18'
+		]);
+		for (const t of plan.tage) expect(zeitenInReihe(zeitenAm(plan, t)), t.datum).toBe(true);
+	});
+
+	it('hat für alles Belegte keinen einzigen Hinweis', () => {
+		expect(lagerPruefen(plan, rahmen, sammlung)).toEqual([]);
+	});
+
+	it('ist teils befüllt, mit Lücken zum Ausprobieren', () => {
+		const { belegt, alle } = planStand(plan);
+		expect(alle).toBe(21);
+		expect(belegt).toBeGreaterThan(8);
+		expect(belegt).toBeLessThan(alle);
+	});
+
+	it('nennt nur Personen der Jungschar-Leitung', async () => {
+		const { startPersonen } = await import('./verwaltung');
+		const leitung = startPersonen.filter((p) => p.stufe !== 'minis').map((p) => p.id);
+		for (const t of plan.tage)
+			for (const b of Object.values(t.bloecke))
+				for (const id of b.wer) expect(leitung).toContain(id);
+	});
+});

@@ -77,6 +77,13 @@
 				onclick={() => (ritual = undefined)}><Icon name="x" groesse={16} /></button
 			>
 		</div>
+		<!-- Block-D-Rest (19.12.): Nach dem Verschieben kann ein Abschluss-Ritual vorne stehen. -->
+		{#if !passtAn(gewaehlt, stelle)}
+			<p class="stelle-hinweis" role="status">
+				<Icon name="triangle-alert" groesse={14} />
+				Passt eher {gewaehlt.wann === 'abschluss' ? 'an den Schluss' : 'an den Anfang'} der Stunde.
+			</p>
+		{/if}
 	{:else if suchen}
 		<!-- Escape schließt nur die Suche, wie in der Spiele-Auswahl. -->
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -114,6 +121,14 @@
 </div>
 
 <style>
+	.stelle-hinweis {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin: 4px 0 0;
+		font-size: 13px;
+		color: var(--hinweis-text);
+	}
 	.gewaehlt {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr) auto;

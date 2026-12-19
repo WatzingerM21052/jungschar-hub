@@ -288,7 +288,7 @@ export function verknuepfteRituale(g: Pick<Gruppenstunde, 'phasen'>): Ritual[] {
 	return ids.map((id) => startRituale.find((r) => r.id === id)).filter((r): r is Ritual => !!r);
 }
 
-function zusammenfuehren(
+export function zusammenfuehren(
 	eigene: readonly string[],
 	ausSpielen: { spiel: { titel: string }; punkte: readonly string[] }[]
 ): ListenPunkt[] {
