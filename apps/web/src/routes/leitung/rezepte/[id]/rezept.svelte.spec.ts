@@ -92,7 +92,7 @@ describe('Rezeptseite (E2c)', () => {
 
 	it('Kochmodus: Schritt für Schritt, Fertig schließt', async () => {
 		zeigen('curry');
-		await page.getByRole('button', { name: 'Kochmodus' }).click();
+		await page.getByRole('button', { name: 'Kochmodus starten' }).click();
 		await expect.poll(dialogText).toMatch(/Schritt 1 von 3/);
 		await page.getByRole('button', { name: 'Weiter' }).click();
 		await page.getByRole('button', { name: 'Weiter' }).click();
@@ -104,7 +104,7 @@ describe('Rezeptseite (E2c)', () => {
 	it('Familien sehen das Rezept ohne Bearbeiten', async () => {
 		anmelden('eltern');
 		zeigen('curry');
-		await expect.element(page.getByRole('button', { name: 'Kochmodus' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Kochmodus starten' })).toBeVisible();
 		expect(page.getByRole('button', { name: 'Bearbeiten' }).elements()).toHaveLength(0);
 	});
 

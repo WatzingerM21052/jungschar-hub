@@ -34,11 +34,17 @@
 				{#if rezept.dauer}<span class="zeit"
 						><Icon name="clock" groesse={14} /> {rezept.dauer} Min.</span
 					>{/if}
-				{#if rezept.mahlzeiten.length}<span>{rezept.mahlzeiten.slice(0, 2).join(', ')}</span>{/if}
-				{#if veg}<span class="chip gut">{veg}</span>{/if}
-				{#if rezept.archiviert}<span class="chip warn">im Archiv</span>{/if}
+				{#if rezept.mahlzeiten.length}<span class="mahl"
+						>{rezept.mahlzeiten.slice(0, 2).join(' · ')}</span
+					>{/if}
 			</span>
-			{#if geplant}<span class="geplant">{geplant}-mal geplant</span>{/if}
+			<span class="fuss">
+				<span class="marken">
+					{#if veg}<span class="chip gut">{veg}</span>{/if}
+					{#if rezept.archiviert}<span class="chip warn">im Archiv</span>{/if}
+				</span>
+				<span class="plan">{geplant ? `${geplant}-mal geplant` : 'noch nicht geplant'}</span>
+			</span>
 		</span>
 	</a>
 	{#if aktionen.length}
@@ -98,13 +104,22 @@
 		display: block;
 		overflow: hidden;
 	}
+	/* Fester Aufbau: Name (höchstens zwei Zeilen), Zeit und Mahlzeit,
+	   unten bündig Marke links und „geplant“ rechts. */
 	.text {
 		display: flex;
+		flex: 1;
 		flex-direction: column;
 		gap: 6px;
-		padding: 12px 14px 14px;
+		padding: 12px 14px;
 	}
 	.name {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+		min-height: calc(2 * 1.25em);
 		font-size: 15.5px;
 		font-weight: 700;
 		line-height: 1.25;
@@ -112,20 +127,43 @@
 	}
 	.meta {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px 10px;
+		gap: 10px;
+		min-width: 0;
 		color: var(--text-leise);
 		font-size: 13px;
+		white-space: nowrap;
+	}
+	.mahl {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.fuss {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		margin-top: auto;
+		padding-top: 10px;
+		border-top: 1px solid color-mix(in srgb, var(--farbe-linie) 70%, transparent);
+		min-height: 33px;
+	}
+	.marken {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
 	}
 	.zeit {
+		flex: none;
 		display: inline-flex;
 		align-items: center;
 		gap: 3px;
 	}
-	.geplant {
+	.plan {
+		margin-left: auto;
 		color: var(--text-leise);
 		font-size: 12.5px;
+		white-space: nowrap;
 	}
 	.chip {
 		padding: 0 8px;
