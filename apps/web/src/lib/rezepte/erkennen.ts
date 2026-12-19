@@ -571,6 +571,11 @@ export function rezepteAusDatei(inhalt: string): DateiErgebnis {
 			zubereitung: (Array.isArray(x.zubereitung) ? x.zubereitung : []).map(text),
 			dauer: Number(x.dauer) || undefined,
 			quelle: text(x.quelle) || undefined,
+			// Seit E2c (ältere Dateien haben sie nicht); gesäubert wird beim Übernehmen.
+			beschreibung: text(x.beschreibung) || undefined,
+			tipp: text(x.tipp) || undefined,
+			schwierigkeit: (text(x.schwierigkeit) || undefined) as Erkannt['schwierigkeit'],
+			bild: (text(x.bild) || undefined) as Erkannt['bild'],
 			hinweise: []
 		});
 	}
@@ -595,7 +600,11 @@ export function rezepteAlsDatei(rezepte: readonly RezeptEntwurf[]): string {
 				zutaten: r.zutaten,
 				zubereitung: r.zubereitung,
 				...(r.dauer ? { dauer: r.dauer } : {}),
-				...(r.quelle ? { quelle: r.quelle } : {})
+				...(r.quelle ? { quelle: r.quelle } : {}),
+				...(r.beschreibung ? { beschreibung: r.beschreibung } : {}),
+				...(r.tipp ? { tipp: r.tipp } : {}),
+				...(r.schwierigkeit ? { schwierigkeit: r.schwierigkeit } : {}),
+				...(r.bild ? { bild: r.bild } : {})
 			}))
 		},
 		null,

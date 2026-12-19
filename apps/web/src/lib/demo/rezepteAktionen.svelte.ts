@@ -11,12 +11,17 @@ import { allergene as ALLERGENE } from '../allergene';
 import { demoStichtag } from './termine';
 import { tagSchluessel } from '../kalender';
 import { darfLagerPlanen, darfLagerSehen } from './lagerplanAktionen.svelte';
+import { aktionen } from './aktionen';
+import { mahlzeiten } from './lagerorga';
 import {
 	ABTEILUNGEN,
+	BILD_ARTEN,
 	EINHEITEN,
 	MAHLZEIT_ARTEN,
+	SCHWIERIGKEITEN,
 	type Abteilung,
 	type Rezept,
+	type RezeptSammlung,
 	type Zutat
 } from './rezepte';
 import { demo, type Umkehr } from './zustand.svelte';
@@ -29,8 +34,17 @@ export const REZEPT_MAX = {
 	schritte: 30,
 	text: 80,
 	schritt: 400,
-	quelle: 300
+	quelle: 300,
+	beschreibung: 200,
+	tipp: 400,
+	sammlungen: 100,
+	sammlungName: 60
 } as const;
+
+/** Feste Unterseiten neben `/leitung/rezepte/[id]`: nie als Rezept-ID vergeben. */
+const RESERVIERT = ['sammlungen'];
+/** Felder, die beim Bearbeiten wieder leer werden können. */
+const FREIWILLIG = ['dauer', 'quelle', 'beschreibung', 'tipp', 'schwierigkeit', 'bild'] as const;
 
 const kopie = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const kurz = (t: unknown, max: number) =>
@@ -39,7 +53,12 @@ const heute = () => demoStichtag(tagSchluessel(new Date()));
 
 /** Neue ID aus dem Namen („Linsen-Dal“ → „linsen-dal“), eindeutig in der Sammlung. */
 function neueId(name: string): string {
-	const basis =
+	const basis = slug(name, 'rezept');
+	return eindeutig(basis, (id) => RESERVIERT.includes(id) || demo.rezepte.some((r) => r.id === id));
+}
+
+function slug(name: string, ersatz: string): string {
+	return (
 		name
 			.toLowerCase()
 			.normalize('NFKD')
@@ -47,9 +66,12 @@ function neueId(name: string): string {
 			.replace(/ß/g, 'ss')
 			.replace(/[^a-z0-9]+/g, '-')
 			.replace(/^-|-$/g, '')
-			.slice(0, 30) || 'rezept';
+			.slice(0, 30) || ersatz
+	);
+}
+function eindeutig(basis: string, vergeben: (id: string) => boolean): string {
 	let id = basis;
-	for (let n = 2; demo.rezepte.some((r) => r.id === id); n++) id = `${basis}-${n}`;
+	for (let n = 2; vergeben(id); n++) id = `${basis}-${n}`;
 	return id;
 }
 
@@ -77,6 +99,8 @@ export function rezeptSaeubern(e: Partial<RezeptEntwurf>): Omit<Rezept, 'id' | '
 		.filter((z) => z.name)
 		.slice(0, REZEPT_MAX.zutaten);
 	const quelle = kurz(e.quelle, REZEPT_MAX.quelle);
+	const beschreibung = kurz(e.beschreibung, REZEPT_MAX.beschreibung);
+	const tipp = kurz(e.tipp, REZEPT_MAX.tipp);
 	const dauer = Math.round(Number(e.dauer) || 0);
 	return {
 		name,
@@ -95,7 +119,13 @@ export function rezeptSaeubern(e: Partial<RezeptEntwurf>): Omit<Rezept, 'id' | '
 			.filter(Boolean)
 			.slice(0, REZEPT_MAX.schritte),
 		...(dauer > 0 && dauer <= 24 * 60 ? { dauer } : {}),
-		...(quelle ? { quelle } : {})
+		...(quelle ? { quelle } : {}),
+		...(beschreibung ? { beschreibung } : {}),
+		...(tipp ? { tipp } : {}),
+		...(e.schwierigkeit && SCHWIERIGKEITEN.includes(e.schwierigkeit)
+			? { schwierigkeit: e.schwierigkeit }
+			: {}),
+		...(e.bild && BILD_ARTEN.includes(e.bild) ? { bild: e.bild } : {})
 	};
 }
 
@@ -116,7 +146,7 @@ export function rezeptSpeichern(e: RezeptEntwurf): { id: string; umkehr: Umkehr 
 	if (alt) {
 		const vorher = kopie(alt);
 		Object.assign(alt, sauber, { geaendert: heute() });
-		for (const k of ['dauer', 'quelle'] as const) if (!(k in sauber)) delete alt[k];
+		for (const k of FREIWILLIG) if (!(k in sauber)) delete alt[k];
 		return {
 			id: alt.id,
 			umkehr: () => {
@@ -157,9 +187,17 @@ export function rezeptLoeschen(id: string): Umkehr | null {
 	const i = demo.rezepte.findIndex((r) => r.id === id);
 	if (i < 0) return null;
 	const weg = kopie(demo.rezepte[i]);
+	const inSammlungen = demo.rezeptSammlungen
+		.map((sm) => ({ id: sm.id, stelle: sm.rezepte.indexOf(id) }))
+		.filter((x) => x.stelle >= 0);
 	demo.rezepte.splice(i, 1);
+	for (const sm of demo.rezeptSammlungen) sm.rezepte = sm.rezepte.filter((r) => r !== id);
 	return () => {
 		if (!demo.rezepte.some((r) => r.id === weg.id)) demo.rezepte.splice(i, 0, weg);
+		for (const x of inSammlungen) {
+			const sm = demo.rezeptSammlungen.find((y) => y.id === x.id);
+			if (sm && !sm.rezepte.includes(id)) sm.rezepte.splice(x.stelle, 0, id);
+		}
 	};
 }
 
@@ -190,4 +228,135 @@ export function rezepteImportieren(
 export function rezeptMitNamen(name: string): Rezept | undefined {
 	const n = name.trim().toLowerCase();
 	return demo.rezepte.find((r) => r.name.toLowerCase() === n);
+}
+
+/** Eine Kopie anlegen („Name (Kopie)“), z. B. als Vorlage für eine Variante. */
+export function rezeptKopieren(id: string): { id: string; umkehr: Umkehr } | null {
+	const r = demo.rezepte.find((x) => x.id === id);
+	if (!r) return null;
+	const { id: _alt, geaendert: _g, archiviert: _a, ...rest } = kopie(r);
+	void _alt;
+	void _g;
+	void _a;
+	return rezeptSpeichern({ ...rest, name: `${r.name} (Kopie)`.slice(0, REZEPT_MAX.text) });
+}
+
+/** Wo ein Rezept geplant ist: Lager, Tag und Mahlzeit, für Links zur Organisation. */
+export type GeplantIn = {
+	aktionId: string;
+	aktion: string;
+	datum: string;
+	mahlzeit: string;
+	alternative: boolean;
+};
+export function rezeptGeplantIn(id: string): GeplantIn[] {
+	const aus: GeplantIn[] = [];
+	for (const [aktionId, o] of Object.entries(demo.lagerorga)) {
+		const plan = demo.lagerplaene[aktionId];
+		const name = aktionen.find((a) => a.id === aktionId)?.titel ?? aktionId;
+		const texte = new Map(plan ? mahlzeiten(plan).map((m) => [m.schluessel, m.text]) : []);
+		for (const [k, e] of Object.entries(o.essen)) {
+			if (e.gericht !== id && e.alternative !== id) continue;
+			const [datum] = k.split('|');
+			aus.push({
+				aktionId,
+				aktion: name,
+				datum,
+				mahlzeit: texte.get(k) ?? 'Mahlzeit',
+				alternative: e.gericht !== id
+			});
+		}
+	}
+	return aus.sort((a, b) => a.datum.localeCompare(b.datum));
+}
+
+// ---------- Sammlungen (E2c) ----------
+
+const sammlung = (id: string) => demo.rezeptSammlungen.find((s) => s.id === id);
+
+/** Sammlung anlegen oder umbenennen; gibt die ID mit. */
+export function sammlungSpeichern(e: {
+	id?: string;
+	name: string;
+	beschreibung?: string;
+}): { id: string; umkehr: Umkehr } | null {
+	if (!darfLagerPlanen()) return null;
+	const name = kurz(e.name, REZEPT_MAX.sammlungName);
+	if (!name) return null;
+	const beschreibung = kurz(e.beschreibung, REZEPT_MAX.beschreibung);
+	const alt = e.id ? sammlung(e.id) : undefined;
+	if (alt) {
+		const vorher = kopie(alt);
+		alt.name = name;
+		if (beschreibung) alt.beschreibung = beschreibung;
+		else delete alt.beschreibung;
+		return {
+			id: alt.id,
+			umkehr: () => {
+				const i = demo.rezeptSammlungen.findIndex((s) => s.id === vorher.id);
+				if (i >= 0) demo.rezeptSammlungen[i] = vorher;
+			}
+		};
+	}
+	if (demo.rezeptSammlungen.length >= REZEPT_MAX.sammlungen) return null;
+	const id = eindeutig(slug(name, 'sammlung'), (x) => !!sammlung(x));
+	demo.rezeptSammlungen.push({ id, name, ...(beschreibung ? { beschreibung } : {}), rezepte: [] });
+	return {
+		id,
+		umkehr: () => {
+			demo.rezeptSammlungen = demo.rezeptSammlungen.filter((s) => s.id !== id);
+		}
+	};
+}
+
+/** Sammlung löschen; die Rezepte bleiben. */
+export function sammlungLoeschen(id: string): Umkehr | null {
+	if (!darfLagerPlanen()) return null;
+	const i = demo.rezeptSammlungen.findIndex((s) => s.id === id);
+	if (i < 0) return null;
+	const weg = kopie(demo.rezeptSammlungen[i]);
+	demo.rezeptSammlungen.splice(i, 1);
+	return () => {
+		if (!sammlung(weg.id)) demo.rezeptSammlungen.splice(i, 0, weg);
+	};
+}
+
+/** Ein Rezept in eine Sammlung legen oder herausnehmen. */
+export function sammlungUmschalten(id: string, rezeptId: string, an: boolean): Umkehr | null {
+	if (!darfLagerPlanen()) return null;
+	const s = sammlung(id);
+	if (!s || !demo.rezepte.some((r) => r.id === rezeptId)) return null;
+	if (s.rezepte.includes(rezeptId) === an) return null;
+	const vorher = [...s.rezepte];
+	s.rezepte = an ? [...s.rezepte, rezeptId] : s.rezepte.filter((r) => r !== rezeptId);
+	return () => {
+		const x = sammlung(id);
+		if (x) x.rezepte = vorher;
+	};
+}
+
+/** Inhalt einer Sammlung auf einmal setzen (Dialog „Rezepte hinzufügen“). */
+export function sammlungRezepteSetzen(id: string, rezeptIds: string[]): Umkehr | null {
+	if (!darfLagerPlanen()) return null;
+	const s = sammlung(id);
+	if (!s) return null;
+	const da = new Set(demo.rezepte.map((r) => r.id));
+	const neu = rezeptIds.filter((r, i, l) => da.has(r) && l.indexOf(r) === i);
+	// Bisherige Reihenfolge behalten, Neue hinten anhängen.
+	const sortiert = [
+		...s.rezepte.filter((r) => neu.includes(r)),
+		...neu.filter((r) => !s.rezepte.includes(r))
+	];
+	if (sortiert.join() === s.rezepte.join()) return null;
+	const vorher = [...s.rezepte];
+	s.rezepte = sortiert;
+	return () => {
+		const x = sammlung(id);
+		if (x) x.rezepte = vorher;
+	};
+}
+
+/** In welchen Sammlungen ein Rezept liegt. */
+export function sammlungenVon(rezeptId: string): RezeptSammlung[] {
+	return demo.rezeptSammlungen.filter((s) => s.rezepte.includes(rezeptId));
 }
