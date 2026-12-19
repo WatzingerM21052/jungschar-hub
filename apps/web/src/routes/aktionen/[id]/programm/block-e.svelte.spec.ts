@@ -37,8 +37,9 @@ describe('Block E1: Lagerprogramm', () => {
 			.element(page.getByRole('heading', { name: 'Material fürs ganze Lager' }))
 			.toBeVisible();
 		// Übersichtlich nach dem, was zu tun ist; „Haben wir“ zugeklappt.
-		await expect.element(page.getByText('Zu besorgen')).toBeVisible();
-		await expect.element(page.getByText('Selbst prüfen')).toBeVisible();
+		await expect.element(page.getByRole('radio', { name: /Zu besorgen \d+/ })).toBeInTheDocument();
+		expect(document.querySelector<HTMLDetailsElement>('details.fehlt')?.open).toBe(true);
+		expect(document.querySelector<HTMLDetailsElement>('details.pruefen')?.open).toBe(true);
 		expect(document.querySelector<HTMLDetailsElement>('details.haben')?.open).toBe(false);
 	});
 
@@ -46,18 +47,42 @@ describe('Block E1: Lagerprogramm', () => {
 		anmelden('leitung');
 		await zeigen();
 		await page.getByRole('searchbox', { name: 'Material suchen' }).fill('Kompass');
-		await expect.element(page.getByText('Kompasse (einer je Gruppe)')).toBeVisible();
-		expect(document.querySelectorAll('.material li').length).toBe(1);
+		await expect.element(page.getByText(/Kompasse \(einer je Gruppe\)/)).toBeVisible();
+		expect(document.querySelectorAll('.mat-liste li').length).toBe(1);
 		await page.getByRole('checkbox', { name: /Kompasse/ }).click();
 		await expect.element(page.getByText(/^1 von \d+ eingepackt/)).toBeInTheDocument();
 		expect(document.querySelector('details.eingepackt')?.textContent).toContain('Kompasse');
 		await page.getByRole('searchbox', { name: 'Material suchen' }).fill('');
 		await page.getByRole('combobox', { name: 'Material nach Tag filtern' }).click();
 		await page.getByRole('option', { name: /Mi 14\./ }).click();
-		const chips = [...document.querySelectorAll('.material .chip')].map((c) => c.textContent);
+		const chips = [...document.querySelectorAll('.mat-liste .chip')].map(
+			(c) => c.textContent ?? ''
+		);
 		expect(chips.length).toBeGreaterThan(0);
-		expect(chips.every((c) => c === 'Vormittag' || c === 'Abend' || /Plan B/.test(c ?? ''))).toBe(
-			true
+		expect(chips.every((c) => /^(Vormittag|Abend)( \(Plan B\))?$|^auch /.test(c))).toBe(true);
+	});
+
+	it('Materialliste: Status-Filter und Sortierung nach Tag und A–Z', async () => {
+		anmelden('leitung');
+		await zeigen();
+		document.querySelector<HTMLElement>('.status-chip.haben')?.click();
+		const zeilen = () => [...document.querySelectorAll('.mat-liste .zeile')];
+		await expect.poll(() => zeilen().every((z) => z.classList.contains('haben'))).toBe(true);
+		expect(zeilen().length).toBeGreaterThan(0);
+		document.querySelector<HTMLElement>('.status-chip.alle')?.click();
+		await page.getByRole('combobox', { name: 'Material sortieren' }).click();
+		await page.getByRole('option', { name: 'Nach Tag' }).click();
+		await expect
+			.poll(() => document.querySelector('details.tag-0 .g-titel')?.textContent)
+			.toMatch(/Mo 12\./);
+		await page.getByRole('combobox', { name: 'Material sortieren' }).click();
+		await page.getByRole('option', { name: 'A–Z' }).click();
+		await expect.poll(() => document.querySelectorAll('details.gruppe').length).toBe(0);
+		const namen = zeilen().map(
+			(z) => z.querySelector('.name')?.firstChild?.textContent?.trim() ?? ''
+		);
+		expect(namen.slice(0, 30)).toEqual(
+			[...namen.slice(0, 30)].sort((a, b) => a.localeCompare(b, 'de'))
 		);
 	});
 
