@@ -12,6 +12,8 @@ import {
 	punktInfo,
 	startLagerplaene,
 	tagKurz,
+	tagStand,
+	uebersichtZeilen,
 	zeitfenster,
 	type Ablauf,
 	type LagerPunkt,
@@ -190,6 +192,46 @@ describe('Gesamtmaterial', () => {
 		tag.bloecke.abend = { punkt: { idee: { art: 'gruppenstunde', id: g.id } }, wer: [] };
 		const texte = lagerMaterial(planMit(tag), sammlung).map((m) => m.text);
 		expect(texte).toContain(g.material[0]);
+	});
+});
+
+describe('Übersicht und Tagesstand', () => {
+	it('Zeilen: Vorlage zuerst, Blöcke einzelner Tage hinten, Name aus der Vorlage', () => {
+		const plan = planMit();
+		const eigen = structuredClone(STANDARD_ABLAUF);
+		eigen.splice(eigen.length - 1, 0, { art: 'block', id: 'nacht', text: 'Nachtwanderung' });
+		eigen.splice(eigen.length - 1, 0, {
+			art: 'fix',
+			id: 'spaet',
+			text: 'Nachtruhe spät',
+			zeit: '23:30',
+			minuten: 0,
+			icon: 'moon'
+		});
+		plan.tage.push({ ...leererTag('2027-07-13'), ablauf: eigen });
+		expect(uebersichtZeilen(plan)).toEqual([
+			{ id: 'vormittag', text: 'Vormittag' },
+			{ id: 'nachmittag', text: 'Nachmittag' },
+			{ id: 'abend', text: 'Abend' },
+			{ id: 'nacht', text: 'Nachtwanderung' }
+		]);
+	});
+
+	it('Tagesstand: fertig nur mit allen Blöcken und ohne Hinweis', () => {
+		const plan = planMit();
+		expect(tagStand(plan, 0, [])).toEqual({ belegt: 0, alle: 3, hinweise: 0, fertig: false });
+		for (const id of ['vormittag', 'nachmittag', 'abend'])
+			plan.tage[0].bloecke[id] = { punkt: frei('X', 60), wer: ['p-katrin'] };
+		expect(tagStand(plan, 0, []).fertig).toBe(true);
+		const h = { tag: 0, block: 'abend', art: 'zeit', text: 'x' } as never;
+		expect(tagStand(plan, 0, [h])).toMatchObject({ hinweise: 1, fertig: false });
+	});
+
+	it('Startplan: sieben Tage, Mo bis Mi mit Hinweisen frei, Fr ganz offen', () => {
+		const plan = startLagerplaene['lager-2027'];
+		const h = lagerPruefen(plan, rahmen, sammlung);
+		expect(tagStand(plan, 4, h)).toMatchObject({ belegt: 0, alle: 3, fertig: false });
+		expect(tagStand(plan, 0, h).fertig).toBe(true);
 	});
 });
 
