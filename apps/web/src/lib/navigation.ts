@@ -153,7 +153,10 @@ const hinweise: Record<string, string> = {
 };
 
 /** Leitungswerkzeuge im Menü, Reihenfolge wie `leitungsWerkzeuge` (Rework P2). */
-/** `null`: kein eigener Menüpunkt (User 30.11.: „Planen“ ist im Kalender aufgegangen). */
+/**
+ * `null`: kein eigener Menüpunkt. „Planen“ (Termine und Infos) ist seit 30.11.
+ * im Kalender aufgegangen; seit Block F1 gehören die Elternbriefe dazu.
+ */
 const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag | null> = {
 	gruppe: {
 		id: 'gruppe',
@@ -162,7 +165,13 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag | null> = {
 		icon: 'gruppen',
 		hinweis: 'Kinder, Anwesenheit, Abzeichen'
 	},
-	planen: null,
+	planen: {
+		id: 'elternbriefe',
+		label: 'Elternbriefe',
+		pfad: '/leitung/elternbriefe',
+		icon: 'mail',
+		hinweis: 'Briefe an die Eltern, Vorlagen und Druck'
+	},
 	minis: {
 		id: 'minisplan',
 		label: wortschatz.minisDienstplan.name,

@@ -8,6 +8,40 @@ import { aktionen } from './aktionen';
 import { sichtbareGruppen } from './auswahl.svelte';
 import { eigeneKinder } from './familie.svelte';
 import { demo } from './zustand.svelte';
+import { briefeFuerGruppen } from '../elternbriefe/pruefung';
+import { briefTitel, empfaengerGruppen, familienBriefe } from './elternbriefeAktionen.svelte';
+import { gruppenName } from './gruppenNamen.svelte';
+import { namenListe } from '../elternbriefe/platzhalter';
+import type { Elternbrief } from '../elternbriefe/modell';
+
+/** „an alle Gruppen“ oder „an die Füchse und Wichtel“. */
+export function briefEmpfaengerText(b: Pick<Elternbrief, 'gruppen'>): string {
+	return b.gruppen === 'alle'
+		? 'an alle Gruppen'
+		: `an die ${namenListe(empfaengerGruppen(b).map((g) => gruppenName(g)))}`;
+}
+
+/** Verschickte Briefe für die Neuigkeiten: Familien ihre, die Leitung die ihrer Gruppen. */
+function briefeFuerNeuigkeiten() {
+	const liste =
+		demo.rolle === 'eltern'
+			? familienBriefe()
+			: demo.rolle === 'leitung'
+				? briefeFuerGruppen(
+						demo.elternbriefe,
+						sichtbareGruppen().map((g) => g.id)
+					)
+				: [];
+	return liste.map((b) => ({
+		id: b.id,
+		titel: briefTitel(b),
+		unter:
+			demo.rolle === 'leitung'
+				? `Elternbrief ${briefEmpfaengerText(b)} · von ${b.verschickt!.von}`
+				: `Elternbrief ${briefEmpfaengerText(b)}`,
+		zeit: b.verschickt!.zeit
+	}));
+}
 
 /**
  * Bewusst ohne den Kinder-Filter der Eltern: Neuigkeiten sind Inhalte der
@@ -20,6 +54,7 @@ export function meineNeuigkeiten(heute: string): Neuigkeit[] {
 		gruppen: eigeneKinder().flatMap((k) => k.gruppen),
 		leitungGruppen: demo.rolle === 'leitung' ? sichtbareGruppen().map((g) => g.id) : undefined,
 		infos: demo.infos,
+		briefe: briefeFuerNeuigkeiten(),
 		aktionen,
 		alben: demo.alben,
 		heute

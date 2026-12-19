@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	briefAendern,
+	briefArchiv,
 	briefAnlegen,
 	briefDarfLesen,
 	briefFamilien,
@@ -21,6 +22,9 @@ import {
 import { START_BRIEF_JAHR, START_BRIEF_LAGER } from './elternbriefeStart';
 import { anmelden } from './sitzung.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
+import { meineMeldungen } from './meldungenAktionen.svelte';
+import { startAufgaben } from './aufgabenJetzt.svelte';
+import { meineNeuigkeiten } from './neuigkeitenJetzt.svelte';
 
 /* Block F1: Elternbriefe im Demo-Zustand (Rechte, Verschicken, Lesestand). */
 const LAGER = { art: 'aktion', id: 'lager-2027' } as const;
@@ -198,5 +202,52 @@ describe('Kontext', () => {
 		const k = briefKontext(briefPerId(START_BRIEF_JAHR)!);
 		expect(k.gruppenNamen).toEqual(demo.gruppen.map((g) => g.name));
 		expect(k.aktion).toBeUndefined();
+	});
+});
+
+describe('Glocke, Bitte erledigen, Neuigkeiten, Archiv', () => {
+	const HEUTE = () => demo.elternbriefe[0].erstellt.slice(0, 10);
+
+	it('Eltern: Glocke meldet den Brief, Aufgabe bis Gelesen, Neuigkeit mit Pfad', () => {
+		anmelden('eltern');
+		expect(meineMeldungen().find((m) => m.id === `brief:${START_BRIEF_JAHR}`)?.text).toBe(
+			'Neuer Elternbrief: Willkommen im Jungscharjahr 2026/27'
+		);
+		const aufgabe = () => startAufgaben(HEUTE()).find((a) => a.id === `brief:${START_BRIEF_JAHR}`);
+		expect(aufgabe()?.pfad).toBe(`/neuigkeiten/brief/${START_BRIEF_JAHR}`);
+		briefGelesen(START_BRIEF_JAHR);
+		expect(aufgabe()).toBeUndefined();
+		const n = meineNeuigkeiten(HEUTE()).find((x) => x.id === `brief:${START_BRIEF_JAHR}`);
+		expect(n).toMatchObject({ art: 'brief', unter: 'Elternbrief an alle Gruppen' });
+	});
+
+	it('Entwürfe tauchen nirgends bei Familien auf', () => {
+		anmelden('eltern');
+		const alles = [
+			...meineMeldungen().map((m) => m.id),
+			...startAufgaben(HEUTE()).map((a) => a.id),
+			...meineNeuigkeiten(HEUTE()).map((x) => x.id)
+		];
+		expect(alles.some((id) => id.includes(START_BRIEF_LAGER))).toBe(false);
+	});
+
+	it('Jugendliche bekommen keine Elternbriefe', () => {
+		anmelden('jugend');
+		expect(startAufgaben(HEUTE()).some((a) => a.id.startsWith('brief:'))).toBe(false);
+	});
+
+	it('wer verschickt, bekommt den eigenen Brief nicht als neu gemeldet', () => {
+		briefVerschicken(START_BRIEF_LAGER);
+		expect(meineMeldungen().some((m) => m.id === `brief:${START_BRIEF_LAGER}`)).toBe(false);
+	});
+
+	it('Archiv: Zurückgezogene für die Leitung, mit wer und wann', () => {
+		anmelden('verantwortlich');
+		briefZurueckziehen(START_BRIEF_JAHR);
+		expect(briefArchiv()).toMatchObject([{ brief: { id: START_BRIEF_JAHR }, von: 'Theresa' }]);
+		anmelden('leitung');
+		expect(briefArchiv().length).toBe(1);
+		anmelden('eltern');
+		expect(briefArchiv()).toEqual([]);
 	});
 });

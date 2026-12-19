@@ -1,6 +1,6 @@
 /**
  * Start-Elternbriefe der Testversion (Block F1), relativ zum Stichtag: ein
- * verschickter Jahresbrief an alle Gruppen (von Theresa, vor 60 Tagen) und ein
+ * verschickter Jahresbrief an alle Gruppen (von Theresa, vor 12 Tagen) und ein
  * Lagerbrief-Entwurf von Katrin an die Füchse.
  */
 import type { Elternbrief } from '../elternbriefe/modell';
@@ -20,7 +20,7 @@ const tagMinus = (tag: string, tage: number) => {
 export function startElternbriefe(heute: string): Elternbrief[] {
 	let n = 0;
 	const schluessel = () => `s${++n}`;
-	const vorher = tagMinus(heute, 60);
+	const vorher = tagMinus(heute, 12);
 	const jahr = briefAusVorlage(
 		'jahr',
 		{ art: 'keiner' },
@@ -56,6 +56,6 @@ export function startElternbriefe(heute: string): Elternbrief[] {
 
 /** Zwei Familien haben den Jahresbrief schon gelesen. */
 export function startBriefBestaetigt(heute: string): Record<string, Record<string, string>> {
-	const am = `${tagMinus(heute, 58)}T07:40:00`;
+	const am = `${tagMinus(heute, 11)}T07:40:00`;
 	return { [START_BRIEF_JAHR]: { 'k-familie-pichler': am, 'k-familie-moser': am } };
 }

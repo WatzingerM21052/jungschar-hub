@@ -290,3 +290,25 @@ export function briefLesestand(b: Elternbrief): { gelesen: Konto[]; offen: Konto
 		offen: familien.filter((k) => !(k.id in wer))
 	};
 }
+
+/* ---------- Archiv (beim Ding, wie die Infos) ---------- */
+
+export type BriefArchivZeile = { brief: Elternbrief; am: string; von: string };
+
+/** Zurückgezogene Briefe an Gruppen, die die Leitung sieht, neueste zuerst. */
+export function briefArchiv(): BriefArchivZeile[] {
+	if (demo.rolle !== 'leitung') return [];
+	const p = ichPerson();
+	if (!p) return [];
+	const sichtbar = istVerwaltung(p)
+		? demo.gruppen.map((g) => g.id)
+		: demo.gruppen.filter((g) => g.leitung.includes(p.id)).map((g) => g.id);
+	return demo.briefeZurueckgezogen
+		.filter((z) => sichtbar.some((g) => briefGehtAn(z.brief, g)))
+		.map((z) => ({
+			brief: z.brief,
+			am: z.am,
+			von: demo.personen.find((x) => x.id === z.vonId)?.name ?? 'Jemand'
+		}))
+		.sort((a, b) => b.am.localeCompare(a.am));
+}

@@ -9,6 +9,8 @@
  * `zustand.svelte.ts` (die Aktionen dort melden, ohne Kreisimport) und
  * werden hier mit angeboten.
  */
+import { briefeFuerGruppen } from '../elternbriefe/pruefung';
+import { briefTitel } from './elternbriefeAktionen.svelte';
 import type { Aufgabe } from '../aufgaben';
 import { tagSchluessel } from '../kalender';
 import { aufgabeAlsMeldung, gelesenSchluessel, zusammenfuehren, type Meldung } from '../meldungen';
@@ -96,10 +98,20 @@ function familienMeldungen(gruppen: string[], aufgaben: Aufgabe[], ab: string): 
 			pfad: `/mehr/infos#${i.id}`,
 			zeit: i.zeit
 		}));
+	// Block F1: Elternbriefe wie Infos (auch gelesene, eigene nicht).
+	const briefe: Meldung[] = briefeFuerGruppen(demo.elternbriefe, gruppen)
+		.filter((b) => !ich.includes(b.verschickt!.vonId))
+		.map((b) => ({
+			id: `brief:${b.id}`,
+			art: 'info',
+			text: `Neuer Elternbrief: ${briefTitel(b)}`,
+			pfad: `/neuigkeiten/brief/${b.id}`,
+			zeit: b.verschickt!.zeit
+		}));
 	const uebrige = aufgaben
-		.filter((a) => !a.id.startsWith('info:'))
+		.filter((a) => !a.id.startsWith('info:') && !a.id.startsWith('brief:'))
 		.map((a) => aufgabeAlsMeldung(a, 'aufgabe', ab));
-	return [...infos, ...uebrige];
+	return [...infos, ...briefe, ...uebrige];
 }
 
 /** Alle Meldungen des angemeldeten Benutzerkontos, neueste zuerst, höchstens 30 Tage alt. */
