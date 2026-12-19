@@ -185,45 +185,52 @@
 	<article class="rezept">
 		<header class="kopf">
 			<div class="bild"><RezeptBild rezept={r} form="kopf" /></div>
-			<div class="kopfkarte">
-				<p class="marken">
-					{#each r.mahlzeiten as m (m)}<a
-							class="chip"
-							href="{resolve('/leitung/rezepte')}?mahlzeit={encodeURIComponent(m)}">{m}</a
-						>{/each}
-					{#if r.vegan}<a class="chip gut" href="{resolve('/leitung/rezepte')}?ernaehrung=vegan"
-							>vegan</a
-						>{:else if r.vegetarisch}<a
-							class="chip gut"
-							href="{resolve('/leitung/rezepte')}?ernaehrung=vegetarisch">vegetarisch</a
-						>{/if}
-					{#if r.archiviert}<span class="chip warn">im Archiv</span>{/if}
-				</p>
-				<h1>{r.name}</h1>
-				{#if r.beschreibung}<p class="beschreibung">{r.beschreibung}</p>{/if}
-				<p class="byline"><Icon name="pencil" groesse={14} /> Zuletzt geändert am {geaendert}</p>
+			<div class="kopf-text">
+				<div class="titelblock">
+					<p class="marken">
+						{#each r.mahlzeiten as m (m)}<a
+								class="chip"
+								href="{resolve('/leitung/rezepte')}?mahlzeit={encodeURIComponent(m)}">{m}</a
+							>{/each}
+						{#if r.vegan}<a class="chip gut" href="{resolve('/leitung/rezepte')}?ernaehrung=vegan"
+								>vegan</a
+							>{:else if r.vegetarisch}<a
+								class="chip gut"
+								href="{resolve('/leitung/rezepte')}?ernaehrung=vegetarisch">vegetarisch</a
+							>{/if}
+						{#if r.archiviert}<span class="chip warn">im Archiv</span>{/if}
+					</p>
+					<h1>{r.name}</h1>
+					{#if r.beschreibung}<p class="beschreibung">{r.beschreibung}</p>{/if}
+					<p class="byline">Zuletzt geändert am {geaendert}</p>
+				</div>
 
 				<dl class="eckdaten">
 					<div>
+						<Icon name="clock" groesse={20} />
 						<dt>Zeit</dt>
 						<dd>{r.dauer ? `${r.dauer} Min.` : 'offen'}</dd>
 					</div>
 					{#if r.portionen > 1}
 						<div>
+							<Icon name="users" groesse={20} />
 							<dt>Vorlage</dt>
-							<dd>{r.portionen} Personen</dd>
+							<dd>{r.portionen} Pers.</dd>
 						</div>
 					{:else}
 						<div>
+							<Icon name="utensils" groesse={20} />
 							<dt>Zutaten</dt>
 							<dd>{r.zutaten.length}</dd>
 						</div>
 					{/if}
 					<div>
+						<Icon name="flame" groesse={20} />
 						<dt>Aufwand</dt>
 						<dd>{r.schwierigkeit ?? 'offen'}</dd>
 					</div>
 					<div>
+						<Icon name="calendar" groesse={20} />
 						<dt>Geplant</dt>
 						<dd>{verwendet ? `${verwendet}-mal` : 'noch nie'}</dd>
 					</div>
@@ -231,20 +238,22 @@
 
 				<div class="aktionen">
 					<button type="button" class="knopf haupt" onclick={() => (kochOffen = true)}
-						><Icon name="chef-hat" groesse={18} /> Kochmodus</button
+						><Icon name="chef-hat" groesse={18} /> Kochmodus starten</button
 					>
-					{#if darf}
-						<button type="button" class="knopf" onclick={() => (bearbeitenOffen = true)}
-							><Icon name="pencil" groesse={18} /> Bearbeiten</button
+					<div class="neben">
+						{#if darf}
+							<button type="button" class="knopf" onclick={() => (bearbeitenOffen = true)}
+								><Icon name="pencil" groesse={18} /> Bearbeiten</button
+							>
+							<button type="button" class="knopf" onclick={() => (sammlungOffen = true)}
+								><Icon name="bookmark" groesse={18} /> Sammlung</button
+							>
+						{/if}
+						<button type="button" class="knopf" onclick={druckenJetzt}
+							><Icon name="printer" groesse={18} /> Drucken</button
 						>
-						<button type="button" class="knopf" onclick={() => (sammlungOffen = true)}
-							><Icon name="bookmark" groesse={18} /> Sammlung</button
-						>
-					{/if}
-					<button type="button" class="knopf" onclick={druckenJetzt}
-						><Icon name="printer" groesse={18} /> Drucken</button
-					>
-					{#if mehr.length}<MehrMenue bezeichnung={r.name} eintraege={mehr} />{/if}
+						{#if mehr.length}<MehrMenue bezeichnung={r.name} eintraege={mehr} />{/if}
+					</div>
 				</div>
 			</div>
 		</header>
@@ -340,66 +349,75 @@
 						</aside>
 					{/if}
 				</section>
-				<section class="details" aria-label="Details">
-					<section class="kachel" aria-labelledby="{uid}-allergene">
-						<h2 id="{uid}-allergene">Allergene</h2>
-						{#if r.allergene.length}
-							<ul class="kacheln">
-								{#each r.allergene as a (a)}
-									<li><span class="buchstabe">{a}</span> {allergenName(a)}</li>
-								{/each}
-							</ul>
-						{:else}
-							<p class="leise">Keine der 14 Hauptallergene eingetragen.</p>
-						{/if}
+				<section class="details" aria-labelledby="{uid}-wissen">
+					<h2 id="{uid}-wissen">Gut zu wissen</h2>
+					<section class="zeile" aria-labelledby="{uid}-allergene">
+						<h3 id="{uid}-allergene">Allergene</h3>
+						<div class="wert">
+							{#if r.allergene.length}
+								<ul class="kacheln">
+									{#each r.allergene as a (a)}
+										<li><span class="buchstabe">{a}</span> {allergenName(a)}</li>
+									{/each}
+								</ul>
+							{:else}
+								<p class="leise">Keine der 14 Hauptallergene eingetragen.</p>
+							{/if}
+						</div>
 					</section>
 
-					<section class="kachel" aria-labelledby="{uid}-geplant">
-						<h2 id="{uid}-geplant">Geplant in</h2>
-						{#if geplant.length}
-							<ul class="geplant">
-								{#each geplant as g, i (i)}
-									<li>
-										<a href={resolve('/aktionen/[id]/organisation', { id: g.aktionId })}>
-											<span class="g-titel">{g.aktion}</span>
-											<span class="leise klein"
-												>{tag(g.datum)} · {g.mahlzeit}{g.alternative
-													? ' · als Alternative'
-													: ''}</span
-											>
-										</a>
-									</li>
-								{/each}
-							</ul>
-						{:else}
-							<p class="leise">
-								Noch in keinem Lager geplant. Im Essensplan eines Lagers auswählen.
-							</p>
-						{/if}
+					<section class="zeile" aria-labelledby="{uid}-geplant">
+						<h3 id="{uid}-geplant">Geplant in</h3>
+						<div class="wert">
+							{#if geplant.length}
+								<ul class="geplant">
+									{#each geplant as g, i (i)}
+										<li>
+											<a href={resolve('/aktionen/[id]/organisation', { id: g.aktionId })}>
+												<span class="g-titel">{g.aktion}</span>
+												<span class="leise klein"
+													>{tag(g.datum)} · {g.mahlzeit}{g.alternative
+														? ' · als Alternative'
+														: ''}</span
+												>
+											</a>
+										</li>
+									{/each}
+								</ul>
+							{:else}
+								<p class="leise">
+									Noch in keinem Lager geplant. Im Essensplan eines Lagers auswählen.
+								</p>
+							{/if}
+						</div>
 					</section>
 
-					<section class="kachel" aria-labelledby="{uid}-sammlungen">
-						<h2 id="{uid}-sammlungen">Sammlungen</h2>
-						{#if sammlungen.length}
-							<p class="marken">
-								{#each sammlungen as s (s.id)}<a
-										class="chip"
-										href={resolve('/leitung/rezepte/sammlungen/[id]', { id: s.id })}>{s.name}</a
-									>{/each}
-							</p>
-						{:else}
-							<p class="leise">In keiner Sammlung.</p>
-						{/if}
+					<section class="zeile" aria-labelledby="{uid}-sammlungen">
+						<h3 id="{uid}-sammlungen">Sammlungen</h3>
+						<div class="wert">
+							{#if sammlungen.length}
+								<p class="marken">
+									{#each sammlungen as s (s.id)}<a
+											class="chip"
+											href={resolve('/leitung/rezepte/sammlungen/[id]', { id: s.id })}>{s.name}</a
+										>{/each}
+								</p>
+							{:else}
+								<p class="leise">In keiner Sammlung.</p>
+							{/if}
+						</div>
 					</section>
 
 					{#if r.quelle}
-						<section class="kachel" aria-labelledby="{uid}-quelle">
-							<h2 id="{uid}-quelle">Quelle</h2>
-							<p class="quelle">
-								{#if link}<a href={link} target="_blank" rel="noopener noreferrer external"
-										>{r.quelle}</a
-									>{:else}{r.quelle}{/if}
-							</p>
+						<section class="zeile" aria-labelledby="{uid}-quelle">
+							<h3 id="{uid}-quelle">Quelle</h3>
+							<div class="wert">
+								<p class="quelle">
+									{#if link}<a href={link} target="_blank" rel="noopener noreferrer external"
+											>{r.quelle}</a
+										>{:else}{r.quelle}{/if}
+								</p>
+							</div>
 						</section>
 					{/if}
 				</section>
@@ -449,26 +467,42 @@
 			opacity: 0;
 		}
 	}
+	/* Kopf als eine Karte über die volle Breite: Bild links, Text rechts,
+	   gleiche Kanten wie der Inhalt darunter. */
 	.kopf {
-		position: relative;
 		display: grid;
-	}
-	.kopfkarte {
-		position: relative;
-		width: min(680px, calc(100% - 2 * var(--abstand-5)));
-		margin: -96px 0 0 var(--abstand-5);
-		padding: var(--abstand-5);
+		grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+		overflow: hidden;
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross);
 		background: var(--flaeche);
-		box-shadow: 0 18px 48px -18px rgba(11, 40, 42, 0.28);
+		box-shadow: 0 18px 44px -26px rgba(11, 40, 42, 0.35);
+	}
+	.bild {
+		min-height: 100%;
+	}
+	.bild :global(img) {
+		height: 100%;
+		min-height: 320px;
+		max-height: none;
+		aspect-ratio: auto;
+		border-radius: 0;
+	}
+	.kopf-text {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-4);
+		padding: var(--abstand-5);
+		min-width: 0;
+	}
+	.titelblock {
 		display: grid;
 		gap: var(--abstand-2);
 	}
 	h1 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
-		font-size: clamp(32px, 4.6vw, 48px);
+		font-size: clamp(30px, 3.4vw, 44px);
 		font-weight: 600;
 		line-height: 1.05;
 		letter-spacing: -0.01em;
@@ -489,9 +523,6 @@
 		line-height: 1.5;
 	}
 	.byline {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
 		margin: 0;
 		color: var(--text-leise);
 		font-size: 13px;
@@ -542,39 +573,57 @@
 	.eckdaten {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		width: 100%;
-		margin: var(--abstand-3) 0 0;
-		padding: var(--abstand-3) 0;
-		border-block: 1px solid var(--farbe-linie);
+		gap: var(--abstand-2);
+		margin: 0;
 	}
 	.eckdaten > div {
-		padding: 0 var(--abstand-3);
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-rows: auto auto;
+		column-gap: 8px;
+		align-items: center;
+		padding: 10px 12px;
+		border-radius: var(--radius-mittel);
+		background: color-mix(in srgb, var(--akzent) 7%, var(--flaeche));
 	}
-	.eckdaten > div:first-child {
-		padding-left: 0;
-	}
-	.eckdaten > div + div {
-		border-left: 1px solid var(--farbe-linie);
+	.eckdaten :global(svg) {
+		grid-row: span 2;
+		color: var(--akzent);
 	}
 	dt {
 		color: var(--text-leise);
-		font-size: 12.5px;
+		font-size: 12px;
+		line-height: 1.2;
 	}
 	dd {
-		margin: 2px 0 0;
-		font-family: var(--schrift-anzeige);
-		font-size: 24px;
-		font-weight: 600;
-		line-height: 1.1;
+		margin: 0;
+		font-size: 15.5px;
+		font-weight: 700;
+		line-height: 1.25;
 		font-variant-numeric: tabular-nums;
 		overflow-wrap: anywhere;
 	}
+	/* Hauptknopf über die ganze Breite, darunter gleich breite Nebenknöpfe. */
 	.aktionen {
+		display: grid;
+		gap: var(--abstand-2);
+		margin-top: auto;
+	}
+	.knopf.haupt {
+		justify-content: center;
+		min-height: 48px;
+		font-size: 15.5px;
+	}
+	.neben {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--abstand-2);
-		margin-top: var(--abstand-2);
+	}
+	.neben .knopf {
+		flex: 1 1 0;
+		justify-content: center;
+		min-width: 0;
+		padding: 0 10px;
 	}
 	.knopf,
 	.knopf-klein {
@@ -803,27 +852,36 @@
 	.tipp p {
 		margin: 2px 0 0;
 	}
-	/* ---------- Details als Kacheln ---------- */
+	/* ---------- Gut zu wissen: eine Karte, Zeilen mit Label links ---------- */
 	.details {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-		gap: var(--abstand-3);
-	}
-	.kachel {
-		display: grid;
-		align-content: start;
-		gap: var(--abstand-2);
-		padding: var(--abstand-3);
+		padding: var(--abstand-4) var(--abstand-5);
 		border: 1px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
+		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 	}
-	.kachel h2 {
-		font-family: inherit;
-		font-size: 12.5px;
-		font-weight: 700;
+	.details > h2 {
+		margin-bottom: var(--abstand-2);
+	}
+	.zeile {
+		display: grid;
+		grid-template-columns: 140px minmax(0, 1fr);
+		gap: var(--abstand-3);
+		align-items: start;
+		padding: var(--abstand-3) 0;
+	}
+	.zeile + .zeile {
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.zeile h3 {
+		margin: 0;
+		padding-top: 4px;
 		color: var(--text-leise);
-		letter-spacing: 0.02em;
+		font-size: 13.5px;
+		font-weight: 700;
+	}
+	.wert {
+		min-width: 0;
 	}
 	.kacheln {
 		list-style: none;
@@ -896,8 +954,13 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 		gap: var(--abstand-3);
+	}
+	@media (min-width: 900px) and (max-width: 1279px) {
+		.eckdaten {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	@media (max-width: 899px) {
 		.inhalt {
@@ -906,30 +969,39 @@
 		.zutaten-spalte {
 			position: static;
 		}
-		.kopfkarte {
-			margin-inline: auto;
+		.kopf {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.bild :global(img) {
+			min-height: 0;
+			aspect-ratio: 16 / 8;
 		}
 	}
 	@media (max-width: 599px) {
-		.kopfkarte {
-			width: calc(100% - 2 * var(--abstand-3));
-			margin-top: -40px;
+		.kopf-text {
 			padding: var(--abstand-4) var(--abstand-3);
 		}
 		.eckdaten {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			row-gap: var(--abstand-3);
 		}
-		.eckdaten > div:nth-child(3) {
-			border-left: 0;
-			padding-left: 0;
+		.neben {
+			gap: 6px;
 		}
-		dd {
-			font-size: 21px;
+		/* Schmal: Symbol über der Beschriftung, damit alle drei Platz haben. */
+		.neben .knopf {
+			flex-direction: column;
+			gap: 2px;
+			min-height: 56px;
+			padding: 6px 4px;
+			border-radius: var(--radius-mittel);
+			font-size: 13px;
 		}
-		.aktionen .knopf {
-			flex: 1 1 40%;
-			justify-content: center;
+		.details {
+			padding: var(--abstand-4) var(--abstand-3);
+		}
+		.zeile {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 6px;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

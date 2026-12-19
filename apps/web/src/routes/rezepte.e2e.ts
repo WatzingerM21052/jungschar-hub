@@ -64,7 +64,7 @@ test('Rezeptseite und Sammlung direkt aufrufbar (vorab gebaut), Kochmodus', asyn
 	await alsLeitung(page);
 	await page.goto('/leitung/rezepte/kaiserschmarrn');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kaiserschmarrn mit Apfelmus');
-	await page.getByRole('button', { name: 'Kochmodus' }).click();
+	await page.getByRole('button', { name: 'Kochmodus starten' }).click();
 	const koch = page.getByRole('dialog', { name: /Kochmodus/ });
 	await expect(koch).toContainText('Schritt 1 von');
 	await koch.getByRole('button', { name: 'Weiter' }).click();
