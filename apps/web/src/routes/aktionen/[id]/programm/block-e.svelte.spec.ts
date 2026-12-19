@@ -32,7 +32,7 @@ describe('Block E1: Lagerprogramm', () => {
 		anmelden('leitung');
 		await zeigen();
 		await expect.element(page.getByText('12 von 21 Blöcken geplant')).toBeVisible();
-		expect(document.querySelectorAll('.tag').length).toBe(7);
+		expect(document.querySelectorAll('[role=tab]').length).toBe(7);
 		await expect
 			.element(page.getByRole('heading', { name: 'Material fürs ganze Lager' }))
 			.toBeVisible();

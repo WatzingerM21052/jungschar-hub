@@ -519,6 +519,32 @@ export function lagerMaterial(plan: Lagerplan, s: Sammlung): LagerMaterialZeile[
 }
 
 /** Wie weit der Plan ist: belegte Blöcke von allen. */
+/**
+ * Zeilen der Übersicht (alle Tage auf einen Blick): erst die Blöcke der
+ * Vorlage, dann Blöcke, die nur einzelne Tage haben, in der Reihenfolge,
+ * in der sie zuerst vorkommen. Der Name kommt aus der Vorlage, sonst vom
+ * ersten Tag mit dem Block.
+ */
+export function uebersichtZeilen(plan: Lagerplan): { id: BlockId; text: string }[] {
+	const zeilen = bloeckeIm(plan.ablauf).map((b) => ({ id: b.id, text: b.text }));
+	for (const t of plan.tage)
+		for (const b of bloeckeIm(ablaufAm(plan, t)))
+			if (!zeilen.some((z) => z.id === b.id)) zeilen.push({ id: b.id, text: b.text });
+	return zeilen;
+}
+
+/** Stand eines Tages für die Tagesleiste: alle Blöcke belegt und ohne Hinweis = fertig. */
+export function tagStand(
+	plan: Lagerplan,
+	tag: number,
+	hinweise: LagerHinweis[]
+): { belegt: number; alle: number; hinweise: number; fertig: boolean } {
+	const bl = bloeckeIm(ablaufAm(plan, plan.tage[tag]));
+	const belegt = bl.filter((b) => !!plan.tage[tag].bloecke[b.id]?.punkt).length;
+	const h = hinweise.filter((x) => x.tag === tag).length;
+	return { belegt, alle: bl.length, hinweise: h, fertig: belegt === bl.length && h === 0 };
+}
+
 export function planStand(plan: Lagerplan): { belegt: number; alle: number } {
 	const bloecke = plan.tage.flatMap((t) =>
 		bloeckeIm(ablaufAm(plan, t)).map((b) => blockAm(t, b.id))
