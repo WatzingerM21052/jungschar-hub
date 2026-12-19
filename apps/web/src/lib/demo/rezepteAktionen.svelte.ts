@@ -58,15 +58,17 @@ function neueId(name: string): string {
 }
 
 function slug(name: string, ersatz: string): string {
+	// Deutsch lesbar: „Gemüsereis“ wird gemuesereis, nicht gemusereis.
+	const umlaut: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };
 	return (
 		name
 			.toLowerCase()
+			.replace(/[äöüß]/g, (z) => umlaut[z])
 			.normalize('NFKD')
-			.replace(/[̀-ͯ]/g, '')
-			.replace(/ß/g, 'ss')
+			.replace(/\p{M}/gu, '')
 			.replace(/[^a-z0-9]+/g, '-')
-			.replace(/^-|-$/g, '')
-			.slice(0, 30) || ersatz
+			.slice(0, 30)
+			.replace(/^-+|-+$/g, '') || ersatz
 	);
 }
 function eindeutig(basis: string, vergeben: (id: string) => boolean): string {
@@ -254,6 +256,7 @@ export function rezeptGeplantIn(id: string): GeplantIn[] {
 	for (const [aktionId, o] of Object.entries(demo.lagerorga)) {
 		const plan = demo.lagerplaene[aktionId];
 		const name = aktionen.find((a) => a.id === aktionId)?.titel ?? aktionId;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur für die Rechnung, kein Zustand
 		const texte = new Map(plan ? mahlzeiten(plan).map((m) => [m.schluessel, m.text]) : []);
 		for (const [k, e] of Object.entries(o.essen)) {
 			if (e.gericht !== id && e.alternative !== id) continue;
@@ -340,6 +343,7 @@ export function sammlungRezepteSetzen(id: string, rezeptIds: string[]): Umkehr |
 	if (!darfLagerPlanen()) return null;
 	const s = sammlung(id);
 	if (!s) return null;
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur für die Rechnung, kein Zustand
 	const da = new Set(demo.rezepte.map((r) => r.id));
 	const neu = rezeptIds.filter((r, i, l) => da.has(r) && l.indexOf(r) === i);
 	// Bisherige Reihenfolge behalten, Neue hinten anhängen.

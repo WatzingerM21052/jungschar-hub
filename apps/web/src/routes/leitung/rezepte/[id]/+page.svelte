@@ -105,7 +105,8 @@
 		const name = rezept.name;
 		const jetzt = !rezept.archiviert;
 		const u = rezeptArchivieren(rezept.id, jetzt);
-		if (u) melden(jetzt ? `„${name}“ ist im Archiv.` : `„${name}“ ist wieder da.`, { rueckgaengig: u });
+		if (u)
+			melden(jetzt ? `„${name}“ ist im Archiv.` : `„${name}“ ist wieder da.`, { rueckgaengig: u });
 	}
 	async function kopieren() {
 		if (!rezept) return;
@@ -140,7 +141,12 @@
 	const mehr = $derived.by(() => {
 		if (!rezept) return [];
 		const liste: { text: string; aktion: () => void; gefahr?: boolean; icon?: IconName }[] = [];
-		if (darf) liste.push({ text: 'Auf Lager-Einkauf', icon: 'clipboard-list', aktion: () => (einkaufOffen = true) });
+		if (darf)
+			liste.push({
+				text: 'Auf Lager-Einkauf',
+				icon: 'clipboard-list',
+				aktion: () => (einkaufOffen = true)
+			});
 		if (darf) liste.push({ text: 'Kopie anlegen', icon: 'share', aktion: kopieren });
 		liste.push({ text: 'Als Datei speichern', icon: 'download', aktion: alsDatei });
 		if (darf)
@@ -150,7 +156,12 @@
 				aktion: archivUmschalten
 			});
 		if (darf && rezept.archiviert && verwendet === 0)
-			liste.push({ text: 'Endgültig löschen', icon: 'trash', gefahr: true, aktion: () => (loeschenOffen = true) });
+			liste.push({
+				text: 'Endgültig löschen',
+				icon: 'trash',
+				gefahr: true,
+				aktion: () => (loeschenOffen = true)
+			});
 		return liste;
 	});
 </script>
@@ -190,30 +201,30 @@
 				</p>
 				<h1>{r.name}</h1>
 				{#if r.beschreibung}<p class="beschreibung">{r.beschreibung}</p>{/if}
-				<p class="leise klein">Zuletzt geändert am {geaendert}</p>
+				<p class="byline"><Icon name="pencil" groesse={14} /> Zuletzt geändert am {geaendert}</p>
 
 				<dl class="eckdaten">
 					<div>
-						<dt><Icon name="clock" groesse={18} /> Zeit</dt>
+						<dt>Zeit</dt>
 						<dd>{r.dauer ? `${r.dauer} Min.` : 'offen'}</dd>
 					</div>
 					{#if r.portionen > 1}
 						<div>
-							<dt><Icon name="users" groesse={18} /> Vorlage</dt>
+							<dt>Vorlage</dt>
 							<dd>{r.portionen} Personen</dd>
 						</div>
 					{:else}
 						<div>
-							<dt><Icon name="list-checks" groesse={18} /> Zutaten</dt>
+							<dt>Zutaten</dt>
 							<dd>{r.zutaten.length}</dd>
 						</div>
 					{/if}
 					<div>
-						<dt><Icon name="flame" groesse={18} /> Aufwand</dt>
+						<dt>Aufwand</dt>
 						<dd>{r.schwierigkeit ?? 'offen'}</dd>
 					</div>
 					<div>
-						<dt><Icon name="calendar-days" groesse={18} /> Geplant</dt>
+						<dt>Geplant</dt>
 						<dd>{verwendet ? `${verwendet}-mal` : 'noch nie'}</dd>
 					</div>
 				</dl>
@@ -239,8 +250,8 @@
 		</header>
 
 		<div class="inhalt">
-			<div class="haupt-spalte">
-				<section class="karte" aria-labelledby="{uid}-zutaten">
+			<aside class="zutaten-spalte">
+				<section class="karte zutaten-karte" aria-labelledby="{uid}-zutaten">
 					<div class="karten-kopf">
 						<h2 id="{uid}-zutaten">Zutaten</h2>
 						<span class="personen">
@@ -261,7 +272,8 @@
 								type="button"
 								class="schnellwahl"
 								aria-pressed={personen === s.n}
-								onclick={() => (personen = s.n)}>{s.n}{#if s.text}&nbsp;· {s.text}{/if}</button
+								onclick={() => (personen = s.n)}
+								>{s.n}{#if s.text}&nbsp;· {s.text}{/if}</button
 							>
 						{/each}
 					</div>
@@ -297,8 +309,9 @@
 						<p class="leise">Noch keine Zutaten.</p>
 					{/if}
 				</section>
-
-				<section class="karte" aria-labelledby="{uid}-schritte">
+			</aside>
+			<div class="haupt-spalte">
+				<section class="ablauf" aria-labelledby="{uid}-schritte">
 					<div class="karten-kopf">
 						<h2 id="{uid}-schritte">Zubereitung</h2>
 						{#if r.zubereitung.length}<span class="leise klein"
@@ -308,7 +321,10 @@
 					{#if r.zubereitung.length}
 						<ol class="schritte">
 							{#each r.zubereitung as s, i (i)}
-								<li><span class="nr" aria-hidden="true">{i + 1}</span><p>{s}</p></li>
+								<li>
+									<span class="nr" aria-hidden="true">{i + 1}</span>
+									<p>{s}</p>
+								</li>
 							{/each}
 						</ol>
 					{:else}
@@ -317,71 +333,77 @@
 					{#if r.tipp}
 						<aside class="tipp">
 							<Icon name="sparkles" groesse={20} />
-							<div><strong>Tipp für die Lagerküche</strong><p>{r.tipp}</p></div>
+							<div>
+								<strong>Tipp für die Lagerküche</strong>
+								<p>{r.tipp}</p>
+							</div>
 						</aside>
 					{/if}
 				</section>
-			</div>
-
-			<aside class="seiten-spalte">
-				<section class="karte klein-karte" aria-labelledby="{uid}-allergene">
-					<h2 id="{uid}-allergene">Allergene</h2>
-					{#if r.allergene.length}
-						<ul class="kacheln">
-							{#each r.allergene as a (a)}
-								<li><span class="buchstabe">{a}</span> {allergenName(a)}</li>
-							{/each}
-						</ul>
-					{:else}
-						<p class="leise">Keine der 14 Hauptallergene eingetragen.</p>
-					{/if}
-				</section>
-
-				<section class="karte klein-karte" aria-labelledby="{uid}-geplant">
-					<h2 id="{uid}-geplant">Geplant in</h2>
-					{#if geplant.length}
-						<ul class="geplant">
-							{#each geplant as g, i (i)}
-								<li>
-									<a href={resolve('/aktionen/[id]/organisation', { id: g.aktionId })}>
-										<span class="g-titel">{g.aktion}</span>
-										<span class="leise klein"
-											>{tag(g.datum)} · {g.mahlzeit}{g.alternative ? ' · als Alternative' : ''}</span
-										>
-									</a>
-								</li>
-							{/each}
-						</ul>
-					{:else}
-						<p class="leise">Noch in keinem Lager geplant. Im Essensplan eines Lagers auswählen.</p>
-					{/if}
-				</section>
-
-				<section class="karte klein-karte" aria-labelledby="{uid}-sammlungen">
-					<h2 id="{uid}-sammlungen">Sammlungen</h2>
-					{#if sammlungen.length}
-						<p class="marken">
-							{#each sammlungen as s (s.id)}<a
-									class="chip"
-									href={resolve('/leitung/rezepte/sammlungen/[id]', { id: s.id })}>{s.name}</a
-								>{/each}
-						</p>
-					{:else}
-						<p class="leise">In keiner Sammlung.</p>
-					{/if}
-				</section>
-
-				{#if r.quelle}
-					<section class="karte klein-karte" aria-labelledby="{uid}-quelle">
-						<h2 id="{uid}-quelle">Quelle</h2>
-						<p class="quelle">
-							{#if link}<a href={link} target="_blank" rel="noopener noreferrer external"
-									>{r.quelle}</a
-								>{:else}{r.quelle}{/if}
-						</p>
+				<section class="details" aria-label="Details">
+					<section class="kachel" aria-labelledby="{uid}-allergene">
+						<h2 id="{uid}-allergene">Allergene</h2>
+						{#if r.allergene.length}
+							<ul class="kacheln">
+								{#each r.allergene as a (a)}
+									<li><span class="buchstabe">{a}</span> {allergenName(a)}</li>
+								{/each}
+							</ul>
+						{:else}
+							<p class="leise">Keine der 14 Hauptallergene eingetragen.</p>
+						{/if}
 					</section>
-				{/if}
-			</aside>
+
+					<section class="kachel" aria-labelledby="{uid}-geplant">
+						<h2 id="{uid}-geplant">Geplant in</h2>
+						{#if geplant.length}
+							<ul class="geplant">
+								{#each geplant as g, i (i)}
+									<li>
+										<a href={resolve('/aktionen/[id]/organisation', { id: g.aktionId })}>
+											<span class="g-titel">{g.aktion}</span>
+											<span class="leise klein"
+												>{tag(g.datum)} · {g.mahlzeit}{g.alternative
+													? ' · als Alternative'
+													: ''}</span
+											>
+										</a>
+									</li>
+								{/each}
+							</ul>
+						{:else}
+							<p class="leise">
+								Noch in keinem Lager geplant. Im Essensplan eines Lagers auswählen.
+							</p>
+						{/if}
+					</section>
+
+					<section class="kachel" aria-labelledby="{uid}-sammlungen">
+						<h2 id="{uid}-sammlungen">Sammlungen</h2>
+						{#if sammlungen.length}
+							<p class="marken">
+								{#each sammlungen as s (s.id)}<a
+										class="chip"
+										href={resolve('/leitung/rezepte/sammlungen/[id]', { id: s.id })}>{s.name}</a
+									>{/each}
+							</p>
+						{:else}
+							<p class="leise">In keiner Sammlung.</p>
+						{/if}
+					</section>
+
+					{#if r.quelle}
+						<section class="kachel" aria-labelledby="{uid}-quelle">
+							<h2 id="{uid}-quelle">Quelle</h2>
+							<p class="quelle">
+								{#if link}<a href={link} target="_blank" rel="noopener noreferrer external"
+										>{r.quelle}</a
+									>{:else}{r.quelle}{/if}
+							</p>
+						</section>
+					{/if}
+				</section>
+			</div>
 		</div>
 
 		{#if aehnlich.length}
@@ -415,9 +437,17 @@
 {/if}
 
 <style>
+	/* Ruhige, edle Rezeptseite (E2c): großes Bild, überlappende Karte mit
+	   Anzeigeschrift, Zutaten als mitlaufende Spalte, Schritte daneben. */
 	.rezept {
 		display: grid;
-		gap: var(--abstand-4);
+		gap: var(--abstand-5);
+		animation: auftauchen 0.35s ease both;
+	}
+	@keyframes auftauchen {
+		from {
+			opacity: 0;
+		}
 	}
 	.kopf {
 		position: relative;
@@ -425,34 +455,46 @@
 	}
 	.kopfkarte {
 		position: relative;
-		width: min(760px, calc(100% - 2 * var(--abstand-5)));
-		margin: -72px auto 0;
-		padding: var(--abstand-4) var(--abstand-5);
+		width: min(680px, calc(100% - 2 * var(--abstand-5)));
+		margin: -96px 0 0 var(--abstand-5);
+		padding: var(--abstand-5);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross);
 		background: var(--flaeche);
-		box-shadow: var(--schatten-schwebend);
+		box-shadow: 0 18px 48px -18px rgba(11, 40, 42, 0.28);
 		display: grid;
 		gap: var(--abstand-2);
-		text-align: center;
-		justify-items: center;
 	}
 	h1 {
 		margin: 0;
-		font-family: var(--schrift-titel, inherit);
-		font-size: clamp(26px, 4vw, 36px);
-		line-height: 1.15;
+		font-family: var(--schrift-anzeige);
+		font-size: clamp(32px, 4.6vw, 48px);
+		font-weight: 600;
+		line-height: 1.05;
+		letter-spacing: -0.01em;
 		overflow-wrap: anywhere;
 	}
 	h2 {
 		margin: 0;
-		font-size: 18px;
+		font-family: var(--schrift-anzeige);
+		font-size: 24px;
+		font-weight: 600;
+		line-height: 1.15;
 	}
 	.beschreibung {
 		margin: 0;
 		max-width: 60ch;
-		color: var(--text);
+		color: var(--text-leise);
 		font-size: 17px;
+		line-height: 1.5;
+	}
+	.byline {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin: 0;
+		color: var(--text-leise);
+		font-size: 13px;
 	}
 	.leise {
 		margin: 0;
@@ -465,29 +507,35 @@
 	.marken {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
 		gap: 6px;
 		margin: 0;
 	}
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		min-height: 28px;
+		min-height: 26px;
 		padding: 0 10px;
+		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
-		background: color-mix(in srgb, var(--text) 7%, transparent);
+		background: transparent;
 		color: var(--text);
-		font-size: 13px;
+		font-size: 12.5px;
 		font-weight: 700;
 		text-decoration: none;
+		transition:
+			background-color 0.18s ease,
+			border-color 0.18s ease;
 	}
 	a.chip:hover {
+		border-color: var(--akzent);
 		background: var(--akzent-hell);
 	}
 	.chip.gut {
-		background: color-mix(in srgb, var(--erfolg) 16%, transparent);
+		border-color: color-mix(in srgb, var(--erfolg) 40%, transparent);
+		background: color-mix(in srgb, var(--erfolg) 12%, transparent);
 	}
 	.chip.warn {
+		border-color: transparent;
 		background: var(--warnung-flaeche);
 		color: var(--warnung-dunkel);
 	}
@@ -495,55 +543,59 @@
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		width: 100%;
-		margin: var(--abstand-2) 0 0;
+		margin: var(--abstand-3) 0 0;
+		padding: var(--abstand-3) 0;
 		border-block: 1px solid var(--farbe-linie);
 	}
 	.eckdaten > div {
-		padding: var(--abstand-2) 4px;
+		padding: 0 var(--abstand-3);
+	}
+	.eckdaten > div:first-child {
+		padding-left: 0;
 	}
 	.eckdaten > div + div {
 		border-left: 1px solid var(--farbe-linie);
 	}
 	dt {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
 		color: var(--text-leise);
 		font-size: 12.5px;
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-	}
-	dt :global(svg) {
-		color: var(--akzent);
 	}
 	dd {
 		margin: 2px 0 0;
-		font-weight: 700;
+		font-family: var(--schrift-anzeige);
+		font-size: 24px;
+		font-weight: 600;
+		line-height: 1.1;
+		font-variant-numeric: tabular-nums;
+		overflow-wrap: anywhere;
 	}
 	.aktionen {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
 		align-items: center;
 		gap: var(--abstand-2);
-		margin-top: var(--abstand-1);
+		margin-top: var(--abstand-2);
 	}
 	.knopf,
 	.knopf-klein {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		min-height: 44px;
-		padding: 0 var(--abstand-4);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-knopf);
+		min-height: 42px;
+		padding: 0 16px;
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
+		font-size: 14.5px;
 		font-weight: 700;
 		text-decoration: none;
 		cursor: pointer;
+		transition:
+			background-color 0.18s ease,
+			border-color 0.18s ease,
+			box-shadow 0.18s ease;
 	}
 	.knopf:hover,
 	.knopf-klein:hover {
@@ -554,20 +606,26 @@
 		border-color: transparent;
 		background: var(--akzent);
 		color: var(--akzent-text);
+		box-shadow: 0 6px 16px -8px var(--akzent);
 	}
 	.knopf.haupt:hover {
 		background: var(--akzent-dunkel);
 	}
+	/* ---------- Inhalt ---------- */
 	.inhalt {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
-		gap: var(--abstand-4);
+		grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+		gap: var(--abstand-5);
 		align-items: start;
 	}
-	.haupt-spalte,
-	.seiten-spalte {
+	.zutaten-spalte {
+		position: sticky;
+		top: var(--abstand-4);
+	}
+	.haupt-spalte {
 		display: grid;
 		gap: var(--abstand-4);
+		min-width: 0;
 	}
 	.karte {
 		display: grid;
@@ -576,9 +634,6 @@
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross);
 		background: var(--flaeche);
-	}
-	.klein-karte {
-		gap: var(--abstand-2);
 	}
 	.karten-kopf {
 		display: flex;
@@ -600,39 +655,54 @@
 		gap: 6px;
 	}
 	.schnellwahl {
-		min-height: 36px;
+		min-height: 32px;
 		padding: 0 12px;
-		border: 1.5px solid var(--farbe-linie);
+		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 13.5px;
+		font-size: 13px;
 		font-weight: 700;
 		cursor: pointer;
+		transition:
+			background-color 0.18s ease,
+			border-color 0.18s ease,
+			color 0.18s ease;
+	}
+	.schnellwahl:hover {
+		border-color: var(--akzent);
 	}
 	.schnellwahl[aria-pressed='true'] {
 		border-color: var(--akzent);
-		background: var(--akzent-hell);
+		background: var(--akzent);
+		color: var(--akzent-text);
 	}
 	.zutaten {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-		gap: 0 var(--abstand-4);
 	}
 	.zutaten label {
 		display: grid;
-		grid-template-columns: 22px 7em minmax(0, 1fr);
+		grid-template-columns: 22px 6.5em minmax(0, 1fr);
 		align-items: center;
-		gap: 8px;
+		gap: 10px;
 		min-height: 44px;
-		padding: 4px 0;
-		border-bottom: 1px solid var(--farbe-linie);
+		padding: 4px 6px;
+		margin: 0 -6px;
+		border-radius: var(--radius-klein);
 		cursor: pointer;
 		overflow-wrap: anywhere;
+		transition: background-color 0.15s ease;
+	}
+	.zutaten label:hover {
+		background: color-mix(in srgb, var(--text) 4%, transparent);
+	}
+	.zutaten li + li label {
+		border-top: 1px solid color-mix(in srgb, var(--farbe-linie) 70%, transparent);
+		border-radius: 0;
 	}
 	.zutaten input {
 		width: 20px;
@@ -642,10 +712,17 @@
 	.zutaten b {
 		font-variant-numeric: tabular-nums;
 	}
+	.zutaten b,
+	.zutaten span {
+		text-decoration: line-through transparent;
+		transition:
+			color 0.2s ease,
+			text-decoration-color 0.2s ease;
+	}
 	.zutaten li.an b,
 	.zutaten li.an span {
 		color: var(--text-leise);
-		text-decoration: line-through;
+		text-decoration-color: currentColor;
 	}
 	.abgehakt {
 		display: flex;
@@ -666,39 +743,49 @@
 	.textknopf:hover {
 		background: var(--akzent-hell);
 	}
+	/* ---------- Zubereitung ---------- */
+	.ablauf {
+		display: grid;
+		gap: var(--abstand-4);
+		padding: var(--abstand-4) var(--abstand-5);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
+	}
 	.schritte {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: var(--abstand-3);
+		gap: var(--abstand-4);
 	}
 	.schritte li {
 		display: grid;
-		grid-template-columns: 32px minmax(0, 1fr);
+		grid-template-columns: 40px minmax(0, 1fr);
 		gap: var(--abstand-3);
 		align-items: start;
 	}
 	.nr {
-		display: grid;
-		place-items: center;
-		width: 32px;
-		height: 32px;
-		border-radius: 50%;
-		background: var(--akzent);
-		color: var(--akzent-text);
-		font-weight: 700;
+		font-family: var(--schrift-anzeige);
+		font-size: 30px;
+		font-weight: 600;
+		line-height: 1;
+		color: var(--akzent);
+		text-align: center;
+		font-variant-numeric: tabular-nums;
 	}
 	.schritte p {
-		margin: 4px 0 0;
-		line-height: 1.5;
+		margin: 2px 0 0;
+		font-size: 16.5px;
+		line-height: 1.6;
 		overflow-wrap: anywhere;
 	}
 	.tipp {
 		display: flex;
 		gap: var(--abstand-3);
-		padding: var(--abstand-3);
-		border-radius: var(--radius-mittel);
+		padding: var(--abstand-3) var(--abstand-4);
+		border-left: 3px solid var(--akzent);
+		border-radius: 0 var(--radius-mittel) var(--radius-mittel) 0;
 		background: var(--akzent-hell);
 		color: var(--text);
 	}
@@ -709,33 +796,55 @@
 	.tipp p {
 		margin: 2px 0 0;
 	}
+	/* ---------- Details als Kacheln ---------- */
+	.details {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+		gap: var(--abstand-3);
+	}
+	.kachel {
+		display: grid;
+		align-content: start;
+		gap: var(--abstand-2);
+		padding: var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+	}
+	.kachel h2 {
+		font-family: inherit;
+		font-size: 12.5px;
+		font-weight: 700;
+		color: var(--text-leise);
+		letter-spacing: 0.02em;
+	}
 	.kacheln {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+		display: flex;
+		flex-wrap: wrap;
 		gap: 6px;
 	}
 	.kacheln li {
-		display: flex;
+		display: inline-flex;
 		align-items: center;
-		gap: 8px;
-		padding: 6px 8px;
-		border-radius: var(--radius-klein);
+		gap: 6px;
+		padding: 3px 10px 3px 4px;
+		border-radius: var(--radius-pille);
 		background: var(--warnung-flaeche);
 		color: var(--warnung-dunkel);
-		font-size: 14px;
+		font-size: 13.5px;
 		font-weight: 700;
 	}
 	.buchstabe {
 		display: grid;
 		place-items: center;
-		width: 22px;
-		height: 22px;
+		width: 20px;
+		height: 20px;
 		border-radius: 50%;
 		background: var(--flaeche);
-		font-size: 12px;
+		font-size: 11.5px;
 	}
 	.geplant {
 		list-style: none;
@@ -751,16 +860,14 @@
 		border-radius: var(--radius-klein);
 		color: var(--text);
 		text-decoration: none;
-		background: color-mix(in srgb, var(--text) 4%, transparent);
+		background: color-mix(in srgb, var(--text) 4%, var(--flaeche));
+		transition: background-color 0.18s ease;
 	}
 	.geplant a:hover {
 		background: var(--akzent-hell);
 	}
 	.g-titel {
 		font-weight: 700;
-	}
-	.seiten-spalte .marken {
-		justify-content: flex-start;
 	}
 	.quelle {
 		margin: 0;
@@ -769,9 +876,13 @@
 	.quelle a {
 		color: var(--akzent);
 	}
+	/* ---------- Passt auch dazu ---------- */
 	.aehnlich {
 		display: grid;
 		gap: var(--abstand-3);
+	}
+	.aehnlich h2 {
+		font-size: 28px;
 	}
 	.raster {
 		list-style: none;
@@ -785,25 +896,38 @@
 		.inhalt {
 			grid-template-columns: minmax(0, 1fr);
 		}
+		.zutaten-spalte {
+			position: static;
+		}
+		.kopfkarte {
+			margin-inline: auto;
+		}
 	}
 	@media (max-width: 599px) {
 		.kopfkarte {
 			width: calc(100% - 2 * var(--abstand-3));
 			margin-top: -40px;
-			padding: var(--abstand-3);
+			padding: var(--abstand-4) var(--abstand-3);
 		}
 		.eckdaten {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+			row-gap: var(--abstand-3);
 		}
 		.eckdaten > div:nth-child(3) {
 			border-left: 0;
+			padding-left: 0;
 		}
-		.eckdaten > div:nth-child(n + 3) {
-			border-top: 1px solid var(--farbe-linie);
+		dd {
+			font-size: 21px;
 		}
 		.aktionen .knopf {
 			flex: 1 1 40%;
 			justify-content: center;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rezept {
+			animation: none;
 		}
 	}
 	@media print {

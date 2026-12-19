@@ -57,6 +57,13 @@ describe('Neue Felder', () => {
 		expect(r('kaiserschmarrn').tipp).toBeTruthy();
 	});
 
+	it('ID aus dem Namen: Umlaute als ae/oe/ue, höchstens 30 Zeichen, ohne Strich am Ende', () => {
+		const res = rezeptSpeichern({ ...rezeptSaeubern({ name: 'Gemüsereis für die Lagerküche' })! });
+		expect(res!.id).toBe('gemuesereis-fuer-die-lagerkuec');
+		const zwei = rezeptSpeichern({ ...rezeptSaeubern({ name: 'Süße Grüße, Öfen & mehr!' })! });
+		expect(zwei!.id).toBe('suesse-gruesse-oefen-mehr');
+	});
+
 	it('„Sammlungen“ wird nie eine Rezept-ID (feste Unterseite)', () => {
 		const res = rezeptSpeichern({ ...rezeptSaeubern({ name: 'Sammlungen' })! });
 		expect(res!.id).toBe('sammlungen-2');

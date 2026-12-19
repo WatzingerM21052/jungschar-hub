@@ -31,9 +31,7 @@
 	const sammlung = $derived(demo.rezeptSammlungen.find((s) => s.id === data.id) ?? null);
 	const rezepte = $derived(
 		sammlung
-			? sammlung.rezepte
-					.map((id) => demo.rezepte.find((r) => r.id === id))
-					.filter((r) => !!r)
+			? sammlung.rezepte.map((id) => demo.rezepte.find((r) => r.id === id)).filter((r) => !!r)
 			: []
 	);
 	const darf = $derived(darfRezepteAendern());

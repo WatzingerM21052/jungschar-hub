@@ -22,9 +22,7 @@
 	}: { offen?: boolean; rezept: Rezept | null; personenStart: number } = $props();
 	const uid = $props.id();
 
-	const lager = $derived(
-		aktionen.filter((a) => a.art === 'lager' && a.id in demo.lagerorga)
-	);
+	const lager = $derived(aktionen.filter((a) => a.art === 'lager' && a.id in demo.lagerorga));
 	let lagerId = $state('');
 	let personen = $state(10);
 	let warOffen = false;
@@ -47,10 +45,9 @@
 			melden('Nichts dazugekommen: Die Liste ist voll oder alle Zutaten sind „nach Bedarf“.');
 			return;
 		}
-		melden(
-			`${r.anzahl} Posten auf der Einkaufsliste von „${lagerName}“.`,
-			{ rueckgaengig: r.umkehr }
-		);
+		melden(`${r.anzahl} Posten auf der Einkaufsliste von „${lagerName}“.`, {
+			rueckgaengig: r.umkehr
+		});
 	}
 </script>
 

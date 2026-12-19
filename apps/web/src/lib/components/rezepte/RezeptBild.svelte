@@ -37,14 +37,14 @@
 		background: var(--akzent-hell);
 	}
 	.kopf {
-		aspect-ratio: 16 / 5;
-		max-height: 340px;
-		object-position: center 72%;
+		aspect-ratio: 2 / 1;
+		max-height: 520px;
+		object-position: center 40%;
 		border-radius: var(--radius-gross);
 	}
 	.mini {
 		aspect-ratio: 1;
-		object-position: center 75%;
+		object-position: center 62%;
 	}
 	@media (max-width: 599px) {
 		.kopf {

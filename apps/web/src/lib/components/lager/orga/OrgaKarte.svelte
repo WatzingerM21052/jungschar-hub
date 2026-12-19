@@ -44,6 +44,7 @@
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross, 16px);
 		background: var(--flaeche);
+		box-shadow: 0 10px 28px -22px rgba(11, 40, 42, 0.45);
 	}
 	header {
 		display: flex;
@@ -59,7 +60,7 @@
 		gap: 10px;
 		margin: 0;
 		font-family: var(--schrift-anzeige);
-		font-weight: 400;
+		font-weight: 600;
 		font-size: var(--text-h2);
 	}
 	.symbol {
@@ -93,14 +94,19 @@
 		gap: 6px;
 		min-height: 40px;
 		padding: 0 14px;
-		border: 1.5px solid var(--akzent);
+		border: 1px solid var(--akzent);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--akzent);
 		font: inherit;
 		font-size: 14px;
 		font-weight: 700;
+		text-decoration: none;
 		cursor: pointer;
+		transition:
+			background-color 0.18s ease,
+			color 0.18s ease,
+			box-shadow 0.18s ease;
 	}
 	.karte :global(.knopf-klein:hover) {
 		background: color-mix(in srgb, var(--akzent) 10%, var(--flaeche));
@@ -120,6 +126,9 @@
 		background: none;
 		color: var(--text-leise);
 		cursor: pointer;
+		transition:
+			background-color 0.18s ease,
+			color 0.18s ease;
 	}
 	.karte :global(.icon-knopf:hover) {
 		background: color-mix(in srgb, var(--text) 6%, transparent);
@@ -235,9 +244,18 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
+		transition:
+			border-color 0.18s ease,
+			box-shadow 0.18s ease;
 	}
 	.karte :global(.neu-zeile input[type='text']:focus) {
 		outline: none;
 		border-color: var(--akzent);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 20%, transparent);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.karte :global(*) {
+			transition: none !important;
+		}
 	}
 </style>

@@ -12,9 +12,7 @@
 </script>
 
 <nav class="reiter" aria-label="Rezepte">
-	<a
-		href={resolve('/leitung/rezepte')}
-		aria-current={aktuell === 'alle' ? 'page' : undefined}
+	<a href={resolve('/leitung/rezepte')} aria-current={aktuell === 'alle' ? 'page' : undefined}
 		><Icon name="utensils" groesse={16} /> Alle Rezepte <span class="zahl">{alle}</span></a
 	>
 	<a

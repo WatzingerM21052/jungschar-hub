@@ -49,11 +49,15 @@
 {:else}
 	<ul class="sammlungen">
 		{#each demo.rezeptSammlungen as s (s.id)}
-			{@const bilder = s.rezepte.map(rezeptVon).filter((r) => !!r).slice(0, 4)}
+			{@const bilder = s.rezepte
+				.map(rezeptVon)
+				.filter((r) => !!r)
+				.slice(0, 4)}
 			<li>
 				<a class="karte" href={resolve('/leitung/rezepte/sammlungen/[id]', { id: s.id })}>
 					<span class={['mosaik', `n${bilder.length}`]}>
-						{#each bilder as r (r.id)}<span class="kachel"><RezeptBild rezept={r} form="mini" /></span
+						{#each bilder as r (r.id)}<span class="kachel"
+								><RezeptBild rezept={r} form="mini" /></span
 							>{/each}
 						{#if bilder.length === 0}<span class="leer-mosaik"
 								><Icon name="bookmark" groesse={32} /></span

@@ -116,11 +116,11 @@ describe('Ändern und Rückgängig', () => {
 	it('Neu: eindeutige ID aus dem Namen, Rückgängig nimmt nur dieses weg', () => {
 		const a = rezeptSpeichern({ ...r('curry')!, id: undefined, name: 'Käsespätzle' })!;
 		const b = rezeptSpeichern({ ...r('curry')!, id: undefined, name: 'Käsespätzle' })!;
-		expect(a.id).toBe('kasespatzle');
-		expect(b.id).toBe('kasespatzle-2');
+		expect(a.id).toBe('kaesespaetzle');
+		expect(b.id).toBe('kaesespaetzle-2');
 		a.umkehr();
-		expect(r('kasespatzle')).toBeUndefined();
-		expect(r('kasespatzle-2')).toBeDefined();
+		expect(r('kaesespaetzle')).toBeUndefined();
+		expect(r('kaesespaetzle-2')).toBeDefined();
 	});
 
 	it('Archiv: geplant bleibt geplant, Rückgängig holt es zurück', () => {

@@ -4,10 +4,10 @@
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import RezeptBild from './RezeptBild.svelte';
 	import type { IconName } from '#lib/icons.ts';
-	import { BILD_NAMEN, rezeptBild, type Rezept } from '#lib/demo/rezepte.ts';
+	import type { Rezept } from '#lib/demo/rezepte.ts';
 
 	/*
-	 * Karte eines Rezepts (E2c): Bild, Art, Name, Zeit und Ernährung; die ganze
+	 * Karte eines Rezepts (E2c): Bild, Name, Zeit und Ernährung; die ganze
 	 * Karte führt zur Rezeptseite. Das ⋯ liegt über dem Bild und ist ein
 	 * eigener Knopf (kein Knopf im Link).
 	 */
@@ -27,7 +27,6 @@
 	<a class="link" href={resolve('/leitung/rezepte/[id]', { id: rezept.id })}>
 		<span class="bild">
 			<RezeptBild {rezept} />
-			<span class="art">{BILD_NAMEN[rezeptBild(rezept)]}</span>
 		</span>
 		<span class="text">
 			<span class="name">{rezept.name}</span>
@@ -55,11 +54,29 @@
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		overflow: hidden;
-		transition: border-color 0.15s;
+		transition:
+			border-color 0.2s ease,
+			box-shadow 0.25s ease;
 	}
 	.karte:hover,
 	.karte:focus-within {
-		border-color: var(--akzent);
+		border-color: color-mix(in srgb, var(--akzent) 55%, var(--farbe-linie));
+		box-shadow: 0 14px 32px -16px rgba(11, 40, 42, 0.32);
+	}
+	/* Das Bild zoomt sanft im Rahmen, die Karte selbst bleibt stehen. */
+	.bild :global(img) {
+		transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	.karte:hover .bild :global(img) {
+		transform: scale(1.04);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bild :global(img) {
+			transition: none;
+		}
+		.karte:hover .bild :global(img) {
+			transform: none;
+		}
 	}
 	.karte.archiv .bild {
 		opacity: 0.6;
@@ -79,27 +96,16 @@
 	.bild {
 		position: relative;
 		display: block;
-	}
-	.art {
-		position: absolute;
-		left: 8px;
-		bottom: 8px;
-		padding: 1px 8px;
-		border-radius: var(--radius-pille);
-		background: color-mix(in srgb, var(--flaeche) 88%, transparent);
-		color: var(--text);
-		font-size: 11.5px;
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
+		overflow: hidden;
 	}
 	.text {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
-		padding: 10px 12px 12px;
+		gap: 6px;
+		padding: 12px 14px 14px;
 	}
 	.name {
+		font-size: 15.5px;
 		font-weight: 700;
 		line-height: 1.25;
 		overflow-wrap: anywhere;

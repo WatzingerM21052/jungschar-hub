@@ -25,21 +25,21 @@ function testPdf(): Buffer {
 	return Buffer.from(d.output('arraybuffer'));
 }
 
-test('Rezepte: Reiter unter Anmeldungen & Küche, PDF importieren, hochgerechnet', async ({
+test('Rezepte: Reiter unter Anmeldungen & Küche, PDF importieren, eigene Rezeptseite', async ({
 	page
 }) => {
 	await alsLeitung(page);
 	await page.goto('/leitung/aktionen');
 	await page.getByRole('link', { name: /^Rezepte/ }).click();
 	await expect(page).toHaveURL(/\/leitung\/rezepte$/);
-	await expect(page.getByRole('button', { name: /Kaiserschmarrn/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Kaiserschmarrn/ })).toBeVisible();
 
 	const pdfjs: string[] = [];
 	page.on('request', (r) => r.url().includes('/_app/pdfjs/') && pdfjs.push(r.url()));
-	await page.getByRole('button', { name: 'Weitere Aktionen: Rezepte' }).click();
-	await page.getByRole('button', { name: 'Rezepte importieren' }).click();
+	await page.getByRole('button', { name: 'Neues Rezept' }).click();
+	await page.getByRole('button', { name: 'Aus PDF lesen' }).click();
 	const dialog = page.getByRole('dialog');
-	await dialog.getByRole('radio', { name: /^PDF/ }).check();
+	await expect(dialog.getByRole('radio', { name: /^PDF/ })).toBeChecked();
 	await dialog.locator('input[type=file]').setInputFiles({
 		name: 'gemuesereis.pdf',
 		mimeType: 'application/pdf',
@@ -50,18 +50,42 @@ test('Rezepte: Reiter unter Anmeldungen & Küche, PDF importieren, hochgerechnet
 	await dialog.getByRole('button', { name: 'Erkennen' }).click();
 	await expect(page.getByRole('dialog')).toContainText('4 Zutaten · 2 Schritte · Vorlage für 6');
 	await page.getByRole('dialog').getByRole('button', { name: 'Übernehmen' }).click();
-	// Nach dem Übernehmen gleich das Rezept: für 10 Personen 750 g Reis.
-	await expect(page.getByRole('dialog')).toContainText('750 g');
-	await expect(page.getByRole('dialog')).toContainText('Gemüsereis für die Lagerküche');
+	// Nach dem Übernehmen gleich die Rezeptseite, zuerst für die Vorlage (6 Personen).
+	await expect(page).toHaveURL(/\/leitung\/rezepte\/gemuesereis/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gemüsereis für die Lagerküche');
+	await expect(page.locator('article .zutaten')).toContainText('450 g');
+	await page.getByRole('button', { name: '10', exact: true }).click();
+	await expect(page.locator('article .zutaten')).toContainText('750 g');
+	await page.getByRole('link', { name: 'Zurück zu den Rezepten' }).click();
+	await expect(page.getByRole('link', { name: /Gemüsereis/ })).toBeVisible();
 });
 
-test('Rezepte bei 390 px ohne seitliches Scrollen', async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 800 });
+test('Rezeptseite und Sammlung direkt aufrufbar (vorab gebaut), Kochmodus', async ({ page }) => {
 	await alsLeitung(page);
-	await page.goto('/leitung/rezepte');
-	await expect(page.getByRole('button', { name: /Kaiserschmarrn/ })).toBeVisible();
-	const breit = await page.evaluate(
-		() => document.documentElement.scrollWidth > document.documentElement.clientWidth
-	);
-	expect(breit).toBe(false);
+	await page.goto('/leitung/rezepte/kaiserschmarrn');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kaiserschmarrn mit Apfelmus');
+	await page.getByRole('button', { name: 'Kochmodus' }).click();
+	const koch = page.getByRole('dialog', { name: /Kochmodus/ });
+	await expect(koch).toContainText('Schritt 1 von');
+	await koch.getByRole('button', { name: 'Weiter' }).click();
+	await expect(koch).toContainText('Schritt 2 von');
+	await page.keyboard.press('Escape');
+	await page.goto('/leitung/rezepte/sammlungen/fleischlos');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fleischlos');
+	await expect(page.getByRole('link', { name: /Gemüsecurry/ })).toBeVisible();
+	await page.goto('/leitung/rezepte?ernaehrung=vegan');
+	await expect(page.getByRole('button', { name: 'Vegan' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+for (const pfad of ['/leitung/rezepte', '/leitung/rezepte/curry', '/leitung/rezepte/sammlungen']) {
+	test(`${pfad} bei 390 px ohne seitliches Scrollen`, async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 800 });
+		await alsLeitung(page);
+		await page.goto(pfad);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		const breit = await page.evaluate(
+			() => document.documentElement.scrollWidth > document.documentElement.clientWidth
+		);
+		expect(breit).toBe(false);
+	});
+}

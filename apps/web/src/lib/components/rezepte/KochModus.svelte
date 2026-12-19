@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fly, slide } from 'svelte/transition';
 	import Icon from '#lib/components/Icon.svelte';
 	import { rezeptMenge, type Rezept } from '#lib/demo/rezepte.ts';
 
@@ -59,7 +60,12 @@
 		};
 	});
 
+	// Schritte gleiten in Wischrichtung herein; bei „weniger Bewegung“ nicht.
+	const still =
+		typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+	let richtung = $state(1);
 	function gehe(d: number) {
+		richtung = d;
 		schritt = Math.max(0, Math.min(n - 1, schritt + d));
 	}
 	function taste(e: KeyboardEvent) {
@@ -97,7 +103,7 @@
 	</header>
 
 	{#if zutatenOffen}
-		<ul class="zutaten">
+		<ul class="zutaten" transition:slide={{ duration: still ? 0 : 220 }}>
 			{#each rezept.zutaten as z, i (i)}
 				<li><b>{rezeptMenge(z.menge * personen, z.einheit)}</b> {z.name}</li>
 			{/each}
@@ -119,10 +125,14 @@
 			<p class="schritt">Für dieses Rezept sind noch keine Schritte eingetragen.</p>
 		{:else}
 			<p class="stand" aria-live="polite">Schritt {schritt + 1} von {n}</p>
-			<p class="schritt">{rezept.zubereitung[schritt]}</p>
-			{#if rezept.tipp && schritt === n - 1}
-				<p class="tipp"><Icon name="sparkles" groesse={18} /> {rezept.tipp}</p>
-			{/if}
+			{#key schritt}
+				<div class="buehne" in:fly={{ x: still ? 0 : 48 * richtung, duration: still ? 0 : 260 }}>
+					<p class="schritt">{rezept.zubereitung[schritt]}</p>
+					{#if rezept.tipp && schritt === n - 1}
+						<p class="tipp"><Icon name="sparkles" groesse={18} /> {rezept.tipp}</p>
+					{/if}
+				</div>
+			{/key}
 		{/if}
 	</main>
 
@@ -131,7 +141,7 @@
 			><Icon name="chevron-left" groesse={24} /> Zurück</button
 		>
 		<div class="punkte" aria-hidden="true">
-			{#each rezept.zubereitung as _, i (i)}<span class={{ an: i === schritt }}></span>{/each}
+			{#each { length: n }, i (i)}<span class={{ an: i === schritt }}></span>{/each}
 		</div>
 		{#if schritt < n - 1}
 			<button type="button" class="gross haupt" onclick={() => gehe(1)}
@@ -161,6 +171,16 @@
 	.koch[open] {
 		display: grid;
 		grid-template-rows: auto auto 1fr auto;
+		animation: koch-auf 0.25s ease both;
+	}
+	@keyframes koch-auf {
+		from {
+			opacity: 0;
+		}
+	}
+	.buehne {
+		display: grid;
+		gap: var(--abstand-3);
 	}
 	.koch::backdrop {
 		background: var(--grund, #fff);
@@ -179,7 +199,7 @@
 		flex-direction: column;
 	}
 	.titel strong {
-		font-family: var(--schrift-titel, inherit);
+		font-family: var(--schrift-anzeige);
 		font-size: 20px;
 		overflow-wrap: anywhere;
 	}
@@ -209,7 +229,7 @@
 		width: min(860px, 100%);
 		margin: 0 auto;
 		padding: var(--abstand-5) var(--abstand-4);
-		overflow: auto;
+		overflow: hidden auto;
 		touch-action: pan-y;
 	}
 	.stand {
@@ -242,7 +262,8 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--abstand-3);
-		padding: var(--abstand-3) var(--abstand-4) calc(var(--abstand-3) + env(safe-area-inset-bottom, 0px));
+		padding: var(--abstand-3) var(--abstand-4)
+			calc(var(--abstand-3) + env(safe-area-inset-bottom, 0px));
 		border-top: 1px solid var(--farbe-linie);
 	}
 	.punkte {
@@ -255,11 +276,23 @@
 	.punkte span {
 		width: 8px;
 		height: 8px;
-		border-radius: 50%;
+		border-radius: var(--radius-pille);
 		background: var(--farbe-linie);
+		transition:
+			width 0.25s ease,
+			background-color 0.25s ease;
 	}
 	.punkte span.an {
+		width: 22px;
 		background: var(--akzent);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.koch[open] {
+			animation: none;
+		}
+		.punkte span {
+			transition: none;
+		}
 	}
 	.gross {
 		display: inline-flex;

@@ -2,6 +2,8 @@
 	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { flip } from 'svelte/animate';
+	import { fade } from 'svelte/transition';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -32,6 +34,11 @@
 	import { rezepteAlsDatei, type Erkannt } from '#lib/rezepte/erkennen.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
+	// Karten gleiten beim Filtern an ihren Platz; bei „weniger Bewegung“ nicht.
+	const still =
+		typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const DAUER = still ? 0 : 220;
+
 	/*
 	 * Rezeptsammlung (Block E2b, 19.12.2026; Ausbau E2c): eine Sammlung für alle
 	 * Lager und Feste, unter „Anmeldungen & Küche“. Karten mit Bild, Filter als
@@ -47,27 +54,38 @@
 	const mahlzeitStart = q.get('mahlzeit') ?? '';
 	let suche = $state(q.get('suche') ?? '');
 	let mahlzeit = $state<'' | MahlzeitArt>(
-		(MAHLZEIT_ARTEN as readonly string[]).includes(mahlzeitStart) ? (mahlzeitStart as MahlzeitArt) : ''
+		(MAHLZEIT_ARTEN as readonly string[]).includes(mahlzeitStart)
+			? (mahlzeitStart as MahlzeitArt)
+			: ''
 	);
 	let ernaehrung = $state<'' | 'vegetarisch' | 'vegan'>(
-		q.get('ernaehrung') === 'vegan' ? 'vegan' : q.get('ernaehrung') === 'vegetarisch' ? 'vegetarisch' : ''
+		q.get('ernaehrung') === 'vegan'
+			? 'vegan'
+			: q.get('ernaehrung') === 'vegetarisch'
+				? 'vegetarisch'
+				: ''
 	);
 	let ohne = $state(allergene.some((a) => a.id === q.get('ohne')) ? (q.get('ohne') ?? '') : '');
 	let archiv = $state(q.get('archiv') === '1');
 	let sortierung = $state<'name' | 'neu' | 'geplant'>('name');
 	let seite = $state(0);
 
-	// Filter in die Adresse schreiben (ohne neuen Verlaufseintrag).
+	// Filter in die Adresse schreiben (ohne neuen Verlaufseintrag), damit
+	// Zurück von der Rezeptseite die Auswahl behält.
 	$effect(() => {
-		const p = new URLSearchParams();
-		if (suche.trim()) p.set('suche', suche.trim());
-		if (mahlzeit) p.set('mahlzeit', mahlzeit);
-		if (ernaehrung) p.set('ernaehrung', ernaehrung);
-		if (ohne) p.set('ohne', ohne);
-		if (archiv) p.set('archiv', '1');
-		const neu = p.toString();
-		if (neu !== page.url.searchParams.toString())
-			replaceState(`${resolve('/leitung/rezepte')}${neu ? `?${neu}` : ''}`, {});
+		const teile = [
+			['suche', suche.trim()],
+			['mahlzeit', mahlzeit],
+			['ernaehrung', ernaehrung],
+			['ohne', ohne],
+			['archiv', archiv ? '1' : '']
+		]
+			.filter(([, w]) => w)
+			.map(([k, w]) => `${k}=${encodeURIComponent(w)}`)
+			.join('&');
+		if (teile !== page.url.search.replace(/^\?/, ''))
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- Pfad kommt aus resolve(), nur die Abfrage hängt dran
+			replaceState(resolve('/leitung/rezepte') + (teile ? `?${teile}` : ''), {});
 	});
 
 	const verwendet = $derived(
@@ -271,8 +289,11 @@
 		</div>
 	</div>
 	<div class="chips" role="group" aria-label="Mahlzeit und Ernährung">
-		<button type="button" class="filterchip" aria-pressed={!mahlzeit} onclick={() => (mahlzeit = '')}
-			>Alle</button
+		<button
+			type="button"
+			class="filterchip"
+			aria-pressed={!mahlzeit}
+			onclick={() => (mahlzeit = '')}>Alle</button
 		>
 		{#each MAHLZEIT_ARTEN as m (m)}
 			<button
@@ -329,7 +350,9 @@
 {:else}
 	<ul class="rezepte">
 		{#each sichtbar as r (r.id)}
-			<li><RezeptKarte rezept={r} geplant={verwendet[r.id] ?? 0} aktionen={kartenMenue(r)} /></li>
+			<li animate:flip={{ duration: DAUER }} in:fade={{ duration: DAUER }}>
+				<RezeptKarte rezept={r} geplant={verwendet[r.id] ?? 0} aktionen={kartenMenue(r)} />
+			</li>
 		{/each}
 	</ul>
 	{#if treffer.length > PRO_SEITE}
@@ -431,26 +454,41 @@
 {/if}
 
 <style>
+	/* Filterleiste: Suche, Auswahl und Chips in einem ruhigen Rahmen. */
 	.filter {
 		display: flex;
 		flex-direction: column;
-		gap: var(--abstand-2);
-		padding-bottom: var(--abstand-2);
+		gap: var(--abstand-3);
+		margin-bottom: var(--abstand-2);
+		padding: var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
+		box-shadow: 0 8px 24px -20px rgba(11, 40, 42, 0.4);
 	}
 	.suche {
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
-		min-height: 48px;
-		padding: 0 var(--abstand-4);
-		border-radius: var(--radius-pille);
-		border: 1px solid var(--farbe-linie);
-		background: var(--flaeche);
+		min-height: 46px;
+		padding: 0 var(--abstand-3);
+		border-radius: var(--radius-mittel);
+		border: 1px solid transparent;
+		background: color-mix(in srgb, var(--text) 4%, var(--flaeche));
 		color: var(--text-leise);
+		transition:
+			border-color 0.18s ease,
+			box-shadow 0.18s ease,
+			background-color 0.18s ease;
 	}
 	.suche:focus-within {
 		border-color: var(--akzent);
-		outline: 2px solid color-mix(in srgb, var(--akzent) 25%, transparent);
+		background: var(--flaeche);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 20%, transparent);
+	}
+	.filter .chips {
+		padding-top: var(--abstand-3);
+		border-top: 1px solid var(--farbe-linie);
 	}
 	.suche input {
 		flex: 1;
@@ -528,16 +566,20 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		min-height: 40px;
-		padding: 0 14px;
-		border: 1.5px solid var(--farbe-linie);
+		min-height: 36px;
+		padding: 0 13px;
+		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 14px;
+		font-size: 13.5px;
 		font-weight: 700;
 		cursor: pointer;
+		transition:
+			background-color 0.18s ease,
+			border-color 0.18s ease,
+			color 0.18s ease;
 	}
 	.filterchip:hover {
 		border-color: var(--akzent);
