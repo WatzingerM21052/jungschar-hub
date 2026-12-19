@@ -188,7 +188,7 @@ function entwurf(v: BriefVorlageId, mitAktion: boolean, heute: string): Entwurf 
 						)
 					),
 					text(
-						'**Gut zu wissen**\n- Möchtet ihr etwas nicht, schreibt es einfach dazu. Wir halten uns daran.\n- Ihr könnt die Zustimmung jederzeit im Hub oder bei uns widerrufen.\n- Auf Wunsch löschen wir Fotos eures Kindes.'
+						'**Gut zu wissen**\n- Möchtet ihr etwas nicht, schreibt es einfach dazu. Wir halten uns daran.\n- Ihr könnt die Zustimmung jederzeit im Hub oder bei uns widerrufen. Das gilt ab dann für neue Fotos; was schon gedruckt oder veröffentlicht ist, bleibt.'
 					),
 					{ art: 'foto' },
 					gruss('Danke für euer Vertrauen!')

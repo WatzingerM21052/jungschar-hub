@@ -7,7 +7,9 @@
  * Angelehnt an ein Muster für Bildrechte Minderjähriger, aber für die
  * Jungschar formuliert. Bewusst nicht übernommen: ein Verzicht auf den
  * Widerruf. Eine Einwilligung lässt sich jederzeit widerrufen (DSGVO Art. 7
- * Abs. 3); der Widerruf wirkt für die Zukunft, Gedrucktes bleibt.
+ * Abs. 3); der Widerruf wirkt nur für die Zukunft (Wunsch 20.12.: kein
+ * Mehraufwand für die Leitung). Schon Gedrucktes oder Veröffentlichtes wird
+ * nicht zurückgeholt; nur die Galerie im Hub blendet das Kind von selbst aus.
  */
 export const FOTO_ZUSTIMMUNG = {
 	titel: 'Fotos in der Jungschar',
@@ -24,7 +26,7 @@ export const FOTO_ZUSTIMMUNG = {
 		'Wir nennen höchstens den Vornamen, nie Nachnamen oder Adresse.',
 		'Wir zeigen keine Fotos, die ein Kind bloßstellen.',
 		'Für die Fotos gibt es kein Entgelt.',
-		'Ihr könnt jederzeit im Hub oder bei der Leitung widerrufen. Das gilt ab dann; was schon gedruckt ist, bleibt.'
+		'Ihr könnt jederzeit im Hub oder bei der Leitung widerrufen. Der Widerruf gilt für neue Fotos und künftige Veröffentlichungen; was bis dahin gedruckt oder veröffentlicht wurde, bleibt.'
 	],
 	/** Der Satz zum Ankreuzen bzw. am Schalter. */
 	zustimmung:
