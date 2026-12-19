@@ -62,6 +62,7 @@
 	import { minisErledigen } from '#lib/demo/minisErledigen.svelte.ts';
 	import { minisStand } from '#lib/minis/leitung.ts';
 	import LagerKarte from '#lib/components/lager/LagerKarte.svelte';
+	import LagerOrgaKarte from '#lib/components/lager/LagerOrgaKarte.svelte';
 	import { darfLagerSehen, lagerAktionen } from '#lib/demo/lagerplanAktionen.svelte.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
@@ -374,6 +375,7 @@
 			{#if darfLagerSehen()}
 				{#each lagerAktionen() as a (a.id)}
 					<LagerKarte aktionId={a.id} titel={a.titel} />
+					<LagerOrgaKarte aktionId={a.id} titel={a.titel} />
 				{/each}
 			{/if}
 			<Anschlagbrett {heute} />

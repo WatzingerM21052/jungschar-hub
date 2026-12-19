@@ -38,6 +38,7 @@ import { spiele as startspiele, type Spiel } from './spiele';
 import { startGruppenstunden, type Gruppenstunde } from './gruppenstunden';
 import { sollDauer, startSpielgeschichten, type Spielgeschichte } from './spielgeschichten';
 import { PFARR_KISTE, START_KISTE } from './materialkiste';
+import { startLagerorga, type Lagerorga } from './lagerorga';
 import { startLagerplaene, type Lagerplan } from './lagerplan';
 import { startRituale } from './rituale';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
@@ -255,6 +256,8 @@ function startzustand() {
 		]) as Record<string, string[]>,
 		/** Lagerprogramm je Lager-Aktion (Block E1, 19.12.), nur für die Leitung. */
 		lagerplaene: structuredClone(startLagerplaene) as Record<string, Lagerplan>,
+		/** Lager-Organisation je Lager-Aktion (Block E2, 19.12.): Essen, Einkauf, Packliste, To-dos, Dienste, Kassa. */
+		lagerorga: structuredClone(startLagerorga) as Record<string, Lagerorga>,
 		/** Termin → anwesende Kinder */
 		anwesenheit: structuredClone(startAnwesenheit) as Record<string, string[]>,
 		/** Kind → erhaltene Abzeichen mit Datum */

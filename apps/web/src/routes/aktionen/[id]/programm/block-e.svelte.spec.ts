@@ -168,6 +168,7 @@ describe('Block E1: Lagerprogramm', () => {
 		anmelden('leitung');
 		const { unmount } = await render(AktionDetail, { data: { aktion: lager } } as never);
 		await expect.element(page.getByRole('link', { name: /Lagerprogramm/ })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: /Lager-Organisation/ })).toBeVisible();
 		unmount();
 		anmelden('eltern');
 		await render(AktionDetail, { data: { aktion: lager } } as never);

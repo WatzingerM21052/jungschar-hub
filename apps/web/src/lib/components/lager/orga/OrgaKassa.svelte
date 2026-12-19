@@ -1,0 +1,542 @@
+<script lang="ts">
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Feld from '#lib/components/Feld.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Klappwahl from '#lib/components/Klappwahl.svelte';
+	import Umschalter from '#lib/components/Umschalter.svelte';
+	import {
+		AUSGABE_KATEGORIEN,
+		KASSA_KATEGORIEN,
+		centAus,
+		euro,
+		kassaJeKategorie,
+		kassaStand,
+		type Buchung,
+		type KassaKategorie,
+		type Lagerorga
+	} from '#lib/demo/lagerorga.ts';
+	import {
+		budgetSetzen,
+		buchen,
+		kinderZahl,
+		stornieren
+	} from '#lib/demo/lagerorgaAktionen.svelte.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { formatTag } from '#lib/format.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import OrgaKarte from './OrgaKarte.svelte';
+
+	/*
+	 * Lagerkassa (Block E2): Kassabuch mit fortlaufender Belegnummer, Beträge
+	 * in Cent. Nichts wird gelöscht: ein Fehler wird storniert (Gegenbuchung),
+	 * damit die Kassaprüfung alles nachvollziehen kann. Beiträge der Familien
+	 * nur als Sammelbuchung, nie je Kind.
+	 */
+	let { aktionId, orga, darf }: { aktionId: string; orga: Lagerorga; darf: boolean } = $props();
+	const uid = $props.id();
+	const heute = demoStichtag(tagSchluessel(new Date()));
+
+	const stand = $derived(kassaStand(orga.buchungen));
+	const je = $derived(kassaJeKategorie(orga.buchungen));
+	const einnahmen = $derived(orga.buchungen.reduce((s, b) => s + Math.max(0, b.cent), 0));
+	const ausgaben = $derived(AUSGABE_KATEGORIEN.reduce((s, k) => s + Math.max(0, -je[k]), 0));
+	const kinder = $derived(kinderZahl(aktionId));
+	const budgetSumme = $derived(AUSGABE_KATEGORIEN.reduce((s, k) => s + (orga.budget[k] ?? 0), 0));
+
+	// Kassabuch
+	let suche = $state('');
+	let filter = $state('alle');
+	let alle = $state(false);
+	const MAX_ZEIGEN = 60;
+	const gefiltert = $derived(
+		[...orga.buchungen]
+			.reverse()
+			.filter((b) => filter === 'alle' || b.kategorie === filter)
+			.filter(
+				(b) =>
+					!suche.trim() || `${b.nr} ${b.text}`.toLowerCase().includes(suche.trim().toLowerCase())
+			)
+	);
+	const sichtbar = $derived(alle ? gefiltert : gefiltert.slice(0, MAX_ZEIGEN));
+
+	// Neue Buchung
+	let buchenOffen = $state(false);
+	let art = $state<'aus' | 'ein'>('aus');
+	let entwurf = $state({
+		datum: heute,
+		text: '',
+		betrag: '',
+		kategorie: 'Essen' as KassaKategorie
+	});
+	let fehler = $state<{ text?: string; betrag?: string }>({});
+	function neu() {
+		art = 'aus';
+		entwurf = { datum: heute, text: '', betrag: '', kategorie: 'Essen' };
+		fehler = {};
+		buchenOffen = true;
+	}
+	const kategorien = $derived(
+		(art === 'aus' ? AUSGABE_KATEGORIEN : KASSA_KATEGORIEN).map((k) => ({ wert: k, text: k }))
+	);
+	function pruefen() {
+		fehler = {
+			text: entwurf.text.trim() ? undefined : 'Wofür war es?',
+			betrag: centAus(entwurf.betrag) ? undefined : 'Bitte einen Betrag wie 12,50 eingeben.'
+		};
+		return !fehler.text && !fehler.betrag && /^\d{4}-\d{2}-\d{2}$/.test(entwurf.datum);
+	}
+	function speichern() {
+		const r = buchen(aktionId, {
+			datum: entwurf.datum,
+			text: entwurf.text,
+			cent: centAus(entwurf.betrag) ?? 0,
+			einnahme: art === 'ein',
+			kategorie: entwurf.kategorie
+		});
+		if (r) melden(`Beleg ${r.nr} gebucht.`, { rueckgaengig: r.umkehr });
+	}
+
+	// Storno
+	let stornoOffen = $state(false);
+	let storno = $state<Buchung | null>(null);
+
+	// Budget
+	let budgetOffen = $state(false);
+	let budgetEntwurf = $state<Record<string, string>>({});
+	function budgetOeffnen() {
+		budgetEntwurf = Object.fromEntries(
+			AUSGABE_KATEGORIEN.map((k) => [
+				k,
+				orga.budget[k] ? (orga.budget[k]! / 100).toFixed(2).replace('.', ',') : ''
+			])
+		);
+		budgetOffen = true;
+	}
+	function budgetSpeichern() {
+		const vorher: (() => void)[] = [];
+		for (const k of AUSGABE_KATEGORIEN) {
+			const u = budgetSetzen(aktionId, k, centAus(budgetEntwurf[k] ?? '') ?? null);
+			if (u) vorher.unshift(u);
+		}
+		if (vorher.length)
+			melden('Budget gespeichert.', { rueckgaengig: () => vorher.forEach((u) => u()) });
+	}
+</script>
+
+<OrgaKarte titel="Kassastand" icon="notebook-pen">
+	{#snippet aktion()}
+		{#if darf}
+			<button type="button" class="knopf-klein voll" onclick={neu}
+				><Icon name="plus" groesse={16} /> Buchung</button
+			>
+		{/if}
+	{/snippet}
+	<dl class="zahlen">
+		<div class="gross">
+			<dt>In der Kassa</dt>
+			<dd class:minus={stand < 0}>{euro(stand)}</dd>
+		</div>
+		<div>
+			<dt>Einnahmen</dt>
+			<dd>{euro(einnahmen)}</dd>
+		</div>
+		<div>
+			<dt>Ausgaben</dt>
+			<dd>{euro(ausgaben)}</dd>
+		</div>
+		<div>
+			<dt>Kosten je Kind</dt>
+			<dd>{kinder ? euro(Math.round(ausgaben / kinder)) : '–'}</dd>
+		</div>
+	</dl>
+</OrgaKarte>
+
+<OrgaKarte
+	titel="Budget"
+	icon="sliders-horizontal"
+	info={budgetSumme
+		? `Geplant ${euro(budgetSumme)}, ausgegeben ${euro(ausgaben)}.`
+		: 'Noch kein Budget geplant.'}
+>
+	{#snippet aktion()}
+		{#if darf}
+			<button type="button" class="knopf-klein" onclick={budgetOeffnen}
+				><Icon name="pencil" groesse={16} /> Budget</button
+			>
+		{/if}
+	{/snippet}
+	<ul class="liste">
+		{#each AUSGABE_KATEGORIEN as k (k)}
+			{@const soll = orga.budget[k] ?? 0}
+			{@const ist = Math.max(0, -je[k])}
+			{@const drueber = soll > 0 && ist > soll}
+			{#if soll || ist}
+				<li class="budget">
+					<span class="b-name">{k}</span>
+					<span class={['b-balken', { drueber }]} aria-hidden="true">
+						<span style:width="{soll ? Math.min(100, (ist / soll) * 100) : 100}%"></span>
+					</span>
+					<span class={['b-zahl', { drueber }]}
+						>{euro(ist)}{#if soll}<span class="leise"> von {euro(soll)}</span>{/if}</span
+					>
+				</li>
+			{/if}
+		{/each}
+	</ul>
+</OrgaKarte>
+
+<OrgaKarte
+	titel="Kassabuch"
+	icon="clipboard-list"
+	info="{orga.buchungen.length} Belege. Fehler werden storniert, nie gelöscht."
+>
+	<div class="filter">
+		<label class="suche">
+			<Icon name="search" groesse={16} />
+			<input
+				type="search"
+				aria-label="Kassabuch durchsuchen"
+				placeholder="Suchen"
+				bind:value={suche}
+			/>
+		</label>
+		<Klappwahl
+			icon="sliders-horizontal"
+			aria-label="Nach Kategorie filtern"
+			wert={filter}
+			an={filter !== 'alle'}
+			optionen={[
+				{ wert: 'alle', text: 'Alle Kategorien' },
+				...KASSA_KATEGORIEN.map((k) => ({ wert: k, text: k }))
+			]}
+			onwahl={(w) => (filter = w)}
+		/>
+	</div>
+	{#if gefiltert.length === 0}
+		<p class="leise">Keine Buchung gefunden.</p>
+	{/if}
+	<ul class="liste">
+		{#each sichtbar as b (b.nr)}
+			<li class={['beleg', { storniert: !!b.storniertDurch, storno: !!b.stornoVon }]}>
+				<span class="nr">#{b.nr}</span>
+				<span class="b-text">
+					{b.text}
+					<span class="meta">
+						<span class="leise">{formatTag(b.datum)}</span>
+						<span class="chip">{b.kategorie}</span>
+						{#if b.storniertDurch}<span class="chip warn">storniert durch #{b.storniertDurch}</span
+							>{/if}
+					</span>
+				</span>
+				<b class={['betrag', b.cent < 0 ? 'aus' : 'ein']}>{b.cent > 0 ? '+' : ''}{euro(b.cent)}</b>
+				{#if darf && !b.stornoVon && !b.storniertDurch}
+					<button
+						type="button"
+						class="icon-knopf"
+						aria-label="Stornieren: Beleg {b.nr}"
+						title="Stornieren"
+						onclick={() => {
+							storno = b;
+							stornoOffen = true;
+						}}><Icon name="history" groesse={16} /></button
+					>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+	{#if !alle && gefiltert.length > MAX_ZEIGEN}
+		<button type="button" class="knopf-klein mehr" onclick={() => (alle = true)}
+			>Alle {gefiltert.length} zeigen</button
+		>
+	{/if}
+</OrgaKarte>
+
+{#if darf}
+	<Bestaetigung
+		bind:offen={buchenOffen}
+		groesse="mittel"
+		icon="notebook-pen"
+		titel="Neue Buchung"
+		bestaetigenText="Buchen"
+		rueckmeldung="speichern"
+		{pruefen}
+		onbestaetigen={speichern}
+	>
+		<div class="form">
+			<Umschalter
+				bezeichnung="Art der Buchung"
+				optionen={[
+					{ id: 'aus', label: 'Ausgabe' },
+					{ id: 'ein', label: 'Einnahme' }
+				]}
+				bind:wert={
+					() => art,
+					(v) => {
+						art = v;
+						entwurf.kategorie = v === 'aus' ? 'Essen' : 'Beiträge';
+					}
+				}
+			/>
+			<Feld id="{uid}-text" label="Wofür" pflicht fehler={fehler.text}>
+				{#snippet children(a)}
+					<input
+						{...a}
+						type="text"
+						maxlength="80"
+						autocomplete="off"
+						placeholder={art === 'aus' ? 'z. B. Einkauf Bäckerei' : 'z. B. Lagerbeiträge gesamt'}
+						bind:value={entwurf.text}
+					/>
+				{/snippet}
+			</Feld>
+			<div class="zwei">
+				<Feld id="{uid}-betrag" label="Betrag in €" pflicht fehler={fehler.betrag}>
+					{#snippet children(a)}
+						<input
+							{...a}
+							type="text"
+							inputmode="decimal"
+							placeholder="0,00"
+							bind:value={entwurf.betrag}
+						/>
+					{/snippet}
+				</Feld>
+				<Feld id="{uid}-datum" label="Datum" pflicht>
+					{#snippet children(a)}
+						<input {...a} type="date" bind:value={entwurf.datum} />
+					{/snippet}
+				</Feld>
+			</div>
+			<div class="feld">
+				<span class="etikett">Kategorie</span>
+				<Klappwahl
+					art="feld"
+					aria-label="Kategorie"
+					wert={entwurf.kategorie}
+					optionen={kategorien}
+					onwahl={(w) => (entwurf.kategorie = w as KassaKategorie)}
+				/>
+			</div>
+		</div>
+	</Bestaetigung>
+
+	<Bestaetigung
+		bind:offen={stornoOffen}
+		titel="Beleg {storno?.nr} stornieren?"
+		gefaehrlich
+		bestaetigenText="Stornieren"
+		onbestaetigen={() => {
+			if (!storno) return;
+			const u = stornieren(aktionId, storno.nr, heute);
+			if (u) melden(`Beleg ${storno.nr} storniert.`, { rueckgaengig: u });
+		}}
+	>
+		{#if storno}
+			<p>
+				„{storno.text}“ ({euro(storno.cent)}) bleibt im Kassabuch stehen. Eine Gegenbuchung mit
+				eigener Belegnummer hebt den Betrag auf.
+			</p>
+		{/if}
+	</Bestaetigung>
+
+	<Bestaetigung
+		bind:offen={budgetOffen}
+		groesse="mittel"
+		icon="sliders-horizontal"
+		titel="Budget planen"
+		bestaetigenText="Speichern"
+		rueckmeldung="speichern"
+		onbestaetigen={budgetSpeichern}
+	>
+		<div class="form budget-form">
+			{#each AUSGABE_KATEGORIEN as k (k)}
+				<Feld id="{uid}-budget-{k}" label={k}>
+					{#snippet children(a)}
+						<input
+							{...a}
+							type="text"
+							inputmode="decimal"
+							placeholder="0,00"
+							bind:value={budgetEntwurf[k]}
+						/>
+					{/snippet}
+				</Feld>
+			{/each}
+		</div>
+	</Bestaetigung>
+{/if}
+
+<style>
+	.zahlen {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+		gap: var(--abstand-3);
+		margin: 0;
+	}
+	.zahlen div {
+		min-width: 0;
+	}
+	dt {
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-leise);
+	}
+	dd {
+		margin: 2px 0 0;
+		font-size: 20px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.gross dd {
+		font-size: 28px;
+		color: var(--erfolg);
+	}
+	.gross dd.minus {
+		color: var(--warnung-dunkel);
+	}
+	.budget {
+		display: grid;
+		grid-template-columns: minmax(80px, 120px) minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+	}
+	.b-name {
+		font-weight: 700;
+	}
+	.b-balken {
+		height: 10px;
+		border-radius: var(--radius-pille);
+		background: color-mix(in srgb, var(--text) 6%, transparent);
+		overflow: hidden;
+	}
+	.b-balken span {
+		display: block;
+		height: 100%;
+		background: var(--akzent);
+	}
+	.b-balken.drueber span {
+		background: var(--warnung-dunkel);
+	}
+	.b-zahl .leise {
+		margin-left: 4px;
+	}
+	.b-zahl {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.b-zahl.drueber {
+		color: var(--warnung-dunkel);
+		font-weight: 700;
+	}
+	.filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-bottom: var(--abstand-2);
+	}
+	.suche {
+		flex: 1 1 200px;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 14px;
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		color: var(--text-leise);
+	}
+	.suche:focus-within {
+		border-color: var(--akzent);
+	}
+	.suche input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		outline: none;
+		background: none;
+		color: var(--text);
+		font: inherit;
+	}
+	.beleg {
+		display: grid;
+		grid-template-columns: 44px minmax(0, 1fr) auto 40px;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 56px;
+		padding: 4px 0 4px 6px;
+	}
+	.nr {
+		font-variant-numeric: tabular-nums;
+		color: var(--text-leise);
+		font-size: 13px;
+	}
+	.b-text {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		overflow-wrap: anywhere;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+	}
+	.betrag {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.betrag.ein {
+		color: var(--erfolg);
+	}
+	.storniert .b-text,
+	.storniert .betrag {
+		text-decoration: line-through;
+		color: var(--text-leise);
+	}
+	.storno .b-text {
+		font-style: italic;
+	}
+	.mehr {
+		margin-top: var(--abstand-3);
+	}
+	.form {
+		display: grid;
+		gap: var(--abstand-3);
+	}
+	.zwei {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+		gap: var(--abstand-3);
+	}
+	.budget-form {
+		grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	}
+	.feld {
+		display: grid;
+		gap: 6px;
+	}
+	.etikett {
+		font-size: 14px;
+		font-weight: 700;
+	}
+	@media (max-width: 599px) {
+		.beleg {
+			grid-template-columns: minmax(0, 1fr) auto 40px;
+		}
+		.nr {
+			display: none;
+		}
+		.budget {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		.b-balken {
+			grid-column: 1 / -1;
+			grid-row: 2;
+		}
+	}
+</style>

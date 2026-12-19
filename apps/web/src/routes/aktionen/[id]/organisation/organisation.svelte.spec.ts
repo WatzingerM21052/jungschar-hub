@@ -1,0 +1,152 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { aktionen } from '#lib/demo/aktionen.ts';
+import { anmelden } from '#lib/demo/sitzung.svelte.ts';
+import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
+import Organisation from './+page.svelte';
+
+vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+vi.hoisted(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 19, 10, 0) });
+});
+
+/* Block E2 (19.12.): Lager-Organisation an der Lager-Aktion. */
+const lager = aktionen.find((a) => a.id === 'lager-2027')!;
+const o = () => demo.lagerorga[lager.id];
+const zeigen = () =>
+	render(Organisation, { data: { aktion: lager }, params: { id: lager.id } } as never);
+const reiter = async (name: string) => {
+	document
+		.querySelectorAll<HTMLInputElement>('.reiter input[type=radio]')
+		.forEach((r) => r.closest('label')?.textContent?.trim() === name && r.click());
+	await new Promise((r) => setTimeout(r, 0));
+};
+
+beforeEach(() => {
+	demoZuruecksetzen();
+});
+
+describe('Block E2: Lager-Organisation', () => {
+	it('Familien sehen nur „Nur für die Leitung“', async () => {
+		anmelden('eltern');
+		await zeigen();
+		await expect.element(page.getByText('Nur für die Leitung')).toBeVisible();
+		expect(document.querySelector('.bereich')).toBeNull();
+	});
+
+	it('Essen: Portionen, Küchenzahlen, Hinweise; Mahlzeit planen mit Rückgängig', async () => {
+		anmelden('leitung');
+		await zeigen();
+		await expect.element(page.getByText(/Portionen je Mahlzeit/)).toBeVisible();
+		await expect.element(page.getByText(/\d+ vegetarisch/).first()).toBeVisible();
+		await expect.element(page.getByText(/Gerichte brauchen eine Alternative/)).toBeVisible();
+		const offen = page.getByRole('button', { name: /Mittagessen: noch offen/ }).first();
+		await offen.click();
+		await page.getByRole('combobox', { name: 'Gericht' }).click();
+		await page.getByRole('option', { name: /Gemüsecurry/ }).click();
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		await expect
+			.poll(() => Object.values(o().essen).filter((e) => e.gericht === 'curry').length)
+			.toBeGreaterThan(1);
+		meldungRueckgaengig(meldungen.liste.at(-1)!.id);
+		expect(Object.values(o().essen).filter((e) => e.gericht === 'curry').length).toBe(1);
+	});
+
+	it('Gericht löschen fragt nach und nennt, wie oft es geplant ist', async () => {
+		anmelden('leitung');
+		await zeigen();
+		await page.getByRole('button', { name: 'Löschen: Frühstücksbuffet' }).click();
+		await expect.element(page.getByText(/Es ist 2-mal geplant/)).toBeVisible();
+		await page.getByRole('button', { name: 'Löschen', exact: true }).click();
+		await expect.poll(() => o().gerichte.some((g) => g.id === 'fruehstueck')).toBe(false);
+	});
+
+	it('Einkauf: nach Abteilung, abhaken, eigener Posten', async () => {
+		anmelden('leitung');
+		await zeigen();
+		await reiter('Einkauf');
+		await expect.element(page.getByRole('heading', { name: /Trockenware/ })).toBeVisible();
+		await page.getByRole('checkbox', { name: /^Brot/ }).click();
+		await expect.poll(() => o().eingekauft.length).toBe(1);
+		await page.getByRole('textbox', { name: 'Eigener Posten' }).fill('Klopapier');
+		await page.getByRole('button', { name: 'Dazu' }).click();
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.bereich .posten .name')].map((n) => n.textContent)
+			)
+			.toContain('Klopapier');
+	});
+
+	it('Packliste: Kinder ohne Haken, Team mit Material aus dem Programm', async () => {
+		anmelden('leitung');
+		await zeigen();
+		await reiter('Packliste');
+		await expect
+			.element(page.getByRole('heading', { name: /Bitte zu Hause lassen/ }))
+			.toBeVisible();
+		expect(document.querySelectorAll('.posten input[type=checkbox]').length).toBe(0);
+		document
+			.querySelectorAll<HTMLInputElement>('.wahl input[type=radio]')
+			.forEach((r) => r.value === 'team' && r.click());
+		await expect.element(page.getByRole('heading', { name: /Aus dem Programm/ })).toBeVisible();
+		expect(document.querySelectorAll('.posten input[type=checkbox]').length).toBeGreaterThan(3);
+	});
+
+	it('To-dos: neue Aufgabe mit Datum und Person', async () => {
+		anmelden('leitung');
+		await zeigen();
+		await reiter('To-dos');
+		const vorher = o().todos.length;
+		await page.getByRole('button', { name: 'Aufgabe', exact: true }).click();
+		await page.getByRole('textbox', { name: /Was/ }).fill('Bus bestellen');
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		await expect.poll(() => o().todos.length).toBe(vorher + 1);
+		expect(o().todos.at(-1)?.faellig).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+	});
+
+	it('Dienste: je Tag eine Zeile, Tausch bleibt, Hinweis zur Nachtwache', async () => {
+		anmelden('leitung');
+		await zeigen();
+		await reiter('Dienste');
+		const tage = demo.lagerplaene[lager.id].tage.length;
+		expect(document.querySelectorAll('.tage')[0].querySelectorAll('.tag-zeile').length).toBe(tage);
+		await expect
+			.element(page.getByRole('list', { name: 'Hinweise zu den Diensten der Leitung' }))
+			.toBeVisible();
+		await page
+			.getByRole('combobox', { name: /, Abwasch: / })
+			.first()
+			.click();
+		await page.getByRole('option', { name: 'Luchse' }).click();
+		await expect.poll(() => Object.keys(o().kinderTausch).length).toBe(1);
+	});
+
+	it('Kassa: buchen und stornieren, Original bleibt stehen', async () => {
+		anmelden('leitung');
+		await zeigen();
+		await reiter('Kassa');
+		const n = o().buchungen.length;
+		await page.getByRole('button', { name: 'Buchung', exact: true }).click();
+		await page.getByRole('textbox', { name: /Wofür/ }).fill('Einkauf Bäckerei');
+		await page.getByRole('textbox', { name: /Betrag/ }).fill('23,40');
+		await page.getByRole('button', { name: 'Buchen' }).click();
+		await expect.poll(() => o().buchungen.length).toBe(n + 1);
+		expect(o().buchungen.at(-1)).toMatchObject({ cent: -2340, kategorie: 'Essen' });
+		const nr = o().buchungen.at(-1)!.nr;
+		await page.getByRole('button', { name: `Stornieren: Beleg ${nr}` }).click();
+		await page.getByRole('button', { name: 'Stornieren', exact: true }).click();
+		await expect.poll(() => o().buchungen.length).toBe(n + 2);
+		await expect.element(page.getByText(`storniert durch #${nr + 1}`)).toBeVisible();
+	});
+
+	it('ohne „planen“: alles sichtbar, nichts zu ändern', async () => {
+		anmelden('leitung');
+		demo.personen.find((p) => p.id === demo.ichId)!.eingeschraenkt = ['planen'];
+		await zeigen();
+		await expect.element(page.getByText(/Dir fehlt das Recht „planen“/)).toBeVisible();
+		expect(document.querySelector<HTMLButtonElement>('.mahl-knopf')?.disabled).toBe(true);
+		expect(document.querySelector('[aria-label^="Löschen:"]')).toBeNull();
+	});
+});
