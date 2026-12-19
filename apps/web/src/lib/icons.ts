@@ -573,6 +573,59 @@ export const icons = {
 		'M16 14v6',
 		'M8 14v6',
 		'M12 16v6'
+	],
+	// Block F (Elternbriefe), Lucide 1.70.0
+	'mail-open': [
+		// Lucide „mail-open“: gelesener Brief, Elternbriefe
+		'M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z',
+		'm22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10'
+	],
+	scissors: [
+		// Lucide „scissors“: Abschnitt zum Abtrennen
+		{ kreis: { cx: 6, cy: 6, r: 3 } },
+		'M8.12 8.12 12 12',
+		'M20 4 8.12 15.88',
+		{ kreis: { cx: 6, cy: 18, r: 3 } },
+		'M14.8 14.8 20 20'
+	],
+	backpack: [
+		// Lucide „backpack“: Packliste
+		'M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z',
+		'M8 10h8',
+		'M8 18h8',
+		'M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6',
+		'M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2'
+	],
+	phone: [
+		// Feather „phone“: Lagertelefon
+		'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'
+	],
+	coins: [
+		// Lucide „coins“: Kosten
+		{ kreis: { cx: 8, cy: 8, r: 6 } },
+		'M18.09 10.37A6 6 0 1 1 10.34 18',
+		'M7 6h1v4',
+		'm16.71 13.88.7.71-2.82 2.82'
+	],
+	copy: [
+		// Lucide „copy“: als neuen Entwurf kopieren
+		{ rechteck: { x: 8, y: 8, width: 14, height: 14, rx: 2 } },
+		'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'
+	],
+	type: [
+		// Lucide „type“: Textbaustein
+		'M12 4v16',
+		'M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2',
+		'M9 20h6'
+	],
+	'pen-line': [
+		// Lucide „pen-line“: Gruß und Unterschrift
+		'M12 20h9',
+		'M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z'
+	],
+	heart: [
+		// Lucide „heart“: Dank
+		'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'
 	]
 } satisfies Record<string, IconTeil[]>;
 
