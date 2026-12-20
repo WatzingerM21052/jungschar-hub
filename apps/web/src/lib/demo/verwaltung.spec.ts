@@ -3,10 +3,17 @@ import { fotoSeiteUebernehmen } from '../verwaltung/fotos';
 
 /**
  * Foto-Seite der Eltern nach der Übernahme (Design-Runde D2): „Fotos ja“ wird
- * F1 + F2; Ben und Max hatten die Erlaubnis „Fotos: nein“ und bleiben ohne Punkte.
+ * eine Zustimmung; Ben und Max hatten die Erlaubnis „Fotos: nein“ und haben keine Fotos.
  */
+/** Übernahme „Fotos ja“; die Testdaten-Anmerkung (falls eine) kommt vom Kind selbst. */
 const startFotos = (id: string) =>
-	fotoSeiteUebernehmen({ am: '2026-09-01' }, { erlaubnisNein: id === 'k-ben' || id === 'k-max' });
+	fotoSeiteUebernehmen(
+		{ am: '2026-09-01' },
+		{
+			erlaubnisNein: id === 'k-ben' || id === 'k-max',
+			anmerkung: startKinder.find((k) => k.id === id)?.einwilligung.fotoSeiten?.eltern?.anmerkung
+		}
+	);
 import { jahreswechselVorschlaege, wechselUeberfaellig } from '../verwaltung/gruppen';
 import { loeschFrist, loeschanfrageUeberfaellig } from '../verwaltung/loeschen';
 import {
@@ -212,8 +219,8 @@ describe('Startdaten der Verwaltung', () => {
 			datenschutz: expect.any(String),
 			gesundheit: { am: expect.any(String) },
 			fotoSeiten: {
-				eltern: { herkunft: 'app', punkte: { F1: expect.anything(), F2: expect.anything() } },
-				selbst: { herkunft: 'app', punkte: { F1: expect.anything(), F2: expect.anything() } }
+				eltern: { herkunft: 'app', zugestimmt: true },
+				selbst: { herkunft: 'app', zugestimmt: true }
 			}
 		});
 		const elias = startKinder.find((k) => k.id === 'k-elias')!;
@@ -230,8 +237,8 @@ describe('Startdaten der Verwaltung', () => {
 			datenschutz: expect.any(String),
 			gesundheit: { am: expect.any(String) },
 			fotoSeiten: {
-				eltern: { herkunft: 'app', punkte: { F1: expect.anything(), F2: expect.anything() } },
-				selbst: { herkunft: 'app', punkte: { F1: expect.anything(), F2: expect.anything() } }
+				eltern: { herkunft: 'app', zugestimmt: true },
+				selbst: { herkunft: 'app', zugestimmt: true }
 			}
 		});
 	});

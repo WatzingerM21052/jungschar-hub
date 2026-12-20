@@ -1,9 +1,9 @@
 /**
  * Reine Regeln zum „Foto zum Erkennen“ (D5, Prüfliste F5): eine eigene
  * Einwilligung, nur damit die Gruppenleitung ein Kind beim Abhaken erkennt.
- * Keine Veröffentlichung, unabhängig von den Foto-Punkten F1–F7.
+ * Keine Veröffentlichung, unabhängig von der Foto-Zustimmung.
  *
- * Wer entscheidet, ist dieselbe Altersregel wie bei den Foto-Punkten
+ * Wer entscheidet, ist dieselbe Altersregel wie bei der Foto-Zustimmung
  * (`fotoRegel`): unter 14 die Eltern, 14 bis 17 beide Seiten (es gilt nur,
  * was beide eingeschaltet haben), ab 18 mit eigenem Konto das Mitglied
  * allein. Der Stichtag kommt immer von außen.
@@ -34,7 +34,7 @@ export type FotoBetrachter =
 	| { art: 'leitung'; person: Person; gruppen: Verwaltungsgruppe[] }
 	| { art: 'sonst' };
 
-/** Welche Seiten zustimmen müssen (dieselbe Regel wie die Foto-Punkte). */
+/** Welche Seiten zustimmen müssen (dieselbe Regel wie die Foto-Zustimmung). */
 export function erkennungSeiten(kind: Kind, stichtag: string): FotoSeite[] {
 	const regel = fotoRegel(kind, stichtag);
 	if (regel === 'eltern') return ['eltern'];

@@ -8,12 +8,13 @@ import EinwilligungenRechte from './EinwilligungenRechte.svelte';
 import ErlaubnisseBearbeiten from './ErlaubnisseBearbeiten.svelte';
 import ErlaubnisRaster from '../stammblatt/ErlaubnisRaster.svelte';
 import { erlaubnisStand } from '#lib/verwaltung/stammblatt.ts';
-import { fotoSeiteSetzen } from '#lib/verwaltung/fotos.ts';
+import { FOTO_ZUSTIMMUNG } from '#lib/verwaltung/fotoZustimmung.ts';
 
 /*
- * Design-Runde D2 (Spez. 2026-11-01 §3): Zeile „Fotos“ mit Zusammenfassung,
- * Dialog mit gesperrten Unterpunkten, „Übernehmen“ mit Rückgängig, bei 14–17
- * je Punkt beide Seiten als Zeichen, die Zeile grün (gilt) oder rot (D2b).
+ * Foto-Zustimmung im Stammblatt (seit 20.12.2026 eine Zustimmung mit
+ * Anmerkung): Zeile „Fotos“ mit dem Stand, Dialog mit dem Umfang wie im
+ * Elternbrief, ein Schalter, Anmerkung, „Übernehmen“ mit Rückgängig, bei
+ * 14–17 beide Seiten als Zeichen.
  */
 const STICHTAG = '2026-10-20';
 const kind = (id: string) => demo.kinder.find((k) => k.id === id)!;
@@ -44,7 +45,8 @@ function alsSelbst(kindId: string) {
 
 const zeile = () =>
 	page.getByRole('listitem').filter({ has: page.getByText('Fotos', { exact: true }) });
-const schalter = (name: RegExp) => page.getByRole('dialog').getByRole('switch', { name }).first();
+const schalter = () => page.getByRole('dialog').getByRole('switch').first();
+const anmerkung = () => page.getByRole('dialog').getByRole('textbox', { name: /Anmerkung/ });
 
 describe('Fotos im Stammblatt (Eltern)', () => {
 	beforeEach(() => {
@@ -52,82 +54,73 @@ describe('Fotos im Stammblatt (Eltern)', () => {
 		meldungen.liste = [];
 	});
 
-	it('Zusammenfassung, gesperrte Unterpunkte, Übernehmen und Rückgängig (Lena)', async () => {
+	it('Umfang wie im Brief, ein Schalter, Anmerkung; Übernehmen und Rückgängig (Lena)', async () => {
 		alsEltern('k-familie-berger', 'k-lena');
-		await expect.element(zeile().getByText('Galerie', { exact: true })).toBeVisible();
+		await expect.element(zeile().getByText('Fotos erlaubt', { exact: true })).toBeVisible();
 
 		await page.getByRole('button', { name: 'Fotos ändern' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Fotos von Lena' });
 		await expect.element(dialog).toBeVisible();
-		await expect.element(dialog.getByText('Wo dürfen Fotos gezeigt werden?')).toBeVisible();
-		await expect.element(schalter(/^Darf bei Aktionen/)).toBeChecked();
-		await expect.element(schalter(/^Fotos in der Galerie für Familien/)).toBeChecked();
-		// F7 frei (F2 ist an), F6 gesperrt (kein Ort gewählt).
-		await expect.element(schalter(/^… auch für alle Familien/)).toBeEnabled();
-		await expect.element(schalter(/^Vorname darf/)).toBeDisabled();
+		for (const u of FOTO_ZUSTIMMUNG.umfang)
+			await expect.element(dialog.getByText(u, { exact: true })).toBeVisible();
+		expect(dialog.getByRole('switch').elements()).toHaveLength(1);
+		await expect.element(schalter()).toHaveAccessibleName(/^Ja, Lena darf fotografiert werden/);
+		await expect.element(schalter()).toBeChecked();
+		// Die alten Einzelpunkte und Verzichts-Sätze gibt es nicht mehr.
+		expect(dialog.element().textContent).not.toMatch(
+			/Pfarrblatt \(ohne Namen\)|konkretes Foto|verzicht/i
+		);
 
-		await schalter(/^Fotos im Pfarrblatt/).click();
-		await expect.element(schalter(/^Vorname darf/)).toBeEnabled();
-		await schalter(/^Vorname darf/).click();
+		await anmerkung().fill('Bitte keine Fotos im Badegewand.');
 		await dialog.getByRole('button', { name: 'Übernehmen' }).click();
 
 		await expect
-			.element(zeile().getByText('Galerie, Pfarrblatt · mit Vorname', { exact: true }))
+			.element(zeile().getByText('Fotos erlaubt, mit Anmerkung', { exact: true }))
 			.toBeVisible();
+		await expect.element(zeile().getByText('„Bitte keine Fotos im Badegewand.“')).toBeVisible();
 		const meldung = meldungen.liste.at(-1)!;
-		expect(meldung.text).toBe('Fotos übernommen.');
+		expect(meldung.text).toBe('Foto-Zustimmung gespeichert.');
 		expect(meldung.rueckgaengig).toBeDefined();
 
 		meldung.rueckgaengig!();
-		await expect.element(zeile().getByText('Galerie', { exact: true })).toBeVisible();
+		await expect.element(zeile().getByText('Fotos erlaubt', { exact: true })).toBeVisible();
 	});
 
-	it('F1 aus: alle Unterpunkte gesperrt und aus, danach „Keine Fotos“', async () => {
+	it('Schalter aus: Anmerkung verschwindet, danach „Keine Fotos“ mit Widerruf', async () => {
 		alsEltern('k-familie-berger', 'k-lena');
 		await page.getByRole('button', { name: 'Fotos ändern' }).click();
-		await schalter(/^Darf bei Aktionen/).click();
-		for (const name of [
-			/^Fotos in der Galerie/,
-			/^… auch für/,
-			/^Fotos im Pfarrblatt/,
-			/^Vorname/
-		]) {
-			await expect.element(schalter(name)).toBeDisabled();
-			await expect.element(schalter(name)).not.toBeChecked();
-		}
+		await expect.element(anmerkung()).toBeVisible();
+		await schalter().click();
+		expect(anmerkung().elements()).toHaveLength(0);
 		await page.getByRole('dialog').getByRole('button', { name: 'Übernehmen' }).click();
 		await expect.element(zeile().getByText('Keine Fotos', { exact: true })).toBeVisible();
-		expect(kind('k-lena').einwilligung.fotoSeiten?.eltern?.punkte.F2?.widerrufenAm).toBe(STICHTAG);
+		expect(kind('k-lena').einwilligung.fotoSeiten?.eltern?.zugestimmt).toBe(false);
+		expect(kind('k-lena').einwilligung.letzterWiderruf?.fotos).toBe(STICHTAG);
 	});
 
-	it('Eltern Mayr bei Sophie (15): je Punkt Kind- und Eltern-Zeichen, Zeile grün/rot', async () => {
+	it('noch nichts gewählt (Jonas): „Noch nicht gewählt“, Schalter aus', async () => {
+		alsEltern('k-familie-berger', 'k-jonas');
+		await expect.element(zeile().getByText('Noch nicht gewählt', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Fotos ändern' }).click();
+		await expect.element(schalter()).not.toBeChecked();
+	});
+
+	it('Eltern Mayr bei Sophie (15): Kind- und Eltern-Zeichen, Rahmen grün/gelb', async () => {
 		alsEltern('k-familie-mayr', 'k-sophie');
 		await page.getByRole('button', { name: 'Fotos ändern' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Fotos von Sophie' });
+		await expect.element(schalter()).toHaveAccessibleDescription('Sophie: ja, ihr: ja, gilt: ja');
+		const box = () => dialog.element().querySelector('.zustimmung')!;
+		expect(box().getAttribute('data-ton')).toBe('gilt');
+
+		kind('k-sophie').einwilligung.fotoSeiten!.selbst!.zugestimmt = false;
 		await expect
-			.element(schalter(/^Darf bei Aktionen/))
-			.toHaveAccessibleDescription('Sophie: ja, ihr: ja, gilt: ja');
-		await schalter(/^Fotos auf der Website/).click();
-		await expect
-			.element(schalter(/^Fotos auf der Website/))
+			.element(schalter())
 			.toHaveAccessibleDescription('Sophie: nein, ihr: ja, gilt: nein');
-		// Sichtbar keine Satzkette, nur die Zeichen: Kind = Sophie, Erwachsene = ihr.
-		const website = dialog.element().querySelector('.vergleich[data-punkt="F4"]')!;
-		expect(website.getAttribute('data-kind')).toBe('nein');
-		expect(website.getAttribute('data-eltern')).toBe('ja');
-		expect(website.querySelector('[data-wer="kind"]')?.getAttribute('data-stand')).toBe('nein');
-		expect(website.querySelector('[data-wer="eltern"]')?.getAttribute('data-stand')).toBe('ja');
-		expect(website.closest('.punkt')?.getAttribute('data-gilt')).toBe('nein');
-		// Uneinig: rot getönt.
-		expect(website.closest('.punkt')?.getAttribute('data-ton')).toBe('gilt-nicht');
-		// Der Satz steht nur für Screenreader da, sichtbar sind nur die Zeichen
-		// (ersetzt die alte Prüfung auf „→“, die der Suchtest `lib/icons.spec.ts` abdeckt).
-		const sichtbar = [...website.childNodes]
-			.filter((n) => !(n instanceof Element && n.classList.contains('unsichtbar')))
-			.map((n) => n.textContent)
-			.join('');
-		expect(sichtbar).not.toMatch(/gilt|Sophie|ihr/);
-		expect(website.querySelector('.unsichtbar')?.textContent).toMatch(/gilt/);
+		expect(box().getAttribute('data-ton')).toBe('gilt-nicht');
+		const v = box().querySelector('.vergleich')!;
+		expect(v.querySelector('[data-wer="kind"]')?.getAttribute('data-stand')).toBe('nein');
+		expect(v.querySelector('[data-wer="eltern"]')?.getAttribute('data-stand')).toBe('ja');
 	});
 });
 
@@ -137,79 +130,43 @@ describe('Fotos im Stammblatt (Jugendliche, 14–17)', () => {
 		meldungen.liste = [];
 	});
 
-	it('Sophie: „Eltern: …, du: …, gilt: …“, gespeichert wird die eigene Seite', async () => {
+	it('Sophie: Ich-Form, gespeichert wird die eigene Seite', async () => {
 		alsSelbst('k-sophie');
-		await expect.element(zeile().getByText(/Es gilt nur, was du und deine Eltern/)).toBeVisible();
+		await expect.element(zeile().getByText(/Es gilt, wenn du und deine Eltern/)).toBeVisible();
 		await page.getByRole('button', { name: 'Fotos ändern' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Fotos von dir' });
-		const galerie = schalter(/^Fotos in der Galerie für Familien/);
-		await expect.element(galerie).toHaveAccessibleDescription('Eltern: ja, du: ja, gilt: ja');
-		expect(
-			dialog
-				.element()
-				.querySelector('.vergleich[data-punkt="F2"]')
-				?.closest('.punkt')
-				?.getAttribute('data-ton')
-		).toBe('gilt');
-		// Beide nein (Pfarrblatt): gilt nicht, aber neutral, keine Tönung.
-		const pfarrblatt = dialog.element().querySelector('.vergleich[data-punkt="F3"]')!;
-		expect(pfarrblatt.getAttribute('data-kind')).toBe('nein');
-		expect(pfarrblatt.getAttribute('data-eltern')).toBe('nein');
-		expect(pfarrblatt.closest('.punkt')?.getAttribute('data-gilt')).toBe('nein');
-		expect(pfarrblatt.closest('.punkt')?.hasAttribute('data-ton')).toBe(false);
-		await galerie.click();
-		await expect.element(galerie).toHaveAccessibleDescription('Eltern: ja, du: nein, gilt: nein');
-		expect(
-			dialog
-				.element()
-				.querySelector('.vergleich[data-punkt="F2"]')
-				?.closest('.punkt')
-				?.getAttribute('data-ton')
-		).toBe('gilt-nicht');
-		await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+		await expect.element(schalter()).toHaveAccessibleName(/^Ja, ich darf fotografiert werden/);
+		await expect.element(schalter()).toHaveAccessibleDescription('Eltern: ja, du: ja, gilt: ja');
+		await schalter().click();
 		await expect
-			.element(zeile().getByText('Nur fotografieren, nicht zeigen', { exact: true }))
-			.toBeVisible();
-		expect(
-			kind('k-sophie').einwilligung.fotoSeiten?.eltern?.punkte.F2?.widerrufenAm
-		).toBeUndefined();
+			.element(schalter())
+			.toHaveAccessibleDescription('Eltern: ja, du: nein, gilt: nein');
+		// Beide Seiten neutral: Ich habe nein gewählt, nichts ist uneinig getönt.
+		expect(dialog.element().querySelector('.zustimmung')?.hasAttribute('data-ton')).toBe(false);
+		await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+		await expect.element(zeile().getByText('Keine Fotos', { exact: true })).toBeVisible();
+		expect(kind('k-sophie').einwilligung.fotoSeiten?.eltern?.zugestimmt).toBe(true);
+		expect(kind('k-sophie').einwilligung.fotoSeiten?.selbst?.zugestimmt).toBe(false);
 	});
 
-	it('fehlt die Seite der Eltern ganz: „Eltern haben noch nicht gewählt“', async () => {
+	it('fehlt die Seite der Eltern ganz: „Deine Eltern haben noch nicht gewählt“', async () => {
 		kind('k-sophie').einwilligung.fotoSeiten = {
 			selbst: kind('k-sophie').einwilligung.fotoSeiten!.selbst
 		};
 		alsSelbst('k-sophie');
 		await page.getByRole('button', { name: 'Fotos ändern' }).click();
 		await expect
-			.element(page.getByRole('dialog').getByText('Eltern haben noch nicht gewählt.'))
+			.element(page.getByRole('dialog').getByText('Deine Eltern haben noch nicht gewählt.'))
 			.toBeVisible();
-		// Das Eltern-Zeichen mit grauem „?“, und keine Vergleichszeilen.
 		const dialog = page.getByRole('dialog').element();
 		expect(dialog.querySelector('.fehlt [data-wer="eltern"]')?.getAttribute('data-stand')).toBe(
 			'offen'
 		);
-		expect(dialog.querySelectorAll('.vergleich')).toHaveLength(0);
-		// Fehlt eine Seite, bleibt jede Zeile neutral.
-		expect(dialog.querySelectorAll('.punkt[data-ton]')).toHaveLength(0);
-		await expect.element(zeile().getByText('Keine Fotos', { exact: true })).toBeInTheDocument();
-	});
-
-	it('F6 bei beiden ja, aber verschiedenen Orten: gilt nicht, Zeile rot (Review I-1)', async () => {
-		const seite = (punkte: ('F1' | 'F3' | 'F4' | 'F6')[]) =>
-			fotoSeiteSetzen(undefined, punkte, STICHTAG, 'app').stand;
-		kind('k-sophie').einwilligung.fotoSeiten = {
-			eltern: seite(['F1', 'F3', 'F6']),
-			selbst: seite(['F1', 'F4', 'F6'])
-		};
-		alsSelbst('k-sophie');
-		await page.getByRole('button', { name: 'Fotos ändern' }).click();
-		const vorname = schalter(/^Vorname darf/);
-		await expect.element(vorname).toHaveAccessibleDescription('Eltern: ja, du: ja, gilt: nein');
-		const f6 = page.getByRole('dialog').element().querySelector('.vergleich[data-punkt="F6"]')!;
-		expect(f6.getAttribute('data-kind')).toBe('ja');
-		expect(f6.getAttribute('data-eltern')).toBe('ja');
-		expect(f6.closest('.punkt')?.getAttribute('data-ton')).toBe('gilt-nicht');
+		// Ich stimme zu, die Eltern fehlen: gilt noch nicht, gelb.
+		expect(dialog.querySelector('.zustimmung')?.getAttribute('data-ton')).toBe('gilt-nicht');
+		await expect
+			.element(zeile().getByText('Noch nicht gewählt', { exact: true }))
+			.toBeInTheDocument();
 	});
 
 	it('Elias (19, ohne Eltern-Konto) bei Eltern Pichler (nur informiert): kein Ändern', async () => {
@@ -231,41 +188,6 @@ describe('Erlaubnisse ohne „Fotos“ (Spez. D2 §3)', () => {
 		await expect.element(dialog.getByRole('listitem').nth(5)).toBeVisible();
 		expect(dialog.getByRole('listitem').elements()).toHaveLength(6);
 		expect(dialog.element().textContent).not.toContain('Fotos');
-	});
-});
-
-describe('Gesperrte Unterpunkte erklären sich (Review I-1, M-2)', () => {
-	beforeEach(() => demoZuruecksetzen());
-
-	it('F6 ohne Ort und alles ohne F1: sichtbarer Grund, mit dem Schalter verknüpft', async () => {
-		alsEltern('k-familie-berger', 'k-lena');
-		await page.getByRole('button', { name: 'Fotos ändern' }).click();
-		const dialog = page.getByRole('dialog', { name: 'Fotos von Lena' });
-		const ort =
-			'Erst einen Ort der Veröffentlichung wählen (Pfarrblatt, Website oder Social Media).';
-		await expect.element(dialog.getByText(ort)).toBeVisible();
-		await expect.element(schalter(/^Vorname darf/)).toHaveAccessibleDescription(ort);
-		// F7 ist frei (F2 an): kein Grund.
-		await expect.element(schalter(/^… auch für alle Familien/)).not.toHaveAccessibleDescription();
-
-		await schalter(/^Fotos in der Galerie für Familien/).click();
-		await expect
-			.element(schalter(/^… auch für alle Familien/))
-			.toHaveAccessibleDescription('Erst „Galerie für Familien, die dabei waren“ einschalten.');
-
-		await schalter(/^Darf bei Aktionen/).click();
-		await expect
-			.element(schalter(/^Fotos im Pfarrblatt/))
-			.toHaveAccessibleDescription('Erst „Darf fotografiert werden“ einschalten.');
-	});
-
-	it('14–17: der Vergleich gehört zum Schalter', async () => {
-		alsSelbst('k-sophie');
-		await page.getByRole('button', { name: 'Fotos ändern' }).click();
-		await schalter(/^Fotos auf der Website/).click();
-		await expect
-			.element(schalter(/^Fotos auf der Website/))
-			.toHaveAccessibleDescription('Eltern: nein, du: ja, gilt: nein');
 	});
 });
 

@@ -1,12 +1,19 @@
 import type { Page } from '@playwright/test';
-import { expect, kontoWechseln, test, ueberMehr, zumStammblatt } from '../lib/e2e-hilfen';
+import {
+	direktAls,
+	expect,
+	kontoWechseln,
+	test,
+	ueberMehr,
+	zumStammblatt
+} from '../lib/e2e-hilfen';
 
 /*
- * Design-Runde D2 „Fotos“ (Spez. 2026-11-01, Tests E2E): Fotos sind an einer
- * Stelle geregelt, im Stammblatt, und zeigen überall dasselbe. Zustand bleibt
+ * Foto-Zustimmung (seit 20.12.2026 eine Zustimmung mit Anmerkung): an einer
+ * Stelle geregelt, im Stammblatt, und überall derselbe Stand. Zustand bleibt
  * nur ohne Neuladen erhalten, darum wird über den Schalter gewechselt.
  * Familie Mayr hat keinen Knopf im Schalter: Sophie (15) ändert ihre Seite,
- * die Eltern-Seite ist die aus den Startdaten (F1 + F2). Die Sicht der Eltern
+ * die Eltern-Seite ist die aus den Startdaten (zugestimmt). Die Sicht der Eltern
  * Mayr prüft der Komponententest `fotos.svelte.spec.ts`. Nichts hängt am
  * echten Datum.
  */
@@ -20,13 +27,10 @@ async function aufklappen(page: Page, titel: string) {
 	if (zu) await abschnitt.locator('summary').click();
 }
 
-/** Ein Schalter im offenen Foto-Dialog, nach dem Anfang seines Textes. */
-const schalter = (page: Page, anfang: string) =>
-	page.getByRole('dialog').getByRole('switch', { name: new RegExp(`^${anfang}`) });
+/** Der eine Schalter im offenen Foto-Dialog. */
+const schalter = (page: Page) => page.getByRole('dialog').getByRole('switch');
 
-test('Eltern ändern Fotos bei Lena, die Leitung sieht dieselbe Zusammenfassung', async ({
-	page
-}) => {
+test('Eltern schreiben eine Anmerkung bei Lena dazu, die Leitung sieht sie', async ({ page }) => {
 	await page.goto('/');
 	await ueberMehr(page, 'Meine Kinder');
 	await page
@@ -36,20 +40,21 @@ test('Eltern ändern Fotos bei Lena, die Leitung sieht dieselbe Zusammenfassung'
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lena Berger');
 	await aufklappen(page, 'Einwilligungen und Rechte');
 	const zeile = page.locator('#fotos');
-	await expect(zeile).toContainText('Galerie');
+	await expect(zeile).toContainText('Fotos erlaubt');
 
 	await zeile.getByRole('button', { name: 'Fotos ändern' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Fotos von Lena' });
-	await expect(dialog.getByText('Wo dürfen Fotos gezeigt werden?')).toBeVisible();
-	await expect(schalter(page, 'Vorname darf')).toBeDisabled();
-	await schalter(page, 'Fotos im Pfarrblatt').check();
-	await schalter(page, 'Vorname darf').check();
+	await expect(dialog.getByText('in der Galerie des Jungschar-Hubs')).toBeVisible();
+	await expect(schalter(page)).toHaveCount(1);
+	await expect(schalter(page)).toBeChecked();
+	await dialog.getByRole('textbox', { name: /Anmerkung/ }).fill('Bitte keine Fotos im Badegewand.');
 	await dialog.getByRole('button', { name: 'Übernehmen' }).click();
 
-	await expect(page.getByRole('status').getByText('Fotos übernommen.')).toBeVisible();
-	await expect(zeile).toContainText('Galerie, Pfarrblatt · mit Vorname');
+	await expect(page.getByRole('status').getByText('Foto-Zustimmung gespeichert.')).toBeVisible();
+	await expect(zeile).toContainText('Fotos erlaubt, mit Anmerkung');
+	await expect(zeile).toContainText('Bitte keine Fotos im Badegewand.');
 
-	// Katrin (GL Füchse) sieht ohne Neuladen dieselbe Zusammenfassung.
+	// Katrin (GL Füchse) sieht ohne Neuladen dieselbe Zustimmung samt Anmerkung.
 	await kontoWechseln(page, /Katrin/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await page
@@ -59,12 +64,14 @@ test('Eltern ändern Fotos bei Lena, die Leitung sieht dieselbe Zusammenfassung'
 	await page.getByRole('radio', { name: /Kinder \(/ }).check();
 	await zumStammblatt(page, 'Lena');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lena Berger');
-	await expect(page.getByRole('list', { name: 'Auf einen Blick' })).toContainText(
-		'Fotos: Galerie, Pfarrblatt · mit Vorname'
-	);
+	const blick = page.getByRole('list', { name: 'Auf einen Blick' });
+	await expect(blick).toContainText('Fotos: ja · Anmerkung');
+	await expect(blick).toContainText('Bitte keine Fotos im Badegewand.');
 });
 
-test('F1 abschalten: „Keine Fotos“, Rückgängig stellt den alten Stand her', async ({ page }) => {
+test('Zustimmung zurücknehmen: „Keine Fotos“, Rückgängig stellt den alten Stand her', async ({
+	page
+}) => {
 	await page.goto('/');
 	await ueberMehr(page, 'Meine Kinder');
 	await page
@@ -74,40 +81,39 @@ test('F1 abschalten: „Keine Fotos“, Rückgängig stellt den alten Stand her'
 	await aufklappen(page, 'Einwilligungen und Rechte');
 	const zeile = page.locator('#fotos');
 	await zeile.getByRole('button', { name: 'Fotos ändern' }).click();
-	await schalter(page, 'Darf bei Aktionen').uncheck();
-	await expect(schalter(page, 'Fotos in der Galerie für Familien')).toBeDisabled();
+	await schalter(page).uncheck();
+	await expect(page.getByRole('dialog').getByRole('textbox', { name: /Anmerkung/ })).toHaveCount(0);
 	await page.getByRole('dialog').getByRole('button', { name: 'Übernehmen' }).click();
 	await expect(zeile).toContainText('Keine Fotos');
 
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
-	await expect(zeile).toContainText('Galerie');
+	await expect(zeile).toContainText('Fotos erlaubt');
 	await expect(zeile).not.toContainText('Keine Fotos');
 });
 
-test('Sophie (15) und Eltern Mayr wählen verschieden: es gilt das Gemeinsame', async ({ page }) => {
+test('Sophie (15) sagt nein: es gilt nur, wenn beide zustimmen', async ({ page }) => {
 	await page.goto('/');
 	await kontoWechseln(page, /Jugendliche\*r/);
 	await ueberMehr(page, 'Meine Daten');
 	await aufklappen(page, 'Einwilligungen und Rechte');
 	const zeile = page.locator('#fotos');
-	await expect(zeile).toContainText('Es gilt nur, was du und deine Eltern beide wählt.');
+	await expect(zeile).toContainText('Es gilt, wenn du und deine Eltern beide zustimmen.');
 
 	await zeile.getByRole('button', { name: 'Fotos ändern' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Fotos von dir' });
-	await schalter(page, 'Fotos auf der Website').check();
-	// Die Eltern Mayr haben nur F1 + F2 gewählt: Website gilt nicht.
-	await expect(schalter(page, 'Fotos auf der Website')).toHaveAccessibleDescription(
-		'Eltern: nein, du: ja, gilt: nein'
-	);
-	await expect(dialog.locator('.vergleich[data-punkt="F4"]')).toHaveAttribute(
-		'data-eltern',
-		'nein'
-	);
-	await expect(dialog.locator('.punkt:has([data-punkt="F4"])')).toHaveAttribute(
-		'data-ton',
-		'gilt-nicht'
-	);
+	await expect(schalter(page)).toHaveAccessibleDescription('Eltern: ja, du: ja, gilt: ja');
+	await schalter(page).uncheck();
+	await expect(schalter(page)).toHaveAccessibleDescription('Eltern: ja, du: nein, gilt: nein');
 	await dialog.getByRole('button', { name: 'Übernehmen' }).click();
-	await expect(zeile).toContainText('Galerie');
-	await expect(zeile).not.toContainText('Website');
+	await expect(zeile).toContainText('Keine Fotos');
+});
+
+test('Elternbrief: „Zur Foto-Zustimmung“ öffnet den Dialog des Kindes', async ({ page }) => {
+	await direktAls(page, 'eltern', '/neuigkeiten?filter=briefe');
+	await page.getByRole('link', { name: /Willkommen im Jungscharjahr/ }).click();
+	const lena = page.getByRole('link', { name: 'Zur Foto-Zustimmung von Lena' });
+	await expect(lena).toBeVisible();
+	await expect(page.locator('.foto-kinder')).toContainText('Zugestimmt');
+	await lena.click();
+	await expect(page.getByRole('dialog', { name: 'Fotos von Lena' })).toBeVisible();
 });

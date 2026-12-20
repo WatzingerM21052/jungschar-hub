@@ -25,8 +25,8 @@ import {
 	papierZielfeld
 } from '../verwaltung/papier';
 import { widerrufWirksamAb } from '../verwaltung/einwilligung';
-import { fotosBereinigt, fotoSeiteSetzen } from '../verwaltung/fotos';
-import type { FotoPunkt, Kind, PapierArt, PapierNachweis } from '../verwaltung/modell';
+import { anmerkungBereinigt, fotoSeiteSetzen } from '../verwaltung/fotos';
+import type { Kind, PapierArt, PapierNachweis } from '../verwaltung/modell';
 
 /** JJJJ-MM-TT, wie `<input type="date">` liefert. */
 const DATUM_MUSTER = /^\d{4}-\d{2}-\d{2}$/;
@@ -73,27 +73,18 @@ const vonAngemeldeter = () => {
 };
 
 /**
- * Punkte einer Papier-Erklärung „Fotos“ (Design-Runde D2): dieselben sieben
- * Punkte wie im Dialog, bereinigt, mindestens F1. `undefined` heißt ungültig.
- */
-function papierFotoPunkte(punkte: Iterable<FotoPunkt> | undefined): FotoPunkt[] | undefined {
-	const bereinigt = fotosBereinigt(punkte ?? []);
-	return bereinigt.has('F1') ? [...bereinigt] : undefined;
-}
-
-/**
  * Setzt die Zustimmung einer Art aus einem Papier-Datum (ersetzt einen
- * etwaigen Widerruf). Fotos (Design-Runde D2): die Foto-Seite laut
- * `papierFotoSeite` (Fix-Runde M6: bei einem volljährigen Mitglied mit
- * eigenem Konto die eigene, sonst die Eltern-Seite) mit den angekreuzten
- * Punkten, alle mit dem Datum der Erklärung, Herkunft `papier`.
+ * etwaigen Widerruf). Fotos: die Foto-Seite laut `papierFotoSeite`
+ * (Fix-Runde M6: bei einem volljährigen Mitglied mit eigenem Konto die
+ * eigene, sonst die Eltern-Seite) als Zustimmung mit der abgetippten
+ * Anmerkung, mit dem Datum der Erklärung, Herkunft `papier`.
  */
 function zustimmungAusPapierSetzen(
 	kind: Kind,
 	art: PapierArt,
 	datum: string,
 	stichtag: string,
-	fotoPunkte: FotoPunkt[] = []
+	fotoAnmerkung?: string
 ): void {
 	if (art === 'datenschutz') {
 		kind.einwilligung.datenschutz = datum;
@@ -104,7 +95,12 @@ function zustimmungAusPapierSetzen(
 		return;
 	}
 	const seite = papierFotoSeite(kind, stichtag);
-	const { stand } = fotoSeiteSetzen(undefined, fotoPunkte, datum, 'papier');
+	const { stand } = fotoSeiteSetzen(
+		undefined,
+		{ zugestimmt: true, anmerkung: fotoAnmerkung },
+		datum,
+		'papier'
+	);
 	kind.einwilligung.fotoSeiten = { ...kind.einwilligung.fotoSeiten, [seite]: stand };
 }
 
@@ -155,7 +151,7 @@ export function papierHochladen(
 	datum: string,
 	datei: { name: string; typ: string; groesse: number },
 	stichtag: string,
-	fotoPunkte?: Iterable<FotoPunkt>
+	fotoAnmerkung?: string
 ): string | null {
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind) return null;
@@ -164,8 +160,7 @@ export function papierHochladen(
 	if (papierDateiFehler(datei)) return null;
 	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return null;
 	if (papierVorWiderruf(kind, art, datum, stichtag) !== undefined) return null;
-	const punkte = art === 'fotos' ? papierFotoPunkte(fotoPunkte) : undefined;
-	if (art === 'fotos' && !punkte) return null;
+	const anmerkung = art === 'fotos' ? anmerkungBereinigt(fotoAnmerkung) : undefined;
 
 	const { vonId, vonName } = vonAngemeldeter();
 	const id = neueId('pap');
@@ -180,11 +175,11 @@ export function papierHochladen(
 		dateiTyp: datei.typ,
 		groesse: datei.groesse
 	};
-	if (punkte) nachweis.fotoPunkte = punkte;
+	if (anmerkung) nachweis.fotoAnmerkung = anmerkung;
 	if (!kind.papier) kind.papier = [];
 	kind.papier.push(nachweis);
 
-	zustimmungAusPapierSetzen(kind, art, datum, stichtag, punkte);
+	zustimmungAusPapierSetzen(kind, art, datum, stichtag, anmerkung);
 	if (!kind.einwilligung.papier) kind.einwilligung.papier = {};
 	kind.einwilligung.papier[art] = id;
 
@@ -197,8 +192,8 @@ export function papierHochladen(
  * Nachweises (gleiche Prüfungen wie beim Hochladen). `hochgeladenAm` bleibt
  * unverändert (die Korrekturfrist läuft nicht neu). Zeigt die Zustimmung
  * gerade auf diesen Nachweis, wird ihr Datum mitgeändert. Bei „Fotos“
- * (Design-Runde D2) ersetzen `fotoPunkte`, wenn angegeben, auch die
- * angekreuzten Punkte (mindestens F1); sonst bleiben die bisherigen.
+ * ersetzt `fotoAnmerkung`, wenn angegeben, auch die Anmerkung (leer =
+ * keine); sonst bleibt die bisherige.
  */
 export function papierErsetzen(
 	kindId: string,
@@ -206,7 +201,7 @@ export function papierErsetzen(
 	datum: string,
 	datei: { name: string; typ: string; groesse: number },
 	stichtag: string,
-	fotoPunkte?: Iterable<FotoPunkt>
+	fotoAnmerkung?: string
 ): boolean {
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	const nachweis = kind?.papier?.find((n) => n.id === nachweisId);
@@ -216,21 +211,22 @@ export function papierErsetzen(
 	if (papierDateiFehler(datei)) return false;
 	if (!DATUM_MUSTER.test(datum) || datum > stichtag) return false;
 	if (papierVorWiderruf(kind, nachweis.art, datum, stichtag) !== undefined) return false;
-	// Ältere Nachweise ohne Punkte hießen „Fotos ja“ = F1 + F2 (Übernahme, Spez. D2 §2).
-	const punkte =
+	const anmerkung =
 		nachweis.art === 'fotos'
-			? papierFotoPunkte(fotoPunkte ?? nachweis.fotoPunkte ?? ['F1', 'F2'])
+			? anmerkungBereinigt(fotoAnmerkung ?? nachweis.fotoAnmerkung)
 			: undefined;
-	if (nachweis.art === 'fotos' && !punkte) return false;
 
 	nachweis.datum = datum;
 	nachweis.dateiName = datei.name;
 	nachweis.dateiTyp = datei.typ;
 	nachweis.groesse = datei.groesse;
-	if (punkte) nachweis.fotoPunkte = punkte;
+	if (nachweis.art === 'fotos') {
+		if (anmerkung) nachweis.fotoAnmerkung = anmerkung;
+		else delete nachweis.fotoAnmerkung;
+	}
 
 	if (kind.einwilligung.papier?.[nachweis.art] === nachweisId) {
-		zustimmungAusPapierSetzen(kind, nachweis.art, datum, stichtag, punkte);
+		zustimmungAusPapierSetzen(kind, nachweis.art, datum, stichtag, anmerkung);
 	}
 
 	protokollieren('papier-ersetzt', { kindId });
@@ -270,7 +266,7 @@ export function papierLoeschen(kindId: string, nachweisId: string, stichtag: str
  * Nur die Verwaltung widerruft eine Papier-Zustimmung (Brief der
  * Erziehungsberechtigten, Spez. §4.4): nur wenn `einwilligung.papier[art]`
  * gesetzt ist. Gesundheitsdaten wie bei `widerrufen` (wirksam erst ab
- * `widerrufWirksamAb`), Fotos sofort und für alle Punkte der Seite laut
+ * `widerrufWirksamAb`), Fotos sofort für die Seite laut
  * `papierFotoSeite` (bei einem volljährigen Mitglied mit eigenem Konto die
  * eigene Seite, Fix-Runde M6, Design-Runde D2). Paket 5d: markiert dabei auch den Nachweis mit
  * `widerrufen = { am: stichtag, von: 'papier' }` (der Widerruf kommt von der
@@ -302,8 +298,13 @@ export function papierWiderrufen(
 	} else {
 		const seite = papierFotoSeite(kind, stichtag);
 		const bestehend = kind.einwilligung.fotoSeiten?.[seite];
-		// Schon alles widerrufen (oder nie etwas gewählt): ändert nichts mehr.
-		const { stand, widerrufen } = fotoSeiteSetzen(bestehend, [], stichtag, 'papier');
+		// Schon widerrufen (oder nie etwas gewählt): ändert nichts mehr.
+		const { stand, widerrufen } = fotoSeiteSetzen(
+			bestehend,
+			{ zugestimmt: false },
+			stichtag,
+			'papier'
+		);
 		if (!bestehend || !widerrufen) return false;
 		kind.einwilligung.fotoSeiten = { ...kind.einwilligung.fotoSeiten, [seite]: stand };
 		letztenWiderrufMerken(kind, papierZielfeld(kind, 'fotos', stichtag), stichtag);

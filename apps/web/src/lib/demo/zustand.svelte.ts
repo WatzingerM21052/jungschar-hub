@@ -62,7 +62,6 @@ import type {
 	Einladung,
 	Einteilung,
 	Erlaubnisse,
-	FotoPunkt,
 	FotoSeite,
 	GlRecht,
 	GruppenCode,
@@ -114,7 +113,7 @@ import {
 } from '../verwaltung/rechte';
 import { elternKontoVon, istKindVonPerson } from '../verwaltung/doppelrolle';
 import { papierFotoSeite, stammblattDurchLeitung } from '../verwaltung/papier';
-import { fotoSeiteSetzen, fotoWiderrufSchluessel } from '../verwaltung/fotos';
+import { fotoSeiteSetzen, fotoWiderrufSchluessel, type FotoWahl } from '../verwaltung/fotos';
 import { erkennungWirksam, istErkennungsBild } from '../verwaltung/erkennungsfoto';
 import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
 import type { ErledigtesFundstueck, GeloeschterTermin, ZurueckgezogeneInfo } from '../archiv';
@@ -2450,21 +2449,20 @@ export function widerrufen(
  * auch nicht als GL zugleich Elternteil in der Leitungsansicht, sondern nur
  * über Papier (`papierAktionen.svelte.ts`).
  */
-function darfFotoSeiteAendern(kind: Kind, seite: FotoSeite, stichtag: string): boolean {
+export function darfFotoSeiteAendern(kind: Kind, seite: FotoSeite, stichtag: string): boolean {
 	if (demo.rolle === 'leitung' || !eigenesKind(kind)) return false;
 	if (seite === 'selbst') return kind.selbst !== undefined && kind.selbst === demo.kontoId;
 	return meinKonto()?.art === 'eltern' && elternDuerfen(kind, stichtag).einwilligungen;
 }
 
 /**
- * Foto-Zustimmung einer Seite setzen (Design-Runde D2, Spez. §2): Die Wahl
- * wird bereinigt (ein Punkt ohne Voraussetzung wird nicht gespeichert),
- * abgewählte Punkte gelten als widerrufen, mit Datum (`fotoSeiteSetzen`).
- * Wurde etwas widerrufen, merkt sich `letzterWiderruf` das Datum
+ * Foto-Zustimmung einer Seite setzen (seit 20.12. eine Zustimmung mit
+ * Anmerkung, `fotoSeiteSetzen`): Fällt eine bestehende Zustimmung weg, ist
+ * das ein Widerruf. Wurde widerrufen, merkt sich `letzterWiderruf` das Datum
  * (Schutzregel für Papier). Kam diese Seite aus einer Papier-Erklärung
  * (`papierFotoSeite`), löst die Wahl in der App sie davon; bei einem
  * Widerruf wird der Nachweis zudem als widerrufen markiert, wie bei
- * `widerrufen`. Protokoll: `foto-zustimmung-geaendert`, nie mit den Punkten.
+ * `widerrufen`. Protokoll: `foto-zustimmung-geaendert`, nie mit Wahl oder Anmerkung.
  *
  * Gibt eine Umkehr für „Rückgängig“ zurück, die nur das wiederherstellt,
  * was diese Aktion geändert hat (die eigene Seite, ihren Eintrag in
@@ -2476,7 +2474,7 @@ function darfFotoSeiteAendern(kind: Kind, seite: FotoSeite, stichtag: string): b
 export function fotosSetzen(
 	kindId: string,
 	seite: FotoSeite,
-	punkte: Iterable<FotoPunkt>,
+	wahl: FotoWahl,
 	stichtag: string
 ): Umkehr | null {
 	const kind = demo.kinder.find((k) => k.id === kindId);
@@ -2484,7 +2482,7 @@ export function fotosSetzen(
 	const e = kind.einwilligung;
 	const { stand, geaendert, widerrufen } = fotoSeiteSetzen(
 		e.fotoSeiten?.[seite],
-		punkte,
+		wahl,
 		stichtag,
 		'app'
 	);
@@ -2543,8 +2541,8 @@ export function fotosSetzen(
 
 /**
  * Einwilligung „Foto zum Erkennen“ einer Seite ein- oder ausschalten (D5,
- * Prüfliste F5). Wer welche Seite ändern darf, ist dieselbe Regel wie bei den
- * Foto-Punkten (`darfFotoSeiteAendern`): nie die Leitung, die eigene Seite nur
+ * Prüfliste F5). Wer welche Seite ändern darf, ist dieselbe Regel wie bei
+ * der Foto-Zustimmung (`darfFotoSeiteAendern`): nie die Leitung, die eigene Seite nur
  * das Kind selbst, die Eltern-Seite nur ein Eltern-Konto, solange es
  * mitentscheidet. Ausschalten ist ein Widerruf: Der Eintrag fällt weg und das
  * Foto wird **sofort gelöscht**, ohne Rückgängig (keine Kopie bleibt

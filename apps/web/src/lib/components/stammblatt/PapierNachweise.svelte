@@ -18,7 +18,7 @@
 		papierFotoSeite,
 		papierZustimmung
 	} from '#lib/verwaltung/papier.ts';
-	import { fotoSeitePunkte, fotosZusammenfassung } from '#lib/verwaltung/fotos.ts';
+	import { fotosZusammenfassung, fotoWiderrufSchluessel } from '#lib/verwaltung/fotos.ts';
 	import { istVerwaltung, leitetGruppeVon } from '#lib/verwaltung/rechte.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
@@ -47,39 +47,40 @@
 
 	const artText = (art: PapierArt) => papierArten.find((a) => a.id === art)?.text ?? art;
 
+	const fotoWiderruf = () =>
+		kind.einwilligung.letzterWiderruf?.[fotoWiderrufSchluessel(papierFotoSeite(kind, stichtag))];
+
 	function eintragVon(art: PapierArt): { am: string; widerrufenAm?: string } | undefined {
 		if (art === 'datenschutz')
 			return kind.einwilligung.datenschutz ? { am: kind.einwilligung.datenschutz } : undefined;
 		if (art === 'gesundheit') return kind.einwilligung.gesundheit;
-		// Fotos (Design-Runde D2): die Seite, die eine Erklärung setzt. Widerrufen,
-		// wenn kein Punkt mehr gilt; das Datum ist der letzte Widerruf.
+		// Fotos: die Seite, die eine Erklärung setzt. Ohne Zustimmung und mit
+		// gemerktem Widerruf ist sie widerrufen; das Datum der Zustimmung ist das
+		// der zuletzt widerrufenen Papier-Erklärung, sonst das der Seite.
 		const seite = kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)];
 		if (!seite) return undefined;
-		if (fotoSeitePunkte(seite).size > 0) return { am: seite.am };
-		const daten = Object.values(seite.punkte).flatMap((p) =>
-			p?.widerrufenAm ? [p.widerrufenAm] : []
-		);
-		const erstes =
-			Object.values(seite.punkte)
-				.map((p) => p!.am)
-				.sort()[0] ?? seite.am;
-		return daten.length ? { am: erstes, widerrufenAm: daten.sort().at(-1) } : { am: seite.am };
+		if (seite.zugestimmt) return { am: seite.am };
+		const widerrufenAm = fotoWiderruf();
+		if (!widerrufenAm) return { am: seite.am };
+		const papier = kind.papier?.filter((n) => n.art === 'fotos' && n.widerrufen).at(-1);
+		return { am: papier?.datum ?? seite.am, widerrufenAm };
 	}
 
 	// Gilt die Einwilligung, steht ein Haken-Icon vor dem Text (`haken`, Rework P1).
 	function status(art: PapierArt): { haken: boolean; text: string } {
 		const aktiv = papierZustimmung(kind, art);
-		// Fotos (Design-Runde D2): dazu, was die Erklärung erlaubt.
+		// Fotos: dazu, ob eine Anmerkung dabei ist.
+		const fotoStandPapier = kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)];
 		const fotos =
 			art === 'fotos' && aktiv
-				? ` · ${fotosZusammenfassung(fotoSeitePunkte(kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)]))}`
+				? ` · ${fotosZusammenfassung(!!fotoStandPapier?.zugestimmt, !!fotoStandPapier?.anmerkung)}`
 				: '';
 		if (aktiv) return { haken: true, text: `Papier, ${datumText(aktiv.datum)}${fotos}` };
-		// Eine Foto-Seite ohne Punkte und ohne Widerruf heißt „Keine Fotos“ gewählt,
-		// nicht „Eingewilligt“ (Review M-1).
+		// Eine Foto-Seite ohne Zustimmung und ohne Widerruf heißt „Keine Fotos“
+		// gewählt, nicht „Eingewilligt“ (Review M-1).
 		const fotoSeite =
 			art === 'fotos' ? kind.einwilligung.fotoSeiten?.[papierFotoSeite(kind, stichtag)] : undefined;
-		if (fotoSeite && Object.keys(fotoSeite.punkte).length === 0)
+		if (fotoSeite && !fotoSeite.zugestimmt && !fotoWiderruf())
 			return { haken: false, text: `Keine Fotos, gewählt am ${datumText(fotoSeite.am)}` };
 		const eintrag = eintragVon(art);
 		if (!eintrag) return { haken: false, text: 'fehlt' };

@@ -133,11 +133,7 @@ describe('papierVorWiderruf', () => {
 		const kind = basisKind({
 			einwilligung: {
 				fotoSeiten: {
-					eltern: {
-						am: '2026-10-01',
-						herkunft: 'app',
-						punkte: { F1: { am: '2026-09-01', widerrufenAm: '2026-10-01' } }
-					}
+					eltern: { am: '2026-10-01', herkunft: 'app', zugestimmt: false }
 				},
 				letzterWiderruf: { fotos: '2026-10-01' }
 			}
@@ -150,7 +146,7 @@ describe('papierVorWiderruf', () => {
 			einwilligung: {
 				// erneut eingewilligt, kein widerrufenAm mehr
 				fotoSeiten: {
-					eltern: { am: '2026-10-05', herkunft: 'app', punkte: { F1: { am: '2026-10-05' } } }
+					eltern: { am: '2026-10-05', herkunft: 'app', zugestimmt: true }
 				},
 				letzterWiderruf: { fotos: '2026-10-01' }
 			}

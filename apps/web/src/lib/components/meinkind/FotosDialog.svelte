@@ -1,26 +1,20 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
-	import FotoPunkteWahl, {
+	import FotoZustimmungWahl, {
 		type FotoVergleich
-	} from '#lib/components/meinkind/FotoPunkteWahl.svelte';
+	} from '#lib/components/meinkind/FotoZustimmungWahl.svelte';
 	import FotoSeitenZeichen from '#lib/components/meinkind/FotoSeitenZeichen.svelte';
 	import { fotosSetzen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import {
-		fotoRegel,
-		fotosBereinigt,
-		fotoSeitePunkte,
-		type FotoPunkt,
-		type FotoSeite
-	} from '#lib/verwaltung/fotos.ts';
+	import { fotoRegel, type FotoSeite } from '#lib/verwaltung/fotos.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
 
 	/*
-	 * Foto-Zustimmung ändern (Design-Runde D2, Spez. §3): die sieben Punkte für
-	 * die eigene Seite (`seite`), gespeichert mit „Übernehmen“, danach eine
-	 * Meldung mit Rückgängig. Bei 14–17 mit eigenem Konto zeigt jeder Punkt,
-	 * was die andere Seite gewählt hat und was damit gilt.
+	 * Foto-Zustimmung ändern (seit 20.12.2026 eine Zustimmung mit Anmerkung):
+	 * für die eigene Seite (`seite`), gespeichert mit „Übernehmen“, danach eine
+	 * Meldung mit Rückgängig. Bei 14–17 mit eigenem Konto zeigt der Schalter,
+	 * was die andere Seite gewählt hat und ob die Zustimmung damit gilt.
 	 */
 	let {
 		kind,
@@ -36,45 +30,47 @@
 	} = $props();
 
 	const selbst = $derived(seite === 'selbst');
-	let entwurf = $state<FotoPunkt[]>([]);
+	let zugestimmt = $state(false);
+	let anmerkung = $state('');
 
 	// Bei jedem Öffnen mit dem gespeicherten Stand dieser Seite anfangen.
 	$effect.pre(() => {
 		if (!offen) return;
 		untrack(() => {
-			entwurf = [...fotoSeitePunkte(kind.einwilligung.fotoSeiten?.[seite])];
+			const stand = kind.einwilligung.fotoSeiten?.[seite];
+			zugestimmt = !!stand?.zugestimmt;
+			anmerkung = stand?.anmerkung ?? '';
 		});
 	});
 
-	// 14–17: Die andere Seite und was gilt, wenn beide gewählt haben.
+	// 14–17: die andere Seite und ob die Zustimmung damit gilt.
 	const beide = $derived(fotoRegel(kind, stichtag) === 'beide');
 	const andereStand = $derived(kind.einwilligung.fotoSeiten?.[selbst ? 'eltern' : 'selbst']);
-	const andere = $derived(fotoSeitePunkte(andereStand));
-	const eigen = $derived(fotosBereinigt(entwurf));
-	const gilt = $derived(fotosBereinigt([...eigen].filter((p) => andere.has(p))));
-	const fehltText = $derived(
-		selbst ? 'Eltern haben noch nicht gewählt' : `${kind.vorname} hat noch nicht gewählt`
+	const andere = $derived<'ja' | 'nein' | 'offen'>(
+		andereStand ? (andereStand.zugestimmt ? 'ja' : 'nein') : 'offen'
 	);
-
-	// Design-Runde D2b: je Punkt beide Seiten als Zeichen (Kind = Jugendliche,
-	// zwei Erwachsene = Eltern); der Satz bleibt nur für Screenreader.
-	const ja = (wert: boolean) => (wert ? 'ja' : 'nein');
-	function vergleich(p: FotoPunkt): FotoVergleich | undefined {
-		if (!beide || !andereStand) return undefined;
+	const fehltText = $derived(
+		selbst ? 'Deine Eltern haben noch nicht gewählt' : `${kind.vorname} hat noch nicht gewählt`
+	);
+	const vergleich = $derived.by((): FotoVergleich | undefined => {
+		if (!beide) return undefined;
+		const eigen = zugestimmt ? 'ja' : 'nein';
+		const gilt = zugestimmt && andere === 'ja';
+		const wort = { ja: 'ja', nein: 'nein', offen: 'noch nicht gewählt' };
 		const teile = selbst
-			? `Eltern: ${ja(andere.has(p))}, du: ${ja(eigen.has(p))}`
-			: `${kind.vorname}: ${ja(andere.has(p))}, ihr: ${ja(eigen.has(p))}`;
+			? `Eltern: ${wort[andere]}, du: ${wort[eigen]}`
+			: `${kind.vorname}: ${wort[andere]}, ihr: ${wort[eigen]}`;
 		return {
-			kind: selbst ? eigen.has(p) : andere.has(p),
-			eltern: selbst ? andere.has(p) : eigen.has(p),
-			gilt: gilt.has(p),
-			text: `${teile}, gilt: ${ja(gilt.has(p))}`
+			kind: selbst ? eigen : andere,
+			eltern: selbst ? andere : eigen,
+			gilt,
+			text: `${teile}, gilt: ${gilt ? 'ja' : 'nein'}`
 		};
-	}
+	});
 
 	function uebernehmen() {
-		const umkehr = fotosSetzen(kind.id, seite, entwurf, stichtag);
-		if (umkehr) melden('Fotos übernommen.', { rueckgaengig: umkehr });
+		const umkehr = fotosSetzen(kind.id, seite, { zugestimmt, anmerkung }, stichtag);
+		if (umkehr) melden('Foto-Zustimmung gespeichert.', { rueckgaengig: umkehr });
 		else melden('Nichts geändert.');
 	}
 </script>
@@ -88,15 +84,15 @@
 >
 	<div class="dialog">
 		<p class="leise">
-			Jeder Punkt ist freiwillig und jederzeit widerrufbar. {selbst
+			Freiwillig und jederzeit widerrufbar. {selbst
 				? 'Ohne Zustimmung kannst du trotzdem überall mitmachen.'
 				: `Ohne Zustimmung kann ${kind.vorname} trotzdem überall mitmachen.`}
 		</p>
 		{#if beide}
 			<p class="leise">
 				{selbst
-					? 'Es gilt nur, was du und deine Eltern beide ankreuzt.'
-					: `Es gilt nur, was ${kind.vorname} und ihr beide ankreuzt.`}
+					? 'Es gilt, wenn du und deine Eltern beide zustimmen.'
+					: `Es gilt, wenn ${kind.vorname} und ihr beide zustimmt.`}
 				{#if !andereStand}
 					<strong class="fehlt">
 						<FotoSeitenZeichen wer={selbst ? 'eltern' : 'kind'} stand="offen" />
@@ -105,26 +101,24 @@
 				{/if}
 			</p>
 		{/if}
-		<FotoPunkteWahl bind:punkte={entwurf} {vergleich} />
-		<p class="leise klein">
-			{selbst
-				? 'Abwählen gilt ab sofort für neue Fotos. Alte Fotos werden nicht durchsucht. Nenn uns ein konkretes Foto, dann entfernen wir es. Gedrucktes bleibt.'
-				: 'Abwählen gilt ab sofort für neue Fotos. Alte Fotos werden nicht durchsucht. Nennt uns ein konkretes Foto, dann entfernen wir es. Gedrucktes bleibt.'}
-		</p>
+		<FotoZustimmungWahl
+			bind:zugestimmt
+			bind:anmerkung
+			wer={selbst ? 'selbst' : 'eltern'}
+			vorname={kind.vorname}
+			{vergleich}
+		/>
 	</div>
 </Bestaetigung>
 
 <style>
 	.dialog {
 		display: grid;
-		gap: var(--abstand-2);
+		gap: var(--abstand-3);
 	}
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
-	}
-	.klein {
-		font-size: var(--text-klein);
 	}
 	.fehlt {
 		display: flex;
