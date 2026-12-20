@@ -518,6 +518,23 @@ export const icons = {
 		'M3 3v5h5',
 		'M12 7v5l4 2'
 	],
+	'calendar-check': [
+		// Lucide „calendar-check“: Zusage zum Elternabend (Block F2)
+		'M8 2v4',
+		'M16 2v4',
+		{ rechteck: { x: 3, y: 4, width: 18, height: 18, rx: 2 } },
+		'M3 10h18',
+		'm9 16 2 2 4-4'
+	],
+	'list-ordered': [
+		// Lucide „list-ordered“: Tagesordnung (Block F2)
+		'M11 5h10',
+		'M11 12h10',
+		'M11 19h10',
+		'M4 4h1v5',
+		'M4 9h2',
+		'M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02'
+	],
 	'calendar-x': [
 		// Lucide „calendar-x“: kann nicht
 		'M8 2v4',

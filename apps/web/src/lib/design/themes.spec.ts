@@ -107,6 +107,7 @@ const MARKEN = [
 	'--gruppe-minis',
 	'--gruppe-pfarre',
 	'--gruppe-aktion',
+	'--gruppe-eltern',
 	'--gruppe-sonst',
 	'--team-1',
 	'--team-2',

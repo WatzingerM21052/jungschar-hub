@@ -3,7 +3,14 @@
  * Fehler blockieren das Verschicken; offene Platzhalter und Lücken („…“) sind
  * nur Hinweise, die der Dialog „Verschicken“ vorher zeigt.
  */
-import { BAUSTEIN_ARTEN, type Baustein, type Elternbrief } from './modell';
+import {
+	BAUSTEIN_ARTEN,
+	BRAUCHT_TEXT,
+	bausteinPasst,
+	type Baustein,
+	type Bezug,
+	type Elternbrief
+} from './modell';
 
 export const BRIEF_GRENZEN = {
 	titelMin: 3,
@@ -17,10 +24,9 @@ export type BriefFehler = Partial<
 	Record<'titel' | 'bausteine' | 'gruppen' | `baustein:${string}`, string>
 >;
 
-function bausteinFehler(b: Baustein, mitAktion: boolean): string | undefined {
-	if (BAUSTEIN_ARTEN[b.art].nurMitAktion && !mitAktion) {
-		return 'Braucht eine Aktion, zu der der Brief gehört.';
-	}
+function bausteinFehler(b: Baustein, bezug: Bezug['art']): string | undefined {
+	const braucht = BAUSTEIN_ARTEN[b.art].braucht;
+	if (braucht && !bausteinPasst(b.art, bezug)) return BRAUCHT_TEXT[braucht];
 	switch (b.art) {
 		case 'text':
 		case 'gruss':
@@ -50,9 +56,8 @@ export function briefFehler(b: Elternbrief): BriefFehler {
 	if (!b.bausteine.length) f.bausteine = 'Der Brief ist noch leer.';
 	else if (b.bausteine.length > BRIEF_GRENZEN.bausteineMax) f.bausteine = 'Zu viele Bausteine.';
 	if (b.gruppen !== 'alle' && !b.gruppen.length) f.gruppen = 'Bitte mindestens eine Gruppe wählen.';
-	const mitAktion = b.bezug.art === 'aktion';
 	for (const x of b.bausteine) {
-		const fehler = bausteinFehler(x, mitAktion);
+		const fehler = bausteinFehler(x, b.bezug.art);
 		if (fehler) f[`baustein:${x.k}`] = fehler;
 	}
 	return f;

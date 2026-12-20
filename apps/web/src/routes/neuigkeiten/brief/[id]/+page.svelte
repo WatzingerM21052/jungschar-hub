@@ -18,7 +18,15 @@
 		briefTitel
 	} from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import { briefEmpfaengerText } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
-	import { darfFotoSeiteAendern, demo } from '#lib/demo/zustand.svelte.ts';
+	import {
+		abendPerId,
+		meineZusage,
+		zusageMoeglich,
+		zusageSetzen,
+		zusageZuruecksetzen
+	} from '#lib/demo/elternabendAktionen.svelte.ts';
+	import { abendVorbei, type ZusageAntwort } from '#lib/elternbriefe/elternabend.ts';
+	import { darfFotoSeiteAendern, demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { VORLAGEN } from '#lib/elternbriefe/modell.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { meineKinder } from '#lib/demo/familie.svelte.ts';
@@ -59,6 +67,22 @@
 		offen: { icon: 'circle-alert', text: 'Noch offen' }
 	} as const;
 	const gelesen = $derived(!!sichtbar && eltern && briefIstGelesen(sichtbar.id));
+
+	// Block F2: Zusage zum Elternabend, je Familie, bis zum Tag des Abends.
+	const abend = $derived(
+		sichtbar?.bezug.art === 'elternabend' ? abendPerId(sichtbar.bezug.id) : undefined
+	);
+	const meine = $derived(abend && eltern ? meineZusage(abend.id) : undefined);
+	const kannAntworten = $derived(!!abend && eltern && zusageMoeglich(abend.id));
+	function antworten(antwort: ZusageAntwort) {
+		if (!abend || meine?.antwort === antwort) return;
+		const id = abend.id;
+		const r = zusageSetzen(id, antwort);
+		if (!r) return;
+		melden(antwort === 'ja' ? 'Zusage gespeichert.' : 'Absage gespeichert.', {
+			rueckgaengig: () => void zusageZuruecksetzen(id, r.vorher)
+		});
+	}
 
 	const zeit = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'long',
@@ -138,6 +162,53 @@
 		</section>
 	{/snippet}
 
+	{#snippet zusage()}
+		<section class="antwort" aria-label="Zusage zum Elternabend">
+			<p class="antwort-frage"><Icon name="calendar-check" groesse={18} />Kommt ihr?</p>
+			{#if kannAntworten}
+				<div class="zusage-wahl" role="group" aria-label="Eure Antwort">
+					<button
+						type="button"
+						class="zusage-knopf"
+						data-antwort="ja"
+						aria-pressed={meine?.antwort === 'ja'}
+						onclick={() => antworten('ja')}
+						><Icon name="circle-check" groesse={18} />Wir kommen</button
+					>
+					<button
+						type="button"
+						class="zusage-knopf"
+						data-antwort="nein"
+						aria-pressed={meine?.antwort === 'nein'}
+						onclick={() => antworten('nein')}
+						><Icon name="circle-x" groesse={18} />Wir kommen nicht</button
+					>
+				</div>
+				<p class="antwort-text" aria-live="polite">
+					{#if meine?.antwort === 'ja'}
+						Schön, dass ihr kommt! Ändern geht bis zum Tag des Elternabends.
+					{:else if meine?.antwort === 'nein'}
+						Danke für eure Rückmeldung. Ändern geht bis zum Tag des Elternabends.
+					{:else}
+						Ein Tipp genügt, ganz ohne Zettel.
+					{/if}
+				</p>
+			{:else if eltern && meine}
+				<p class="antwort-text">
+					{meine.antwort === 'ja' ? 'Ihr habt zugesagt.' : 'Ihr habt abgesagt.'}
+				</p>
+			{:else if eltern && abend && abendVorbei(abend, tagSchluessel(demoJetzt()))}
+				<p class="antwort-text">Der Elternabend ist vorbei.</p>
+			{:else if eltern}
+				<p class="antwort-text">Gebt der Leitung bitte Bescheid, ob ihr kommt.</p>
+			{:else}
+				<p class="antwort-text">
+					Die Familien antworten hier mit „Wir kommen“ oder „Wir kommen nicht“.
+				</p>
+			{/if}
+		</section>
+	{/snippet}
+
 	{#if !sichtbar || !kontext}
 		<Leer
 			bild="wegweiser"
@@ -166,7 +237,7 @@
 		</header>
 
 		<div class="blatt-rahmen">
-			<BriefBlatt brief={sichtbar} {kontext} modus="lesen" {rueckmeldung} {foto} />
+			<BriefBlatt brief={sichtbar} {kontext} modus="lesen" {rueckmeldung} {foto} {zusage} />
 		</div>
 
 		{#if eltern}
@@ -326,6 +397,41 @@
 	.antwort-knopf:hover {
 		background: color-mix(in srgb, var(--blatt-akzent, #0b5b62) 85%, #000);
 	}
+	.zusage-wahl {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 0.4em 0 0.6em;
+	}
+	/* Auf dem hellen Blatt: feste Papierfarben, gewählt kräftig gefüllt. */
+	.zusage-knopf {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 18px;
+		border: 1.5px solid #b9c9c7;
+		border-radius: var(--radius-knopf, 10px);
+		background: #fff;
+		color: #2b2a28;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.zusage-knopf:hover {
+		border-color: var(--blatt-akzent, #0b5b62);
+	}
+	.zusage-knopf[data-antwort='ja'][aria-pressed='true'] {
+		border-color: #1d6337;
+		background: #1d6337;
+		color: #fff;
+	}
+	.zusage-knopf[data-antwort='nein'][aria-pressed='true'] {
+		border-color: #4b5250;
+		background: #4b5250;
+		color: #fff;
+	}
+	.zusage-knopf:focus-visible,
 	.antwort-knopf:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;

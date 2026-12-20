@@ -9,7 +9,8 @@ describe('gruppenFarbe', () => {
 		['adler', 'var(--gruppe-adler)'],
 		['minis', 'var(--gruppe-minis)'],
 		['pfarre', 'var(--gruppe-pfarre)'],
-		['aktion', 'var(--gruppe-aktion)']
+		['aktion', 'var(--gruppe-aktion)'],
+		['eltern', 'var(--gruppe-eltern)']
 	])('%s hat eine eigene Farbe', (id, farbe) => {
 		expect(gruppenFarbe(id)).toBe(farbe);
 	});

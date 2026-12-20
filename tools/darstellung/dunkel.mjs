@@ -117,6 +117,7 @@ const GEMEINSAM = ruhigAlle({
 	'--gruppe-minis': '#c49a5e',
 	'--gruppe-pfarre': '#5fa864',
 	'--gruppe-aktion': '#a5b332',
+	'--gruppe-eltern': '#b77fcf',
 	'--gruppe-sonst': '#93a3a5'
 });
 

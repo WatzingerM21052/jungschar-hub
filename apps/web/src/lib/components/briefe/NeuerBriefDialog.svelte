@@ -1,7 +1,8 @@
 <!--
 	Neuer Elternbrief (Block F1): Vorlage, Aktion und Empfänger in einem
 	Dialog. Die Vorlage bestimmt, ob eine Aktion dazugehört (Lagerbrief: nur
-	Lager, Einladung: jede Aktion, Jahresbrief: keine). Danach öffnet der
+	Lager, Einladung: jede Aktion, Jahresbrief: keine, Einladung zum
+	Elternabend: ein geplanter Elternabend, Block F2). Danach öffnet der
 	Editor mit einem fertigen Entwurf.
 -->
 <script lang="ts">
@@ -12,7 +13,14 @@
 	import Klappwahl from '../Klappwahl.svelte';
 	import { aktionen } from '../../demo/aktionen';
 	import { briefAnlegen, briefGruppenErlaubt } from '../../demo/elternbriefeAktionen.svelte';
-	import { demo } from '../../demo/zustand.svelte';
+	import {
+		abendDarfSchreiben,
+		abendeSichtbar,
+		einladungAnlegen
+	} from '../../demo/elternabendAktionen.svelte';
+	import { abendVorbei, abendWann } from '../../elternbriefe/elternabend';
+	import { tagSchluessel } from '../../kalender';
+	import { demo, demoJetzt } from '../../demo/zustand.svelte';
 	import {
 		VORLAGEN,
 		VORLAGEN_REIHENFOLGE,
@@ -43,6 +51,7 @@
 
 	let vorlage = $state<BriefVorlageId>('lager');
 	let aktionId = $state('');
+	let abendId = $state('');
 	let alle = $state(false);
 	let gruppen = $state<string[]>([]);
 	let fehler = $state('');
@@ -62,6 +71,13 @@
 	});
 
 	const info = $derived(VORLAGEN[vorlage]);
+	const fuerAbend = $derived(info.bezug === 'elternabend');
+	/** Kommende Elternabende, die die Leitung planen darf. */
+	const abende = $derived(
+		abendeSichtbar().filter(
+			(a) => abendDarfSchreiben(a) && !abendVorbei(a, tagSchluessel(demoJetzt()))
+		)
+	);
 	const moegliche = $derived(
 		info.bezug === 'keiner'
 			? []
@@ -70,6 +86,11 @@
 	/** Passt die gewählte Aktion nicht zur Vorlage, die erste passende nehmen. */
 	function passend() {
 		const b = VORLAGEN[vorlage].bezug;
+		if (b === 'elternabend') {
+			aktionId = '';
+			if (!abende.some((a) => a.id === abendId)) abendId = abende[0]?.id ?? '';
+			return;
+		}
 		const liste = b === 'keiner' ? [] : aktionen.filter((a) => b !== 'lager' || a.art === 'lager');
 		if (b === 'keiner') aktionId = '';
 		else if (!liste.some((a) => a.id === aktionId))
@@ -87,6 +108,11 @@
 	}
 
 	function pruefen(): boolean {
+		if (fuerAbend) {
+			if (abendId) return true;
+			fehler = 'Plant zuerst einen Elternabend unter „Elternabende“.';
+			return false;
+		}
 		if (!alle && gruppen.length === 0) {
 			fehler = 'Bitte mindestens eine Gruppe wählen.';
 			return false;
@@ -101,6 +127,12 @@
 		return true;
 	}
 	function anlegen() {
+		if (fuerAbend) {
+			// Die Einladung gehört zum Abend: Gruppen von dort, eine bestehende wird geöffnet.
+			const id = einladungAnlegen(abendId);
+			if (id) onangelegt(id);
+			return;
+		}
 		const bezug: Bezug = aktionId ? { art: 'aktion', id: aktionId } : { art: 'keiner' };
 		const reihenfolge = demo.gruppen.map((g) => g.id).filter((id) => gruppen.includes(id));
 		const id = briefAnlegen(vorlage, bezug, alle ? 'alle' : reihenfolge);
@@ -139,7 +171,35 @@
 	</fieldset>
 
 	<div class="zweispaltig">
-		{#if info.bezug !== 'keiner'}
+		{#if fuerAbend}
+			<div class="block">
+				<span class="titel" id="neu-abend">Elternabend</span>
+				{#if abende.length}
+					<Klappwahl
+						art="feld"
+						aria-label="Elternabend"
+						wert={abendId}
+						icon="users"
+						listeMinBreite={260}
+						optionen={abende.map((a) => ({ wert: a.id, text: a.titel }))}
+						onwahl={(w) => {
+							abendId = w;
+							fehler = '';
+						}}
+					/>
+					{@const gewaehlt = abende.find((a) => a.id === abendId)}
+					<p class="hilfe">
+						{gewaehlt ? `${abendWann(gewaehlt)}. ` : ''}Termin, Ort und Tagesordnung kommen von
+						dort, die Einladung geht an dieselben Gruppen.
+					</p>
+				{:else}
+					<p class="hilfe">
+						Noch kein Elternabend geplant. Unter „Elternabende“ plant ihr Termin und Tagesordnung,
+						dann schreibt ihr dort die Einladung.
+					</p>
+				{/if}
+			</div>
+		{:else if info.bezug !== 'keiner'}
 			<div class="block">
 				<span class="titel" id="neu-aktion">{info.bezug === 'lager' ? 'Lager' : 'Aktion'}</span>
 				{#if moegliche.length}
@@ -165,32 +225,32 @@
 			</div>
 		{/if}
 
-		<fieldset class="block">
-			<legend class="titel">An die Eltern der</legend>
-			<div class="gruppen">
-				{#if verwaltung}
-					<button
-						type="button"
-						class="chip"
-						aria-pressed={alle}
-						onclick={() => {
-							alle = !alle;
-							gruppen = [];
-							fehler = '';
-						}}><Icon name="users" groesse={15} /> Alle Gruppen</button
-					>
-				{/if}
-				{#each gruppenListe as g (g.id)}
-					<button
-						type="button"
-						class="chip"
-						aria-pressed={!alle && gruppen.includes(g.id)}
-						onclick={() => umschalten(g.id)}
-						><GruppenPunkt gruppe={g.id} groesse={8} /> {g.name}</button
-					>
-				{/each}
-			</div>
-		</fieldset>
+		{#if !fuerAbend}<fieldset class="block">
+				<legend class="titel">An die Eltern der</legend>
+				<div class="gruppen">
+					{#if verwaltung}
+						<button
+							type="button"
+							class="chip"
+							aria-pressed={alle}
+							onclick={() => {
+								alle = !alle;
+								gruppen = [];
+								fehler = '';
+							}}><Icon name="users" groesse={15} /> Alle Gruppen</button
+						>
+					{/if}
+					{#each gruppenListe as g (g.id)}
+						<button
+							type="button"
+							class="chip"
+							aria-pressed={!alle && gruppen.includes(g.id)}
+							onclick={() => umschalten(g.id)}
+							><GruppenPunkt gruppe={g.id} groesse={8} /> {g.name}</button
+						>
+					{/each}
+				</div>
+			</fieldset>{/if}
 	</div>
 
 	{#if fehler}

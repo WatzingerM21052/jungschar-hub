@@ -12,7 +12,7 @@
  */
 import type { AktionDetail } from '../demo/aktionen';
 import {
-	BAUSTEIN_ARTEN,
+	bausteinPasst,
 	type Baustein,
 	type Bezug,
 	type BriefVorlageId,
@@ -30,7 +30,7 @@ export function datumPlusMonate(datum: string, monate: number): string {
 }
 
 /** Bausteine ohne Schlüssel; `briefAusVorlage` vergibt sie. */
-type Roh = Baustein extends infer B ? (B extends Baustein ? Omit<B, 'k'> : never) : never;
+export type Roh = Baustein extends infer B ? (B extends Baustein ? Omit<B, 'k'> : never) : never;
 
 type Entwurf = { titel: string; bausteine: Roh[] };
 
@@ -38,7 +38,8 @@ const anrede = (rest: string) => `Liebe Eltern der {Gruppe},\n\n${rest}`;
 const gruss = (satz: string): Roh => ({ art: 'gruss', text: `${satz}\n\n{Leitung}` });
 const text = (t: string): Roh => ({ art: 'text', text: t });
 
-function entwurf(v: BriefVorlageId, mitAktion: boolean, heute: string): Entwurf {
+function entwurf(v: BriefVorlageId, bezug: Bezug['art'], heute: string): Entwurf {
+	const mitAktion = bezug === 'aktion';
 	switch (v) {
 		case 'lager':
 			return {
@@ -146,14 +147,26 @@ function entwurf(v: BriefVorlageId, mitAktion: boolean, heute: string): Entwurf 
 							'wir möchten euch gerne persönlich treffen und laden euch herzlich zu unserem Elternabend ein. Es gibt Zeit zum Kennenlernen, für eure Fragen und für einen Blick auf das, was im Jungscharjahr {Jahr} noch kommt.'
 						)
 					),
-					text('**Wann und wo**\nAm … um … Uhr im Pfarrheim.'),
-					text(
-						'**Worum es geht**\n- Das Leitungsteam stellt sich vor\n- Rückblick auf die letzten Monate und Ausblick\n- Termine und das Lager im Sommer\n- Eure Fragen und Ideen'
-					),
+					{ art: 'eckdaten', felder: ['wann', 'wo', 'fuer'] },
+					text('**Worum es geht**'),
+					{ art: 'tagesordnung' },
 					text(
 						'Gebt uns bitte kurz Bescheid, ob ihr kommt. Für Getränke und eine Kleinigkeit zum Knabbern ist gesorgt.'
 					),
+					{ art: 'zusage' },
 					gruss('Wir freuen uns auf euch!')
+				]
+			};
+		case 'protokoll':
+			return {
+				titel: 'Protokoll: Elternabend',
+				bausteine: [
+					text(
+						anrede(
+							'danke an alle, die beim Elternabend am {Datum} dabei waren! Hier das Wichtigste zum Nachlesen.'
+						)
+					),
+					gruss('Habt ihr Fragen oder Ideen? Sprecht uns jederzeit an.')
 				]
 			};
 		case 'jahr':
@@ -210,17 +223,19 @@ export function briefAusVorlage(
 		gruppen: string[] | 'alle';
 		aktion?: AktionDetail;
 		schluessel: () => string;
+		/** Eigene Bausteine statt der Vorlage (Protokoll aus den Notizen). */
+		bausteine?: Roh[];
+		titel?: string;
 	}
 ): Elternbrief {
-	const mitAktion = bezug.art === 'aktion';
-	const e = entwurf(vorlage, mitAktion, o.heute);
-	const bausteine = e.bausteine
-		.filter((b) => mitAktion || !BAUSTEIN_ARTEN[b.art].nurMitAktion)
+	const e = entwurf(vorlage, bezug.art, o.heute);
+	const bausteine = (o.bausteine ?? e.bausteine)
+		.filter((b) => bausteinPasst(b.art, bezug.art))
 		.map((b) => ({ ...b, k: o.schluessel() }) as Baustein);
 	return {
 		id: o.id,
 		vorlage,
-		titel: e.titel,
+		titel: o.titel ?? e.titel,
 		bezug,
 		gruppen: o.gruppen === 'alle' ? 'alle' : [...o.gruppen],
 		bausteine,

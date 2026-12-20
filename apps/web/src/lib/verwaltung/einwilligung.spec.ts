@@ -71,6 +71,19 @@ describe('widerrufWirksamAb', () => {
 		expect(ergebnis).toEqual({ datum: '2026-12-13' });
 	});
 
+	it('Elternabende zählen nicht: das Kind ist dort nicht dabei (F2)', () => {
+		const abend = {
+			id: 'ea-termin-x',
+			gruppe: 'eltern',
+			titel: 'Elternabend der Füchse',
+			start: '2027-01-09T19:30',
+			fuer: ['k-lena'],
+			elternabendId: 'x'
+		} as (typeof termine)[number];
+		const ergebnis = widerrufWirksamAb('k-lena', [...termine, abend], '2026-10-18');
+		expect(ergebnis).toEqual({ datum: '2026-12-13', titel: 'Sternsinger-Probe' });
+	});
+
 	it('ohne passende Aktion: sofort wirksam, kein Titel', () => {
 		expect(widerrufWirksamAb('k-jakob', termine, '2026-10-18')).toEqual({ datum: '2026-10-18' });
 	});

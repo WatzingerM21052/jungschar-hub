@@ -9,6 +9,7 @@
  * Lesestand wie bei den Infos (User 6.12.): Nur der Knopf „Gelesen“ zählt,
  * gespeichert je Elternkonto in `demo.briefBestaetigt`.
  */
+import { elternabendKalenderAbgleichen } from './abendKalender.svelte';
 import { aktionen, type AktionDetail } from './aktionen';
 import { eigeneKinder } from './familie.svelte';
 import { lokalIso } from './minis';
@@ -79,9 +80,14 @@ export function briefKontext(b: Pick<Elternbrief, 'gruppen' | 'bezug'>): BriefKo
 		.flatMap((g) => g.leitung.map((id) => demo.personen.find((p) => p.id === id)?.name))
 		.filter((n, i, alle): n is string => !!n && alle.indexOf(n) === i);
 	const aktion = briefAktion(b);
+	const abend =
+		b.bezug.art === 'elternabend'
+			? demo.elternabende.find((a) => a.id === (b.bezug as { id: string }).id)
+			: undefined;
 	const kontext: BriefKontext = {
 		heute: heute(),
 		aktion,
+		elternabend: abend,
 		gruppenNamen: gruppen.map((g) => g.name),
 		leitung,
 		termine: briefTermine(demo.termine, empfaengerGruppen(b))
@@ -127,6 +133,7 @@ export function briefAnlegen(
 		return null;
 	const aktion = bezug.art === 'aktion' ? aktionen.find((a) => a.id === bezug.id) : undefined;
 	if (bezug.art === 'aktion' && !aktion) return null;
+	if (bezug.art === 'elternabend' && !demo.elternabende.some((a) => a.id === bezug.id)) return null;
 	const id = neueId('b');
 	demo.elternbriefe.unshift(
 		briefAusVorlage(vorlage, bezug, {
@@ -196,6 +203,8 @@ export function briefVerschicken(id: string): boolean {
 	b.verschickt = { zeit: jetzt(), von: p.name, vonId: p.id };
 	// Die eigene Glocke meldet den eigenen Brief nicht als neu.
 	gelesenMerken([`brief:${id}`]);
+	// Block F2: Mit der Einladung steht der Elternabend im Kalender der Familien.
+	elternabendKalenderAbgleichen();
 	return true;
 }
 
@@ -206,6 +215,7 @@ export function briefZurueckziehen(id: string): boolean {
 	demo.briefeZurueckgezogen.push({ brief: kopie(b), am: jetzt(), vonId: demo.ichId });
 	protokollieren('elternbrief-zurueckgezogen', {});
 	demo.elternbriefe = demo.elternbriefe.filter((x) => x.id !== id);
+	elternabendKalenderAbgleichen();
 	return true;
 }
 

@@ -8,6 +8,7 @@
  */
 import type { AktionDetail } from '../demo/aktionen';
 import { PFARRE } from '../ort';
+import { abendWann, type Elternabend } from './elternabend';
 import type { Baustein, EckFeld, Elternbrief } from './modell';
 import type { BriefTermin } from './termine';
 
@@ -62,6 +63,8 @@ export type BriefKontext = {
 	/** JJJJ-MM-TT */
 	heute: string;
 	aktion?: AktionDetail;
+	/** Block F2: der Elternabend, zu dem der Brief gehört. */
+	elternabend?: Pick<Elternabend, 'titel' | 'datum' | 'beginn' | 'ende' | 'ort' | 'tagesordnung'>;
 	lager?: {
 		/** JJJJ-MM-TT, erster und letzter Tag des Lagerprogramms. */
 		abfahrt?: string;
@@ -119,10 +122,11 @@ const leer = (s: string | undefined) => {
 
 export function platzhalterWerte(k: BriefKontext): PlatzhalterWerte {
 	const a = k.aktion;
+	const abend = k.elternabend;
 	return {
 		Aktion: leer(a?.titel),
-		Datum: leer(a?.zeitraum),
-		Ort: leer(a?.ort),
+		Datum: leer(a?.zeitraum) ?? (abend ? abendWann(abend) : undefined),
+		Ort: leer(a?.ort) ?? leer(abend?.ort),
 		Kosten: leer(a?.kosten),
 		Anmeldeschluss: leer(a?.anmeldeschlussText),
 		Abfahrt: k.lager?.abfahrt ? langesDatum(k.lager.abfahrt) : undefined,

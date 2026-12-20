@@ -120,6 +120,9 @@ import type { ErledigtesFundstueck, GeloeschterTermin, ZurueckgezogeneInfo } fro
 import { startInfos, type GruppenInfo } from './infos';
 import type { Elternbrief } from '../elternbriefe/modell';
 import { startBriefBestaetigt, startElternbriefe } from './elternbriefeStart';
+import { startElternabende, startElternabendZusagen } from './elternabendStart';
+import type { Elternabend, Zusage } from '../elternbriefe/elternabend';
+import { elternabendTermine } from '../elternbriefe/abendKalender';
 import {
 	demoStichtag,
 	sondergruppen,
@@ -158,6 +161,9 @@ function startzustand() {
 	] as Vertretung[];
 	const extras = startExtras(jetzt);
 	const proben = startProben(jetzt);
+	// Block F2: Elternabende und ihre Termine (abgeleitet, sobald die Einladung verschickt ist).
+	const elternabende = startElternabende(jetzt.slice(0, 10));
+	const elternbriefe = startElternbriefe(jetzt.slice(0, 10));
 	return {
 		/**
 		 * Wirkende Rolle: Wer die Testversion gerade ansieht. Im Echtbetrieb
@@ -228,7 +234,8 @@ function startzustand() {
 		termine: [
 			...structuredClone(starttermine),
 			...extras.termine,
-			...proben.termine
+			...proben.termine,
+			...elternabendTermine(elternabende, elternbriefe, startKinder)
 		] as KalenderTermin[],
 		fundstuecke: structuredClone(startfunde) as Fundstueck[],
 		/** Archiv (28.11.): ausgetragene Fundstücke (ohne Bild). */
@@ -243,7 +250,21 @@ function startzustand() {
 		 * Elternbriefe (Block F1, 19.12.): Entwürfe und verschickte Briefe an
 		 * ganze Gruppen. Verschickt = unveränderlich (`elternbriefeAktionen`).
 		 */
-		elternbriefe: startElternbriefe(jetzt.slice(0, 10)) as Elternbrief[],
+		elternbriefe: elternbriefe as Elternbrief[],
+		/**
+		 * Elternabende (Block F2, 20.12.): Planung mit Tagesordnung und Notizen
+		 * (`elternabendAktionen`). Der Kalender-Termin entsteht aus der Einladung.
+		 */
+		elternabende: elternabende as Elternabend[],
+		/**
+		 * Zusagen je Elternabend und Elternkonto (wie `briefBestaetigt`): kommt
+		 * oder kommt nicht, mit Zeitpunkt und ob vom Papier übernommen.
+		 */
+		elternabendZusagen: startElternabendZusagen(
+			jetzt.slice(0, 10),
+			startKinder,
+			startKonten
+		) as Record<string, Record<string, Zusage>>,
 		/**
 		 * Lesebestätigung der Elternbriefe wie bei den Infos (User 6.12.): je Brief
 		 * die Elternkonten, die „Gelesen“ getippt haben, mit Zeitpunkt.

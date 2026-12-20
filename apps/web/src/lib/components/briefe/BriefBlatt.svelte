@@ -4,8 +4,9 @@
 
 	- `vorschau`: offene Platzhalter gelb markiert, Bausteine anklickbar
 	  (`onwahl`), dezente Linie dort, wo im Druck eine neue Seite beginnt.
-	- `lesen`: Eltern in der App; Anmeldung und Foto-Zustimmung kommen als
-	  Snippets (Knopf bzw. Link) statt als Abschnitt zum Ausfüllen.
+	- `lesen`: Eltern in der App; Anmeldung, Foto-Zustimmung und die Zusage
+	  zum Elternabend kommen als Snippets (Knopf bzw. Link) statt als Abschnitt
+	  zum Ausfüllen.
 	- `druck`: schwarz auf weiß, Abschnitte zum Abtrennen und Ankreuzen.
 
 	Das Papier bleibt auch im Dunkelmodus hell, es ist ein Brief.
@@ -32,6 +33,7 @@
 	} from '../../elternbriefe/platzhalter';
 	import { satz, zeile, type Zeile } from '../../elternbriefe/satz';
 	import { termineImZeitraum } from '../../elternbriefe/termine';
+	import { zeitleiste } from '../../elternbriefe/elternabend';
 	import { FOTO_ZUSTIMMUNG as FZ } from '../../verwaltung/fotoZustimmung';
 
 	let {
@@ -41,7 +43,8 @@
 		aktiv,
 		onwahl,
 		rueckmeldung,
-		foto
+		foto,
+		zusage
 	}: {
 		brief: Elternbrief;
 		kontext: BriefKontext;
@@ -53,6 +56,8 @@
 		rueckmeldung?: Snippet<[string]>;
 		/** Nur `lesen`: Link zur Foto-Zustimmung. */
 		foto?: Snippet;
+		/** Nur `lesen`: Zusage zum Elternabend (Block F2). */
+		zusage?: Snippet;
 	} = $props();
 
 	const werte = $derived(briefWerte(brief, kontext));
@@ -99,12 +104,21 @@
 				return modus !== 'lesen' || !!rueckmeldung;
 			case 'foto':
 				return modus !== 'lesen' || !!foto;
+			case 'tagesordnung':
+				return (kontext.elternabend?.tagesordnung.length ?? 0) > 0;
+			case 'zusage':
+				return modus !== 'lesen' || !!zusage;
 			default:
 				return true;
 		}
 	}
 
 	const ablaufTage = () => (kontext.lager?.tage ?? []).filter((t) => t.titel?.trim());
+	const zeiten = $derived(
+		kontext.elternabend
+			? new Map(zeitleiste(kontext.elternabend).zeilen.map((z) => [z.k, z.von]))
+			: new Map<string, string>()
+	);
 </script>
 
 {#snippet stuecke(z: Zeile)}{#each z as s, i (i)}{#if 'text' in s}{#if s.fett}<strong
@@ -268,6 +282,49 @@
 				</ul>
 				<div class="felder">
 					{@render feld('Datum')}
+					{@render feld('Unterschrift eines Elternteils', true)}
+				</div>
+			</div>
+		{/if}
+	{:else if b.art === 'tagesordnung'}
+		{#if kontext.elternabend?.tagesordnung.length}
+			<ol class="ablauf">
+				{#each kontext.elternabend.tagesordnung as p (p.k)}
+					<li>
+						<span class="ablauf-wann">{zeiten.get(p.k)}</span><span
+							>{p.titel}{#if p.wer?.trim()}<span class="wer">({p.wer.trim()})</span>{/if}</span
+						>
+					</li>
+				{/each}
+			</ol>
+		{:else}
+			{@render leerHinweis(
+				'Die Tagesordnung ist noch leer. Sie kommt aus der Planung des Elternabends.'
+			)}
+		{/if}
+	{:else if b.art === 'zusage'}
+		{#if modus === 'lesen'}
+			{#if zusage}{@render zusage()}{/if}
+		{:else}
+			<div class="abschnitt">
+				{@render schnitt()}
+				<h3>Rückmeldung zum Elternabend</h3>
+				<p class="klein">
+					{#if werte.Datum}
+						{werte.Datum}. Bitte abtrennen und bei der Leitung abgeben.
+					{:else}
+						Bitte abtrennen und bei der Leitung abgeben.
+					{/if}
+				</p>
+				<div class="felder">
+					{@render feld('Name des Kindes', true)}
+					{@render feld('Gruppe')}
+				</div>
+				<ul class="wahl">
+					<li><span class="kaestchen" aria-hidden="true"></span>Wir kommen.</li>
+					<li><span class="kaestchen" aria-hidden="true"></span>Wir kommen leider nicht.</li>
+				</ul>
+				<div class="felder">
 					{@render feld('Unterschrift eines Elternteils', true)}
 				</div>
 			</div>
@@ -685,6 +742,10 @@
 	.ablauf-wann {
 		font-weight: 700;
 		color: var(--blatt-akzent);
+	}
+	.ablauf .wer {
+		margin-left: 0.3em;
+		color: var(--blatt-leise);
 	}
 
 	/* Termine */

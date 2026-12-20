@@ -2664,6 +2664,13 @@ function landschaft(w, h, seed, { winter = false, horizont = 0.42 } = {}) {
       flach(138, 156, 3, blattPapier(t, 76, 54, { zeilen: 0, kopf: false })) +
       stift(t, 92, 190, -6, F.mitte[1]) +
       flach(236, 168, 12, umschlag(t, 56, 36)),
+    // Block F2 (20.12.): Protokoll des Elternabends, am Ende, damit die
+    // Zufallsfolge der anderen Motive gleich bleibt.
+    protokoll: (t) =>
+      flach(112, 160, -9, blattPapier(t, 70, 52, { zeilen: 7 })) +
+      flach(168, 166, 7, blattPapier(t, 62, 46, { zeilen: 5 })) +
+      stift(t, 200, 190, 16, F.rot) +
+      becher(t, 250, 166),
   };
   let briefSeed = 71;
   for (const [art, motiv] of Object.entries(briefMotive)) {

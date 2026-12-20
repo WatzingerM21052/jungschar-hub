@@ -46,6 +46,8 @@ export function widerrufWirksamAb(
 	let titel: string | undefined;
 	for (const t of termine) {
 		if (!t.fuer?.includes(kindId)) continue;
+		// Elternabende (F2) laden die Eltern ein, das Kind ist nicht dabei.
+		if (t.elternabendId) continue;
 		const tag = (t.ende ?? t.start).slice(0, 10);
 		if (tag < stichtag) continue;
 		if (!spaetesterTag || tag > spaetesterTag) {
