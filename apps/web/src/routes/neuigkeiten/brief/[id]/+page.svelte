@@ -18,7 +18,7 @@
 		briefTitel
 	} from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import { briefEmpfaengerText } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { darfFotoSeiteAendern, demo } from '#lib/demo/zustand.svelte.ts';
 	import { VORLAGEN } from '#lib/elternbriefe/modell.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { meineKinder } from '#lib/demo/familie.svelte.ts';
@@ -43,7 +43,15 @@
 	// Foto-Zustimmung: je eigenem Kind der Stand und ein Weg direkt zum Dialog.
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const fotoKinder = $derived(
-		eltern ? meineKinder().map((kind) => ({ kind, stand: fotoStand(kind, heute) })) : []
+		eltern
+			? meineKinder().map((kind) => ({
+					kind,
+					stand: fotoStand(kind, heute),
+					// Nur wo dieses Konto die Eltern-Seite ändern darf (nicht z. B. bei
+					// einem Mitglied ab 18, das allein entscheidet): sonst nur der Stand.
+					aendern: darfFotoSeiteAendern(kind, 'eltern', heute)
+				}))
+			: []
 	);
 	const STAND = {
 		ja: { icon: 'circle-check', text: 'Zugestimmt' },
@@ -117,12 +125,12 @@
 							<span class="foto-stand" data-stand={f.stand}>
 								<Icon name={STAND[f.stand].icon} groesse={15} />{STAND[f.stand].text}
 							</span>
-							<a
-								class="antwort-knopf"
-								href="{resolve('/mehr/kinder/[kind]', { kind: f.kind.id })}?fotos"
-								aria-label="Zur Foto-Zustimmung von {f.kind.vorname}"
-								><Icon name="camera" groesse={18} />Zur Foto-Zustimmung</a
-							>
+							{#if f.aendern}<a
+									class="antwort-knopf"
+									href="{resolve('/mehr/kinder/[kind]', { kind: f.kind.id })}?fotos"
+									aria-label="Zur Foto-Zustimmung von {f.kind.vorname}"
+									><Icon name="camera" groesse={18} />Zur Foto-Zustimmung</a
+								>{/if}
 						</li>
 					{/each}
 				</ul>

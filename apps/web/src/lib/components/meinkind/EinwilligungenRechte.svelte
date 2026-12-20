@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -96,8 +97,11 @@
 	);
 	let fotosOffen = $state(false);
 	// Aus dem Elternbrief („Zur Foto-Zustimmung“, `?fotos`): Dialog gleich offen.
+	// Danach fällt `?fotos` aus der Adresse, damit Neuladen ihn nicht erneut öffnet.
 	onMount(() => {
-		if (fotoSeite && page.url.searchParams.has('fotos')) fotosOffen = true;
+		if (!page.url.searchParams.has('fotos')) return;
+		if (fotoSeite) fotosOffen = true;
+		replaceState(resolve('/mehr/kinder/[kind]', { kind: kind.id }), page.state);
 	});
 	// Foto zum Erkennen (D5): nur wer für diese Seite mitentscheidet (z. B. nicht
 	// die Eltern eines Mitglieds ab 18 mit eigenem Konto).

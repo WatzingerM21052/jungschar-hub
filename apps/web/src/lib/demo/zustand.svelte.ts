@@ -2449,7 +2449,7 @@ export function widerrufen(
  * auch nicht als GL zugleich Elternteil in der Leitungsansicht, sondern nur
  * über Papier (`papierAktionen.svelte.ts`).
  */
-function darfFotoSeiteAendern(kind: Kind, seite: FotoSeite, stichtag: string): boolean {
+export function darfFotoSeiteAendern(kind: Kind, seite: FotoSeite, stichtag: string): boolean {
 	if (demo.rolle === 'leitung' || !eigenesKind(kind)) return false;
 	if (seite === 'selbst') return kind.selbst !== undefined && kind.selbst === demo.kontoId;
 	return meinKonto()?.art === 'eltern' && elternDuerfen(kind, stichtag).einwilligungen;
