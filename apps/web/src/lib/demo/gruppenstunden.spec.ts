@@ -98,7 +98,10 @@ describe('Gruppenstunden und Basteln (Ausbau 13.12.)', () => {
 		const advent = filterGruppenstunden(alle, { wann: 'zeit:advent' });
 		expect(advent.length).toBeGreaterThan(0);
 		expect(advent.every((g) => zeitraumVon(g.anlass) === 'advent')).toBe(true);
-		expect(ids(filterGruppenstunden(alle, { wann: 'anlass:nikolaus' }))).toEqual(['gs-nikolaus']);
+		expect(ids(filterGruppenstunden(alle, { wann: 'anlass:nikolaus' }))).toEqual([
+			'gs-nikolaus',
+			'gs-nikolaus-heimlich'
+		]);
 		// „Draußen“ zeigt auch Stunden, die drinnen wie draußen gehen.
 		const draussen = filterGruppenstunden(alle, { ort: 'draussen' });
 		expect(draussen.every((g) => g.ort !== 'drinnen')).toBe(true);

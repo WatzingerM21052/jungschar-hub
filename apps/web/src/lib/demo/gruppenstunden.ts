@@ -16,6 +16,7 @@ import { startRituale, type Ritual } from './rituale';
 import type { Spiel } from './spiele';
 import { startGruppenstunden as ersteIdeen } from './gruppenstundenDaten';
 import { jahrGruppenstunden } from './gruppenstundenJahr';
+import { neueGruppenstunden } from './gruppenstundenNeu';
 
 /** Alle mitgelieferten Ideen: die ersten 24 und der Jahreskreis-Ausbau (13.12.). */
 /**
@@ -58,7 +59,7 @@ export function mitRitualen<T extends { id: string; phasen: Phase[] }>(
 }
 
 export const startGruppenstunden: Gruppenstunde[] = mitRitualen(
-	[...ersteIdeen, ...jahrGruppenstunden],
+	[...ersteIdeen, ...jahrGruppenstunden, ...neueGruppenstunden],
 	RITUALE_START
 );
 

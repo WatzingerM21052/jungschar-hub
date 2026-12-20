@@ -297,6 +297,146 @@ export const startRituale: Ritual[] = [
 		material: ['Stempel und Stempelkissen']
 	},
 
+	/* ---------- Block G (20.12.2026): Einstieg ---------- */
+	{
+		id: 'ri-atemzuege',
+		titel: 'Drei Atemzüge',
+		art: 'ritual',
+		wann: 'einstieg',
+		kurz: 'Mit drei langsamen Atemzügen ankommen, auch nach einem vollen Tag.',
+		ablauf: [
+			'Alle stehen im Kreis, die Füße fest am Boden.',
+			'Einatmen und die Arme heben, ausatmen und die Arme sinken lassen, dreimal.',
+			'Die Leitung sagt: „Jetzt sind wir alle da.“'
+		],
+		minuten: 2,
+		alterVon: 8,
+		alterBis: 16,
+		material: [],
+		quelle: 'Block G, in eigenen Worten'
+	},
+	{
+		id: 'ri-hoch-und-tief',
+		titel: 'Hoch und Tief',
+		art: 'ritual',
+		wann: 'einstieg',
+		kurz: 'Für Ältere: Was war diese Woche gut, was war schwer?',
+		ablauf: [
+			'Reihum erzählt jede Person ein Hoch und ein Tief der Woche, in einem Satz.',
+			'Die anderen hören nur zu, ohne Kommentar.',
+			'Wer nichts sagen mag, sagt „weiter“.'
+		],
+		minuten: 6,
+		alterVon: 11,
+		alterBis: 16,
+		material: [],
+		quelle: 'Block G, in eigenen Worten'
+	},
+	{
+		id: 'ri-stockkreis',
+		titel: 'Stöcke in die Mitte',
+		art: 'ritual',
+		wann: 'einstieg',
+		kurz: 'Draußen ohne Kerze: Jedes Kind legt einen Stock in die Mitte.',
+		ablauf: [
+			'Auf dem Weg zum Platz sucht jedes Kind einen kleinen Stock.',
+			'Reihum legt jedes Kind seinen Stock in die Mitte und sagt seinen Namen.',
+			'Zusammen ergeben die Stöcke einen Stern: Wir sind eine Gruppe.'
+		],
+		minuten: 4,
+		alterVon: 6,
+		alterBis: 14,
+		material: [],
+		quelle: 'Block G, in eigenen Worten'
+	},
+	{
+		id: 'ri-frage-des-tages',
+		titel: 'Frage des Tages',
+		art: 'ritual',
+		wann: 'einstieg',
+		kurz: 'Ein Kind zieht eine Frage, alle antworten kurz.',
+		ablauf: [
+			'Ein Kind zieht ein Kärtchen aus dem Glas, etwa „Welches Tier wärst du gern?“.',
+			'Reihum antworten alle mit einem Satz.',
+			'Das Kärtchen kommt an die Pinnwand, bis das Glas leer ist.'
+		],
+		minuten: 4,
+		alterVon: 8,
+		alterBis: 16,
+		material: ['Ein Glas mit Fragekärtchen'],
+		quelle: 'Block G, in eigenen Worten'
+	},
+
+	/* ---------- Block G (20.12.2026): Abschluss ---------- */
+	{
+		id: 'ri-satz-zum-mitnehmen',
+		titel: 'Ein Satz zum Mitnehmen',
+		art: 'ritual',
+		wann: 'abschluss',
+		kurz: 'Für Ältere: Was nehme ich von heute mit nach Hause?',
+		ablauf: [
+			'Alle stehen im Kreis.',
+			'Reihum sagt jede Person einen Satz, der mit „Ich nehme mit …“ beginnt.',
+			'Die Leitung sagt zum Schluss ihren eigenen Satz.'
+		],
+		minuten: 4,
+		alterVon: 11,
+		alterBis: 16,
+		material: [],
+		quelle: 'Block G, in eigenen Worten'
+	},
+	{
+		id: 'ri-abschiedsklatsch',
+		titel: 'Abschiedsklatsch',
+		art: 'ritual',
+		wann: 'abschluss',
+		kurz: 'Ganz kurz: ein gemeinsamer Klatschrhythmus zum Schluss.',
+		ablauf: [
+			'Die Leitung klatscht einen kurzen Rhythmus vor.',
+			'Alle klatschen ihn nach, dreimal, immer schneller.',
+			'Beim letzten Mal rufen alle „Tschüss!“.'
+		],
+		minuten: 1,
+		alterVon: 6,
+		alterBis: 12,
+		material: [],
+		quelle: 'Block G, in eigenen Worten'
+	},
+	{
+		id: 'ri-danke-steine',
+		titel: 'Danke-Steine',
+		art: 'ritual',
+		wann: 'abschluss',
+		kurz: 'Für jedes Danke einen Stein in die Schale legen.',
+		ablauf: [
+			'In der Mitte steht eine leere Schale, daneben liegen kleine Steine.',
+			'Wer mag, nimmt einen Stein, sagt, wofür er heute danke sagt, und legt ihn in die Schale.',
+			'Zum Schluss schauen alle, wie voll die Schale geworden ist.'
+		],
+		minuten: 4,
+		alterVon: 6,
+		alterBis: 14,
+		material: ['Eine Schale mit kleinen Steinen'],
+		quelle: 'Block G, in eigenen Worten'
+	},
+	{
+		id: 'ri-funken-zum-himmel',
+		titel: 'Funken zum Himmel',
+		art: 'ritual',
+		wann: 'abschluss',
+		kurz: 'Draußen oder am Feuer: Gute Wünsche steigen wie Funken auf.',
+		ablauf: [
+			'Alle stehen im Kreis und halten die Hände nach unten.',
+			'Die Leitung sagt einen Wunsch für die Gruppe, alle heben langsam die Hände.',
+			'Oben öffnen alle die Hände, als würden Funken zum Himmel fliegen.'
+		],
+		minuten: 2,
+		alterVon: 6,
+		alterBis: 16,
+		material: [],
+		quelle: 'Block G, in eigenen Worten'
+	},
+
 	/* ---------- Beides ---------- */
 	{
 		id: 'ri-gruppenruf',
@@ -472,6 +612,154 @@ export const startRituale: Ritual[] = [
 		alterBis: 14,
 		material: [],
 		anlass: 'ferienbeginn'
+	},
+
+	/* ---------- Impulse, Block G (20.12.2026) ---------- */
+	{
+		id: 'im-start-zwei',
+		titel: 'Neu und schon dabei',
+		art: 'impuls',
+		wann: 'einstieg',
+		kurz: 'Zum Jungscharstart: für alle, die zum ersten Mal da sind.',
+		ablauf: ['Die Leitung liest den Gedanken vor.', 'Kurz still sein, dann gemeinsames „Amen“.'],
+		text: 'Manche kennen sich schon lange, manche sind heute zum ersten Mal da. Neu sein ist spannend und manchmal auch ein bisschen komisch. Gott, hilf uns, dass sich alle schnell zuhause fühlen.',
+		minuten: 2,
+		alterVon: 6,
+		alterBis: 14,
+		material: [],
+		anlass: 'jungscharstart'
+	},
+	{
+		id: 'im-allerheiligen',
+		titel: 'Menschen, die uns fehlen',
+		art: 'impuls',
+		wann: 'abschluss',
+		kurz: 'Zu Allerheiligen: an die denken, die nicht mehr bei uns sind.',
+		ablauf: [
+			'In der Mitte brennt eine Kerze.',
+			'Die Leitung liest den Gedanken vor, wer mag, nennt leise einen Namen.'
+		],
+		text: 'Heute denken wir an Menschen, die gestorben sind: an eine Oma, einen Opa oder an jemand anderen, der uns fehlt. Wir dürfen traurig sein. Gott, wir vertrauen dir die an, die wir lieb haben.',
+		minuten: 4,
+		alterVon: 8,
+		alterBis: 14,
+		material: ['Eine Kerze'],
+		anlass: 'allerheiligen'
+	},
+	{
+		id: 'im-kinderrechte',
+		titel: 'Jedes Kind zählt',
+		art: 'impuls',
+		wann: 'beides',
+		kurz: 'Zum Tag der Kinderrechte: Alle Kinder haben Rechte.',
+		ablauf: ['Die Leitung liest den Gedanken vor.', 'Kurz still sein, dann gemeinsames „Amen“.'],
+		text: 'Jedes Kind hat das Recht zu spielen, zu lernen, gesund zu sein und gehört zu werden. Das gilt hier bei uns und auf der ganzen Welt. Gott, mach uns mutig, wenn jemand ungerecht behandelt wird.',
+		minuten: 2,
+		alterVon: 8,
+		alterBis: 14,
+		material: [],
+		anlass: 'kinderrechte'
+	},
+	{
+		id: 'im-weihnachten',
+		titel: 'Ein Kind im Stall',
+		art: 'impuls',
+		wann: 'abschluss',
+		kurz: 'Zu Weihnachten: Gott kommt ganz klein zu uns.',
+		ablauf: ['Alle sitzen um die Krippe oder eine Kerze.', 'Die Leitung liest den Gedanken vor.'],
+		text: 'Gott kommt nicht mit Krone und Palast, sondern als kleines Kind in einem Stall. Bei Jesus sind auch die Hirten willkommen, die sonst niemand einlädt. Frohe Weihnachten euch allen.',
+		minuten: 2,
+		alterVon: 6,
+		alterBis: 14,
+		material: [],
+		anlass: 'weihnachten'
+	},
+	{
+		id: 'im-sternsingen',
+		titel: 'Segen für jedes Haus',
+		art: 'impuls',
+		wann: 'beides',
+		kurz: 'Zum Sternsingen: den Segen weitertragen.',
+		ablauf: ['Die Leitung liest den Gedanken vor.', 'Kurz still sein, dann gemeinsames „Amen“.'],
+		text: 'Die Sternsinger gehen von Haus zu Haus und schreiben den Segen an die Tür. Sie sammeln für Kinder, denen es nicht so gut geht wie uns. Gott, segne alle, die heuer an unsere Tür klopfen und an deren Tür wir klopfen.',
+		minuten: 2,
+		alterVon: 6,
+		alterBis: 14,
+		material: [],
+		anlass: 'sternsingen'
+	},
+	{
+		id: 'im-karwoche',
+		titel: 'Nicht allein',
+		art: 'impuls',
+		wann: 'abschluss',
+		kurz: 'In der Karwoche: Auch in schweren Zeiten ist jemand da.',
+		ablauf: ['Die Leitung liest den Gedanken vor.', 'Kurz still sein, dann gemeinsames „Amen“.'],
+		text: 'Jesus hatte in dieser Woche Angst, und viele seiner Freunde liefen weg. Manchmal fühlen auch wir uns allein. Gott, sei bei allen, denen es gerade schwer geht, und schick ihnen jemanden, der bleibt.',
+		minuten: 2,
+		alterVon: 8,
+		alterBis: 14,
+		material: [],
+		anlass: 'karwoche'
+	},
+	{
+		id: 'im-pfingsten',
+		titel: 'Feuer und Flamme',
+		art: 'impuls',
+		wann: 'beides',
+		kurz: 'Zu Pfingsten: Gottes Geist macht Mut.',
+		ablauf: ['Die Leitung liest den Gedanken vor.', 'Kurz still sein, dann gemeinsames „Amen“.'],
+		text: 'Zu Pfingsten waren die Freundinnen und Freunde von Jesus plötzlich voller Mut. Sie gingen hinaus und erzählten allen davon, und alle verstanden sie. Gott, schenk uns diesen Mut und diese Begeisterung.',
+		minuten: 2,
+		alterVon: 6,
+		alterBis: 14,
+		material: [],
+		anlass: 'pfingsten'
+	},
+	{
+		id: 'im-muttertag',
+		titel: 'Danke für dich',
+		art: 'impuls',
+		wann: 'abschluss',
+		kurz: 'Zum Muttertag: danke an die, die für uns sorgen.',
+		ablauf: ['Die Leitung liest den Gedanken vor.', 'Kurz still sein, dann gemeinsames „Amen“.'],
+		text: 'Es gibt Menschen, die für uns kochen, trösten, zuhören und abholen: Mamas, Papas, Omas und viele andere. Heute sagen wir danke dafür. Gott, segne alle, die für uns sorgen.',
+		minuten: 2,
+		alterVon: 6,
+		alterBis: 14,
+		material: [],
+		anlass: 'muttertag'
+	},
+	{
+		id: 'im-sommer',
+		titel: 'Zeit zum Staunen',
+		art: 'impuls',
+		wann: 'beides',
+		kurz: 'Im Sommer: die Schöpfung bestaunen.',
+		ablauf: [
+			'Alle schauen eine Minute lang still in den Himmel oder ins Gras.',
+			'Die Leitung liest den Gedanken vor.'
+		],
+		text: 'Der Himmel, die Wiese, der Käfer am Halm: Im Sommer gibt es so viel zu entdecken. Wer genau hinschaut, kommt aus dem Staunen nicht heraus. Gott, danke für diese wunderbare Welt.',
+		minuten: 3,
+		alterVon: 6,
+		alterBis: 14,
+		material: [],
+		anlass: 'sommer'
+	},
+	{
+		id: 'im-lager',
+		titel: 'Unterwegs miteinander',
+		art: 'impuls',
+		wann: 'beides',
+		kurz: 'Im Lager: gemeinsam unterwegs.',
+		ablauf: ['Die Leitung liest den Gedanken vor.', 'Kurz still sein, dann gemeinsames „Amen“.'],
+		text: 'Im Lager schlafen wir nah beieinander, kochen zusammen und lösen Probleme gemeinsam. Nicht immer ist alles leicht, aber zusammen schaffen wir viel. Gott, begleite uns durch diese Tage und behüte uns in der Nacht.',
+		minuten: 2,
+		alterVon: 6,
+		alterBis: 14,
+		material: [],
+		anlass: 'lager'
 	}
 ];
 
