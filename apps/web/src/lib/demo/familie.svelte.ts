@@ -182,7 +182,10 @@ export function termineFuer(
 	if (rolle === 'leitung') return termine;
 	const kinder = eigeneKinder();
 	if (rolle === 'jugend')
-		return termine.filter((t) => t.gruppe === 'pfarre' || kinderFuer(t, kinder).length > 0);
+		// Elternabende (Block F2) sind für die Eltern, nicht für die Jugendlichen selbst.
+		return termine.filter(
+			(t) => t.gruppe !== 'eltern' && (t.gruppe === 'pfarre' || kinderFuer(t, kinder).length > 0)
+		);
 	if (!kindId) return termine;
 	const kind = kinder.filter((k) => k.id === kindId);
 	return termine.filter((t) => kinderFuer(t, kind).length > 0);

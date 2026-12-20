@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { verschickteEinladung } from '#lib/elternbriefe/abendKalender.ts';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
@@ -38,7 +39,13 @@
 	const vergangen = $derived(termin.start.slice(0, 10) < heute);
 	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
 	const verwaltung = $derived(istVerwaltung(ich()));
-	const darfPflegen = $derived(darfTerminPflegen(termin) && (!vergangen || verwaltung));
+	// Block F2: Elternabende pflegt man in ihrer Planung, nicht im Kalender.
+	const darfPflegen = $derived(
+		!termin.elternabendId && darfTerminPflegen(termin) && (!vergangen || verwaltung)
+	);
+	const einladung = $derived(
+		termin.elternabendId ? verschickteEinladung(demo.elternbriefe, termin.elternabendId) : undefined
+	);
 	const eigener = $derived(demo.eigeneTermine.includes(termin.id));
 	/*
 	 * User 30.11.: Extra-Dienste (Hochzeit, Begräbnis …) und Proben haben eigene
@@ -199,6 +206,17 @@
 		{#if termin.aktionId}
 			<a class="aktion-link" href={resolve('/aktionen/[id]', { id: termin.aktionId })}
 				>Zur Aktion mit Anmeldung</a
+			>
+		{/if}
+		{#if termin.elternabendId && demo.rolle === 'leitung'}
+			<a
+				class="aktion-link"
+				href={resolve('/leitung/elternabend/[id]', { id: termin.elternabendId })}
+				>Zur Planung des Elternabends</a
+			>
+		{:else if einladung}
+			<a class="aktion-link" href={resolve('/neuigkeiten/brief/[id]', { id: einladung.id })}
+				>Zur Einladung mit Zusage</a
 			>
 		{/if}
 		{#if imMinisPlan}

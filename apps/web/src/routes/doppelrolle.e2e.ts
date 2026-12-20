@@ -130,7 +130,10 @@ test('Kalender: „Meine Kinder“ zeigt nur Termine der Füchse (Kette 5)', asy
 	await waehle(von, 'Meine Kinder');
 	await expect(page.locator('.tage li.zeile.gruppe-minis')).toHaveCount(0);
 	await expect(page.locator('.tage li.zeile.gruppe-fuechse').first()).toBeVisible();
-	expect(new Set(await gruppen())).toEqual(new Set(['gruppe-fuechse']));
+	// Dazu der Elternabend der Füchse (F2): er betrifft die Eltern von Ben.
+	const sichtbar = new Set(await gruppen());
+	sichtbar.delete('gruppe-eltern');
+	expect(sichtbar).toEqual(new Set(['gruppe-fuechse']));
 
 	await waehle(von, 'Alle');
 	await expect(page.locator('.tage li.zeile.gruppe-minis').first()).toBeVisible();

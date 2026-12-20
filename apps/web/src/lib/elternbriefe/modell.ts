@@ -10,9 +10,19 @@ import type { IconName } from '../icons';
 import type { PlatzhalterId } from './platzhalter';
 
 export type BriefVorlageId =
-	'lager' | 'aktion' | 'elternabend' | 'jahr' | 'erinnerung' | 'dank' | 'zahlung' | 'foto';
+	| 'lager'
+	| 'aktion'
+	| 'elternabend'
+	| 'jahr'
+	| 'erinnerung'
+	| 'dank'
+	| 'zahlung'
+	| 'foto'
+	| 'protokoll';
 
-export type Bezug = { art: 'aktion'; id: string } | { art: 'keiner' };
+/** Wozu ein Brief gehört: eine Aktion, ein Elternabend (Block F2) oder nichts. */
+export type Bezug =
+	{ art: 'aktion'; id: string } | { art: 'elternabend'; id: string } | { art: 'keiner' };
 
 /** Felder des Eckdaten-Kastens. */
 export type EckFeld =
@@ -27,6 +37,8 @@ export type Baustein =
 	| { k: string; art: 'team' }
 	| { k: string; art: 'rueckmeldung'; frage: string }
 	| { k: string; art: 'foto' }
+	| { k: string; art: 'tagesordnung' }
+	| { k: string; art: 'zusage' }
 	| { k: string; art: 'gruss'; text: string };
 
 export type BausteinArt = Baustein['art'];
@@ -57,8 +69,26 @@ export type BausteinInfo = {
 	icon: IconName;
 	/** Ein Satz für das Menü „Baustein einfügen“. */
 	hilfe: string;
-	/** Braucht eine Aktion als Bezug (Daten kommen von dort). */
-	nurMitAktion?: boolean;
+	/**
+	 * Woher die Daten kommen: `aktion` nur mit Aktion, `elternabend` nur mit
+	 * Elternabend, `bezug` mit einem von beiden. Ohne Angabe passt er immer.
+	 */
+	braucht?: 'aktion' | 'elternabend' | 'bezug';
+};
+
+/** Passt ein Baustein zum Bezug des Briefs? */
+export function bausteinPasst(art: BausteinArt, bezug: Bezug['art']): boolean {
+	const b = BAUSTEIN_ARTEN[art].braucht;
+	if (!b) return true;
+	if (b === 'bezug') return bezug !== 'keiner';
+	return b === bezug;
+}
+
+/** Fehlertext, wenn ein Baustein nicht zum Bezug passt. */
+export const BRAUCHT_TEXT: Record<NonNullable<BausteinInfo['braucht']>, string> = {
+	aktion: 'Braucht eine Aktion, zu der der Brief gehört.',
+	elternabend: 'Braucht einen Elternabend, zu dem der Brief gehört.',
+	bezug: 'Braucht eine Aktion oder einen Elternabend, zu dem der Brief gehört.'
 };
 
 export const BAUSTEIN_ARTEN: Record<BausteinArt, BausteinInfo> = {
@@ -67,19 +97,19 @@ export const BAUSTEIN_ARTEN: Record<BausteinArt, BausteinInfo> = {
 		name: 'Eckdaten',
 		icon: 'calendar-days',
 		hilfe: 'Wann, wo, Kosten und Anmeldeschluss in einem Kasten',
-		nurMitAktion: true
+		braucht: 'bezug'
 	},
 	packliste: {
 		name: 'Packliste',
 		icon: 'backpack',
 		hilfe: 'Aus der Kinder-Packliste des Lagers oder „Bitte mitnehmen“',
-		nurMitAktion: true
+		braucht: 'aktion'
 	},
 	ablauf: {
 		name: 'Ablauf',
 		icon: 'clock',
 		hilfe: 'Die Tage des Lagers oder der Ablauf der Aktion',
-		nurMitAktion: true
+		braucht: 'aktion'
 	},
 	termine: {
 		name: 'Termine',
@@ -91,7 +121,19 @@ export const BAUSTEIN_ARTEN: Record<BausteinArt, BausteinInfo> = {
 		name: 'Anmeldung',
 		icon: 'scissors',
 		hilfe: 'In der App ein Knopf zur Anmeldung, auf Papier ein Abschnitt zum Abtrennen',
-		nurMitAktion: true
+		braucht: 'aktion'
+	},
+	tagesordnung: {
+		name: 'Tagesordnung',
+		icon: 'list-ordered',
+		hilfe: 'Die Punkte des Elternabends mit Uhrzeit',
+		braucht: 'elternabend'
+	},
+	zusage: {
+		name: 'Zusage',
+		icon: 'calendar-check',
+		hilfe: 'In der App „Wir kommen“ oder „Wir kommen nicht“, auf Papier ein Abschnitt',
+		braucht: 'elternabend'
 	},
 	foto: {
 		name: 'Foto-Zustimmung',
@@ -109,7 +151,9 @@ export const BAUSTEIN_REIHENFOLGE: readonly BausteinArt[] = [
 	'packliste',
 	'termine',
 	'team',
+	'tagesordnung',
 	'rueckmeldung',
+	'zusage',
 	'foto',
 	'gruss'
 ];
@@ -121,9 +165,12 @@ export type VorlageInfo = {
 	icon: IconName;
 	/**
 	 * Welcher Bezug passt: `lager` nur Lager, `aktion` jede Aktion (Pflicht),
-	 * `beliebig` mit oder ohne Aktion, `keiner` nie eine Aktion.
+	 * `beliebig` mit oder ohne Aktion, `keiner` nie eine Aktion, `elternabend`
+	 * ein Elternabend (Pflicht).
 	 */
-	bezug: 'lager' | 'aktion' | 'beliebig' | 'keiner';
+	bezug: 'lager' | 'aktion' | 'beliebig' | 'keiner' | 'elternabend';
+	/** Nicht in der Vorlagen-Galerie (das Protokoll entsteht am Elternabend). */
+	versteckt?: true;
 };
 
 export const VORLAGEN: Record<BriefVorlageId, VorlageInfo> = {
@@ -141,9 +188,9 @@ export const VORLAGEN: Record<BriefVorlageId, VorlageInfo> = {
 	},
 	elternabend: {
 		name: 'Einladung zum Elternabend',
-		zweck: 'Termin, Ort und worüber ihr reden wollt',
+		zweck: 'Termin, Tagesordnung und Zusage aus der Planung des Elternabends',
 		icon: 'users',
-		bezug: 'keiner'
+		bezug: 'elternabend'
 	},
 	jahr: {
 		name: 'Jahresbrief',
@@ -174,6 +221,13 @@ export const VORLAGEN: Record<BriefVorlageId, VorlageInfo> = {
 		zweck: 'Erklären, wofür ihr Fotos verwendet, und um Zustimmung bitten',
 		icon: 'camera',
 		bezug: 'keiner'
+	},
+	protokoll: {
+		name: 'Protokoll des Elternabends',
+		zweck: 'Das Wichtigste zum Nachlesen, aus den Notizen des Abends',
+		icon: 'notebook-pen',
+		bezug: 'elternabend',
+		versteckt: true
 	}
 };
 

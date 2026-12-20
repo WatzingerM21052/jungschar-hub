@@ -170,7 +170,8 @@ const werkzeugEintraege: Record<LeitungsWerkzeug, MenueEintrag | null> = {
 		label: 'Elternbriefe',
 		pfad: '/leitung/elternbriefe',
 		icon: 'mail',
-		hinweis: 'Briefe an die Eltern, Vorlagen und Druck'
+		hinweis: 'Briefe an die Eltern, Elternabende, Vorlagen und Druck',
+		auch: ['/leitung/elternabend']
 	},
 	minis: {
 		id: 'minisplan',

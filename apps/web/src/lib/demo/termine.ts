@@ -9,13 +9,15 @@
  * Feiertage und die Weihnachtswoche. Die Adventkranzsegnung (Samstag) zählt
  * bewusst nicht als Gottesdienst, Christkönig (Pfarre, Sonntag) schon.
  */
-export type Sondergruppe = 'minis' | 'pfarre' | 'aktion';
+export type Sondergruppe = 'minis' | 'pfarre' | 'aktion' | 'eltern';
 /** Jungschar-Gruppen-ID (aus demo.gruppen) oder eine Sondergruppe. */
 export type Gruppe = string;
 export const sondergruppen: Record<Sondergruppe, { name: string; marke: string }> = {
 	minis: { name: 'Minis', marke: 'Minis' },
 	pfarre: { name: 'Pfarre', marke: 'Pfarre' },
-	aktion: { name: 'Aktionen', marke: 'Aktion' }
+	aktion: { name: 'Aktionen', marke: 'Aktion' },
+	/** Block F2: Elternabende, nur für Familien und Leitung (`abendKalender.ts`). */
+	eltern: { name: 'Elternabende', marke: 'Elternabend' }
 };
 
 export type KalenderTermin = {
@@ -45,6 +47,11 @@ export type KalenderTermin = {
 	 * Termin dran ist. Nur für die Leitung sichtbar (`wochenplan.svelte.ts`).
 	 */
 	programm?: TerminProgramm;
+	/**
+	 * Block F2: Termin eines Elternabends. Abgeleitet aus der Planung, nicht
+	 * im Kalender bearbeitbar (`elternbriefe/abendKalender.ts`).
+	 */
+	elternabendId?: string;
 };
 
 export type TerminProgramm = { art: 'gruppenstunde' | 'spielgeschichte'; id: string };

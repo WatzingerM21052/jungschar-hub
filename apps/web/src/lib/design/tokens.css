@@ -46,7 +46,7 @@
 	 * `lib/gruppenFarben.ts`. Alle ≥ 3:1 gegen --flaeche (Weiß) und gegen
 	 * --hintergrund; nur als Rand bzw. Punkt, nie als Fläche mit Schrift.
 	 * Werte gegen Weiß: Füchse 4,1 · Wichtel 3,4 · Adler 5,6 · Minis 3,8 ·
-	 * Pfarre 5,2 · Aktion 3,6 · sonst 3,6:1.
+	 * Pfarre 5,2 · Aktion 3,6 · Eltern 6,4 · sonst 3,6:1.
 	 */
 	--gruppe-fuechse: #c8611c;
 	--gruppe-wichtel: var(--farbe-petrol-500);
@@ -54,6 +54,7 @@
 	--gruppe-minis: var(--farbe-ocker);
 	--gruppe-pfarre: var(--farbe-wappen-gruen);
 	--gruppe-aktion: #7d8807; /* Oliv-Limette, 3,9:1; Gold war als Punkt kaum von Minis-Ocker zu unterscheiden */
+	--gruppe-eltern: #8a4a9c; /* Beere: Elternabende (Block F2), 6,4:1 */
 	--gruppe-sonst: #7b8a8c; /* neu angelegte bzw. unbekannte Gruppen */
 
 	/* Neutral & Status */

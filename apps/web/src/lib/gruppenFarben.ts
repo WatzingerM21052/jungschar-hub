@@ -13,7 +13,8 @@ const bekannte: Record<string, string> = {
 	adler: 'var(--gruppe-adler)',
 	minis: 'var(--gruppe-minis)',
 	pfarre: 'var(--gruppe-pfarre)',
-	aktion: 'var(--gruppe-aktion)'
+	aktion: 'var(--gruppe-aktion)',
+	eltern: 'var(--gruppe-eltern)'
 };
 
 export function gruppenFarbe(id: string): string {

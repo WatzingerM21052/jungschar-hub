@@ -191,7 +191,8 @@
 	const filterWort: Record<Sondergruppe, string> = {
 		minis: 'Minis: Dienste und Proben',
 		pfarre: 'Pfarre: Gottesdienste und Feste',
-		aktion: 'Ausflüge, Lager und Aktionen'
+		aktion: 'Ausflüge, Lager und Aktionen',
+		eltern: 'Elternabende'
 	};
 
 	const monatsTitel = $derived(

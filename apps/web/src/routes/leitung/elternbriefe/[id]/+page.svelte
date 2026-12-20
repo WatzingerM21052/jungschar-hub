@@ -33,6 +33,7 @@
 	import {
 		BAUSTEIN_ARTEN,
 		BAUSTEIN_REIHENFOLGE,
+		bausteinPasst,
 		VORLAGEN,
 		type Baustein,
 		type BausteinArt
@@ -111,13 +112,11 @@
 		});
 	}
 	const plusMenue = $derived(
-		BAUSTEIN_REIHENFOLGE.filter((a) => !!kontext?.aktion || !BAUSTEIN_ARTEN[a].nurMitAktion).map(
-			(a) => ({
-				text: BAUSTEIN_ARTEN[a].name,
-				icon: BAUSTEIN_ARTEN[a].icon,
-				aktion: () => hinzufuegen(a)
-			})
-		)
+		BAUSTEIN_REIHENFOLGE.filter((a) => !!brief && bausteinPasst(a, brief.bezug.art)).map((a) => ({
+			text: BAUSTEIN_ARTEN[a].name,
+			icon: BAUSTEIN_ARTEN[a].icon,
+			aktion: () => hinzufuegen(a)
+		}))
 	);
 
 	// ---------- Empfänger ----------
@@ -219,7 +218,8 @@
 			<p class="ueber">
 				<Icon name={VORLAGEN[brief.vorlage].icon} groesse={15} />
 				{VORLAGEN[brief.vorlage].name}
-				{#if kontext.aktion}· {kontext.aktion.titel}{/if}
+				{#if kontext.aktion}· {kontext.aktion.titel}{:else if kontext.elternabend}· {kontext
+						.elternabend.titel}{/if}
 			</p>
 			<h1 class="betreff">{briefTitelText() || 'Ohne Betreff'}</h1>
 			<p class="stand">
@@ -295,26 +295,34 @@
 
 				<section class="block" aria-labelledby="empf-titel">
 					<h2 id="empf-titel" class="block-titel">An die Eltern der</h2>
-					<div class="chips">
-						{#if verwaltung}
-							<button
-								type="button"
-								class="chip"
-								aria-pressed={brief.gruppen === 'alle'}
-								onclick={() => brief && (brief.gruppen = brief.gruppen === 'alle' ? [] : 'alle')}
-								><Icon name="users" groesse={15} /> Alle Gruppen</button
-							>
-						{/if}
-						{#each demo.gruppen.filter((g) => erlaubt.includes(g.id)) as g (g.id)}
-							<button
-								type="button"
-								class="chip"
-								aria-pressed={brief.gruppen !== 'alle' && brief.gruppen.includes(g.id)}
-								onclick={() => gruppeUmschalten(g.id)}
-								><GruppenPunkt gruppe={g.id} groesse={8} /> {g.name}</button
-							>
-						{/each}
-					</div>
+					{#if brief.bezug.art === 'elternabend'}
+						<p class="fest">
+							{briefEmpfaengerText(brief).replace(/^an (die )?/, '')}, wie beim
+							<a href={resolve('/leitung/elternabend/[id]', { id: brief.bezug.id })}>Elternabend</a
+							>.
+						</p>
+					{:else}
+						<div class="chips">
+							{#if verwaltung}
+								<button
+									type="button"
+									class="chip"
+									aria-pressed={brief.gruppen === 'alle'}
+									onclick={() => brief && (brief.gruppen = brief.gruppen === 'alle' ? [] : 'alle')}
+									><Icon name="users" groesse={15} /> Alle Gruppen</button
+								>
+							{/if}
+							{#each demo.gruppen.filter((g) => erlaubt.includes(g.id)) as g (g.id)}
+								<button
+									type="button"
+									class="chip"
+									aria-pressed={brief.gruppen !== 'alle' && brief.gruppen.includes(g.id)}
+									onclick={() => gruppeUmschalten(g.id)}
+									><GruppenPunkt gruppe={g.id} groesse={8} /> {g.name}</button
+								>
+							{/each}
+						</div>
+					{/if}
 					<p class="hilfe" class:warnung={!!fehler.gruppen}>
 						{fehler.gruppen ??
 							`${familien} ${familien === 1 ? 'Familie bekommt' : 'Familien bekommen'} den Brief in der App.`}
@@ -901,5 +909,12 @@
 		.druck-blatt {
 			display: block !important;
 		}
+	}
+	.fest {
+		margin: 0;
+		font-weight: 700;
+	}
+	.fest a {
+		color: var(--akzent);
 	}
 </style>

@@ -132,4 +132,57 @@ describe('BriefBlatt', () => {
 		knoepfe[0].click();
 		expect(onwahl).toHaveBeenCalledWith(b.bausteine[0].k);
 	});
+
+	describe('Elternabend (Block F2)', () => {
+		const abend = {
+			titel: 'Elternabend der Füchse',
+			datum: '2027-01-19',
+			beginn: '19:30',
+			ende: '21:00',
+			ort: 'Pfarrheim',
+			tagesordnung: [
+				{ k: 'p1', titel: 'Begrüßung', dauer: 10, wer: 'Katrin' },
+				{ k: 'p2', titel: 'Lager', dauer: 25 }
+			]
+		};
+		const abendKontext: BriefKontext = { ...kontext, aktion: undefined, elternabend: abend };
+		const einladung = () => brief('elternabend', { art: 'elternabend', id: 'ea-1' });
+
+		it('Tagesordnung mit Uhrzeiten, Name mit Abstand', async () => {
+			const { container } = await render(BriefBlatt, {
+				brief: einladung(),
+				kontext: abendKontext,
+				modus: 'lesen'
+			});
+			const zeilen = [...container.querySelectorAll('.art-tagesordnung li')].map((li) =>
+				li.textContent?.replace(/\s+/g, ' ').trim()
+			);
+			expect(zeilen).toEqual(['19:30Begrüßung(Katrin)', '19:40Lager']);
+			const wer = container.querySelector<HTMLElement>('.art-tagesordnung .wer')!;
+			expect(parseFloat(getComputedStyle(wer).marginLeft)).toBeGreaterThan(0);
+			expect(container.textContent).toContain('Dienstag, 19. Jänner 2027');
+			expect(container.textContent).not.toMatch(VERBOTEN);
+		});
+
+		it('Lesen: Zusage kommt als Snippet, Druck: Abschnitt zum Ankreuzen', async () => {
+			const zusage = createRawSnippet(() => ({ render: () => '<p class="z">Kommt ihr?</p>' }));
+			const lesen = await render(BriefBlatt, {
+				brief: einladung(),
+				kontext: abendKontext,
+				modus: 'lesen',
+				zusage
+			});
+			expect(lesen.container.querySelector('.z')?.textContent).toBe('Kommt ihr?');
+			lesen.unmount();
+			const druck = await render(BriefBlatt, {
+				brief: einladung(),
+				kontext: abendKontext,
+				modus: 'druck'
+			});
+			const text = druck.container.textContent ?? '';
+			expect(text).toContain('Rückmeldung zum Elternabend');
+			expect(text).toContain('Wir kommen.');
+			expect(text).toContain('Wir kommen leider nicht.');
+		});
+	});
 });

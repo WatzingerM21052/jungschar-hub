@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
+	import AbendDialog from '#lib/components/elternabend/AbendDialog.svelte';
+	import AbendListe from '#lib/components/elternabend/AbendListe.svelte';
 	import { asset, resolve } from '$app/paths';
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
@@ -41,6 +44,7 @@
 	 * Entwürfe zuerst im Blick, verschickte mit Lesestand. Zurückgezogene
 	 * bleiben hier als Archiv (nur ansehen oder als neuen Entwurf übernehmen).
 	 * Der zweite Reiter zeigt die Vorlagen als Karten, ein Klick legt los.
+	 * Der dritte (Block F2) plant Elternabende; `?ansicht=elternabende` öffnet ihn.
 	 */
 	const still =
 		typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -49,7 +53,13 @@
 	const darfAnlegen = $derived(briefeDarfAnlegen());
 	const eigene = $derived(briefGruppenErlaubt());
 
-	let ansicht = $state<'briefe' | 'vorlagen'>('briefe');
+	let ansicht = $state<'briefe' | 'vorlagen' | 'elternabende'>('briefe');
+	onMount(() => {
+		if (new URLSearchParams(location.search).get('ansicht') === 'elternabende')
+			ansicht = 'elternabende';
+	});
+	let abendOffen = $state(false);
+	const zumAbend = (id: string) => goto(resolve('/leitung/elternabend/[id]', { id }));
 	let filter = $state<'alle' | 'entwurf' | 'verschickt' | 'zurueckgezogen'>('alle');
 	let suche = $state('');
 
@@ -163,7 +173,11 @@
 	untertitel="Briefe an die Eltern: in der App zum Lesen, auf Papier zum Mitgeben."
 >
 	{#snippet aktionen()}
-		{#if darfAnlegen}
+		{#if darfAnlegen && ansicht === 'elternabende'}
+			<Knopf variante="haupt" onclick={() => (abendOffen = true)}
+				><Icon name="plus" groesse={18} /> Elternabend planen</Knopf
+			>
+		{:else if darfAnlegen}
 			<Knopf variante="haupt" onclick={() => neu()}
 				><Icon name="plus" groesse={18} /> Neuer Brief</Knopf
 			>
@@ -177,12 +191,15 @@
 		bind:wert={ansicht}
 		optionen={[
 			{ id: 'briefe', label: 'Briefe' },
+			{ id: 'elternabende', label: 'Elternabende' },
 			{ id: 'vorlagen', label: 'Vorlagen' }
 		]}
 	/>
 </div>
 
-{#if ansicht === 'briefe'}
+{#if ansicht === 'elternabende'}
+	<AbendListe darfPlanen={darfAnlegen} onplanen={() => (abendOffen = true)} />
+{:else if ansicht === 'briefe'}
 	<div class="filter">
 		<div class="chips" role="group" aria-label="Stand">
 			{#each [['alle', 'Alle', sichtbar.length + archiv.length], ['entwurf', 'Entwürfe', entwuerfe.length], ['verschickt', 'Verschickt', verschickt.length], ['zurueckgezogen', 'Zurückgezogen', archiv.length]] as const as [id, text, zahl] (id)}
@@ -296,7 +313,9 @@
 									? 'Zu einer Aktion'
 									: VORLAGEN[v].bezug === 'beliebig'
 										? 'Mit oder ohne Aktion'
-										: 'Ohne Aktion'}
+										: VORLAGEN[v].bezug === 'elternabend'
+											? 'Zu einem Elternabend'
+											: 'Ohne Aktion'}
 						</p>
 					</div>
 					{#if darfAnlegen}
@@ -311,6 +330,7 @@
 {/if}
 
 {#if darfAnlegen}
+	<AbendDialog bind:offen={abendOffen} onfertig={(id) => zumAbend(id)} />
 	<NeuerBriefDialog bind:offen={neuOffen} vorlage={neuVorlage} onangelegt={(id) => zeigen(id)} />
 {/if}
 
