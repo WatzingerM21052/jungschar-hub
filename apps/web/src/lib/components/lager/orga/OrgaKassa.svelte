@@ -5,22 +5,27 @@
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import {
-		AUSGABE_KATEGORIEN,
-		KASSA_KATEGORIEN,
 		centAus,
 		euro,
+		kassaBenutzt,
 		kassaJeKategorie,
+		kategorieId,
+		kassaKategorienFehler,
+		kassaName,
 		kassaStand,
+		kassaWaehlbar,
 		type Buchung,
-		type KassaKategorie,
+		type KassaArt,
 		type Lagerorga
 	} from '#lib/demo/lagerorga.ts';
 	import {
 		budgetSetzen,
 		buchen,
+		kassaKategorienSetzen,
 		kinderZahl,
 		stornieren
 	} from '#lib/demo/lagerorgaAktionen.svelte.ts';
+	import KategorienDialog, { type KategorieEintrag } from './KategorienDialog.svelte';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -38,11 +43,16 @@
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
 	const stand = $derived(kassaStand(orga.buchungen));
-	const je = $derived(kassaJeKategorie(orga.buchungen));
+	const je = $derived(kassaJeKategorie(orga.buchungen, orga.kassaKategorien));
+	const benutzt = $derived(kassaBenutzt(orga.buchungen));
+	const name = (id: string) => kassaName(orga.kassaKategorien, id);
+	/** Alle Ausgabe-Kategorien (auch ausgeblendete zählen bei den Ausgaben mit). */
+	const ausgabeKats = $derived(orga.kassaKategorien.filter((k) => k.art === 'ausgabe'));
+	const budgetKats = $derived(ausgabeKats.filter((k) => !k.aus));
 	const einnahmen = $derived(orga.buchungen.reduce((s, b) => s + Math.max(0, b.cent), 0));
-	const ausgaben = $derived(AUSGABE_KATEGORIEN.reduce((s, k) => s + Math.max(0, -je[k]), 0));
+	const ausgaben = $derived(ausgabeKats.reduce((s, k) => s + Math.max(0, -(je[k.id] ?? 0)), 0));
 	const kinder = $derived(kinderZahl(aktionId));
-	const budgetSumme = $derived(AUSGABE_KATEGORIEN.reduce((s, k) => s + (orga.budget[k] ?? 0), 0));
+	const budgetSumme = $derived(budgetKats.reduce((s, k) => s + (orga.budget[k.id] ?? 0), 0));
 
 	// Kassabuch
 	let suche = $state('');
@@ -63,21 +73,23 @@
 	// Neue Buchung
 	let buchenOffen = $state(false);
 	let art = $state<'aus' | 'ein'>('aus');
-	let entwurf = $state({
-		datum: heute,
-		text: '',
-		betrag: '',
-		kategorie: 'Essen' as KassaKategorie
-	});
+	const kassaArt = (a: 'aus' | 'ein'): KassaArt => (a === 'aus' ? 'ausgabe' : 'einnahme');
+	/** Vorschlag: die erste Kategorie dieser Art (Einnahme: zuerst echte Einnahme-Kategorien). */
+	const vorschlag = (a: 'aus' | 'ein') =>
+		(
+			orga.kassaKategorien.find((k) => !k.aus && k.art === kassaArt(a)) ??
+			kassaWaehlbar(orga.kassaKategorien, kassaArt(a))[0]
+		)?.id ?? '';
+	let entwurf = $state({ datum: heute, text: '', betrag: '', kategorie: '' });
 	let fehler = $state<{ text?: string; betrag?: string }>({});
 	function neu() {
 		art = 'aus';
-		entwurf = { datum: heute, text: '', betrag: '', kategorie: 'Essen' };
+		entwurf = { datum: heute, text: '', betrag: '', kategorie: vorschlag('aus') };
 		fehler = {};
 		buchenOffen = true;
 	}
 	const kategorien = $derived(
-		(art === 'aus' ? AUSGABE_KATEGORIEN : KASSA_KATEGORIEN).map((k) => ({ wert: k, text: k }))
+		kassaWaehlbar(orga.kassaKategorien, kassaArt(art)).map((k) => ({ wert: k.id, text: k.name }))
 	);
 	function pruefen() {
 		fehler = {
@@ -97,6 +109,43 @@
 		if (r) melden(`Beleg ${r.nr} gebucht.`, { rueckgaengig: r.umkehr });
 	}
 
+	// Kategorien (20.12.): je Lager selbst einstellen
+	let kategorienOffen = $state(false);
+	const ARTEN = [
+		{ id: 'ausgabe', text: 'Ausgabe', icon: 'minus' as const, dazu: 'Für Ausgaben' },
+		{ id: 'einnahme', text: 'Einnahme', icon: 'plus' as const, dazu: 'Für Einnahmen' }
+	];
+	const kategorienEintraege = $derived<KategorieEintrag[]>(
+		orga.kassaKategorien.map((k) => ({
+			id: k.id,
+			name: k.name,
+			art: k.art,
+			aus: k.aus,
+			anzahl: orga.buchungen.filter((b) => b.kategorie === k.id).length
+		}))
+	);
+	/** Dialog-Einträge als Kassa-Kategorien; neue bekommen nacheinander freie IDs. */
+	function alsKassa(liste: KategorieEintrag[]) {
+		const ids = liste.filter((e) => !e.id.startsWith('neu-')).map((e) => e.id);
+		return liste.map((e) => {
+			let id = e.id;
+			if (id.startsWith('neu-')) {
+				id = kategorieId(e.name, ids);
+				ids.push(id);
+			}
+			return {
+				id,
+				name: e.name,
+				art: (e.art === 'einnahme' ? 'einnahme' : 'ausgabe') as KassaArt,
+				...(e.aus ? { aus: true as const } : {})
+			};
+		});
+	}
+	function kategorienSpeichern(liste: KategorieEintrag[]) {
+		const u = kassaKategorienSetzen(aktionId, alsKassa(liste));
+		if (u) melden('Kategorien gespeichert.', { rueckgaengig: u });
+	}
+
 	// Storno
 	let stornoOffen = $state(false);
 	let storno = $state<Buchung | null>(null);
@@ -106,17 +155,17 @@
 	let budgetEntwurf = $state<Record<string, string>>({});
 	function budgetOeffnen() {
 		budgetEntwurf = Object.fromEntries(
-			AUSGABE_KATEGORIEN.map((k) => [
-				k,
-				orga.budget[k] ? (orga.budget[k]! / 100).toFixed(2).replace('.', ',') : ''
+			budgetKats.map((k) => [
+				k.id,
+				orga.budget[k.id] ? (orga.budget[k.id] / 100).toFixed(2).replace('.', ',') : ''
 			])
 		);
 		budgetOffen = true;
 	}
 	function budgetSpeichern() {
 		const vorher: (() => void)[] = [];
-		for (const k of AUSGABE_KATEGORIEN) {
-			const u = budgetSetzen(aktionId, k, centAus(budgetEntwurf[k] ?? '') ?? null);
+		for (const k of budgetKats) {
+			const u = budgetSetzen(aktionId, k.id, centAus(budgetEntwurf[k.id] ?? '') ?? null);
 			if (u) vorher.unshift(u);
 		}
 		if (vorher.length)
@@ -161,19 +210,24 @@
 >
 	{#snippet aktion()}
 		{#if darf}
+			<button type="button" class="knopf-klein" onclick={() => (kategorienOffen = true)}
+				><Icon name="tag" groesse={16} /> Kategorien</button
+			>
 			<button type="button" class="knopf-klein" onclick={budgetOeffnen}
 				><Icon name="pencil" groesse={16} /> Budget</button
 			>
 		{/if}
 	{/snippet}
 	<ul class="liste">
-		{#each AUSGABE_KATEGORIEN as k (k)}
-			{@const soll = orga.budget[k] ?? 0}
-			{@const ist = Math.max(0, -je[k])}
+		{#each ausgabeKats as k (k.id)}
+			{@const soll = k.aus ? 0 : (orga.budget[k.id] ?? 0)}
+			{@const ist = Math.max(0, -(je[k.id] ?? 0))}
 			{@const drueber = soll > 0 && ist > soll}
 			{#if soll || ist}
 				<li class="budget">
-					<span class="b-name">{k}</span>
+					<span class="b-name"
+						>{k.name}{#if k.aus}<span class="leise aus-hinweis"> (ausgeblendet)</span>{/if}</span
+					>
 					<span class={['b-balken', { drueber }]} aria-hidden="true">
 						<span style:width="{soll ? Math.min(100, (ist / soll) * 100) : 100}%"></span>
 					</span>
@@ -208,7 +262,9 @@
 			an={filter !== 'alle'}
 			optionen={[
 				{ wert: 'alle', text: 'Alle Kategorien' },
-				...KASSA_KATEGORIEN.map((k) => ({ wert: k, text: k }))
+				...orga.kassaKategorien
+					.filter((k) => !k.aus || benutzt.has(k.id))
+					.map((k) => ({ wert: k.id, text: k.name }))
 			]}
 			onwahl={(w) => (filter = w)}
 		/>
@@ -224,7 +280,7 @@
 					{b.text}
 					<span class="meta">
 						<span class="leise">{formatTag(b.datum)}</span>
-						<span class="chip">{b.kategorie}</span>
+						<span class="chip">{name(b.kategorie)}</span>
 						{#if b.storniertDurch}<span class="chip warn">storniert durch #{b.storniertDurch}</span
 							>{/if}
 					</span>
@@ -274,7 +330,7 @@
 					() => art,
 					(v) => {
 						art = v;
-						entwurf.kategorie = v === 'aus' ? 'Essen' : 'Beiträge';
+						entwurf.kategorie = vorschlag(v);
 					}
 				}
 			/>
@@ -315,7 +371,7 @@
 					aria-label="Kategorie"
 					wert={entwurf.kategorie}
 					optionen={kategorien}
-					onwahl={(w) => (entwurf.kategorie = w as KassaKategorie)}
+					onwahl={(w) => (entwurf.kategorie = w)}
 				/>
 			</div>
 		</div>
@@ -340,6 +396,18 @@
 		{/if}
 	</Bestaetigung>
 
+	<KategorienDialog
+		bind:offen={kategorienOffen}
+		titel="Kategorien der Kassa"
+		erklaerung="Gilt nur für dieses Lager. Belege behalten ihre Kategorie, auch wenn sie umbenannt wird."
+		eintraege={kategorienEintraege}
+		arten={ARTEN}
+		ausblendbar
+		zaehlwort={(n) => (n === 1 ? '1 Buchung' : `${n} Buchungen`)}
+		listeFehler={(l) => kassaKategorienFehler(alsKassa(l), orga.buchungen)}
+		onspeichern={kategorienSpeichern}
+	/>
+
 	<Bestaetigung
 		bind:offen={budgetOffen}
 		groesse="mittel"
@@ -350,15 +418,15 @@
 		onbestaetigen={budgetSpeichern}
 	>
 		<div class="form budget-form">
-			{#each AUSGABE_KATEGORIEN as k (k)}
-				<Feld id="{uid}-budget-{k}" label={k}>
+			{#each budgetKats as k (k.id)}
+				<Feld id="{uid}-budget-{k.id}" label={k.name}>
 					{#snippet children(a)}
 						<input
 							{...a}
 							type="text"
 							inputmode="decimal"
 							placeholder="0,00"
-							bind:value={budgetEntwurf[k]}
+							bind:value={budgetEntwurf[k.id]}
 						/>
 					{/snippet}
 				</Feld>
@@ -406,6 +474,10 @@
 	}
 	.b-name {
 		font-weight: 700;
+	}
+	.aus-hinweis {
+		font-weight: 400;
+		font-size: 0.85em;
 	}
 	.b-balken {
 		height: 10px;

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+	istDaheimKategorie,
+	kassaKategorienFehler,
+	kassaName,
+	kassaWaehlbar,
+	kategorieId,
+	kategorieNameFehler,
+	packGruppen,
+	packKategorienFehler,
 	ABTEILUNGEN,
 	alternativBedarf,
 	belastung,
@@ -248,8 +256,84 @@ describe('Kassa', () => {
 	it('Stand, Ist je Kategorie und fortlaufende Belegnummer', () => {
 		const b = orga().buchungen;
 		expect(kassaStand(b)).toBe(437000 + 50000 - 100000 - 8640);
-		expect(kassaJeKategorie(b).Haus).toBe(-100000);
+		expect(kassaJeKategorie(b, orga().kassaKategorien).haus).toBe(-100000);
+		expect(kassaJeKategorie([...b, { ...b[0], nr: 9, kategorie: 'alt' }], []).alt).toBe(437000);
 		expect(naechsteBelegNr(b)).toBe(5);
 		expect(naechsteBelegNr([])).toBe(1);
+	});
+});
+
+describe('Kategorien je Lager (20.12.)', () => {
+	it('Namen: Pflicht, höchstens 30 Zeichen, eindeutig ohne Groß/Klein', () => {
+		expect(kategorieNameFehler('  ', [])).toBe('Bitte einen Namen eintragen.');
+		expect(kategorieNameFehler('x'.repeat(31), [])).toBe('Höchstens 30 Zeichen.');
+		expect(kategorieNameFehler(' essen ', ['Essen'])).toBe('Diese Kategorie gibt es schon.');
+		expect(kategorieNameFehler('Getränke', ['Essen'])).toBeUndefined();
+	});
+
+	it('IDs aus dem Namen, frei und lesbar', () => {
+		expect(kategorieId('Getränke & Süßes', [])).toBe('getraenke-suesses');
+		expect(kategorieId('Essen', ['essen'])).toBe('essen-2');
+		expect(kategorieId('!!!', [])).toBe('kategorie');
+	});
+
+	it('Wählbar: Ausgabe nur Ausgaben, Einnahme alle, ausgeblendete nie', () => {
+		const k = orga().kassaKategorien.map((x) =>
+			x.id === 'haus' ? { ...x, aus: true as const } : x
+		);
+		expect(kassaWaehlbar(k, 'ausgabe').map((x) => x.id)).toEqual([
+			'essen',
+			'programm',
+			'fahrt',
+			'sonstiges'
+		]);
+		expect(kassaWaehlbar(k, 'einnahme').map((x) => x.id)).toContain('beitraege');
+		expect(kassaWaehlbar(k, 'einnahme').map((x) => x.id)).not.toContain('haus');
+		expect(kassaName(k, 'haus')).toBe('Haus');
+	});
+
+	it('Listen prüfen: je Art eine aktive, Benutzte nicht löschen, höchstens 20', () => {
+		const o = orga();
+		expect(kassaKategorienFehler(o.kassaKategorien, o.buchungen)).toBeUndefined();
+		expect(
+			kassaKategorienFehler(
+				o.kassaKategorien.filter((k) => k.id !== 'programm'),
+				o.buchungen
+			)
+		).toMatch(/ausgeblendet, nicht gelöscht/);
+		expect(
+			kassaKategorienFehler(
+				o.kassaKategorien.filter((k) => k.art === 'ausgabe'),
+				[]
+			)
+		).toMatch(/Einnahmen/);
+		const viele = Array.from({ length: 21 }, (_, i) => ({
+			id: `k${i}`,
+			name: `K ${i}`,
+			art: i ? ('ausgabe' as const) : ('einnahme' as const)
+		}));
+		expect(kassaKategorienFehler(viele, [])).toBe('Höchstens 20 Kategorien.');
+		expect(packKategorienFehler([])).toMatch(/Mindestens/);
+		expect(packKategorienFehler(['A', 'a'])).toMatch(/gibt es schon/);
+	});
+
+	it('Packliste gruppieren: Reihenfolge der Kategorien, Unbekanntes unter Sonstiges', () => {
+		const p = [
+			{ id: '1', text: 'Hut', kategorie: 'Kleidung' },
+			{ id: '2', text: 'Kompass', kategorie: 'Weg' },
+			{ id: '3', text: 'Seife', kategorie: 'Waschen' }
+		];
+		expect(packGruppen(p, ['Waschen', 'Kleidung']).map((g) => g.k)).toEqual([
+			'Waschen',
+			'Kleidung',
+			'Sonstiges'
+		]);
+		expect(packGruppen(p, ['Sonstiges', 'Kleidung'])[0].p.map((x) => x.text)).toEqual([
+			'Kompass',
+			'Seife'
+		]);
+		expect(istDaheimKategorie('Bitte zu Hause lassen')).toBe(true);
+		expect(istDaheimKategorie('Bleibt daheim')).toBe(true);
+		expect(istDaheimKategorie('Kleidung')).toBe(false);
 	});
 });

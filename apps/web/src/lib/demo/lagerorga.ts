@@ -244,6 +244,24 @@ export const KINDER_KATEGORIEN = [
 ] as const;
 export const TEAM_KATEGORIEN = ['Leitung', 'Küche', 'Erste Hilfe', 'Haus'] as const;
 
+/** Kategorie für Dinge, die daheim bleiben (Warnfarbe, Punkte statt Kästchen im Druck). */
+export const istDaheimKategorie = (name: string) =>
+	/zu ?hause lassen|daheim lassen|nicht mitnehmen|bleibt (zu ?hause|daheim)/i.test(name);
+
+/** Posten nach Kategorien in deren Reihenfolge; Posten ohne bekannte Kategorie unter „Sonstiges“. */
+export function packGruppen(
+	posten: readonly PackPosten[],
+	kategorien: readonly string[]
+): { k: string; p: PackPosten[] }[] {
+	const bekannt = kategorien.map((k) => ({ k, p: posten.filter((x) => x.kategorie === k) }));
+	const rest = posten.filter((x) => !kategorien.includes(x.kategorie));
+	const sonst = bekannt.find((g) => g.k === 'Sonstiges');
+	if (rest.length && sonst) sonst.p.push(...rest);
+	return [...bekannt, ...(rest.length && !sonst ? [{ k: 'Sonstiges', p: rest }] : [])].filter(
+		(g) => g.p.length
+	);
+}
+
 // ---------- To-dos ----------
 
 export type Todo = {
@@ -382,24 +400,115 @@ export function leitungHinweise(
 
 // ---------- Kassa ----------
 
-export const KASSA_KATEGORIEN = [
-	'Beiträge',
-	'Zuschüsse',
-	'Essen',
-	'Programm',
-	'Fahrt',
-	'Haus',
-	'Sonstiges'
-] as const;
-export type KassaKategorie = (typeof KASSA_KATEGORIEN)[number];
-/** Budget-Kategorien sind die Ausgaben. */
-export const AUSGABE_KATEGORIEN: readonly KassaKategorie[] = [
-	'Essen',
-	'Programm',
-	'Fahrt',
-	'Haus',
-	'Sonstiges'
+/*
+ * Kategorien je Lager (Wunsch 20.12.2026): Die Leitung legt sie selbst an,
+ * benennt sie um, sortiert und entfernt sie. Buchungen und Budget merken sich
+ * die ID, darum ändert ein neuer Name keinen Beleg im Kassabuch. Eine
+ * Kategorie mit Buchungen wird nur ausgeblendet, nie gelöscht.
+ */
+export type KassaArt = 'einnahme' | 'ausgabe';
+export type KassaKategorie = { id: string; name: string; art: KassaArt; aus?: true };
+
+export const KATEGORIE_GRENZEN = { nameMax: 30, anzahlMax: 20 } as const;
+
+export const START_KASSA_KATEGORIEN: readonly KassaKategorie[] = [
+	{ id: 'beitraege', name: 'Beiträge', art: 'einnahme' },
+	{ id: 'zuschuesse', name: 'Zuschüsse', art: 'einnahme' },
+	{ id: 'essen', name: 'Essen', art: 'ausgabe' },
+	{ id: 'programm', name: 'Programm', art: 'ausgabe' },
+	{ id: 'fahrt', name: 'Fahrt', art: 'ausgabe' },
+	{ id: 'haus', name: 'Haus', art: 'ausgabe' },
+	{ id: 'sonstiges', name: 'Sonstiges', art: 'ausgabe' }
 ];
+
+/** Name zur ID; unbekannte IDs (sollte es nicht geben) zeigen die ID selbst. */
+export function kassaName(kategorien: readonly KassaKategorie[], id: string): string {
+	return kategorien.find((k) => k.id === id)?.name ?? id;
+}
+
+/** Aktive Kategorien für neue Buchungen: Ausgabe nur Ausgaben, Einnahme alle (Rückerstattung). */
+export function kassaWaehlbar(
+	kategorien: readonly KassaKategorie[],
+	art: KassaArt
+): KassaKategorie[] {
+	return kategorien.filter((k) => !k.aus && (art === 'einnahme' || k.art === 'ausgabe'));
+}
+
+/**
+ * Fehlertext für einen Kategorienamen oder `undefined`. `andere` sind die
+ * Namen der übrigen Kategorien (ohne die gerade bearbeitete).
+ */
+export function kategorieNameFehler(name: string, andere: readonly string[]): string | undefined {
+	const n = name.replace(/\s+/g, ' ').trim();
+	if (!n) return 'Bitte einen Namen eintragen.';
+	if (n.length > KATEGORIE_GRENZEN.nameMax)
+		return `Höchstens ${KATEGORIE_GRENZEN.nameMax} Zeichen.`;
+	const klein = n.toLocaleLowerCase('de');
+	if (andere.some((a) => a.trim().toLocaleLowerCase('de') === klein))
+		return 'Diese Kategorie gibt es schon.';
+	return undefined;
+}
+
+/** Aus einem Namen eine neue, freie ID („Getränke“ → „getraenke“, sonst mit Zahl). */
+export function kategorieId(name: string, vorhandene: readonly string[]): string {
+	const basis =
+		name
+			.toLocaleLowerCase('de')
+			.replace(/ä/g, 'ae')
+			.replace(/ö/g, 'oe')
+			.replace(/ü/g, 'ue')
+			.replace(/ß/g, 'ss')
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '')
+			.slice(0, 24) || 'kategorie';
+	let id = basis;
+	for (let n = 2; vorhandene.includes(id); n++) id = `${basis}-${n}`;
+	return id;
+}
+
+/**
+ * Prüft eine ganze Kategorienliste der Kassa (so wie sie der Dialog speichern
+ * will). Gibt den ersten Fehler oder `undefined`.
+ */
+export function kassaKategorienFehler(
+	liste: readonly KassaKategorie[],
+	buchungen: readonly Buchung[]
+): string | undefined {
+	if (liste.length > KATEGORIE_GRENZEN.anzahlMax)
+		return `Höchstens ${KATEGORIE_GRENZEN.anzahlMax} Kategorien.`;
+	for (const [i, k] of liste.entries()) {
+		const f = kategorieNameFehler(
+			k.name,
+			liste.filter((_, j) => j !== i).map((x) => x.name)
+		);
+		if (f) return `${k.name.trim() || 'Ohne Namen'}: ${f}`;
+	}
+	if (new Set(liste.map((k) => k.id)).size !== liste.length) return 'Doppelte Kategorie.';
+	for (const art of ['einnahme', 'ausgabe'] as const)
+		if (!liste.some((k) => k.art === art && !k.aus))
+			return art === 'einnahme'
+				? 'Mindestens eine Kategorie für Einnahmen muss bleiben.'
+				: 'Mindestens eine Kategorie für Ausgaben muss bleiben.';
+	const ids = new Set(liste.map((k) => k.id));
+	for (const id of kassaBenutzt(buchungen))
+		if (!ids.has(id)) return 'Kategorien mit Buchungen werden ausgeblendet, nicht gelöscht.';
+	return undefined;
+}
+
+/** Prüft die Kategorien einer Packliste. */
+export function packKategorienFehler(liste: readonly string[]): string | undefined {
+	if (liste.length === 0) return 'Mindestens eine Kategorie muss bleiben.';
+	if (liste.length > KATEGORIE_GRENZEN.anzahlMax)
+		return `Höchstens ${KATEGORIE_GRENZEN.anzahlMax} Kategorien.`;
+	for (const [i, n] of liste.entries()) {
+		const f = kategorieNameFehler(
+			n,
+			liste.filter((_, j) => j !== i)
+		);
+		if (f) return `${n.trim() || 'Ohne Namen'}: ${f}`;
+	}
+	return undefined;
+}
 
 export type Buchung = {
 	nr: number;
@@ -407,7 +516,8 @@ export type Buchung = {
 	text: string;
 	/** Cent: Einnahme positiv, Ausgabe negativ. */
 	cent: number;
-	kategorie: KassaKategorie;
+	/** ID einer Kassa-Kategorie des Lagers. */
+	kategorie: string;
 	/** Gegenbuchung zu Beleg nr. */
 	stornoVon?: number;
 	/** Diese Buchung wurde durch Beleg nr storniert. */
@@ -431,15 +541,19 @@ export function kassaStand(buchungen: Buchung[]): number {
 	return buchungen.reduce((s, b) => s + b.cent, 0);
 }
 
-/** Ist je Kategorie (Stornos heben sich auf). */
-export function kassaJeKategorie(buchungen: Buchung[]): Record<KassaKategorie, number> {
-	const z = Object.fromEntries(KASSA_KATEGORIEN.map((k) => [k, 0])) as Record<
-		KassaKategorie,
-		number
-	>;
-	for (const b of buchungen) z[b.kategorie] += b.cent;
+/** Ist je Kategorie-ID (Stornos heben sich auf), auch für IDs, die nur in Buchungen stehen. */
+export function kassaJeKategorie(
+	buchungen: readonly Buchung[],
+	kategorien: readonly KassaKategorie[]
+): Record<string, number> {
+	const z: Record<string, number> = Object.fromEntries(kategorien.map((k) => [k.id, 0]));
+	for (const b of buchungen) z[b.kategorie] = (z[b.kategorie] ?? 0) + b.cent;
 	return z;
 }
+
+/** IDs, die im Kassabuch vorkommen. */
+export const kassaBenutzt = (buchungen: readonly Buchung[]) =>
+	new Set(buchungen.map((b) => b.kategorie));
 
 export const naechsteBelegNr = (buchungen: Buchung[]) =>
 	buchungen.reduce((m, b) => Math.max(m, b.nr), 0) + 1;
@@ -457,6 +571,8 @@ export type Lagerorga = {
 	eingekauft: string[];
 	packKinder: PackPosten[];
 	packTeam: PackPosten[];
+	/** Kategorien der beiden Packlisten, in dieser Reihenfolge (je Lager einstellbar). */
+	packKategorien: { kinder: string[]; team: string[] };
 	/** Abgehakte Team-Posten (IDs oder `programm:Text`). */
 	gepackt: string[];
 	todos: Todo[];
@@ -465,7 +581,10 @@ export type Lagerorga = {
 	kinderTausch: Record<string, string>;
 	leitungsdienste: LeitungsDienst[];
 	leitungEinteilung: Record<string, string[]>;
-	budget: Partial<Record<KassaKategorie, number>>;
+	/** Kategorien der Kassa, in dieser Reihenfolge. */
+	kassaKategorien: KassaKategorie[];
+	/** Budget in Cent je Kategorie-ID (nur Ausgaben). */
+	budget: Record<string, number>;
 	buchungen: Buchung[];
 };
 
@@ -530,6 +649,7 @@ function startOrga(aktionId: string, lagerbeginn: string): Lagerorga {
 			kategorie
 		})),
 		packTeam: TEAM_PACKLISTE.map(([text, kategorie], i) => ({ id: `t${i + 1}`, text, kategorie })),
+		packKategorien: { kinder: [...KINDER_KATEGORIEN], team: [...TEAM_KATEGORIEN] },
 		gepackt: [],
 		todos: TODO_VORLAGE.map((v, i) => ({
 			id: `todo${i + 1}`,
@@ -566,24 +686,25 @@ function startOrga(aktionId: string, lagerbeginn: string): Lagerorga {
 			'1|kueche': ['p-katrin'],
 			'1|erstehilfe': ['p-theresa']
 		},
-		budget: { Essen: 180000, Programm: 40000, Fahrt: 60000, Haus: 210000, Sonstiges: 20000 },
+		kassaKategorien: START_KASSA_KATEGORIEN.map((k) => ({ ...k })),
+		budget: { essen: 180000, programm: 40000, fahrt: 60000, haus: 210000, sonstiges: 20000 },
 		buchungen: [
 			{
 				nr: 1,
 				datum: '2027-04-02',
 				text: 'Lagerbeiträge (Sammelbuchung)',
 				cent: 437000,
-				kategorie: 'Beiträge'
+				kategorie: 'beitraege'
 			},
 			{
 				nr: 2,
 				datum: '2027-04-20',
 				text: 'Zuschuss der Pfarre',
 				cent: 50000,
-				kategorie: 'Zuschüsse'
+				kategorie: 'zuschuesse'
 			},
-			{ nr: 3, datum: '2027-05-03', text: 'Anzahlung Lagerhaus', cent: -100000, kategorie: 'Haus' },
-			{ nr: 4, datum: '2027-06-15', text: 'Bastelmaterial', cent: -8640, kategorie: 'Programm' }
+			{ nr: 3, datum: '2027-05-03', text: 'Anzahlung Lagerhaus', cent: -100000, kategorie: 'haus' },
+			{ nr: 4, datum: '2027-06-15', text: 'Bastelmaterial', cent: -8640, kategorie: 'programm' }
 		]
 	};
 }
@@ -600,6 +721,7 @@ export function leereOrga(aktionId: string): Lagerorga {
 		einkaufExtra: [],
 		todos: [],
 		leitungEinteilung: {},
+		budget: {},
 		buchungen: []
 	};
 }

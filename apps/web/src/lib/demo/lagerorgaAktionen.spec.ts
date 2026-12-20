@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { einkaufsliste, kassaStand, kinderdienstPlan } from './lagerorga';
 import {
+	budgetSetzen,
 	buchen,
 	einkaufExtraDazu,
 	einkaufHaken,
@@ -8,10 +9,12 @@ import {
 	kinderZahl,
 	kinderdienstTauschen,
 	kleingruppenSetzen,
+	kassaKategorienSetzen,
 	kuecheZahlen,
 	leitungSetzen,
 	leitungsdienstSetzen,
 	packDazu,
+	packKategorienSetzen,
 	packWeg,
 	stornieren,
 	todoHaken,
@@ -42,7 +45,7 @@ describe('Rechte', () => {
 				text: 'x',
 				cent: 100,
 				einnahme: false,
-				kategorie: 'Essen'
+				kategorie: 'essen'
 			})
 		).toBeNull();
 		expect(o().essen['2027-07-15|mittag']).toBeUndefined();
@@ -163,7 +166,7 @@ describe('Kassa', () => {
 			text: 'Einkauf Spar',
 			cent: 15430,
 			einnahme: false,
-			kategorie: 'Essen'
+			kategorie: 'essen'
 		})!;
 		expect(r.nr).toBe(5);
 		expect(kassaStand(o().buchungen)).toBe(stand - 15430);
@@ -174,7 +177,127 @@ describe('Kassa', () => {
 		expect(stornieren(LAGER, 5, '2027-07-13')).toBeNull();
 		expect(stornieren(LAGER, 6, '2027-07-13')).toBeNull();
 		expect(
-			buchen(LAGER, { datum: '2027-07-12', text: 'x', cent: 0, einnahme: true, kategorie: 'Essen' })
+			buchen(LAGER, { datum: '2027-07-12', text: 'x', cent: 0, einnahme: true, kategorie: 'essen' })
 		).toBeNull();
+	});
+});
+
+describe('Kategorien je Lager (20.12.)', () => {
+	const kats = () => o().kassaKategorien.map((k) => ({ ...k }));
+
+	it('Umbenennen ändert keinen Beleg, nur den Namen; Rückgängig stellt zurück', () => {
+		const neu = kats().map((k) => (k.id === 'haus' ? { ...k, name: 'Unterkunft' } : k));
+		const u = kassaKategorienSetzen(LAGER, neu)!;
+		expect(o().buchungen.find((b) => b.nr === 3)?.kategorie).toBe('haus');
+		expect(o().kassaKategorien.find((k) => k.id === 'haus')?.name).toBe('Unterkunft');
+		u();
+		expect(o().kassaKategorien.find((k) => k.id === 'haus')?.name).toBe('Haus');
+	});
+
+	it('Mit Buchungen nur ausblenden: keine neuen Buchungen, Storno behält die Kategorie, Budget fällt weg', () => {
+		const ohneHaus = kats().filter((k) => k.id !== 'haus');
+		expect(kassaKategorienSetzen(LAGER, ohneHaus)).toBeNull();
+		const aus = kats().map((k) => (k.id === 'haus' ? { ...k, aus: true as const } : k));
+		expect(kassaKategorienSetzen(LAGER, aus)).not.toBeNull();
+		expect(o().budget.haus).toBeUndefined();
+		expect(
+			buchen(LAGER, {
+				datum: '2027-07-12',
+				text: 'Miete',
+				cent: 100,
+				einnahme: false,
+				kategorie: 'haus'
+			})
+		).toBeNull();
+		stornieren(LAGER, 3, '2027-07-13');
+		expect(o().buchungen.at(-1)).toMatchObject({ stornoVon: 3, kategorie: 'haus' });
+		expect(budgetSetzen(LAGER, 'haus', 5000)).toBeNull();
+	});
+
+	it('Ohne Buchungen wirklich entfernen; neue Kategorie gleich buchbar', () => {
+		const liste = [
+			...kats().filter((k) => k.id !== 'fahrt'),
+			{ id: 'getraenke', name: 'Getränke', art: 'ausgabe' as const }
+		];
+		expect(kassaKategorienSetzen(LAGER, liste)).not.toBeNull();
+		expect(o().kassaKategorien.some((k) => k.id === 'fahrt')).toBe(false);
+		expect(o().budget.fahrt).toBeUndefined();
+		expect(
+			buchen(LAGER, {
+				datum: '2027-07-12',
+				text: 'Saft',
+				cent: 900,
+				einnahme: false,
+				kategorie: 'getraenke'
+			})
+		).not.toBeNull();
+	});
+
+	it('Einnahme darf in eine Ausgabe-Kategorie (Rückerstattung), Ausgabe nie in eine Einnahme-Kategorie', () => {
+		expect(
+			buchen(LAGER, {
+				datum: '2027-07-12',
+				text: 'Pfand zurück',
+				cent: 300,
+				einnahme: true,
+				kategorie: 'essen'
+			})
+		).not.toBeNull();
+		expect(
+			buchen(LAGER, {
+				datum: '2027-07-12',
+				text: 'x',
+				cent: 300,
+				einnahme: false,
+				kategorie: 'beitraege'
+			})
+		).toBeNull();
+		expect(
+			buchen(LAGER, {
+				datum: '2027-07-12',
+				text: 'x',
+				cent: 300,
+				einnahme: false,
+				kategorie: 'gibtsnicht'
+			})
+		).toBeNull();
+	});
+
+	it('Ungültige Listen werden nicht gespeichert', () => {
+		const doppelt = kats().map((k) => (k.id === 'fahrt' ? { ...k, name: 'essen' } : k));
+		expect(kassaKategorienSetzen(LAGER, doppelt)).toBeNull();
+		const ohneEinnahme = kats().map((k) =>
+			k.art === 'einnahme' ? { ...k, aus: true as const } : k
+		);
+		expect(kassaKategorienSetzen(LAGER, ohneEinnahme)).toBeNull();
+		expect(kassaKategorienSetzen(LAGER, kats())).toBeNull();
+	});
+
+	it('Packliste: Umbenennen nimmt Posten mit, Entfernen verschiebt sie in die erste Kategorie', () => {
+		const vorher = o().packKinder.filter((p) => p.kategorie === 'Waschen').length;
+		expect(vorher).toBeGreaterThan(0);
+		const liste = o().packKategorien.kinder.map((k) => ({
+			alt: k,
+			name: k === 'Schlafen' ? 'Schlafsachen' : k
+		}));
+		const u = packKategorienSetzen(
+			LAGER,
+			'kinder',
+			liste.filter((k) => k.alt !== 'Waschen')
+		)!;
+		expect(o().packKategorien.kinder).not.toContain('Waschen');
+		expect(o().packKategorien.kinder).toContain('Schlafsachen');
+		expect(o().packKinder.some((p) => p.kategorie === 'Schlafen')).toBe(false);
+		expect(o().packKinder.some((p) => p.kategorie === 'Waschen')).toBe(false);
+		expect(o().packKinder.filter((p) => p.kategorie === 'Kleidung').length).toBeGreaterThan(vorher);
+		u();
+		expect(o().packKategorien.kinder).toContain('Waschen');
+		expect(packKategorienSetzen(LAGER, 'kinder', [])).toBeNull();
+	});
+
+	it('Ohne Recht „planen“ ändert sich nichts', () => {
+		anmelden('eltern');
+		expect(kassaKategorienSetzen(LAGER, kats().reverse())).toBeNull();
+		expect(packKategorienSetzen(LAGER, 'team', [{ name: 'Alles' }])).toBeNull();
 	});
 });
