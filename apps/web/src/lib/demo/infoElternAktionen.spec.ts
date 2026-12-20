@@ -627,9 +627,9 @@ describe('Datenschutz-Grenze: die Kopplung gibt keine Eltern-Rechte (Startdaten 
 
 		expect(einwilligen('k-elias', 'gesundheit', '2026-10-20')).toBe(false);
 		expect(widerrufen('k-elias', 'gesundheit', '2026-10-20', demo.termine)).toBe(false);
-		// Design-Runde D2: Fotos laufen über `fotosSetzen`, auch da ohne Eltern-Rechte.
-		expect(fotosSetzen('k-elias', 'eltern', ['F1'], '2026-10-20')).toBeNull();
-		expect(fotosSetzen('k-elias', 'selbst', ['F1'], '2026-10-20')).toBeNull();
+		// Fotos laufen über `fotosSetzen`, auch da ohne Eltern-Rechte.
+		expect(fotosSetzen('k-elias', 'eltern', { zugestimmt: false }, '2026-10-20')).toBeNull();
+		expect(fotosSetzen('k-elias', 'selbst', { zugestimmt: false }, '2026-10-20')).toBeNull();
 		expect(loeschungBeantragen('k-elias', '2026-10-20')).toBe(false);
 
 		expect(demo.loeschanfragen).toHaveLength(vorherLoeschanfragen);

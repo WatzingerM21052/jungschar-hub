@@ -28,7 +28,7 @@ test('Elternbrief: Familie liest und bestätigt', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
 		'Willkommen im Jungscharjahr 2026/27'
 	);
-	await expect(page.getByRole('link', { name: 'Zur Foto-Zustimmung' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Zur Foto-Zustimmung von Lena' })).toBeVisible();
 	await page.getByRole('button', { name: 'Gelesen', exact: true }).click();
 	await expect(page.getByText('Ihr habt den Brief als gelesen markiert.')).toBeVisible();
 });

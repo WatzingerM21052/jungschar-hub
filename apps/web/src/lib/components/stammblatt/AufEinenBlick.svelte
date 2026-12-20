@@ -3,7 +3,7 @@
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { allergenName, type AllergenId } from '#lib/allergene.ts';
-	import { fotosMarke, fotosWirksam } from '#lib/verwaltung/fotos.ts';
+	import { fotoAnmerkungen, fotosMarke, fotoStand } from '#lib/verwaltung/fotos.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
@@ -38,6 +38,7 @@
 		zumStammblatt?: boolean;
 	} = $props();
 
+	const fotoAnm = $derived(fotoAnmerkungen(kind, stichtag));
 	const kurzAllergen = (id: AllergenId) => allergenName(id).replace(/\s*\(.*\)$/, '');
 </script>
 
@@ -70,7 +71,10 @@
 	{#if widerrufBis}
 		<li class="marke vorschlag">✎ Widerruf läuft bis {widerrufBis}</li>
 	{/if}
-	<li class="marke">{fotosMarke(fotosWirksam(kind, stichtag))}</li>
+	<li class="marke">{fotosMarke(fotoStand(kind, stichtag), fotoAnm.length > 0)}</li>
+	{#each fotoAnm as a (a.seite)}
+		<li class="marke foto-anmerkung" title="Anmerkung zur Foto-Zustimmung">„{a.text}“</li>
+	{/each}
 	{#if kind.erlaubnisse.alleinHeim === true}
 		<li class="marke">Allein heim: ja</li>
 	{/if}
@@ -93,6 +97,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--abstand-1);
+	}
+	.foto-anmerkung {
+		max-width: 100%;
+		font-style: italic;
+		font-weight: 600 !important;
+		white-space: normal;
 	}
 	.marke {
 		display: inline-flex;

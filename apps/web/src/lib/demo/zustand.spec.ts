@@ -1814,7 +1814,7 @@ describe('Paket 4 „Mein Kind“: einwilligen und widerrufen', () => {
 		demo.rolle = 'eltern';
 		demo.kontoId = 'k-familie-mayr';
 		expect(einwilligen('k-sophie', 'gesundheit', '2026-10-18')).toBe(false);
-		expect(fotosSetzen('k-sophie', 'eltern', [], '2026-10-18')).toBeNull();
+		expect(fotosSetzen('k-sophie', 'eltern', { zugestimmt: false }, '2026-10-18')).toBeNull();
 		demo.rolle = 'jugend';
 		demo.kontoId = 'k-sophie';
 		expect(einwilligen('k-sophie', 'gesundheit', '2026-10-18')).toBe(true);

@@ -82,9 +82,9 @@
 	const rechte = $derived(meineRechteFuer(kind, stichtag));
 	const bearbeiten = $derived(darfIchBearbeiten(kind, stichtag));
 	const nurZustimmungen = $derived(istEltern && !rechte.daten && rechte.einwilligungen);
-	// Link „Fotos von … im Stammblatt“ aus den Einstellungen (Design-Runde D2):
-	// Am Handy klappt der Abschnitt mit der Foto-Zeile dann gleich auf.
-	const zuFotos = page.url.hash === '#fotos';
+	// Sprung zur Foto-Zeile (`#fotos`) oder aus dem Elternbrief (`?fotos`, öffnet
+	// den Dialog): Am Handy klappt der Abschnitt mit der Foto-Zeile gleich auf.
+	const zuFotos = page.url.hash === '#fotos' || page.url.searchParams.has('fotos');
 	const nichtsMehr = $derived(!rechte.daten && !rechte.erlaubnisse && !rechte.einwilligungen);
 	// Paket 5d: Nur ein volljähriges Mitglied mit eigenem Konto hält seine Eltern
 	// freiwillig informiert, und nur es selbst sieht diesen Abschnitt. Zusätzlich

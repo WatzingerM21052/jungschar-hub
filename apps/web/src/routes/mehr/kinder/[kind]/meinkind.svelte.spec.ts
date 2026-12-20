@@ -118,18 +118,17 @@ describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
 		await render(Seite, { data: { kindId: 'k-elias' } } as never);
 
 		const karte = page.getByRole('region', { name: 'Kurz zum Datenschutz' });
-		await expect.element(karte.getByText('Keine Fotos', { exact: true })).toBeVisible();
+		await expect.element(karte.getByText('Noch nicht gewählt', { exact: true })).toBeVisible();
 		expect(karte.getByRole('switch', { name: /^Fotos/ }).elements()).toHaveLength(0);
 
 		await karte.getByRole('button', { name: 'Fotos ändern' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Fotos von dir' });
-		await dialog.getByRole('switch', { name: /^Darf bei Aktionen/ }).click();
-		await dialog.getByRole('switch', { name: /^Fotos in der Galerie für Familien/ }).click();
+		await dialog.getByRole('switch', { name: /^Ja, ich darf fotografiert werden/ }).click();
 		await dialog.getByRole('button', { name: 'Übernehmen' }).click();
-		await expect.element(karte.getByText('Galerie', { exact: true })).toBeVisible();
+		await expect.element(karte.getByText('Fotos erlaubt', { exact: true })).toBeVisible();
 
 		expect(elias.einwilligung.fotoSeiten?.eltern).toBeUndefined();
-		expect(Object.keys(elias.einwilligung.fotoSeiten?.selbst?.punkte ?? {})).toEqual(['F1', 'F2']);
+		expect(elias.einwilligung.fotoSeiten?.selbst?.zugestimmt).toBe(true);
 	});
 
 	/** Re-Review D2: zu jedem Zeitpunkt genau eine Foto-Zeile mit „Ändern“, auf der ganzen Seite. */

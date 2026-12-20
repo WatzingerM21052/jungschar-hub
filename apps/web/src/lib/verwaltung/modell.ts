@@ -164,11 +164,12 @@ export type PapierNachweis = {
 	dateiTyp: string;
 	groesse: number;
 	/**
-	 * Nur bei `art: 'fotos'` (Design-Runde D2): die auf dem Papier angekreuzten
-	 * Punkte, schon um fehlende Voraussetzungen bereinigt (`fotosBereinigt`),
-	 * immer mit F1. Steht im Datensatz, nie im Protokoll.
+	 * Nur bei `art: 'fotos'` (Foto-Zustimmung seit 20.12.2026): die Anmerkung,
+	 * die die Familie auf dem Papier dazugeschrieben hat, abgetippt von der
+	 * Leitung. Ein Foto-Nachweis ist immer eine Zustimmung. Steht im
+	 * Datensatz, nie im Protokoll.
 	 */
-	fotoPunkte?: FotoPunkt[];
+	fotoAnmerkung?: string;
 	/**
 	 * Widerruf in der App (Paket 5d, Schutzregel): Nach einem Widerruf zählt
 	 * nur noch eine Erklärung mit einem späteren Unterschriftsdatum. Das
@@ -181,32 +182,24 @@ export type PapierNachweis = {
 };
 
 /**
- * Die sieben Foto-Punkte (Design-Runde D2, Spez. 2026-11-01 §1): F1
- * fotografieren, F2 Galerie für wer dabei war, F7 Galerie für alle Familien
- * der Jungschar, F3 Pfarrblatt, F4 Website, F5 Social Media, F6 Vorname.
- * Texte und Voraussetzungen in `verwaltung/fotos.ts`.
- */
-export type FotoPunkt = 'F1' | 'F2' | 'F7' | 'F3' | 'F4' | 'F5' | 'F6';
-
-/**
  * Wessen Foto-Zustimmung: `eltern` (aus der App von einem Eltern-Konto oder
  * von Papier), `selbst` (das eigene Konto ab 14).
  */
 export type FotoSeite = 'eltern' | 'selbst';
 
-/** Ein Punkt einer Seite: seit wann gewählt, ggf. wann abgewählt (= widerrufen). */
-export type FotoPunktStand = { am: string; widerrufenAm?: string };
-
 /**
- * Foto-Zustimmung einer Seite (Spez. D2 §2): die Punkte, das Datum der
- * letzten Änderung und die Herkunft. Ein Punkt mit `widerrufenAm` gilt
- * nicht mehr. Eine Seite mit leeren Punkten heißt „gewählt: keine Fotos“,
- * eine fehlende Seite „noch nicht gewählt“.
+ * Foto-Zustimmung einer Seite (Wunsch 20.12.2026, vorher sieben Punkte):
+ * eine Zustimmung für alles, was `FOTO_ZUSTIMMUNG.umfang` aufzählt, dazu
+ * eine freiwillige Anmerkung („bitte keine Nahaufnahmen“). `zugestimmt:
+ * false` heißt „gewählt: keine Fotos“ (auch nach einem Widerruf), eine
+ * fehlende Seite „noch nicht gewählt“. `am` ist das Datum der letzten
+ * Änderung.
  */
 export type FotoSeitenStand = {
 	am: string;
 	herkunft: 'app' | 'papier';
-	punkte: Partial<Record<FotoPunkt, FotoPunktStand>>;
+	zugestimmt: boolean;
+	anmerkung?: string;
 };
 
 /** Einwilligungen der Eltern (Spez. §4.5), jeweils mit Datum. */
@@ -215,14 +208,14 @@ export type Einwilligung = {
 	datenschutz?: string;
 	gesundheit?: { am: string; widerrufenAm?: string; wirksamAb?: string };
 	/**
-	 * Foto-Zustimmung je Seite (Design-Runde D2). Ersetzt die früheren Felder
+	 * Foto-Zustimmung je Seite (Design-Runde D2, seit 20.12. eine Zustimmung). Ersetzt die früheren Felder
 	 * `fotos` (Eltern) und `fotosSelbst` (selbst) samt der Erlaubnis
 	 * `erlaubnisse.fotos`. Was gilt, entscheidet `fotosWirksam`.
 	 */
 	fotoSeiten?: Partial<Record<FotoSeite, FotoSeitenStand>>;
 	/**
 	 * Einwilligung „Foto zum Erkennen“ je Seite (D5, Prüfliste F5): eigene
-	 * Einwilligung, unabhängig von F1–F7. Ein Eintrag heißt „eingeschaltet
+	 * Einwilligung, unabhängig von der Foto-Zustimmung. Ein Eintrag heißt „eingeschaltet
 	 * seit `am`“. Ein Widerruf entfernt den Eintrag und löscht das Foto
 	 * (`Kind.erkennungsFoto`) sofort. Wer entscheidet, regelt `fotoRegel`;
 	 * was gilt, `erkennungWirksam` (`verwaltung/erkennungsfoto.ts`).
@@ -236,7 +229,7 @@ export type Einwilligung = {
 	 * eine spätere Papier-Erklärung mit einem zu frühen Datum weiterhin
 	 * ablehnt. Für Fotos (D2) steht `fotos` für die Eltern-Seite und
 	 * `fotosSelbst` für die eigene Seite (`fotoWiderrufSchluessel`): gesetzt,
-	 * sobald auf dieser Seite ein Punkt widerrufen wird.
+	 * sobald auf dieser Seite die Zustimmung widerrufen wird.
 	 */
 	letzterWiderruf?: Partial<Record<'gesundheit' | 'fotos' | 'fotosSelbst', string>>;
 	/**

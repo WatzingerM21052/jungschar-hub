@@ -76,22 +76,35 @@ function anreichern(roh: RohKind, gruppe: 'fuechse' | 'wichtel', i: number): Kin
 		// Vorhandene Notfalldaten bleiben gültig: Einwilligung schon erteilt. Bis
 		// zur Design-Runde D2 hatte jedes fünfte Kind ab dem dritten die Erlaubnis
 		// „Fotos in der Gruppe: nein“ (wirksam bei Ben und Max, Anna Kraml hat
-		// feste Erlaubnisse): Die Übernahme macht daraus eine Eltern-Seite ohne
-		// Punkte, damit der Startstand gleich bleibt.
-		einwilligung: alleEinwilligungen('2026-09-01', { erlaubnisNein: i % 5 === 2 })
+		// feste Erlaubnisse): Die Übernahme macht daraus „keine Fotos“. Jedes
+		// siebte ab dem fünften hat eine Anmerkung (Foto-Zustimmung 20.12.).
+		einwilligung: alleEinwilligungen('2026-09-01', {
+			erlaubnisNein: i % 5 === 2,
+			anmerkung: i % 7 === 4 ? FOTO_ANMERKUNGEN[((i - 4) / 7) % FOTO_ANMERKUNGEN.length] : undefined
+		})
 	};
 }
 
+/** Anmerkungen zur Foto-Zustimmung in den Testdaten, frei erfunden. */
+const FOTO_ANMERKUNGEN = [
+	'Bitte keine Fotos im Badegewand.',
+	'Bitte nur Gruppenfotos, keine Einzelbilder.',
+	'Bitte ohne Nachnamen veröffentlichen.'
+] as const;
+
 /**
  * Datenschutzinfo, Gesundheitsdaten und Fotos am selben Tag bestätigt. Fotos
- * über die Übernahme der früheren Einwilligung „Fotos ja“ (Design-Runde D2):
- * Eltern-Seite F1 + F2, mit `selbst` auch die eigene Seite.
+ * über die Übernahme der früheren Einwilligung „Fotos ja“: Eltern-Seite mit
+ * Zustimmung (und ggf. Anmerkung), mit `selbst` auch die eigene Seite.
  */
 function alleEinwilligungen(
 	am: string,
-	optionen: { erlaubnisNein?: boolean; selbst?: boolean } = {}
+	optionen: { erlaubnisNein?: boolean; selbst?: boolean; anmerkung?: string } = {}
 ): Einwilligung {
-	const eltern = fotoSeiteUebernehmen({ am }, { erlaubnisNein: optionen.erlaubnisNein });
+	const eltern = fotoSeiteUebernehmen(
+		{ am },
+		{ erlaubnisNein: optionen.erlaubnisNein, anmerkung: optionen.anmerkung }
+	);
 	const selbst = optionen.selbst ? fotoSeiteUebernehmen({ am }) : undefined;
 	return {
 		datenschutz: am,

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -27,7 +29,12 @@
 		type MeinKindRechte
 	} from '#lib/verwaltung/einwilligung.ts';
 	import { erkennungSeiten } from '#lib/verwaltung/erkennungsfoto.ts';
-	import { fotosWirksam, fotosZusammenfassung } from '#lib/verwaltung/fotos.ts';
+	import {
+		fotoAnmerkungen,
+		fotoStand,
+		fotosWirksam,
+		fotosZusammenfassung
+	} from '#lib/verwaltung/fotos.ts';
 	import { istGueltig } from '#lib/verwaltung/gruppen.ts';
 	import type { FotoSeite, Kind, PapierArt } from '#lib/verwaltung/modell.ts';
 	import { papierZustimmung } from '#lib/verwaltung/papier.ts';
@@ -75,14 +82,23 @@
 	/** Letzter Tag, an dem die Notfallkarte bei laufendem Widerruf noch sichtbar ist. */
 	const letzterTag = (wirksamAb: string) => datumText(tagPlus(wirksamAb, -1));
 
-	// Fotos (Design-Runde D2): eine Zeile mit der Zusammenfassung des Wirksamen.
+	// Fotos (seit 20.12. eine Zustimmung): eine Zeile mit dem Stand, darunter die Anmerkungen.
 	// Ändern darf das Kind selbst seine eigene Seite, Eltern die Eltern-Seite,
 	// solange sie Einwilligungen ändern dürfen (dieselbe Regel wie `fotosSetzen`).
-	const fotosText = $derived(fotosZusammenfassung(fotosWirksam(kind, stichtag)));
+	const fotoAnm = $derived(fotoAnmerkungen(kind, stichtag));
+	const fotosText = $derived(
+		fotoStand(kind, stichtag) === 'offen'
+			? 'Noch nicht gewählt'
+			: fotosZusammenfassung(fotosWirksam(kind, stichtag), fotoAnm.length > 0)
+	);
 	const fotoSeite = $derived<FotoSeite | undefined>(
 		istSelbst && kind.selbst ? 'selbst' : istEltern && rechte.einwilligungen ? 'eltern' : undefined
 	);
 	let fotosOffen = $state(false);
+	// Aus dem Elternbrief („Zur Foto-Zustimmung“, `?fotos`): Dialog gleich offen.
+	onMount(() => {
+		if (fotoSeite && page.url.searchParams.has('fotos')) fotosOffen = true;
+	});
 	// Foto zum Erkennen (D5): nur wer für diese Seite mitentscheidet (z. B. nicht
 	// die Eltern eines Mitglieds ab 18 mit eigenem Konto).
 	const erkennungSeite = $derived(
@@ -248,10 +264,12 @@
 					<div class="was">
 						<strong>Fotos</strong>
 						<span class="stand">{fotosText}</span>
+						{#each fotoAnm as a (a.seite)}
+							<span class="leise klein anmerkung">„{a.text}“</span>
+						{/each}
 						{#if jugendlich}
 							<span class="leise klein"
-								>Es gilt nur, was {istSelbst ? 'du und deine Eltern' : `${kind.vorname} und ihr`} beide
-								wählt.</span
+								>Es gilt, wenn {istSelbst ? 'du und deine Eltern' : `${kind.vorname} und ihr`} beide zustimmen.</span
 							>
 						{/if}
 					</div>

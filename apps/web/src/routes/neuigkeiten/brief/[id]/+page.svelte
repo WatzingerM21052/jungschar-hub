@@ -21,6 +21,10 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { VORLAGEN } from '#lib/elternbriefe/modell.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { meineKinder } from '#lib/demo/familie.svelte.ts';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { fotoStand } from '#lib/verwaltung/fotos.ts';
 	import { FOTO_ZUSTIMMUNG } from '#lib/verwaltung/fotoZustimmung.ts';
 
 	/*
@@ -36,6 +40,16 @@
 	const kontext = $derived(sichtbar ? briefKontext(sichtbar) : undefined);
 	const aktion = $derived(sichtbar ? briefAktion(sichtbar) : undefined);
 	const eltern = $derived(demo.rolle === 'eltern');
+	// Foto-Zustimmung: je eigenem Kind der Stand und ein Weg direkt zum Dialog.
+	const heute = demoStichtag(tagSchluessel(new Date()));
+	const fotoKinder = $derived(
+		eltern ? meineKinder().map((kind) => ({ kind, stand: fotoStand(kind, heute) })) : []
+	);
+	const STAND = {
+		ja: { icon: 'circle-check', text: 'Zugestimmt' },
+		nein: { icon: 'circle-x', text: 'Keine Fotos' },
+		offen: { icon: 'circle-alert', text: 'Noch offen' }
+	} as const;
 	const gelesen = $derived(!!sichtbar && eltern && briefIstGelesen(sichtbar.id));
 
 	const zeit = new Intl.DateTimeFormat('de-AT', {
@@ -95,10 +109,23 @@
 				{#each FOTO_ZUSTIMMUNG.umfang as u (u)}<li>{u}</li>{/each}
 			</ul>
 			<p class="antwort-text leise">{FOTO_ZUSTIMMUNG.versprechen.join(' ')}</p>
-			{#if eltern}
-				<a class="antwort-knopf" href={resolve('/mehr/kinder')}
-					><Icon name="camera" groesse={18} />Zur Foto-Zustimmung</a
-				>
+			{#if eltern && fotoKinder.length}
+				<ul class="foto-kinder">
+					{#each fotoKinder as f (f.kind.id)}
+						<li>
+							<span class="foto-name">{f.kind.vorname}</span>
+							<span class="foto-stand" data-stand={f.stand}>
+								<Icon name={STAND[f.stand].icon} groesse={15} />{STAND[f.stand].text}
+							</span>
+							<a
+								class="antwort-knopf"
+								href="{resolve('/mehr/kinder/[kind]', { kind: f.kind.id })}?fotos"
+								aria-label="Zur Foto-Zustimmung von {f.kind.vorname}"
+								><Icon name="camera" groesse={18} />Zur Foto-Zustimmung</a
+							>
+						</li>
+					{/each}
+				</ul>
 			{/if}
 		</section>
 	{/snippet}
@@ -232,6 +259,49 @@
 	.leise {
 		opacity: 0.8;
 		font-size: 0.92em;
+	}
+	.foto-kinder {
+		display: grid;
+		gap: 10px;
+		margin: 4px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.foto-kinder li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+		padding-top: 10px;
+		border-top: 1px solid rgb(0 0 0 / 12%);
+	}
+	.foto-name {
+		font-weight: 700;
+	}
+	.foto-stand {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 3px 10px;
+		border-radius: var(--radius-pille);
+		font-size: var(--text-klein);
+		font-weight: 700;
+	}
+	/* Das Blatt ist auch im dunklen Modus hell: feste, helle Papierfarben. */
+	.foto-stand[data-stand='ja'] {
+		background: #e2f2e6;
+		color: #1d6337;
+	}
+	.foto-stand[data-stand='nein'] {
+		background: #ecedec;
+		color: #4b5250;
+	}
+	.foto-stand[data-stand='offen'] {
+		background: #fcefd4;
+		color: #7f5200;
+	}
+	.foto-kinder .antwort-knopf {
+		margin-left: auto;
 	}
 	.antwort-knopf {
 		display: inline-flex;

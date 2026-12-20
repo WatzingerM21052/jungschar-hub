@@ -30,10 +30,20 @@ export const FOTO_ZUSTIMMUNG = {
 		'Für die Fotos gibt es kein Entgelt.',
 		'Ihr könnt jederzeit im Hub oder bei der Leitung widerrufen. Der Widerruf gilt für neue Fotos und künftige Veröffentlichungen; was bis dahin gedruckt oder veröffentlicht wurde, bleibt.'
 	],
-	/** Der Satz zum Ankreuzen bzw. am Schalter. */
+	/** Der Satz zum Ankreuzen auf Papier (Eltern). */
 	zustimmung:
 		'Ja, unser Kind darf fotografiert werden, und die Fotos dürfen wie beschrieben verwendet werden.',
 	anmerkung: 'Anmerkung (freiwillig), zum Beispiel was ihr nicht möchtet',
 	/** Ab 14 entscheidet das Kind mit (dieselbe Altersregel wie `fotoRegel`). */
 	abVierzehn: 'Ab 14 Jahren unterschreibt auch das Kind selbst.'
 } as const;
+
+/**
+ * Der Satz am Schalter in der App: für die Eltern mit dem Vornamen des
+ * Kindes, für Jugendliche und Mitglieder ab 18 in der Ich-Form.
+ */
+export function fotoZustimmungSatz(wer: 'eltern' | 'selbst', vorname: string): string {
+	return wer === 'selbst'
+		? 'Ja, ich darf fotografiert werden, und die Fotos dürfen wie beschrieben verwendet werden.'
+		: `Ja, ${vorname} darf fotografiert werden, und die Fotos dürfen wie beschrieben verwendet werden.`;
+}

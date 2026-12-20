@@ -5,7 +5,12 @@
 	import FotosDialog from '#lib/components/meinkind/FotosDialog.svelte';
 	import { einwilligen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { fotosWirksam, fotosZusammenfassung } from '#lib/verwaltung/fotos.ts';
+	import {
+		fotoAnmerkungen,
+		fotoStand,
+		fotosWirksam,
+		fotosZusammenfassung
+	} from '#lib/verwaltung/fotos.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
 
 	/*
@@ -29,7 +34,14 @@
 	const uid = $props.id();
 
 	const wer = $derived(selbst ? 'dich' : kind.vorname);
-	const fotosText = $derived(fotosZusammenfassung(fotosWirksam(kind, stichtag)));
+	const fotosText = $derived(
+		fotoStand(kind, stichtag) === 'offen'
+			? 'Noch nicht gewählt'
+			: fotosZusammenfassung(
+					fotosWirksam(kind, stichtag),
+					fotoAnmerkungen(kind, stichtag).length > 0
+				)
+	);
 	const fehler = $derived(
 		versucht && !datenschutz
 			? `Bitte ${selbst ? 'bestätige' : 'bestätigt'} zuerst die Datenschutzinfo.`

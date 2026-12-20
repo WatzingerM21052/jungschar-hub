@@ -164,7 +164,7 @@ test('Einstellungen ohne Fotos, die Foto-Zeile steht im Stammblatt', async ({ pa
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jonas Berger');
 	const zeile = page.locator('#fotos');
 	await expect(zeile).toBeVisible();
-	await expect(zeile).toContainText('Keine Fotos');
+	await expect(zeile).toContainText('Noch nicht gewählt');
 	await expect(zeile.getByRole('button', { name: 'Fotos ändern' })).toBeVisible();
 });
 

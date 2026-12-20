@@ -9,7 +9,7 @@ import { demoStichtag, zeitVor } from './termine';
 
 /**
  * Galerie-Stufen (Design-Runde D2, Entscheidung 31.10.): drei Stufen, jede
- * klar einer Foto-Zustimmung zugeordnet (`darfInAlbum`). Die früheren Stufen
+ * seit 20.12. mit derselben Foto-Zustimmung (`darfInAlbum`). Die früheren Stufen
  * „Familien der Pfarre“ und „Alle mit Konto“ sind in „Alle Familien der
  * Jungschar“ aufgegangen.
  */
@@ -28,23 +28,21 @@ export const sichtbarkeiten: {
 		titel: 'Nur wer dabei war',
 		kurz: 'Familien, die dabei waren',
 		text: 'Familien und Kinder, die bei dieser Aktion dabei waren.',
-		kinder:
-			'Kinder sind nur zu sehen, wenn ihre Familie zugestimmt hat (Galerie für wer dabei war).'
+		kinder: 'Kinder sind nur zu sehen, wenn sie eine Foto-Zustimmung haben.'
 	},
 	{
 		id: 'jungschar',
 		titel: 'Alle Familien der Jungschar',
 		kurz: 'Familien der Jungschar',
 		text: 'Alle Familien der Jungschar mit Konto im Jungschar-Hub.',
-		kinder:
-			'Kinder sind nur zu sehen, wenn ihre Familie zugestimmt hat (Galerie für alle Familien der Jungschar).'
+		kinder: 'Kinder sind nur zu sehen, wenn sie eine Foto-Zustimmung haben.'
 	},
 	{
 		id: 'oeffentlich',
 		titel: 'Öffentlich',
 		kurz: 'Öffentlich',
 		text: 'Ohne Einloggen für alle sichtbar, auch im Internet.',
-		kinder: 'Kinder sind nur zu sehen, wenn ihre Familie zugestimmt hat (Website).'
+		kinder: 'Kinder sind nur zu sehen, wenn sie eine Foto-Zustimmung haben.'
 	}
 ];
 
