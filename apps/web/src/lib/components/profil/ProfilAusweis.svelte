@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { PFARRE } from '#lib/ort.ts';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import KindMarke from '#lib/components/KindMarke.svelte';
@@ -57,7 +58,7 @@
 			</div>
 		</div>
 		<footer class="fuss" aria-hidden="true">
-			<span>Pfarre Hofkirchen an der Trattnach</span>
+			<span>{PFARRE}</span>
 			<span class="jungschar">Jungschar &amp; Minis</span>
 		</footer>
 		<span class="schimmer" aria-hidden="true"></span>

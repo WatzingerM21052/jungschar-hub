@@ -1,0 +1,285 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
+	import DruckStil from '#lib/components/DruckStil.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import RueckLink from '#lib/components/RueckLink.svelte';
+	import BriefBlatt from '#lib/components/briefe/BriefBlatt.svelte';
+	import {
+		briefAktion,
+		briefDarfLesen,
+		briefGelesen,
+		briefGelesenZuruecknehmen,
+		briefIstGelesen,
+		briefKontext,
+		briefPerId,
+		briefTitel
+	} from '#lib/demo/elternbriefeAktionen.svelte.ts';
+	import { briefEmpfaengerText } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { VORLAGEN } from '#lib/elternbriefe/modell.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import { FOTO_ZUSTIMMUNG } from '#lib/verwaltung/fotoZustimmung.ts';
+
+	/*
+	 * Ein Elternbrief zum Lesen (Block F1): dasselbe Blatt wie im Druck, in der
+	 * App mit echten Knöpfen statt Abschnitt zum Abtrennen (Anmeldung im Hub,
+	 * Foto-Zustimmung im Stammblatt). „Gelesen“ wie bei den Infos der Leitung,
+	 * mit Rückgängig. Die Leitung sieht den Brief ohne „Gelesen“.
+	 */
+	let { data }: { data: { id: string } } = $props();
+
+	const brief = $derived(briefPerId(data.id));
+	const sichtbar = $derived(brief?.verschickt && briefDarfLesen(brief) ? brief : undefined);
+	const kontext = $derived(sichtbar ? briefKontext(sichtbar) : undefined);
+	const aktion = $derived(sichtbar ? briefAktion(sichtbar) : undefined);
+	const eltern = $derived(demo.rolle === 'eltern');
+	const gelesen = $derived(!!sichtbar && eltern && briefIstGelesen(sichtbar.id));
+
+	const zeit = new Intl.DateTimeFormat('de-AT', {
+		weekday: 'long',
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric'
+	});
+
+	function alsGelesen() {
+		if (!sichtbar) return;
+		const id = sichtbar.id;
+		briefGelesen(id);
+		melden('Als gelesen markiert.', {
+			rueckgaengig: () => briefGelesenZuruecknehmen(id)
+		});
+	}
+	async function drucken() {
+		await tick();
+		window.print();
+	}
+</script>
+
+<svelte:head>
+	<title>{sichtbar ? briefTitel(sichtbar) : 'Elternbrief'} · Jungschar-Hub</title>
+</svelte:head>
+
+<div class="seite">
+	<RueckLink
+		href={resolve('/neuigkeiten')}
+		text="Neuigkeiten"
+		bezeichnung="Zurück zu den Neuigkeiten"
+	/>
+
+	{#snippet rueckmeldung(frage: string)}
+		<section class="antwort" aria-label="Rückmeldung">
+			<p class="antwort-frage">{frage}</p>
+			{#if aktion}
+				<p class="antwort-text">Ihr meldet euch direkt im Hub an, ganz ohne Zettel.</p>
+				<a class="antwort-knopf" href={resolve('/aktionen/[id]', { id: aktion.id })}
+					><Icon name="aktionen" groesse={18} />Zur Anmeldung</a
+				>
+			{:else}
+				<p class="antwort-text">
+					Gebt der Leitung bitte in der nächsten Gruppenstunde Bescheid, oder druckt den Brief aus
+					und gebt den Abschnitt ab.
+				</p>
+			{/if}
+		</section>
+	{/snippet}
+
+	{#snippet foto()}
+		<section class="antwort" aria-label={FOTO_ZUSTIMMUNG.titel}>
+			<p class="antwort-frage"><Icon name="camera" groesse={18} />{FOTO_ZUSTIMMUNG.titel}</p>
+			<p class="antwort-text">{FOTO_ZUSTIMMUNG.einleitung}</p>
+			<ul class="antwort-liste">
+				{#each FOTO_ZUSTIMMUNG.umfang as u (u)}<li>{u}</li>{/each}
+			</ul>
+			<p class="antwort-text leise">{FOTO_ZUSTIMMUNG.versprechen.join(' ')}</p>
+			{#if eltern}
+				<a class="antwort-knopf" href={resolve('/mehr/kinder')}
+					><Icon name="camera" groesse={18} />Zur Foto-Zustimmung</a
+				>
+			{/if}
+		</section>
+	{/snippet}
+
+	{#if !sichtbar || !kontext}
+		<Leer
+			bild="wegweiser"
+			titel="Diesen Brief gibt es nicht"
+			text="Vielleicht hat die Leitung ihn zurückgezogen, oder er ging an eine andere Gruppe."
+		/>
+	{:else}
+		<header class="kopf">
+			<p class="ueber">
+				<Icon name="mail-open" groesse={15} />
+				Elternbrief · {VORLAGEN[sichtbar.vorlage].name}
+			</p>
+			<h1>{briefTitel(sichtbar)}</h1>
+			<p class="meta">
+				Von {sichtbar.verschickt!.von}, {briefEmpfaengerText(sichtbar)}, am
+				{zeit.format(new Date(sichtbar.verschickt!.zeit))}
+			</p>
+			<div class="kopf-aktionen">
+				<Knopf variante="neben" onclick={drucken}
+					><Icon name="printer" groesse={18} /> Drucken</Knopf
+				>
+				{#if eltern && gelesen}
+					<span class="gelesen-marke"><Icon name="check" groesse={16} /> Gelesen</span>
+				{/if}
+			</div>
+		</header>
+
+		<div class="blatt-rahmen">
+			<BriefBlatt brief={sichtbar} {kontext} modus="lesen" {rueckmeldung} {foto} />
+		</div>
+
+		{#if eltern}
+			<div class={['bestaetigen', { fertig: gelesen }]}>
+				{#if gelesen}
+					<p><Icon name="check" groesse={18} /> Ihr habt den Brief als gelesen markiert.</p>
+					<Knopf variante="leise" onclick={() => briefGelesenZuruecknehmen(sichtbar.id)}
+						>Doch nicht gelesen</Knopf
+					>
+				{:else}
+					<p>Alles gelesen? Dann tippt kurz auf „Gelesen“.</p>
+					<Knopf variante="haupt" onclick={alsGelesen}
+						><Icon name="check" groesse={18} /> Gelesen</Knopf
+					>
+				{/if}
+			</div>
+		{/if}
+
+		<DruckStil />
+		<div class="druck druck-blatt">
+			<BriefBlatt brief={sichtbar} {kontext} modus="druck" />
+		</div>
+	{/if}
+</div>
+
+<style>
+	.seite {
+		max-width: 820px;
+		margin: 0 auto;
+	}
+	.kopf {
+		margin-bottom: var(--abstand-4);
+	}
+	.ueber {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin: 0 0 4px;
+		color: var(--zweit-text);
+		font-size: var(--text-etikett);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+	h1 {
+		margin: 0;
+		font-family: var(--schrift-anzeige, inherit);
+		font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+		line-height: 1.15;
+		text-wrap: balance;
+	}
+	.meta {
+		margin: 6px 0 0;
+		color: var(--text-leise);
+	}
+	.kopf-aktionen {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--abstand-2);
+		margin-top: var(--abstand-3);
+	}
+	.gelesen-marke {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 6px 12px;
+		border-radius: 999px;
+		background: var(--erfolg-flaeche);
+		color: var(--erfolg);
+		font-weight: 700;
+		font-size: var(--text-klein);
+	}
+	.blatt-rahmen {
+		container-type: inline-size;
+	}
+	.antwort {
+		margin: 1.2em 0;
+		padding: 1em 1.2em;
+		border: 1px solid color-mix(in srgb, var(--blatt-akzent, #0b5b62) 35%, transparent);
+		border-radius: 12px;
+		background: color-mix(in srgb, var(--blatt-akzent, #0b5b62) 6%, transparent);
+	}
+	.antwort-frage {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0 0 0.4em;
+		font-weight: 700;
+	}
+	.antwort-text {
+		margin: 0 0 0.6em;
+	}
+	.antwort-liste {
+		margin: 0 0 0.6em;
+		padding-left: 1.2em;
+	}
+	.leise {
+		opacity: 0.8;
+		font-size: 0.92em;
+	}
+	.antwort-knopf {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 18px;
+		border-radius: var(--radius-knopf, 10px);
+		background: var(--blatt-akzent, #0b5b62);
+		color: #fff;
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.antwort-knopf:hover {
+		background: color-mix(in srgb, var(--blatt-akzent, #0b5b62) 85%, #000);
+	}
+	.antwort-knopf:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 2px;
+	}
+	.bestaetigen {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-2) var(--abstand-4);
+		margin-top: var(--abstand-4);
+		padding: var(--abstand-3) var(--abstand-4);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
+	}
+	.bestaetigen p {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		font-weight: 600;
+	}
+	.bestaetigen.fertig p {
+		color: var(--erfolg);
+	}
+	.druck-blatt {
+		display: none;
+	}
+	@media print {
+		.druck-blatt {
+			display: block !important;
+		}
+	}
+</style>

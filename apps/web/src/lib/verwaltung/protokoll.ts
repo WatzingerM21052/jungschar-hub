@@ -198,6 +198,7 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 			`hat einen Termin der Gruppe ${gruppe(e)} gelöscht (steht im Archiv).`,
 		'gruppeninfo-zurueckgezogen': (e) =>
 			`hat eine Info an die Gruppe ${gruppe(e)} zurückgezogen (steht im Archiv).`,
+		'elternbrief-zurueckgezogen': () => 'hat einen Elternbrief zurückgezogen (steht im Archiv).',
 		'fundstueck-ausgetragen': () => 'hat ein Fundstück als abgeholt ausgetragen (steht im Archiv).'
 	};
 	return `${e.werName} ${saetze[e.aktion](e)}`;

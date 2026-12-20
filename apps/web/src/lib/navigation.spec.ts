@@ -178,7 +178,7 @@ describe('menueNavigation (Rework P2)', () => {
 	it('GL ohne Elternkonto: kein Mein Bereich, Organisation nach Werkzeugen', () => {
 		const k = menueNavigation('leitung', false, ['gruppe', 'planen', 'aktionen']);
 		expect(titel(k)).toEqual(['Entdecken', 'Organisation']);
-		expect(labels(k, 'organisation')).toEqual(['Gruppe', 'Anmeldungen & Küche']);
+		expect(labels(k, 'organisation')).toEqual(['Gruppe', 'Elternbriefe', 'Anmeldungen & Küche']);
 	});
 	it('GL mit Elternkonto (Katrin): Mein Bereich mit Familienpunkten', () => {
 		const k = menueNavigation('leitung', true, ['gruppe', 'planen', 'aktionen']);
@@ -194,6 +194,7 @@ describe('menueNavigation (Rework P2)', () => {
 			const k = menueNavigation('leitung', false, leitungsWerkzeuge(person(id)));
 			expect(k.find((x) => x.id === 'organisation')?.eintraege.map((e) => e.pfad)).toEqual([
 				'/leitung/gruppe',
+				'/leitung/elternbriefe',
 				'/leitung/minis',
 				'/leitung/aktionen',
 				'/leitung/verwaltung'
@@ -206,7 +207,7 @@ describe('menueNavigation (Rework P2)', () => {
 				menueNavigation('leitung', false, leitungsWerkzeuge(person('p-sarah'))),
 				'organisation'
 			)
-		).toEqual(['Gruppe', wortschatz.minisDienstplan.name, 'Anmeldungen & Küche']);
+		).toEqual(['Gruppe', 'Elternbriefe', wortschatz.minisDienstplan.name, 'Anmeldungen & Küche']);
 		expect(
 			labels(
 				menueNavigation('leitung', false, leitungsWerkzeuge(person('p-markus'))),
@@ -270,6 +271,7 @@ describe('pcKategorien (Rework P3)', () => {
 		expect(org.pfad).toBe('/organisation');
 		expect(org.eintraege.map((e) => e.id)).toEqual([
 			'gruppe',
+			'elternbriefe',
 			'minisplan',
 			'leitung-aktionen',
 			'verwaltung'
@@ -415,16 +417,16 @@ describe('pcKategorien (Rework P3)', () => {
 			};
 		};
 		expect(org('p-sarah')).toEqual({
-			organisation: ['gruppe', 'minisplan', 'leitung-aktionen'],
+			organisation: ['gruppe', 'elternbriefe', 'minisplan', 'leitung-aktionen'],
 			bereich: false
 		});
 		for (const id of ['p-veronika', 'p-johanna', 'p-theresa'])
 			expect(org(id), id).toEqual({
-				organisation: ['gruppe', 'minisplan', 'leitung-aktionen', 'verwaltung'],
+				organisation: ['gruppe', 'elternbriefe', 'minisplan', 'leitung-aktionen', 'verwaltung'],
 				bereich: false
 			});
 		expect(org('p-katrin')).toEqual({
-			organisation: ['gruppe', 'leitung-aktionen'],
+			organisation: ['gruppe', 'elternbriefe', 'leitung-aktionen'],
 			bereich: true
 		});
 		// Elias (Mitglied ab 18) hat die Rolle `jugend`: wie Sophie nur „Meine Daten“.

@@ -5,6 +5,7 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { tick } from 'svelte';
+	import { ZIEH_DAUER, zieher } from '#lib/ziehen.svelte.ts';
 	import { flip } from 'svelte/animate';
 	import { slide } from 'svelte/transition';
 	import RezeptBild from './RezeptBild.svelte';
@@ -159,80 +160,17 @@
 	}
 	// ---------- Zeilen: Enter legt die nächste an, am Griff ziehen ----------
 	let formular = $state<HTMLElement>();
-	let ansage = $state('');
-	/** Welche Zeile gerade gezogen wird (für die Hervorhebung). */
-	let zieht = $state<{ art: Art; i: number } | null>(null);
-	type Art = 'zutat' | 'schritt';
-	const NAME: Record<Art, string> = { zutat: 'Zutat', schritt: 'Schritt' };
-	const listeVon = (art: Art): unknown[] => (art === 'zutat' ? entwurf.zutaten : entwurf.schritte);
-	function schieben(art: Art, i: number, d: number): number {
-		const liste = listeVon(art);
-		const j = i + d;
-		if (j < 0 || j >= liste.length) return i;
-		[liste[i], liste[j]] = [liste[j], liste[i]];
-		ansage = `${NAME[art]} jetzt an Stelle ${j + 1} von ${liste.length}.`;
-		return j;
-	}
-	/*
-	 * Ziehen am Griff (Maus, Finger, Stift): Die Zeile tauscht mit der
-	 * Nachbarin, sobald der Zeiger über deren Mitte kommt. Werte tauschen, die
-	 * Zeilen bleiben stehen, darum bleibt jeder Fokus und jede Auswahl heil.
-	 */
 	// Bewegung: Zeilen gleiten (FLIP), kommen und gehen weich; bei
-	// „weniger Bewegung“ sofort.
-	const still =
-		typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-	const DAUER = still ? 0 : 200;
-	/** Versatz der gezogenen Zeile zum Zeiger, damit sie am Finger klebt. */
-	let zugY = $state(0);
-	function griffRunter(e: PointerEvent, art: Art, start: number) {
-		if (e.button !== 0) return;
-		const griff = e.currentTarget as HTMLElement;
-		const ol = griff.closest('ol');
-		if (!ol) return;
-		e.preventDefault();
-		let i = start;
-		zieht = { art, i };
-		// Lage ohne laufende Animationen (offsetTop), sonst zappeln die Zeilen.
-		const zeile = (n: number) => ol.children[n] as HTMLElement | undefined;
-		const oben = () => ol.getBoundingClientRect().top;
-		const mitte = (n: number) => {
-			const z = zeile(n);
-			return z ? oben() + z.offsetTop + z.offsetHeight / 2 : NaN;
-		};
-		const griffAbstand = e.clientY - (oben() + (zeile(i)?.offsetTop ?? 0));
-		const bewegen = (ev: PointerEvent) => {
-			while (i > 0 && ev.clientY < mitte(i - 1)) i = schieben(art, i, -1);
-			while (i < listeVon(art).length - 1 && ev.clientY > mitte(i + 1)) i = schieben(art, i, 1);
-			zieht = { art, i };
-			zugY = ev.clientY - griffAbstand - (oben() + (zeile(i)?.offsetTop ?? 0));
-		};
-		const ende = () => {
-			zieht = null;
-			zugY = 0;
-			window.removeEventListener('pointermove', bewegen);
-			window.removeEventListener('pointerup', ende);
-			window.removeEventListener('pointercancel', ende);
-			void fokusGriff(art, i);
-		};
-		// Am Fenster horchen: Die Zeile wandert im DOM, ein Pointer-Capture am
-		// Griff ginge dabei verloren.
-		window.addEventListener('pointermove', bewegen);
-		window.addEventListener('pointerup', ende);
-		window.addEventListener('pointercancel', ende);
-	}
-	const gezogen = (art: Art, i: number) => zieht?.art === art && zieht.i === i;
-	/** Tastatur am Griff: Pfeil hoch/runter verschiebt, der Fokus wandert mit. */
-	function griffTaste(e: KeyboardEvent, art: Art, i: number) {
-		const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
-		if (!d) return;
-		e.preventDefault();
-		void fokusGriff(art, schieben(art, i, d));
-	}
-	async function fokusGriff(art: Art, i: number) {
-		await tick();
-		formular?.querySelector<HTMLElement>(`[data-griff-${art}="${i}"]`)?.focus();
-	}
+	// „weniger Bewegung“ sofort. Ziehen selbst: `lib/ziehen.svelte.ts`.
+	const DAUER = ZIEH_DAUER;
+	const griffVon = (art: 'zutat' | 'schritt') => (i: number) =>
+		formular?.querySelector<HTMLElement>(`[data-griff-${art}="${i}"]`);
+	const zZutat = zieher({ liste: () => entwurf.zutaten, name: 'Zutat', griff: griffVon('zutat') });
+	const zSchritt = zieher({
+		liste: () => entwurf.schritte,
+		name: 'Schritt',
+		griff: griffVon('schritt')
+	});
 	async function fokus(art: 'zutat' | 'schritt', i: number) {
 		await tick();
 		formular?.querySelector<HTMLElement>(`[data-${art}="${i}"]`)?.focus();
@@ -273,7 +211,8 @@
 >
 	<div class="form" bind:this={formular}>
 		<p class="unsichtbar" id="{uid}-griff">Ziehen oder mit Pfeil hoch und runter verschieben.</p>
-		<p class="unsichtbar" aria-live="polite">{ansage}</p>
+		<p class="unsichtbar" aria-live="polite">{zZutat.ansage}</p>
+		<p class="unsichtbar" aria-live="polite">{zSchritt.ansage}</p>
 		{#if hinweise.length}
 			<InfoBox art="achtung" titel="Bitte prüfen">
 				<ul class="hinweise-liste">
@@ -383,9 +322,11 @@
 			<ol class="zutaten">
 				{#each entwurf.zutaten as z, i (z)}
 					<li
-						class={['zutat', { zieht: gezogen('zutat', i) }]}
-						style:transform={gezogen('zutat', i) && zugY ? `translateY(${zugY}px)` : undefined}
-						animate:flip={{ duration: gezogen('zutat', i) ? 0 : DAUER }}
+						class={['zutat', { zieht: zZutat.gezogen === i }]}
+						style:transform={zZutat.gezogen === i && zZutat.zugY
+							? `translateY(${zZutat.zugY}px)`
+							: undefined}
+						animate:flip={{ duration: zZutat.dauer(i) }}
 						in:slide={{ duration: DAUER }}
 					>
 						<button
@@ -394,8 +335,8 @@
 							aria-label="Zutat {i + 1} verschieben"
 							aria-describedby="{uid}-griff"
 							data-griff-zutat={i}
-							onpointerdown={(e) => griffRunter(e, 'zutat', i)}
-							onkeydown={(e) => griffTaste(e, 'zutat', i)}
+							onpointerdown={(e) => zZutat.runter(e, i)}
+							onkeydown={(e) => zZutat.taste(e, i)}
 							><Icon name="grip-vertical" groesse={18} /></button
 						>
 						<input
@@ -462,9 +403,11 @@
 			<ol class="schritte">
 				{#each entwurf.schritte as st, i (st.k)}
 					<li
-						class={['schritt', { zieht: gezogen('schritt', i) }]}
-						style:transform={gezogen('schritt', i) && zugY ? `translateY(${zugY}px)` : undefined}
-						animate:flip={{ duration: gezogen('schritt', i) ? 0 : DAUER }}
+						class={['schritt', { zieht: zSchritt.gezogen === i }]}
+						style:transform={zSchritt.gezogen === i && zSchritt.zugY
+							? `translateY(${zSchritt.zugY}px)`
+							: undefined}
+						animate:flip={{ duration: zSchritt.dauer(i) }}
 						in:slide={{ duration: DAUER }}
 					>
 						<button
@@ -473,8 +416,8 @@
 							aria-label="Schritt {i + 1} verschieben"
 							aria-describedby="{uid}-griff"
 							data-griff-schritt={i}
-							onpointerdown={(e) => griffRunter(e, 'schritt', i)}
-							onkeydown={(e) => griffTaste(e, 'schritt', i)}
+							onpointerdown={(e) => zSchritt.runter(e, i)}
+							onkeydown={(e) => zSchritt.taste(e, i)}
 							><Icon name="grip-vertical" groesse={18} /></button
 						>
 						<span class="nr" aria-hidden="true">{i + 1}</span>

@@ -119,6 +119,8 @@ import { erkennungWirksam, istErkennungsBild } from '../verwaltung/erkennungsfot
 import { infoKopplungErlaubt, infoSichtFuer } from '../verwaltung/infoEltern';
 import type { ErledigtesFundstueck, GeloeschterTermin, ZurueckgezogeneInfo } from '../archiv';
 import { startInfos, type GruppenInfo } from './infos';
+import type { Elternbrief } from '../elternbriefe/modell';
+import { startBriefBestaetigt, startElternbriefe } from './elternbriefeStart';
 import {
 	demoStichtag,
 	sondergruppen,
@@ -238,6 +240,21 @@ function startzustand() {
 		termineGeloescht: [] as GeloeschterTermin[],
 		/** Archiv (28.11.): zurückgezogene Gruppen-Infos. */
 		infosZurueckgezogen: [] as ZurueckgezogeneInfo[],
+		/**
+		 * Elternbriefe (Block F1, 19.12.): Entwürfe und verschickte Briefe an
+		 * ganze Gruppen. Verschickt = unveränderlich (`elternbriefeAktionen`).
+		 */
+		elternbriefe: startElternbriefe(jetzt.slice(0, 10)) as Elternbrief[],
+		/**
+		 * Lesebestätigung der Elternbriefe wie bei den Infos (User 6.12.): je Brief
+		 * die Elternkonten, die „Gelesen“ getippt haben, mit Zeitpunkt.
+		 */
+		briefBestaetigt: startBriefBestaetigt(jetzt.slice(0, 10)) as Record<
+			string,
+			Record<string, string>
+		>,
+		/** Archiv: zurückgezogene Elternbriefe (bei den Familien weg). */
+		briefeZurueckgezogen: [] as { brief: Elternbrief; am: string; vonId: string }[],
 		fundGemeldet: [] as string[],
 		alben: structuredClone(startalben) as Album[],
 		/** Spielesammlung (User 30.11.: die Leitung legt an, bearbeitet, löscht). */

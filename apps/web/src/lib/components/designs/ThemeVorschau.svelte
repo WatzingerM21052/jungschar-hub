@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { PFARRE_KURZ } from '#lib/ort.ts';
 	import type { ThemeId } from '#lib/darstellung/themes.svelte.ts';
 
 	/*
@@ -15,7 +16,7 @@
 	<div class="tv">
 		<div class="tv-nav">
 			<span class="tv-logo">Jungschar-Hub</span>
-			<span class="tv-ort">Hofkirchen a. d. Trattnach</span>
+			<span class="tv-ort">{PFARRE_KURZ}</span>
 			<span class="tv-punkt an">Start</span>
 			<span class="tv-punkt">Kalender</span>
 			<span class="tv-punkt">Aktivitäten</span>

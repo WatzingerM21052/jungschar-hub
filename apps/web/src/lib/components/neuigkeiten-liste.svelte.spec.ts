@@ -71,7 +71,7 @@ describe('Neuigkeiten mit Filtern', () => {
 		expect(infoIstGelesen('i-1')).toBe(false);
 		// Ungelesen: ganzer Text als Brief, „Neu“ und Zahl am Chip.
 		await expect.element(page.getByText(/leeres Marmeladeglas/)).toBeVisible();
-		await expect.element(page.getByText('Neu', { exact: true })).toBeVisible();
+		await expect.element(page.getByText('Neu', { exact: true }).first()).toBeVisible();
 		await expect
 			.element(page.getByRole('radio', { name: 'Infos der Leitung · 1 neu' }))
 			.toBeInTheDocument();
@@ -80,7 +80,8 @@ describe('Neuigkeiten mit Filtern', () => {
 
 		await page.getByRole('button', { name: 'Gelesen', exact: true }).click();
 		expect(infoIstGelesen('i-1')).toBe(true);
-		expect(page.getByText('Neu', { exact: true }).elements()).toHaveLength(0);
+		// Übrig bleibt nur die Marke am ungelesenen Elternbrief.
+		expect(page.getByText('Neu', { exact: true }).elements()).toHaveLength(1);
 		await expect.element(page.getByText('gelesen', { exact: true })).toBeVisible();
 		await expect
 			.element(page.getByRole('radio', { name: 'Infos der Leitung' }))

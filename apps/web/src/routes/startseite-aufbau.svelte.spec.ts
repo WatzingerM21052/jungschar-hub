@@ -188,6 +188,7 @@ describe('Startseite: Neuigkeiten', () => {
 	it('ohne Neuigkeiten ein ruhiger Leerzustand', async () => {
 		demo.infos = [];
 		demo.alben = [];
+		demo.elternbriefe = [];
 		const gemerkt = aktionen.splice(0, aktionen.length);
 		try {
 			zeigen('eltern');

@@ -14,7 +14,7 @@ import type { Rolle } from './demo/konten';
 import { mehrzahl } from './format';
 import type { IconName } from './icons';
 
-export type NeuigkeitArt = 'info' | 'aktion' | 'album';
+export type NeuigkeitArt = 'info' | 'brief' | 'aktion' | 'album';
 
 export type Neuigkeit = {
 	/** Stabil, z. B. `info:i-1`, `aktion:lager-2027`, `album:erntedank`. */
@@ -26,6 +26,8 @@ export type Neuigkeit = {
 	pfad: string;
 	/** ISO-Zeitpunkt, seit wann es den Inhalt gibt. */
 	zeit: string;
+	/** Eigenes Bild (Pfad ohne Basis), z. B. das Motiv der Brief-Vorlage. */
+	bild?: string;
 };
 
 /** Ältere Inhalte erscheinen nicht mehr, wie bei der Glocke. */
@@ -33,6 +35,7 @@ export const NEUIGKEIT_TAGE = 30;
 
 export const neuigkeitIcon: Record<NeuigkeitArt, IconName> = {
 	info: 'megaphone',
+	brief: 'mail-open',
 	aktion: 'aktionen',
 	album: 'galerie'
 };
@@ -40,6 +43,7 @@ export const neuigkeitIcon: Record<NeuigkeitArt, IconName> = {
 /** Art in Worten, für Screenreader und die Liste aller Neuigkeiten. */
 export const neuigkeitArtText: Record<NeuigkeitArt, string> = {
 	info: 'Info der Leitung',
+	brief: 'Elternbrief',
 	aktion: 'Aktion',
 	album: 'Galerie'
 };
@@ -70,6 +74,8 @@ function tagBeginn(heute: string, tage = 0): number {
  * - **Infos** der Leitung für Eltern-Konten (wirkende Rolle `eltern`) an die
  *   Gruppen der eigenen Kinder; für die Leitung (Paket 4, 30.11.) die Infos an
  *   die Gruppen, die sie sieht (`leitungGruppen`), als „Info an …“.
+ * - **Elternbriefe** (Block F1): schon passend gefiltert und mit gefülltem
+ *   Betreff vom Aufrufer (`neuigkeitenJetzt`), weil das den Zustand braucht.
  * - **Aktionen** mit noch offener Anmeldung, ab ihrer Ausschreibung.
  * - **Alben**, die das Konto sehen darf (`albumAlsNeuigkeitErlaubt`).
  *
@@ -81,6 +87,8 @@ export function neuigkeitenFuer(e: {
 	/** Sichtbare Gruppen der Leitung; ohne Angabe bekommt die Leitung keine Infos. */
 	leitungGruppen?: readonly string[];
 	infos: readonly GruppenInfo[];
+	/** Verschickte Elternbriefe, die das Konto sieht (Block F1). */
+	briefe?: readonly { id: string; titel: string; unter: string; zeit: string; bild?: string }[];
 	aktionen: readonly AktionDetail[];
 	alben: readonly Album[];
 	heute: string;
@@ -113,6 +121,16 @@ export function neuigkeitenFuer(e: {
 						}))
 				: [];
 
+	const briefe: Neuigkeit[] = (e.briefe ?? []).map((b) => ({
+		id: `brief:${b.id}`,
+		art: 'brief',
+		titel: b.titel,
+		unter: b.unter,
+		pfad: `/neuigkeiten/brief/${b.id}`,
+		zeit: b.zeit,
+		...(b.bild ? { bild: b.bild } : {})
+	}));
+
 	const aktionen: Neuigkeit[] = e.aktionen
 		.filter((a) => anmeldeStatus(a, e.heute) !== 'geschlossen')
 		.map((a) => ({
@@ -135,7 +153,7 @@ export function neuigkeitenFuer(e: {
 			zeit: a.veroeffentlicht
 		}));
 
-	return [...infos, ...aktionen, ...alben]
+	return [...infos, ...briefe, ...aktionen, ...alben]
 		.map((n, i) => ({ n, i, t: Date.parse(n.zeit) }))
 		.filter(({ t }) => t >= ab && t < vor)
 		.sort((a, b) => b.t - a.t || a.i - b.i)

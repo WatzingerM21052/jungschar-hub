@@ -4,6 +4,7 @@
  * Funktionen auf, damit Aufgaben überall gleich lauten und gleich
  * verschwinden. Liest den Demo-Zustand, darum in einem `$derived` aufrufen.
  */
+import { briefIstGelesen, briefTitel, familienBriefe } from './elternbriefeAktionen.svelte';
 import { infoAufgaben, kindAufgaben, type Aufgabe as StartAufgabe } from '../aufgaben';
 import { anwesenheitOffen, aufgaben, type Aufgabe as LeitungsAufgabe } from '../leitung';
 import type { Erledigen } from '../minis/leitung';
@@ -54,6 +55,8 @@ export function startAufgaben(heute: string, kindFilter: string | null = null): 
 					kinder.flatMap((k) => k.gruppen),
 					gelesenInfos()
 				)),
+		// Block F1: ungelesene Elternbriefe (wie Infos, nicht für Jugendliche).
+		...(demo.rolle === 'jugend' ? [] : briefAufgaben()),
 		...kindAufgaben(vollKinder, istElternKonto(), heute)
 	].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));
 }
@@ -173,4 +176,16 @@ export function elternAufgabenDerLeitung(heute: string): StartAufgabe[] {
 		),
 		...kindAufgaben(kinder, true, heute)
 	].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));
+}
+
+/** „Elternbrief lesen“ für jeden ungelesenen Brief an die eigene Familie (Block F1). */
+function briefAufgaben(): StartAufgabe[] {
+	return familienBriefe()
+		.filter((b) => !briefIstGelesen(b.id))
+		.map((b) => ({
+			id: `brief:${b.id}`,
+			text: 'Neuen Elternbrief lesen',
+			unter: briefTitel(b),
+			pfad: `/neuigkeiten/brief/${b.id}`
+		}));
 }
