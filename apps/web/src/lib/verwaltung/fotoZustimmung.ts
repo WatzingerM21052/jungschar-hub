@@ -17,7 +17,7 @@ export const FOTO_ZUSTIMMUNG = {
 		'Bei Gruppenstunden, Aktionen und im Lager entstehen Fotos. Mit eurer Zustimmung dürfen wir sie so verwenden:',
 	/** Wo Fotos verwendet werden. */
 	umfang: [
-		'in der Galerie im Jungschar-Hub, die nur Familien der Jungschar sehen',
+		'in der Galerie des Jungschar-Hubs',
 		'im Pfarrblatt, auf der Website und in den Social-Media-Kanälen von Pfarre und Jungschar',
 		'auf Einladungen, Plakaten und Flyern',
 		'für alle anderen Arten der Öffentlichkeitsarbeit und Werbung der Jungschar und der Pfarre',
