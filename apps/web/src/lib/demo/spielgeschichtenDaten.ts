@@ -5,6 +5,7 @@
  */
 import type { Spielgeschichte } from './spielgeschichten';
 import { mehrSpielgeschichten } from './spielgeschichtenMehr';
+import { neueSpielgeschichten } from './spielgeschichtenNeu';
 import { vollbuntSpielgeschichten } from './spielgeschichtenVollbunt';
 
 const ersteSpielgeschichten: Spielgeschichte[] = [
@@ -375,7 +376,8 @@ const RITUALE_START: Record<string, { einstieg?: string; abschluss?: string }> =
 export const startSpielgeschichten: Spielgeschichte[] = [
 	...ersteSpielgeschichten,
 	...mehrSpielgeschichten,
-	...vollbuntSpielgeschichten
+	...vollbuntSpielgeschichten,
+	...neueSpielgeschichten
 ].map((g) => {
 	const r = RITUALE_START[g.id];
 	if (!r) return g;
