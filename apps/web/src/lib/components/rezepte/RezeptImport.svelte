@@ -100,13 +100,32 @@
 		);
 	});
 
-	function erkennen(): Erkannt[] {
-		if (weg === 'datei') {
-			const r = rezepteAusDatei(dateiInhalt);
-			if (r.fehler && r.rezepte.length === 0) fehler = r.fehler;
-			return r.rezepte;
-		}
+	// Live-Vorschau beim Tippen/Einfügen (nur Text und PDF), kurz verzögert.
+	let vorschau = $state<{ name: string; zutaten: number; schritte: number; anzahl: number } | null>(
+		null
+	);
+	$effect(() => {
 		const t = text.trim();
+		const w = weg;
+		if (w === 'datei' || !t) {
+			vorschau = null;
+			return;
+		}
+		const zeit = setTimeout(() => {
+			const r = ausText(t);
+			vorschau = r.length
+				? {
+						name: r[0].name,
+						zutaten: r[0].zutaten.length,
+						schritte: r[0].zubereitung.length,
+						anzahl: r.length
+					}
+				: null;
+		}, 250);
+		return () => clearTimeout(zeit);
+	});
+
+	function ausText(t: string): Erkannt[] {
 		// Quelltext einer Webseite oder JSON eingefügt: schema.org-Daten nutzen.
 		if (/application\/ld\+json/i.test(t) || /^[[{]/.test(t)) {
 			const html = /^[[{]/.test(t) ? rezepteAusDatei(t).rezepte : rezepteAusHtml(t);
@@ -114,6 +133,15 @@
 		}
 		const r = rezeptAusText(t, pdf ? `PDF: ${pdf.name}` : undefined);
 		return r ? [r] : [];
+	}
+
+	function erkennen(): Erkannt[] {
+		if (weg === 'datei') {
+			const r = rezepteAusDatei(dateiInhalt);
+			if (r.fehler && r.rezepte.length === 0) fehler = r.fehler;
+			return r.rezepte;
+		}
+		return ausText(text.trim());
 	}
 
 	function pruefen() {
@@ -196,6 +224,25 @@
 			</Feld>
 		{/if}
 
+		{#if weg !== 'datei' && text.trim()}
+			<p class={['erkannt', { leer: !vorschau }]} aria-live="polite">
+				<Icon name={vorschau ? 'circle-check' : 'circle-alert'} groesse={16} />
+				{#if vorschau}
+					<span>
+						<b>{vorschau.name}</b>
+						{#if vorschau.anzahl > 1}und {vorschau.anzahl - 1} weitere{/if}
+						<span class="leise-zahl"
+							>{vorschau.zutaten}
+							{vorschau.zutaten === 1 ? 'Zutat' : 'Zutaten'} · {vorschau.schritte}
+							{vorschau.schritte === 1 ? 'Schritt' : 'Schritte'}</span
+						>
+					</span>
+				{:else}
+					<span>Noch kein Rezept zu erkennen. Erste Zeile ist der Titel, dann die Zutaten.</span>
+				{/if}
+			</p>
+		{/if}
+
 		{#if fehler}<p class="fehler" role="alert">
 				<Icon name="circle-alert" groesse={16} />
 				{fehler}
@@ -221,6 +268,34 @@
 	.status {
 		margin: 0;
 		color: var(--text-leise);
+	}
+	.erkannt {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		margin: 0;
+		padding: 10px 12px;
+		border-radius: var(--radius-mittel);
+		background: color-mix(in srgb, var(--erfolg) 10%, var(--flaeche));
+		color: var(--text);
+		font-size: 14px;
+	}
+	.erkannt :global(svg) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--erfolg);
+	}
+	.erkannt.leer {
+		background: color-mix(in srgb, var(--text) 5%, var(--flaeche));
+		color: var(--text-leise);
+	}
+	.erkannt.leer :global(svg) {
+		color: var(--text-leise);
+	}
+	.leise-zahl {
+		display: block;
+		color: var(--text-leise);
+		font-size: 13px;
 	}
 	.fehler {
 		display: flex;

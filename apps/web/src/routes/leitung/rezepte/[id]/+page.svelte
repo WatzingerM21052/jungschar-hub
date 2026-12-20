@@ -324,7 +324,7 @@
 					<div class="karten-kopf">
 						<h2 id="{uid}-schritte">Zubereitung</h2>
 						{#if r.zubereitung.length}<span class="leise klein"
-								>{r.zubereitung.length} Schritte</span
+								>{r.zubereitung.length} {r.zubereitung.length === 1 ? 'Schritt' : 'Schritte'}</span
 							>{/if}
 					</div>
 					{#if r.zubereitung.length}

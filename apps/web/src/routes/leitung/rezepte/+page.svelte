@@ -415,7 +415,9 @@
 					<span class="v-text">
 						<b>{r.name}</b>
 						<span class="leise">
-							{r.zutaten.length} Zutaten · {r.zubereitung.length} Schritte · Vorlage für {r.portionen}
+							{r.zutaten.length}
+							{r.zutaten.length === 1 ? 'Zutat' : 'Zutaten'} · {r.zubereitung.length}
+							{r.zubereitung.length === 1 ? 'Schritt' : 'Schritte'} · Vorlage für {r.portionen}
 							{r.portionen === 1 ? 'Person' : 'Personen'}
 						</span>
 						{#if r.zutaten.length}
