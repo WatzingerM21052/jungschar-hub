@@ -39,7 +39,40 @@
 	const kinderPlan = $derived(kinderdienstPlan(orga, tage.length));
 	const zaehlung = $derived(dienstZaehlung(kinderPlan));
 	const gruppeName = (id: string) => orga.kleingruppen.find((g) => g.id === id)?.name ?? '–';
+	/* Jede Kleingruppe hat eine Farbe (nach Stelle), damit man die Runde auf einen Blick sieht. */
+	const FARBEN = [
+		'var(--gruppe-fuechse)',
+		'var(--gruppe-adler)',
+		'var(--farbe-kind-3)',
+		'var(--farbe-kind-2)',
+		'var(--gruppe-aktion)',
+		'var(--farbe-kind-1)',
+		'var(--farbe-ocker)',
+		'var(--gruppe-eltern)'
+	];
+	const gruppeFarbe = (id: string) => {
+		const i = orga.kleingruppen.findIndex((g) => g.id === id);
+		return i < 0 ? 'var(--gruppe-sonst)' : FARBEN[i % FARBEN.length];
+	};
+	const kuerzel = (name: string) =>
+		name
+			.split(/\s+/)
+			.map((w) => w[0] ?? '')
+			.join('')
+			.slice(0, 2)
+			.toUpperCase();
 	const hinweise = $derived(leitungHinweise(orga, tage.length, werName));
+	const leitungPlaetze = $derived(tage.length * orga.leitungsdienste.length);
+	const leitungBesetzt = $derived(
+		tage.reduce(
+			(n, _, ti) =>
+				n +
+				orga.leitungsdienste.filter(
+					(d) => (orga.leitungEinteilung[dienstSchluessel(ti, d.id)] ?? []).length > 0
+				).length,
+			0
+		)
+	);
 	const last = $derived(belastung(orga, plan));
 	const lastMax = $derived(Math.max(1, ...last.map((b) => b.dienste + b.bloecke)));
 
@@ -104,7 +137,10 @@
 	{:else}
 		<div class="zaehlung" aria-label="Dienste je Kleingruppe">
 			{#each orga.kleingruppen as g (g.id)}
-				<span class="chip akzent">{g.name}: {zaehlung[g.id] ?? 0} Dienste</span>
+				<span class="legende" style:--g={gruppeFarbe(g.id)}
+					><span class="punkt" aria-hidden="true"></span><b>{g.name}</b>
+					<span class="leise">{zaehlung[g.id] ?? 0} Dienste</span></span
+				>
 			{/each}
 		</div>
 		<div class="tag-zeile kopf" aria-hidden="true">
@@ -123,7 +159,7 @@
 						{#each orga.kinderdienste as d (d.id)}
 							{@const s = dienstSchluessel(ti, d.id)}
 							{@const getauscht = s in orga.kinderTausch}
-							<div class={['zelle', { getauscht }]}>
+							<div class={['zelle', { getauscht }]} style:--g={gruppeFarbe(kinderPlan[s])}>
 								<span class="dienst"
 									><Icon name={d.icon} groesse={14} />
 									{d.name}{#if getauscht}<span class="getauscht-marke" title="Von Hand getauscht"
@@ -145,7 +181,7 @@
 										onwahl={(w) => tauschen(s, w)}
 									/>
 								{:else}
-									<b>{gruppeName(kinderPlan[s])}</b>
+									<b class="nur-lesen">{gruppeName(kinderPlan[s])}</b>
 								{/if}
 							</div>
 						{/each}
@@ -160,7 +196,8 @@
 			<h3 class="gruppenkopf">Kleingruppen <span class="zahl">{orga.kleingruppen.length}</span></h3>
 			<ul class="chips">
 				{#each orga.kleingruppen as g (g.id)}
-					<li class="chip">
+					<li class="chip" style:--g={gruppeFarbe(g.id)}>
+						<span class="punkt" aria-hidden="true"></span>
 						{g.name}
 						{#if darf}
 							<button
@@ -235,7 +272,9 @@
 <OrgaKarte
 	titel="Dienste der Leitung"
 	icon="users"
-	info="Wer hat wann Nachtwache, Wecken, Küche, Erste Hilfe."
+	info={leitungPlaetze
+		? `Wer übernimmt welchen Dienst an welchem Tag. Besetzt: ${leitungBesetzt} von ${leitungPlaetze}.`
+		: 'Wer übernimmt welchen Dienst an welchem Tag.'}
 >
 	{#if hinweise.length}
 		<ul class="hinweise" aria-label="Hinweise zu den Diensten der Leitung">
@@ -270,7 +309,21 @@
 							onclick={() => leitungWaehlen(ti, d)}
 						>
 							<span class="dienst"><Icon name={d.icon} groesse={14} /> {d.name}</span>
-							<b>{leute.length ? leute.map(werName).join(', ') : 'Noch offen'}</b>
+							{#if leute.length}
+								<span class="leute">
+									{#each leute as id (id)}
+										<span class="person"
+											><span class="kreis" aria-hidden="true">{kuerzel(werName(id))}</span><b
+												>{werName(id)}</b
+											></span
+										>
+									{/each}
+								</span>
+							{:else}
+								<span class="frei"
+									>{#if darf}<Icon name="plus" groesse={14} />{/if} Frei</span
+								>
+							{/if}
 						</button>
 					{/each}
 				</div>
@@ -339,8 +392,20 @@
 	.zaehlung {
 		display: flex;
 		flex-wrap: wrap;
+		gap: 6px 16px;
+		margin-bottom: var(--abstand-3);
+		font-size: 14px;
+	}
+	.legende {
+		display: inline-flex;
+		align-items: center;
 		gap: 6px;
-		margin-bottom: var(--abstand-2);
+	}
+	.punkt {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: var(--g);
 	}
 	.tage {
 		list-style: none;
@@ -403,9 +468,47 @@
 	button.zelle:not(:disabled):hover {
 		border-color: var(--akzent);
 	}
-	.zelle.leer b {
-		font-weight: 400;
+	.leute {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 10px;
+	}
+	.person {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+	}
+	.kreis {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--akzent) 16%, var(--flaeche));
+		color: var(--akzent);
+		font-size: 10px;
+		font-weight: 800;
+		letter-spacing: 0.02em;
+	}
+	.frei {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 22px;
 		color: var(--text-leise);
+		font-size: 14px;
+	}
+	.zelle.leer {
+		border-style: dashed;
+		background: transparent;
+	}
+	button.zelle.leer:not(:disabled):hover {
+		background: color-mix(in srgb, var(--akzent) 5%, transparent);
+	}
+	button.zelle.leer:not(:disabled):hover .frei {
+		color: var(--akzent);
 	}
 	.zelle.warnt {
 		border-color: var(--warnung-rand);
@@ -491,9 +594,25 @@
 		border: 0;
 		background: none;
 	}
+	/* Farbe der Kleingruppe: zarte Fläche, kräftiger Rand links, Text bleibt Textfarbe. */
+	.kinder .zelle :global(.klapp.feld),
+	.kinder .zelle .nur-lesen {
+		border-color: color-mix(in srgb, var(--g) 35%, var(--farbe-linie));
+		border-left: 4px solid var(--g);
+		background: color-mix(in srgb, var(--g) 11%, var(--flaeche));
+		font-weight: 700;
+	}
+	.kinder .zelle .nur-lesen {
+		display: block;
+		min-height: 36px;
+		padding: 7px 10px;
+		border-width: 1px 1px 1px 4px;
+		border-style: solid;
+		border-radius: var(--radius-klein, 8px);
+	}
 	.kinder .zelle.getauscht :global(.klapp.feld) {
-		border-color: var(--akzent);
-		background: color-mix(in srgb, var(--akzent) 8%, var(--flaeche));
+		border-style: dashed;
+		border-left-style: solid;
 	}
 	.mit-kopf .tag-zeile {
 		padding: 4px 0;

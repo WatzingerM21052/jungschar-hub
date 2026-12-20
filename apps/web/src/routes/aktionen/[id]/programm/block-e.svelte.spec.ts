@@ -31,7 +31,7 @@ describe('Block E1: Lagerprogramm', () => {
 	it('zeigt der Leitung sieben Tage, Stand und Gesamtmaterial', async () => {
 		anmelden('leitung');
 		await zeigen();
-		await expect.element(page.getByText('12 von 21 Blöcken geplant')).toBeVisible();
+		await expect.element(page.getByText('12 von 21', { exact: true })).toBeVisible();
 		expect(document.querySelectorAll('[role=tab]').length).toBe(7);
 		await expect
 			.element(page.getByRole('heading', { name: 'Material fürs ganze Lager' }))
@@ -102,9 +102,9 @@ describe('Block E1: Lagerprogramm', () => {
 		await expect
 			.poll(() => demo.lagerplaene[lager.id].ablauf.map((e) => e.text))
 			.toContain('Lagerfeuer');
-		await expect.element(page.getByText(/von 26 Blöcken geplant/)).toBeVisible();
+		await expect.element(page.getByText(/^\d+ von 26$/)).toBeVisible();
 		meldungRueckgaengig(meldungen.liste.at(-1)!.id);
-		await expect.element(page.getByText('12 von 21 Blöcken geplant')).toBeVisible();
+		await expect.element(page.getByText('12 von 21', { exact: true })).toBeVisible();
 	});
 
 	it('Tagesablauf: Fehler werden genannt, nichts wird gespeichert', async () => {
