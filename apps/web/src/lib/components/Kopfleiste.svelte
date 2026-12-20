@@ -27,7 +27,7 @@
 	Jede Variante blendet sich bei der jeweils anderen Breite selbst aus, damit
 	sie direkt im Fluss steht und wirklich klebt.
 -->
-<header class="kopfleiste" class:pc class:handy={!pc}>
+<header class="kopfleiste" data-kopfleiste class:pc class:handy={!pc}>
 	{#if pc}
 		<button
 			type="button"

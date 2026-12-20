@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+	import { sichtOben, sichtUnten } from '#lib/sichtbereich.ts';
 	import { tick } from 'svelte';
 	import Icon from './Icon.svelte';
 	import type { IconName } from '#lib/icons.ts';
@@ -131,11 +132,8 @@
 	function lageBerechnen() {
 		if (!feld) return;
 		const r = feld.getBoundingClientRect();
-		const vv = globalThis.visualViewport;
-		const sichtOben = vv?.offsetTop ?? 0;
-		const sichtUnten = sichtOben + (vv?.height ?? innerHeight);
-		const platzUnten = sichtUnten - r.bottom - 12;
-		const platzOben = r.top - sichtOben - 12;
+		const platzUnten = sichtUnten() - r.bottom - 12;
+		const platzOben = r.top - sichtOben() - 12;
 		// Höchstens etwa acht Einträge (44 px) plus Rand.
 		const wunsch = 8 * 44 + 12;
 		oben = platzUnten < Math.min(wunsch, 220) && platzOben > platzUnten;

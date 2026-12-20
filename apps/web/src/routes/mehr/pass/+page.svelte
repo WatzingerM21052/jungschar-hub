@@ -208,6 +208,12 @@
 	.welt :global(.landschaft .mond) {
 		right: 30%;
 	}
+	/* Am Handy gilt die Lage aus der Landschaft (neben dem Titel). */
+	@media (max-width: 639px) {
+		.welt :global(.landschaft .mond) {
+			right: 5%;
+		}
+	}
 
 	/* Kinderwahl: Namensschilder aus Glas auf dem Himmel. */
 	.kinder {

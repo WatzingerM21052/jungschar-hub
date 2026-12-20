@@ -14,7 +14,7 @@
 	const eintraege = $derived(hauptNavigation(navRolle()));
 </script>
 
-<nav class="untere-navigation" aria-label="Hauptnavigation">
+<nav class="untere-navigation" data-untere-leiste aria-label="Hauptnavigation">
 	{#each eintraege as eintrag (eintrag.id)}
 		{@const aktiv = eintragAktiv(eintrag, pfadOhneBasis)}
 		<a href={resolve(eintrag.pfad as '/')} class:aktiv aria-current={aktiv ? 'page' : undefined}>

@@ -81,6 +81,14 @@ export const SEITENHIMMEL_DUNKEL: SeitenHimmel = {
 };
 
 /** CSS-Eigenschaften (`--sh-…`) für das Stil-Attribut des Seitenhimmels. */
+/**
+ * Am Handy läuft der Untertitel über die ganze Breite: Ein hoch stehendes
+ * Gestirn rückt neben den Titel (über den Untertitel), tiefe bleiben am Horizont.
+ */
+export function gestirnYHandy(y: number): number {
+	return y > 200 ? y : 84;
+}
+
 export function seitenhimmelStil(zeit: Tageszeit, dunkel: boolean): string {
 	const h = dunkel ? SEITENHIMMEL_DUNKEL : SEITENHIMMEL[zeit];
 	return [
@@ -90,6 +98,7 @@ export function seitenhimmelStil(zeit: Tageszeit, dunkel: boolean): string {
 		`--sh-gestirn: ${h.gestirn}`,
 		`--sh-x: ${h.x}px`,
 		`--sh-y: ${h.y}px`,
-		`--sh-x-handy: ${h.xHandy}px`
+		`--sh-x-handy: ${h.xHandy}px`,
+		`--sh-y-handy: ${gestirnYHandy(h.y)}px`
 	].join('; ');
 }

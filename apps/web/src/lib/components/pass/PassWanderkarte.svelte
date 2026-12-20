@@ -641,6 +641,17 @@
 		width: min(100% - 2 * var(--inhalt-rand, 16px), 1360px);
 		margin-inline: auto;
 	}
+	/* Glaskarte wie die Leiste: auf Bäumen und Himmel bleibt der Text lesbar. */
+	.kopf {
+		margin-bottom: var(--abstand-2);
+		padding: 12px 16px;
+		border-radius: var(--radius-mittel);
+		background: color-mix(in srgb, var(--flaeche) 86%, transparent);
+		backdrop-filter: blur(12px);
+		box-shadow:
+			0 0 0 1px var(--farbe-linie),
+			0 6px 18px rgb(11 74 80 / 0.1);
+	}
 	.kopf h2 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
