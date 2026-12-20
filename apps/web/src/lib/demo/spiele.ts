@@ -1,3 +1,4 @@
+import { spieleDazu } from './spieleDazu';
 import { spieleMehr } from './spieleMehr';
 import { startTempo, type Tempo } from './spielTempo';
 
@@ -2676,7 +2677,9 @@ const rohSpiele: Spiel[] = [
 			'Bis auf eines verlassen alle Kinder den Raum. Das Kind drinnen bekommt eine Szene, z. B. „einen Hund baden“, und spielt sie dem ersten Kind vor, das hereinkommt. Dieses spielt sie dem nächsten vor, so wie es sie verstanden hat, und so weiter. Das letzte Kind sagt, was es glaubt gesehen zu haben. Dann erzählen alle der Reihe nach, was sie gemeint haben. Oft ist daraus etwas ganz anderes geworden.'
 	},
 	// Ausbau 13.12.2026: weitere bewährte Spiele, siehe spieleMehr.ts.
-	...spieleMehr
+	...spieleMehr,
+	// Ausbau 20.12.2026: Feste, Wurfspiele, Gelände, Bach, ruhige Abschlüsse, siehe spieleDazu.ts.
+	...spieleDazu
 ];
 
 /** Alle Startspiele, jedes mit Tempo (`spielTempo.ts`). */

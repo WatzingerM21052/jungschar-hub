@@ -171,7 +171,7 @@
 	/* Am Handy zeigt der Ausschnitt nur die Mitte der Szene. */
 	@media (max-width: 700px) {
 		.gestirn {
-			transform: translate(var(--sh-x-handy), var(--sh-y));
+			transform: translate(var(--sh-x-handy), var(--sh-y-handy, var(--sh-y)));
 		}
 	}
 	.scheibe {

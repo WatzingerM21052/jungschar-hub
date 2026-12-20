@@ -289,6 +289,15 @@
 	.wolken .bild {
 		inset: 0 -60px;
 	}
+	/* Am Handy läuft der Untertitel über die ganze Breite: Mond hoch neben den Titel. */
+	@media (max-width: 639px) {
+		.mond {
+			top: 14px;
+			right: 5%;
+			width: 40px;
+			height: 40px;
+		}
+	}
 	@media (min-width: 960px) {
 		.wiese {
 			inset: calc(var(--wiese-ab) + var(--horizont, 0px) - 2px) 0 0;

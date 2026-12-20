@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { sichtOben, sichtUnten } from '#lib/sichtbereich.ts';
 	import { tick } from 'svelte';
 	import Icon from './Icon.svelte';
 	import type { IconName } from '#lib/icons.ts';
@@ -123,8 +124,8 @@
 	function lageBerechnen() {
 		if (!knopf) return;
 		const r = knopf.getBoundingClientRect();
-		const platzUnten = innerHeight - r.bottom - 12;
-		const platzOben = r.top - 12;
+		const platzUnten = sichtUnten() - r.bottom - 12;
+		const platzOben = r.top - sichtOben() - 12;
 		const wunsch = 8 * 42 + 12;
 		oben = platzUnten < Math.min(wunsch, 220) && platzOben > platzUnten;
 		const breite = Math.min(Math.max(r.width, listeMinBreite), innerWidth - 16);

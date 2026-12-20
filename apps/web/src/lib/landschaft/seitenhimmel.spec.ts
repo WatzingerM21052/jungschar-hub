@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TAGESZEITEN, leuchtdichte } from '#lib/tageszeit.ts';
-import { SEITENHIMMEL, seitenhimmelStil } from './seitenhimmel.ts';
+import { SEITENHIMMEL, gestirnYHandy, seitenhimmelStil } from './seitenhimmel.ts';
 
 /* Schrift aus tokens.css: --farbe-tinte (Text) und --farbe-text-2 (leise Schrift). */
 const TEXT = '#15282a';
@@ -23,6 +23,11 @@ describe('Seitenhimmel (Tageszeit überall, 12.12.)', () => {
 			expect(SEITENHIMMEL[zeit].xHandy).toBeGreaterThan(540);
 			expect(SEITENHIMMEL[zeit].xHandy).toBeLessThan(900);
 		}
+	});
+	it('Am Handy steht ein hohes Gestirn neben dem Titel, ein tiefes bleibt am Horizont', () => {
+		expect(gestirnYHandy(120)).toBe(84);
+		expect(gestirnYHandy(330)).toBe(330);
+		expect(seitenhimmelStil('nacht', false)).toContain('--sh-y-handy: 84px');
 	});
 	it('Dunkel ist immer die tiefe Nacht, Stil enthält alle Eigenschaften', () => {
 		expect(seitenhimmelStil('vormittag', true)).toContain('--sh-oben: #0a1530');

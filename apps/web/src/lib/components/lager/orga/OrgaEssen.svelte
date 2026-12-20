@@ -375,7 +375,20 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		overflow-wrap: anywhere;
+		overflow-wrap: break-word;
+		hyphens: auto;
+	}
+	/* Am Handy steht der Hinweis unter dem Gericht, damit der Name Platz hat. */
+	@media (max-width: 639px) {
+		.mahl-knopf {
+			grid-template-columns: 44px minmax(0, 1fr);
+			row-gap: 4px;
+			column-gap: var(--abstand-2);
+		}
+		.mahl-knopf .chip.warn {
+			grid-column: 2;
+			justify-self: start;
+		}
 	}
 	.mahl-name {
 		font-size: 11px;
