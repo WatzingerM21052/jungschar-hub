@@ -83,7 +83,8 @@ describe('Rezeptseite (E2c)', () => {
 		const vorher = demo.lagerorga[LAGER].einkaufExtra.length;
 		await page.getByRole('button', { name: /Weitere Aktionen: Kaiserschmarrn/ }).click();
 		await page.getByRole('button', { name: 'Auf Lager-Einkauf' }).click();
-		await expect.poll(dialogText).toMatch(/Schon im Essensplan/);
+		await expect.poll(dialogText).toMatch(/Schon 1-mal im Essensplan/);
+		await expect.poll(dialogText).toMatch(/Kommt auf die Liste/);
 		await page.getByRole('button', { name: 'Auf die Liste' }).click();
 		await expect.poll(() => demo.lagerorga[LAGER].einkaufExtra.length).toBeGreaterThan(vorher);
 		meldungRueckgaengig(meldungen.liste.at(-1)!.id);

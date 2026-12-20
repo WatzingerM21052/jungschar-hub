@@ -86,9 +86,11 @@ describe('Rezeptsammlung (E2b/E2c)', () => {
 			page.getByRole('textbox', { name: /Rezepttext/ }),
 			'Linsen-Dal\nfür 4 Personen\n300 g rote Linsen\n1 Dose Kokosmilch\nZubereitung\nAlles kochen.'
 		);
+		// Schon beim Einfügen zeigt der Dialog, was er erkennt.
+		await expect.poll(dialogText).toMatch(/Linsen-Dal\s*2 Zutaten · 1 Schritt\b/);
 		await page.getByRole('button', { name: 'Erkennen' }).click();
 		await expect.element(page.getByText('Erkanntes Rezept')).toBeVisible();
-		expect(dialogText()).toMatch(/2 Zutaten · 1 Schritte · Vorlage für 4 Personen/);
+		expect(dialogText()).toMatch(/2 Zutaten · 1 Schritt · Vorlage für 4 Personen/);
 		await page.getByRole('button', { name: 'Übernehmen' }).click();
 		await expect.poll(() => demo.rezepte.length).toBe(anzahl + 1);
 		expect(r('linsen-dal')).toMatchObject({ vegan: true, portionen: 4 });
