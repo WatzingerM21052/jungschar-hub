@@ -248,6 +248,23 @@ export const TEAM_KATEGORIEN = ['Leitung', 'Küche', 'Erste Hilfe', 'Haus'] as c
 export const istDaheimKategorie = (name: string) =>
 	/zu ?hause lassen|daheim lassen|nicht mitnehmen|bleibt (zu ?hause|daheim)/i.test(name);
 
+/** Passendes Symbol zu einem Kategorienamen (auch für selbst angelegte), sonst ein Rucksack. */
+export function packIcon(name: string): IconName {
+	const n = name.toLowerCase();
+	if (istDaheimKategorie(name)) return 'circle-x';
+	if (/kleid|gewand|anzieh|wäsche/.test(n)) return 'shirt';
+	if (/schlaf|nacht|bett/.test(n)) return 'moon';
+	if (/wasch|hygien|bad|zahn/.test(n)) return 'droplet';
+	if (/draußen|draussen|wander|regen|wald|gelände/.test(n)) return 'tree-pine';
+	if (/erste hilfe|medi|apotheke|gesund/.test(n)) return 'bandage';
+	if (/küche|kochen|essen|geschirr/.test(n)) return 'utensils';
+	if (/leitung|team/.test(n)) return 'users';
+	if (/haus|unterkunft|putz/.test(n)) return 'organisation';
+	if (/programm|basteln|spiel|material/.test(n)) return 'palette';
+	if (/papier|dokument|ausweis|e-card/.test(n)) return 'id-card';
+	return 'backpack';
+}
+
 /** Posten nach Kategorien in deren Reihenfolge; Posten ohne bekannte Kategorie unter „Sonstiges“. */
 export function packGruppen(
 	posten: readonly PackPosten[],

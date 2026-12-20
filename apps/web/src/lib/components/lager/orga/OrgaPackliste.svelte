@@ -5,6 +5,7 @@
 	import {
 		istDaheimKategorie,
 		packGruppen,
+		packIcon,
 		packKategorienFehler,
 		type Lagerorga,
 		type PackPosten
@@ -13,6 +14,7 @@
 		packDazu,
 		packHaken,
 		packKategorienSetzen,
+		packOrdnen,
 		packWeg,
 		type PackListe
 	} from '#lib/demo/lagerorgaAktionen.svelte.ts';
@@ -21,6 +23,7 @@
 	import { lagerSammlung } from '#lib/demo/lagerplanAktionen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import OrgaKarte from './OrgaKarte.svelte';
+	import PackGruppe from './PackGruppe.svelte';
 
 	/*
 	 * Packlisten (Block E2): „Für die Kinder“ geht gedruckt an die Familien
@@ -110,39 +113,36 @@
 		/>
 	</div>
 
-	{#each [...gruppen, ...(programm.length ? [{ k: 'Aus dem Programm', p: programm }] : [])] as g (g.k)}
-		<h3 class={['gruppenkopf', { warn: istDaheimKategorie(g.k) }]}>
-			{g.k} <span class="zahl">{g.p.length}</span>
-		</h3>
-		<ul class="liste">
-			{#each g.p as p (p.id)}
-				{@const an = orga.gepackt.includes(p.id)}
-				<li class={['posten', { an: liste === 'team' && an }]}>
-					{#if liste === 'team'}
-						<label>
-							<input
-								type="checkbox"
-								checked={an}
-								disabled={!darf}
-								onchange={(e) => packHaken(aktionId, p.id, e.currentTarget.checked)}
-							/>
-							<span class="text">{p.text}</span>
-						</label>
-					{:else}
-						<span class="text punkt">{p.text}</span>
-					{/if}
-					{#if darf && !p.id.startsWith('programm:')}
-						<button
-							type="button"
-							class="icon-knopf"
-							aria-label="Entfernen: {p.text}"
-							onclick={() => weg(p)}><Icon name="x" groesse={16} /></button
-						>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-	{/each}
+	<div class="spalten">
+		{#each gruppen as g (g.k)}
+			<PackGruppe
+				name={g.k}
+				icon={packIcon(g.k)}
+				posten={g.p}
+				team={liste === 'team'}
+				warn={istDaheimKategorie(g.k)}
+				{darf}
+				gepackt={orga.gepackt}
+				onhaken={(id, an) => packHaken(aktionId, id, an)}
+				onweg={weg}
+				onordnen={(ids) => packOrdnen(aktionId, liste, ids)}
+			/>
+		{/each}
+		{#if programm.length}
+			<PackGruppe
+				name="Aus dem Programm"
+				icon="palette"
+				posten={programm}
+				team
+				fest
+				{darf}
+				gepackt={orga.gepackt}
+				onhaken={(id, an) => packHaken(aktionId, id, an)}
+				onweg={weg}
+				onordnen={() => {}}
+			/>
+		{/if}
+	</div>
 
 	{#if darf}
 		<form class="neu-zeile" onsubmit={dazu}>
@@ -179,39 +179,13 @@
 
 <style>
 	.wahl {
-		margin-bottom: var(--abstand-2);
+		margin-bottom: var(--abstand-3);
 	}
-	.posten {
-		display: flex;
-		align-items: center;
-		gap: 4px;
-		min-height: 44px;
+	.spalten {
+		columns: 2 300px;
+		column-gap: var(--abstand-3);
 	}
-	.posten label {
-		flex: 1;
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-height: 44px;
-		padding: 2px 10px;
-		cursor: pointer;
-	}
-	.posten input {
-		width: 18px;
-		height: 18px;
-		margin: 0;
-		accent-color: var(--akzent);
-	}
-	.text {
-		flex: 1;
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-	.punkt {
-		padding: 2px 10px;
-	}
-	.an .text {
-		text-decoration: line-through;
-		color: var(--text-leise);
+	.neu-zeile {
+		margin-top: var(--abstand-1);
 	}
 </style>

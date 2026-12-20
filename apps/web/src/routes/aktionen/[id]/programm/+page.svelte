@@ -13,6 +13,7 @@
 	import LagerDruck from '#lib/components/lager/LagerDruck.svelte';
 	import LagerMaterial from '#lib/components/lager/LagerMaterial.svelte';
 	import LagerRaster from '#lib/components/lager/LagerRaster.svelte';
+	import OrgaKarte from '#lib/components/lager/orga/OrgaKarte.svelte';
 	import {
 		HINWEIS_ICON,
 		herkunft,
@@ -46,6 +47,11 @@
 	const hinweise = $derived(plan ? lagerPruefen(plan, lagerRahmen(aktion.id), sammlung) : []);
 	const material = $derived(plan ? lagerMaterial(plan, sammlung) : []);
 	const stand = $derived(plan ? planStand(plan) : { belegt: 0, alle: 0 });
+	// Im Überblick heißt der Knopf-Slot `aktion`; darum hier eigene Namen.
+	const zeitraum = $derived(aktion.zeitraum);
+	const orgaLink = $derived(
+		demo.lagerorga[aktion.id] ? resolve('/aktionen/[id]/organisation', { id: aktion.id }) : null
+	);
 
 	let regentag = $state(false);
 	let tag = $state(0);
@@ -106,24 +112,73 @@
 {:else if !plan}
 	<Leer titel="Noch kein Lagerprogramm" text="Für dieses Lager gibt es noch keinen Plan." />
 {:else}
-	<div class="kopfzeile">
-		<p class={['stand', { fertig: stand.belegt === stand.alle && hinweise.length === 0 }]}>
-			<Icon name={stand.belegt === stand.alle ? 'circle-check' : 'circle-alert'} groesse={18} />
-			{stand.belegt} von {stand.alle} Blöcken geplant
-		</p>
-		<div class="regen">
-			<Schalter
-				id="{uid}-regen"
-				label="Regentag"
-				beschreibung="Zeigt den Plan B, wo es einen gibt."
-				bind:an={regentag}
-			/>
-		</div>
-		{#if demo.lagerorga[aktion.id]}
-			<a class="querverweis" href={resolve('/aktionen/[id]/organisation', { id: aktion.id })}>
-				<Icon name="clipboard-list" groesse={16} /> Organisation
-			</a>
-		{/if}
+	<div class="ueberblick">
+		<OrgaKarte titel="Überblick" icon="calendar-check">
+			{#snippet aktion()}
+				{#if orgaLink}
+					<a class="knopf-klein" href={orgaLink}>
+						<Icon name="clipboard-list" groesse={16} /> Organisation
+					</a>
+				{/if}
+			{/snippet}
+			<div class="kennzahlen">
+				<div class="kennzahl">
+					<svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
+						<circle cx="18" cy="18" r="15.5" class="ring-grund" />
+						<circle
+							cx="18"
+							cy="18"
+							r="15.5"
+							class={['ring-wert', { fertig: stand.belegt === stand.alle }]}
+							pathLength="100"
+							stroke-dasharray="{stand.alle ? (stand.belegt / stand.alle) * 100 : 0} 100"
+						/>
+					</svg>
+					<span>
+						<span class="k-titel">Geplant</span>
+						<b class="k-wert">{stand.belegt} von {stand.alle}</b>
+						<span class="k-leise">Blöcken</span>
+					</span>
+				</div>
+				<div class={['kennzahl', { warn: hinweise.length > 0 }]}>
+					<span class="k-symbol" aria-hidden="true"
+						><Icon name={hinweise.length ? 'triangle-alert' : 'circle-check'} groesse={20} /></span
+					>
+					<span>
+						<span class="k-titel">Hinweise</span>
+						<b class="k-wert">{hinweise.length}</b>
+						<span class="k-leise">{hinweise.length ? 'bitte ansehen' : 'alles stimmig'}</span>
+					</span>
+				</div>
+				<div class="kennzahl">
+					<span class="k-symbol" aria-hidden="true"><Icon name="backpack" groesse={20} /></span>
+					<span>
+						<span class="k-titel">Material</span>
+						<b class="k-wert">{material.length}</b>
+						<span class="k-leise">{material.length === 1 ? 'Ding' : 'Dinge'} fürs Lager</span>
+					</span>
+				</div>
+				<div class="kennzahl">
+					<span class="k-symbol" aria-hidden="true"><Icon name="calendar-days" groesse={20} /></span
+					>
+					<span>
+						<span class="k-titel">Lagertage</span>
+						<b class="k-wert">{plan.tage.length}</b>
+						<span class="k-leise">{zeitraum}</span>
+					</span>
+				</div>
+			</div>
+			<div class="regen">
+				<div class="regen-innen">
+					<Schalter
+						id="{uid}-regen"
+						label="Regentag"
+						beschreibung="Zeigt den Plan B, wo es einen gibt."
+						bind:an={regentag}
+					/>
+				</div>
+			</div>
+		</OrgaKarte>
 	</div>
 
 	{#if !planen}
@@ -190,28 +245,87 @@
 {/if}
 
 <style>
-	.kopfzeile {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--abstand-3);
-		margin-bottom: var(--abstand-3);
+	.ueberblick {
+		margin-bottom: var(--abstand-4);
 	}
-	.stand {
-		display: inline-flex;
+	.kennzahlen {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+		gap: var(--abstand-3);
+		margin: var(--abstand-2) 0 var(--abstand-3);
+	}
+	.kennzahl {
+		display: flex;
 		align-items: center;
-		gap: 6px;
-		margin: 0;
+		gap: 12px;
+		min-width: 0;
+	}
+	.kennzahl > span:last-child {
+		display: grid;
+		min-width: 0;
+	}
+	.k-titel {
+		color: var(--text-leise);
+		font-size: 11px;
 		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	.k-wert {
+		font-size: 1.35rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.2;
+	}
+	.k-leise {
+		color: var(--text-leise);
+		font-size: 13px;
+		hyphens: auto;
+	}
+	.k-symbol {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--akzent) 12%, var(--flaeche));
+		color: var(--akzent);
+	}
+	.kennzahl.warn .k-symbol {
+		background: var(--warnung-flaeche);
 		color: var(--warnung-dunkel);
 	}
-	.stand.fertig {
-		color: var(--erfolg);
+	.kennzahl.warn .k-wert {
+		color: var(--warnung-dunkel);
+	}
+	.ring {
+		flex: none;
+		width: 44px;
+		height: 44px;
+		transform: rotate(-90deg);
+	}
+	.ring circle {
+		fill: none;
+		stroke-width: 4;
+	}
+	.ring-grund {
+		stroke: color-mix(in srgb, var(--text) 10%, transparent);
+	}
+	.ring-wert {
+		stroke: var(--akzent);
+		stroke-linecap: round;
+		transition: stroke-dasharray 0.4s ease;
+	}
+	.ring-wert.fertig {
+		stroke: var(--erfolg);
+	}
+	.regen-innen {
+		max-width: 420px;
 	}
 	.regen {
-		min-width: 0;
-		flex: 0 1 320px;
+		margin-bottom: var(--abstand-1);
+		padding-top: var(--abstand-2);
+		border-top: 1px solid color-mix(in srgb, var(--farbe-linie) 70%, transparent);
 	}
 	.nur-lesen {
 		display: flex;
@@ -297,22 +411,5 @@
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: var(--text-h2);
-	}
-	.querverweis {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		min-height: 40px;
-		padding: 0 14px;
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-pille);
-		background: var(--flaeche);
-		color: var(--text);
-		font-size: 14px;
-		font-weight: 700;
-		text-decoration: none;
-	}
-	.querverweis:hover {
-		border-color: var(--akzent);
 	}
 </style>

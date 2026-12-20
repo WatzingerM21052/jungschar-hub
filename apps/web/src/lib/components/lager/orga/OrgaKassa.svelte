@@ -69,6 +69,13 @@
 			)
 	);
 	const sichtbar = $derived(alle ? gefiltert : gefiltert.slice(0, MAX_ZEIGEN));
+	/** Kassastand nach jedem Beleg (wie auf dem Kontoauszug). */
+	const standNach = $derived.by(() => {
+		let summe = 0;
+		const m: Record<number, number> = {};
+		for (const b of orga.buchungen) m[b.nr] = summe += b.cent;
+		return m;
+	});
 
 	// Neue Buchung
 	let buchenOffen = $state(false);
@@ -226,9 +233,9 @@
 			{#if soll || ist}
 				<li class="budget">
 					<span class="b-name"
-						>{k.name}{#if k.aus}<span class="leise aus-hinweis"> (ausgeblendet)</span>{/if}</span
+						>{k.name}{#if k.aus}<span class="aus-hinweis">ausgeblendet</span>{/if}</span
 					>
-					<span class={['b-balken', { drueber }]} aria-hidden="true">
+					<span class={['b-balken', { drueber, ohne: !soll }]} aria-hidden="true">
 						<span style:width="{soll ? Math.min(100, (ist / soll) * 100) : 100}%"></span>
 					</span>
 					<span class={['b-zahl', { drueber }]}
@@ -285,7 +292,11 @@
 							>{/if}
 					</span>
 				</span>
-				<b class={['betrag', b.cent < 0 ? 'aus' : 'ein']}>{b.cent > 0 ? '+' : ''}{euro(b.cent)}</b>
+				<span class="betrag-spalte">
+					<b class={['betrag', b.cent < 0 ? 'aus' : 'ein']}>{b.cent > 0 ? '+' : ''}{euro(b.cent)}</b
+					>
+					<span class="stand">Stand {euro(standNach[b.nr] ?? 0)}</span>
+				</span>
 				{#if darf && !b.stornoVon && !b.storniertDurch}
 					<button
 						type="button"
@@ -473,11 +484,16 @@
 		min-height: 44px;
 	}
 	.b-name {
+		min-width: 0;
 		font-weight: 700;
+		overflow-wrap: anywhere;
 	}
 	.aus-hinweis {
+		display: block;
+		color: var(--text-leise);
+		font-size: 0.75rem;
 		font-weight: 400;
-		font-size: 0.85em;
+		line-height: 1.2;
 	}
 	.b-balken {
 		height: 10px;
@@ -489,6 +505,10 @@
 		display: block;
 		height: 100%;
 		background: var(--akzent);
+	}
+	/* Ohne geplantes Budget: nur zeigen, dass Geld ausgegeben wurde, nicht „voll“. */
+	.b-balken.ohne span {
+		background: color-mix(in srgb, var(--text) 22%, transparent);
 	}
 	.b-balken.drueber span {
 		background: var(--warnung-dunkel);
@@ -557,6 +577,18 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 6px;
+	}
+	.betrag-spalte {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 1px;
+	}
+	.stand {
+		color: var(--text-leise);
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 	.betrag {
 		font-variant-numeric: tabular-nums;

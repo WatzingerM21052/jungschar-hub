@@ -15,6 +15,7 @@ import {
 	leitungsdienstSetzen,
 	packDazu,
 	packKategorienSetzen,
+	packOrdnen,
 	packWeg,
 	stornieren,
 	todoHaken,
@@ -299,5 +300,27 @@ describe('Kategorien je Lager (20.12.)', () => {
 		anmelden('eltern');
 		expect(kassaKategorienSetzen(LAGER, kats().reverse())).toBeNull();
 		expect(packKategorienSetzen(LAGER, 'team', [{ name: 'Alles' }])).toBeNull();
+	});
+});
+
+describe('Packliste ordnen (Ziehgriff)', () => {
+	it('tauscht nur innerhalb der Kategorie, andere Posten bleiben an ihrem Platz', () => {
+		const vorher = o().packKinder.map((p) => p.id);
+		const kleidung = o()
+			.packKinder.filter((p) => p.kategorie === 'Kleidung')
+			.map((p) => p.id);
+		const neu = [...kleidung].reverse();
+		const u = packOrdnen(LAGER, 'kinder', neu)!;
+		expect(
+			o()
+				.packKinder.filter((p) => p.kategorie === 'Kleidung')
+				.map((p) => p.id)
+		).toEqual(neu);
+		const andere = (l: string[]) => l.filter((id) => !kleidung.includes(id));
+		expect(andere(o().packKinder.map((p) => p.id))).toEqual(andere(vorher));
+		u();
+		expect(o().packKinder.map((p) => p.id)).toEqual(vorher);
+		expect(packOrdnen(LAGER, 'kinder', kleidung)).toBeNull();
+		expect(packOrdnen(LAGER, 'kinder', ['gibtsnicht'])).toBeNull();
 	});
 });

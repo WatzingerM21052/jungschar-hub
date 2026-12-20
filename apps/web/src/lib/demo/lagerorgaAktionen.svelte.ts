@@ -288,6 +288,25 @@ export function packDazu(
 	});
 }
 
+/**
+ * Reihenfolge innerhalb einer Kategorie (Ziehgriff): Die Posten mit den
+ * genannten IDs nehmen ihre bisherigen Plätze in der Liste in neuer
+ * Reihenfolge ein; alle anderen Posten bleiben, wo sie sind.
+ */
+export function packOrdnen(aktionId: string, liste: PackListe, ids: string[]): Umkehr | null {
+	return aendern(aktionId, (o) => {
+		const f = packFeld(liste);
+		const l = o[f];
+		const plaetze = l.flatMap((p, i) => (ids.includes(p.id) ? [i] : []));
+		if (plaetze.length !== ids.length || ids.some((id, j) => ids.indexOf(id) !== j)) return false;
+		const neu = ids.map((id) => l.find((p) => p.id === id)!);
+		if (plaetze.every((pl, j) => l[pl].id === ids[j])) return false;
+		const kopie = [...l];
+		plaetze.forEach((pl, j) => (kopie[pl] = neu[j]));
+		o[f] = kopie;
+	});
+}
+
 export function packWeg(aktionId: string, liste: PackListe, id: string): Umkehr | null {
 	return aendern(aktionId, (o) => {
 		const f = packFeld(liste);

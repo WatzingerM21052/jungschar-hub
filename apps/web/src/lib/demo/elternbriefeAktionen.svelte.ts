@@ -13,6 +13,7 @@ import { elternabendKalenderAbgleichen } from './abendKalender.svelte';
 import { aktionen, type AktionDetail } from './aktionen';
 import { eigeneKinder } from './familie.svelte';
 import { lokalIso } from './minis';
+import { packGruppen } from './lagerorga';
 import {
 	demo,
 	demoJetzt,
@@ -96,12 +97,13 @@ export function briefKontext(b: Pick<Elternbrief, 'gruppen' | 'bezug'>): BriefKo
 	const plan = demo.lagerplaene[aktion.id];
 	const orga = demo.lagerorga[aktion.id];
 	const tage = plan?.tage ?? [];
-	const packliste: { kategorie: string; posten: string[] }[] = [];
-	for (const p of orga?.packKinder ?? []) {
-		const gruppe = packliste.find((x) => x.kategorie === p.kategorie);
-		if (gruppe) gruppe.posten.push(p.text);
-		else packliste.push({ kategorie: p.kategorie, posten: [p.text] });
-	}
+	// Gleiche Reihenfolge wie Packliste und Druck (Kategorien je Lager).
+	const packliste = orga
+		? packGruppen(orga.packKinder, orga.packKategorien.kinder).map((g) => ({
+				kategorie: g.k,
+				posten: g.p.map((p) => p.text)
+			}))
+		: [];
 	kontext.lager = {
 		abfahrt: tage[0]?.datum,
 		rueckkehr: tage.at(-1)?.datum,
