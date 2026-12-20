@@ -11,7 +11,6 @@ import { aktionen } from './aktionen';
 import { anmeldungen } from './anmeldungen';
 import {
 	ABTEILUNGEN,
-	KASSA_KATEGORIEN,
 	PROGRAMM_ABTEILUNG,
 	TODO_VORLAGE,
 	datumPlus,
@@ -23,6 +22,9 @@ import {
 	type Dienst,
 	type Essen,
 	type KassaKategorie,
+	kassaKategorienFehler,
+	kassaWaehlbar,
+	packKategorienFehler,
 	type KuecheZahlen,
 	type Kleingruppe,
 	type Lagerorga,
@@ -436,26 +438,31 @@ export function leitungsdienstSetzen(
 
 export function budgetSetzen(
 	aktionId: string,
-	kategorie: KassaKategorie,
+	kategorie: string,
 	cent: number | null
 ): Umkehr | null {
 	return aendern(aktionId, (o) => {
-		if (cent === null || cent <= 0) delete o.budget[kategorie];
-		else o.budget[kategorie] = Math.round(cent);
+		const k = o.kassaKategorien.find((x) => x.id === kategorie);
+		if (cent !== null && cent > 0 && (!k || k.aus || k.art !== 'ausgabe')) return false;
+		if (cent === null || cent <= 0) {
+			if (!(kategorie in o.budget)) return false;
+			delete o.budget[kategorie];
+		} else o.budget[kategorie] = Math.round(cent);
 	});
 }
 
 /** Neue Buchung; Betrag positiv in Cent, `einnahme` gibt das Vorzeichen. Gibt die Belegnummer mit. */
 export function buchen(
 	aktionId: string,
-	b: { datum: string; text: string; cent: number; einnahme: boolean; kategorie: KassaKategorie }
+	b: { datum: string; text: string; cent: number; einnahme: boolean; kategorie: string }
 ): { nr: number; umkehr: Umkehr } | null {
 	const text = kurz(b.text, MAX.text);
-	if (!text || !istDatum(b.datum) || !(b.cent > 0) || !KASSA_KATEGORIEN.includes(b.kategorie))
-		return null;
+	if (!text || !istDatum(b.datum) || !(b.cent > 0)) return null;
 	let nr = 0;
 	const umkehr = aendern(aktionId, (o) => {
 		if (o.buchungen.length >= MAX.buchungen) return false;
+		const art = b.einnahme ? 'einnahme' : 'ausgabe';
+		if (!kassaWaehlbar(o.kassaKategorien, art).some((k) => k.id === b.kategorie)) return false;
 		nr = naechsteBelegNr(o.buchungen);
 		o.buchungen.push({
 			nr,
@@ -484,5 +491,57 @@ export function stornieren(aktionId: string, nr: number, datum: string): Umkehr 
 		};
 		b.storniertDurch = neu.nr;
 		o.buchungen.push(neu);
+	});
+}
+
+// ---------- Kategorien je Lager (20.12.) ----------
+
+/**
+ * Speichert die ganze Kategorienliste der Kassa aus dem Dialog: Namen,
+ * Reihenfolge, neue, ausgeblendete. Kategorien mit Buchungen dürfen nur
+ * ausgeblendet werden. Budget für ausgeblendete, gelöschte oder Einnahme-
+ * Kategorien fällt weg.
+ */
+export function kassaKategorienSetzen(aktionId: string, liste: KassaKategorie[]): Umkehr | null {
+	const sauber = liste.map((k) => ({
+		id: k.id,
+		name: k.name.replace(/\s+/g, ' ').trim(),
+		art: k.art,
+		...(k.aus ? { aus: true as const } : {})
+	}));
+	return aendern(aktionId, (o) => {
+		if (kassaKategorienFehler(sauber, o.buchungen)) return false;
+		if (JSON.stringify(sauber) === JSON.stringify(o.kassaKategorien)) return false;
+		o.kassaKategorien = sauber;
+		for (const id of Object.keys(o.budget)) {
+			const k = sauber.find((x) => x.id === id);
+			if (!k || k.aus || k.art !== 'ausgabe') delete o.budget[id];
+		}
+	});
+}
+
+/**
+ * Speichert die Kategorien einer Packliste. `alt` ist der bisherige Name
+ * (fehlt bei neuen): Umbenennen nimmt die Posten mit, Posten einer
+ * entfernten Kategorie wandern in die erste verbleibende.
+ */
+export function packKategorienSetzen(
+	aktionId: string,
+	liste: PackListe,
+	kategorien: { alt?: string; name: string }[]
+): Umkehr | null {
+	const sauber = kategorien.map((k) => ({ alt: k.alt, name: k.name.replace(/\s+/g, ' ').trim() }));
+	const namen = sauber.map((k) => k.name);
+	if (packKategorienFehler(namen)) return null;
+	return aendern(aktionId, (o) => {
+		const vorher = o.packKategorien[liste];
+		if (JSON.stringify(vorher) === JSON.stringify(namen)) return false;
+		const neuName = Object.fromEntries(sauber.filter((k) => k.alt).map((k) => [k.alt!, k.name]));
+		for (const p of o[packFeld(liste)]) {
+			const n = Object.hasOwn(neuName, p.kategorie) ? neuName[p.kategorie] : undefined;
+			if (n) p.kategorie = n;
+			else if (vorher.includes(p.kategorie)) p.kategorie = namen[0];
+		}
+		o.packKategorien[liste] = namen;
 	});
 }

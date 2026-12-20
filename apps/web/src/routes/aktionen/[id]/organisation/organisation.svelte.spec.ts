@@ -133,7 +133,7 @@ describe('Block E2: Lager-Organisation', () => {
 		await page.getByRole('textbox', { name: /Betrag/ }).fill('23,40');
 		await page.getByRole('button', { name: 'Buchen' }).click();
 		await expect.poll(() => o().buchungen.length).toBe(n + 1);
-		expect(o().buchungen.at(-1)).toMatchObject({ cent: -2340, kategorie: 'Essen' });
+		expect(o().buchungen.at(-1)).toMatchObject({ cent: -2340, kategorie: 'essen' });
 		const nr = o().buchungen.at(-1)!.nr;
 		await page.getByRole('button', { name: `Stornieren: Beleg ${nr}` }).click();
 		await page.getByRole('button', { name: 'Stornieren', exact: true }).click();
@@ -148,5 +148,9 @@ describe('Block E2: Lager-Organisation', () => {
 		await expect.element(page.getByText(/Dir fehlt das Recht „planen“/)).toBeVisible();
 		expect(document.querySelector<HTMLButtonElement>('.mahl-knopf')?.disabled).toBe(true);
 		expect(document.querySelector('[aria-label^="Löschen:"]')).toBeNull();
+		await reiter('Kassa');
+		await expect
+			.element(page.getByRole('button', { name: 'Kategorien', exact: true }))
+			.not.toBeInTheDocument();
 	});
 });

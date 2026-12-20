@@ -3,17 +3,20 @@
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import {
-		KINDER_KATEGORIEN,
-		TEAM_KATEGORIEN,
+		istDaheimKategorie,
+		packGruppen,
+		packKategorienFehler,
 		type Lagerorga,
 		type PackPosten
 	} from '#lib/demo/lagerorga.ts';
 	import {
 		packDazu,
 		packHaken,
+		packKategorienSetzen,
 		packWeg,
 		type PackListe
 	} from '#lib/demo/lagerorgaAktionen.svelte.ts';
+	import KategorienDialog, { type KategorieEintrag } from './KategorienDialog.svelte';
 	import { lagerMaterial, type Lagerplan } from '#lib/demo/lagerplan.ts';
 	import { lagerSammlung } from '#lib/demo/lagerplanAktionen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -32,17 +35,27 @@
 	}: { aktionId: string; orga: Lagerorga; plan: Lagerplan | null; darf: boolean } = $props();
 
 	let liste = $state<PackListe>('kinder');
-	const kategorien = $derived<readonly string[]>(
-		liste === 'kinder' ? KINDER_KATEGORIEN : TEAM_KATEGORIEN
-	);
+	const kategorien = $derived<readonly string[]>(orga.packKategorien[liste]);
 	const posten = $derived(liste === 'kinder' ? orga.packKinder : orga.packTeam);
-	const gruppen = $derived.by(() => {
-		const bekannt = kategorien.map((k) => ({ k, p: posten.filter((x) => x.kategorie === k) }));
-		const rest = posten.filter((x) => !kategorien.includes(x.kategorie));
-		return [...bekannt, ...(rest.length ? [{ k: 'Sonstiges', p: rest }] : [])].filter(
-			(g) => g.p.length
+	const gruppen = $derived(packGruppen(posten, kategorien));
+
+	// Kategorien (20.12.): je Lager und Liste selbst einstellen
+	let kategorienOffen = $state(false);
+	const kategorienEintraege = $derived<KategorieEintrag[]>(
+		kategorien.map((k) => ({
+			id: k,
+			name: k,
+			anzahl: posten.filter((p) => p.kategorie === k).length
+		}))
+	);
+	function kategorienSpeichern(l: KategorieEintrag[]) {
+		const u = packKategorienSetzen(
+			aktionId,
+			liste,
+			l.map((e) => ({ alt: e.id.startsWith('neu-') ? undefined : e.id, name: e.name }))
 		);
-	});
+		if (u) melden('Kategorien gespeichert.', { rueckgaengig: u });
+	}
 	const programm = $derived<PackPosten[]>(
 		liste === 'team' && plan
 			? lagerMaterial(plan, lagerSammlung()).map((m) => ({
@@ -79,6 +92,13 @@
 		? 'Geht gedruckt mit dem Elternbrief an die Familien.'
 		: `Für Leitung, Küche und Haus, mit dem Material aus dem Programm. Gepackt: ${gepacktZahl} von ${alleTeam.length}.`}
 >
+	{#snippet aktion()}
+		{#if darf}
+			<button type="button" class="knopf-klein" onclick={() => (kategorienOffen = true)}
+				><Icon name="tag" groesse={16} /> Kategorien</button
+			>
+		{/if}
+	{/snippet}
 	<div class="wahl">
 		<Umschalter
 			bezeichnung="Welche Packliste"
@@ -91,7 +111,7 @@
 	</div>
 
 	{#each [...gruppen, ...(programm.length ? [{ k: 'Aus dem Programm', p: programm }] : [])] as g (g.k)}
-		<h3 class={['gruppenkopf', { warn: g.k === 'Bitte zu Hause lassen' }]}>
+		<h3 class={['gruppenkopf', { warn: istDaheimKategorie(g.k) }]}>
 			{g.k} <span class="zahl">{g.p.length}</span>
 		</h3>
 		<ul class="liste">
@@ -144,6 +164,18 @@
 		</form>
 	{/if}
 </OrgaKarte>
+
+{#if darf}
+	<KategorienDialog
+		bind:offen={kategorienOffen}
+		titel={liste === 'kinder' ? 'Kategorien: Für die Kinder' : 'Kategorien: Fürs Team'}
+		erklaerung="Gilt nur für dieses Lager. Umbenennen nimmt die Posten mit."
+		eintraege={kategorienEintraege}
+		zaehlwort={(n) => (n === 1 ? '1 Posten' : `${n} Posten`)}
+		listeFehler={(l) => packKategorienFehler(l.map((e) => e.name))}
+		onspeichern={kategorienSpeichern}
+	/>
+{/if}
 
 <style>
 	.wahl {

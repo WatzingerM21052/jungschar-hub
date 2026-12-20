@@ -1,9 +1,11 @@
 <script lang="ts">
 	import {
-		KINDER_KATEGORIEN,
 		dienstSchluessel,
 		euro,
+		istDaheimKategorie,
+		kassaName,
 		kassaStand,
+		packGruppen,
 		kinderdienstPlan,
 		type Lagerorga
 	} from '#lib/demo/lagerorga.ts';
@@ -53,14 +55,11 @@
 {:else if was === 'packliste'}
 	<div class="druck bogen" data-was="packliste">
 		<h1>{titel}: Was kommt mit?</h1>
-		{#each KINDER_KATEGORIEN as k (k)}
-			{@const p = orga.packKinder.filter((x) => x.kategorie === k)}
-			{#if p.length}
-				<h2>{k}</h2>
-				<ul class={k === 'Bitte zu Hause lassen' ? 'punkte' : 'haken'}>
-					{#each p as x (x.id)}<li>{x.text}</li>{/each}
-				</ul>
-			{/if}
+		{#each packGruppen(orga.packKinder, orga.packKategorien.kinder) as g (g.k)}
+			<h2>{g.k}</h2>
+			<ul class={istDaheimKategorie(g.k) ? 'punkte' : 'haken'}>
+				{#each g.p as x (x.id)}<li>{x.text}</li>{/each}
+			</ul>
 		{/each}
 	</div>
 {:else if was === 'dienste'}
@@ -106,7 +105,7 @@
 						<td>{b.nr}</td>
 						<td>{tagText(b.datum)}</td>
 						<td>{b.text}{b.storniertDurch ? ` (storniert durch ${b.storniertDurch})` : ''}</td>
-						<td>{b.kategorie}</td>
+						<td>{kassaName(orga.kassaKategorien, b.kategorie)}</td>
 						<td class="zahl">{euro(b.cent)}</td>
 						<td class="zahl">{euro(b.stand)}</td>
 					</tr>

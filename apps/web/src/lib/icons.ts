@@ -518,6 +518,23 @@ export const icons = {
 		'M3 3v5h5',
 		'M12 7v5l4 2'
 	],
+	eye: [
+		// Lucide „eye“: Kategorie wieder einblenden (20.12.)
+		'M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0',
+		{ kreis: { cx: 12, cy: 12, r: 3 } }
+	],
+	'eye-off': [
+		// Lucide „eye-off“: Kategorie mit Buchungen ausblenden statt löschen
+		'M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49',
+		'M14.084 14.158a3 3 0 0 1-4.242-4.242',
+		'M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143',
+		'm2 2 20 20'
+	],
+	tag: [
+		// Lucide „tag“: Kategorien je Lager einstellen
+		'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z',
+		{ kreis: { cx: 7.5, cy: 7.5, r: 0.5, fill: 'currentColor' } }
+	],
 	'calendar-check': [
 		// Lucide „calendar-check“: Zusage zum Elternabend (Block F2)
 		'M8 2v4',
