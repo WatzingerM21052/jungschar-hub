@@ -55,7 +55,8 @@ describe('ErfolgKnopf', () => {
 		await render(ErfolgKnopf, {
 			ton: 'neutral',
 			ansage: 'Zurückgezogen',
-			dauer: 200,
+			// Lang genug, dass der Haken auch auf einem ausgelasteten Rechner noch steht.
+			dauer: 2000,
 			onaktion: vi.fn(),
 			children: text('Ich kann')
 		});
