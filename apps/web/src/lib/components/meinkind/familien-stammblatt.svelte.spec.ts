@@ -24,7 +24,9 @@ describe('Familien-Stammblatt wie bei der Leitung', () => {
 		const marken = page.getByRole('list', { name: 'Auf einen Blick' });
 		await expect.element(marken.getByText(/Allergie:/)).toBeVisible();
 		await expect.element(marken.getByText(/Fotos:/)).toBeVisible();
-		const reihenfolge = [...document.querySelectorAll('.abschnitte .abschnitt[id]')].map((e) => e.id);
+		const reihenfolge = [...document.querySelectorAll('.abschnitte .abschnitt[id]')].map(
+			(e) => e.id
+		);
 		expect(reihenfolge).toEqual([
 			'stammdaten',
 			'erlaubnisse',
