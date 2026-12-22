@@ -433,6 +433,8 @@
 		cursor: pointer;
 	}
 	.material input {
+		/* Schrumpft sonst neben zweizeiligem Text (H-LAY-02). */
+		flex: none;
 		width: 20px;
 		height: 20px;
 		margin: 2px 0 0;

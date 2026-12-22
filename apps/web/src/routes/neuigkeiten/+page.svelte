@@ -37,7 +37,11 @@
 {#if leitung}
 	<RueckLink href={resolve('/leitung')} text="Leitungsraum" bezeichnung="Zurück zum Leitungsraum" />
 {:else}
-	<RueckLink href={resolve('/')} text={wortschatz.start.name} bezeichnung="Zurück zur Startseite" />
+	<RueckLink
+		href={resolve('/')}
+		text={wortschatz.start.name}
+		bezeichnung="Zurück zum {wortschatz.start.name}"
+	/>
 {/if}
 
 <NeuigkeitenListe bind:filter onfilter={inAdresse} />

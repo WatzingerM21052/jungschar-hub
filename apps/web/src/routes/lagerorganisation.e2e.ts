@@ -10,7 +10,7 @@ test('Lager-Organisation: Karte im Leitungsraum, Mahlzeit planen, Einkauf, Buchu
 	await expect(page.getByText(/8 von 21 Mahlzeiten geplant/)).toBeVisible();
 
 	await page
-		.getByRole('button', { name: /Mittagessen: noch offen/ })
+		.getByRole('button', { name: /Mittagessen: Noch offen/ })
 		.first()
 		.click();
 	const dialog = page.getByRole('dialog');

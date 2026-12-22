@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ruhig } from '#lib/rueckmeldung.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
@@ -85,7 +86,7 @@
 		await tick();
 		liste
 			?.querySelector(`[data-k="${k}"]`)
-			?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+			?.scrollIntoView({ block: 'nearest', behavior: ruhig() ? 'auto' : 'smooth' });
 	}
 
 	function hinzufuegen(art: BausteinArt) {
@@ -203,7 +204,7 @@
 <RueckLink
 	href={resolve('/leitung/elternbriefe')}
 	text="Elternbriefe"
-	bezeichnung="Zurück zu den Elternbriefen"
+	bezeichnung="Zurück zu: Elternbriefe"
 />
 
 {#if !brief || !kontext}

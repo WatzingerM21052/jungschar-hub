@@ -49,15 +49,23 @@
 		</div>
 		<div class="inhalt" {@attach gezeigt}>{@render children()}</div>
 	</section>
+{:else if info}
+	<!-- Ein Knopf darf nicht im `summary` stecken (H-BAR-02): Das ⓘ liegt darüber, der Kopf lässt Platz. -->
+	<div class="mit-info">
+		<span class="info-platz">{@render info()}</span>
+		{@render klappe()}
+	</div>
 {:else}
+	{@render klappe()}
+{/if}
+
+{#snippet klappe()}
 	<details {id} class="abschnitt {ton ?? ''}" bind:open={offen}>
 		<summary class="kopf">
 			<span class="symbol" aria-hidden="true"><Icon name={icon} groesse={20} /></span>
 			<span class="titel">{titel}</span>
-			<span class="zusammenfassung">{zusammenfassung}</span>
-			<!-- ⓘ rechts neben dem Pfeil-Bereich, nicht in der Mitte der Zeile: ein Tipp
-			     auf den Kopf soll weiter auf- und zuklappen (Design-Runde B2). -->
-			{#if info}{@render info()}{/if}
+			<span class="zusammenfassung" class:kurz={zusammenfassung.length < 4}>{zusammenfassung}</span>
+			{#if info}<span class="luecke" aria-hidden="true"></span>{/if}
 			<span class="pfeil" aria-hidden="true">
 				<svg viewBox="0 0 16 16" width="16" height="16" class:offen
 					><path
@@ -75,7 +83,7 @@
 			<div class="inhalt" {@attach gezeigt}>{@render children()}</div>
 		{/if}
 	</details>
-{/if}
+{/snippet}
 
 <style>
 	.abschnitt {
@@ -87,7 +95,7 @@
 		list-style: none;
 		display: flex;
 		align-items: center;
-		gap: var(--abstand-3);
+		gap: var(--luft, var(--abstand-3));
 		min-height: 60px;
 		padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) var(--abstand-2);
 		border-radius: var(--radius-gross);
@@ -129,17 +137,41 @@
 		margin: 0;
 		font-size: inherit;
 		font-weight: 700;
-		flex-shrink: 0;
 	}
 	.zusammenfassung {
 		flex: 1;
-		min-width: 0;
+		/* Platz für ein übliches Wort, sonst wird lieber der Titel zweizeilig. */
+		min-width: 4.5rem;
 		text-align: right;
 		font-size: var(--text-mittel);
 		color: var(--text-leise);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
+		line-height: 1.3;
+		text-wrap: balance;
+		hyphens: auto;
+		hyphenate-limit-chars: 10;
+		overflow-wrap: anywhere;
+	}
+	.zusammenfassung.kurz {
+		min-width: 1.5rem;
+	}
+	/* ⓘ rechts neben dem Pfeil, nicht in der Mitte der Zeile (Design-Runde B2). */
+	.mit-info {
+		position: relative;
+	}
+	.luecke {
+		width: 28px;
+		flex-shrink: 0;
+	}
+	.info-platz {
+		position: absolute;
+		z-index: 1;
+		top: 0;
+		/* Innenrand + Pfeil + Abstand */
+		right: calc(var(--abstand-3) + 28px + var(--luft, var(--abstand-3)));
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 60px;
 	}
 	/* Derselbe Pfeil dreht sich weich (User 28.11.), statt die Form zu tauschen. */
 	.pfeil svg {
@@ -156,6 +188,16 @@
 		place-items: center;
 		border-radius: 50%;
 		color: var(--text-leise);
+	}
+	@media (max-width: 345px) {
+		.abschnitt,
+		.mit-info {
+			--luft: 6px;
+		}
+		.symbol {
+			width: 32px;
+			height: 32px;
+		}
 	}
 	.inhalt {
 		padding: 2px var(--abstand-3) var(--abstand-4);

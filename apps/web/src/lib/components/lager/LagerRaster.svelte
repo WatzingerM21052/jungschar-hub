@@ -84,6 +84,23 @@
 			z.hs.length ? `, ${z.hs.length} Hinweis${z.hs.length > 1 ? 'e' : ''}` : ''
 		}`;
 	}
+	const blockMeta = (z: ReturnType<typeof zelle>) =>
+		z.info
+			? [
+					`${z.info.minuten} Min`,
+					...(z.b.wer.length ? [z.b.wer.map(werName).join(', ')] : ['niemand eingeteilt'])
+				].join(' · ')
+			: '';
+	/** Beginnt mit dem sichtbaren Text, damit die Sprachsteuerung den Knopf findet (H-BAR-01). */
+	function blockName(name: string, f: ReturnType<typeof zeitfenster>, z: ReturnType<typeof zelle>) {
+		return [
+			`${name} · ${f.minuten} Min`,
+			...(z.info ? [z.info.titel, blockMeta(z)] : ['Noch offen']),
+			`${f.von}–${f.bis}`,
+			...(z.zeigeB ? ['Plan B'] : []),
+			...(z.hs.length ? [`${z.hs.length} Hinweis${z.hs.length > 1 ? 'e' : ''}`] : [])
+		].join(', ');
+	}
 	function standText(i: number) {
 		const s = staende[i];
 		return `${s.belegt} von ${s.alle} geplant${s.hinweise ? `, ${s.hinweise} ${s.hinweise === 1 ? 'Hinweis' : 'Hinweise'}` : ''}`;
@@ -179,7 +196,7 @@
 					<button
 						type="button"
 						class="ablauf-knopf"
-						aria-label="Tag bearbeiten: {formatTag(`${t.datum}T12:00`)}"
+						aria-label="Tagesablauf bearbeiten: {formatTag(`${t.datum}T12:00`)}"
 						onclick={() => ontag(tag)}
 						><Icon name="clock" groesse={16} /> <span>Tagesablauf</span></button
 					>
@@ -202,7 +219,7 @@
 								type="button"
 								class={['block', { leer: !z.info, warnt: z.hs.length > 0, regen: z.zeigeB }]}
 								disabled={!bearbeitbar}
-								aria-label={label(eintrag.text, f.von, f.bis, z)}
+								aria-label={blockName(eintrag.text, f, z)}
 								onclick={() => onblock(tag, eintrag.id)}
 							>
 								<span class="block-kopf">
@@ -223,14 +240,7 @@
 										<Icon name={ART_ICON[z.info.art]} groesse={16} />
 										<b>{z.info.titel}</b>
 									</span>
-									<span class="block-meta"
-										>{[
-											`${z.info.minuten} Min`,
-											...(z.b.wer.length
-												? [z.b.wer.map(werName).join(', ')]
-												: ['niemand eingeteilt'])
-										].join(' · ')}</span
-									>
+									<span class="block-meta">{blockMeta(z)}</span>
 								{:else}
 									<span class="block-offen">
 										{#if bearbeitbar}<Icon name="plus" groesse={16} />{/if} Noch offen

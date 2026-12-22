@@ -94,10 +94,10 @@
 									>
 								</span>
 								<span class="stand"><MinisStatus ton={e.ton} text={e.stand} /></span>
-								<span class="unsichtbar" id="{uid}-{e.id}-tag"
-									>{formatDatumLang(new Date(e.start))}</span
-								>
 							</button>
+							<span class="unsichtbar" id="{uid}-{e.id}-tag"
+								>{formatDatumLang(new Date(e.start))}</span
+							>
 						</li>
 					{/each}
 				</ul>

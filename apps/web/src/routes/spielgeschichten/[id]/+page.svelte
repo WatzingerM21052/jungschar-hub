@@ -490,6 +490,25 @@
 		align-items: center;
 		gap: var(--abstand-2);
 	}
+	/* Bei 320 px sonst zwei Zeilen: „Drucken“ zeigt dort nur das Symbol, der Name bleibt. */
+	@media (max-width: 345px) {
+		.werkzeuge {
+			gap: 2px;
+		}
+		.werkzeuge :global(.mit-text .pille) {
+			gap: 40px;
+			width: 40px;
+			height: 40px;
+			box-sizing: border-box;
+			padding: 0 0 0 10px;
+			justify-content: flex-start;
+			overflow: hidden;
+			white-space: nowrap;
+		}
+		.werkzeuge :global(.mit-text .pille > svg) {
+			flex: none;
+		}
+	}
 	.geplant {
 		display: inline-flex;
 		align-items: center;
@@ -710,6 +729,8 @@
 		cursor: pointer;
 	}
 	.material input {
+		/* Schrumpft sonst neben zweizeiligem Text (H-LAY-02). */
+		flex: none;
 		width: 20px;
 		height: 20px;
 		margin: 2px 0 0;

@@ -159,6 +159,12 @@
 		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
+	/* Am Handy bleibt der Text links auf der Fläche, rechts steht das Bild frei (H-FAD-14). */
+	@media (max-width: 639px) {
+		.text p {
+			max-width: 15rem;
+		}
+	}
 	.rechts {
 		display: flex;
 		flex-wrap: wrap;

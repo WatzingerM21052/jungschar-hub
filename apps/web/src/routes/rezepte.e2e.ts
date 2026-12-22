@@ -56,7 +56,7 @@ test('Rezepte: Reiter unter Anmeldungen & Küche, PDF importieren, eigene Rezept
 	await expect(page.locator('article .zutaten')).toContainText('450 g');
 	await page.getByRole('button', { name: '10', exact: true }).click();
 	await expect(page.locator('article .zutaten')).toContainText('750 g');
-	await page.getByRole('link', { name: 'Zurück zu den Rezepten' }).click();
+	await page.getByRole('link', { name: 'Zurück zu: Rezepte' }).click();
 	await expect(page.getByRole('link', { name: /Gemüsereis/ })).toBeVisible();
 });
 

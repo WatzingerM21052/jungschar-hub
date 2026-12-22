@@ -144,6 +144,25 @@
 		.text strong {
 			font-size: 0.85rem;
 		}
+		/* Ganz schmal zählt das Wort mehr als das Zeichen (H-LAY-01). */
+		@media (max-width: 379px) {
+			.reiter-link {
+				gap: 6px;
+				padding-inline: 8px;
+			}
+			.zeichen {
+				width: 24px;
+				height: 24px;
+			}
+		}
+		@media (max-width: 345px) {
+			.zeichen {
+				display: none;
+			}
+			.reiter-link {
+				justify-content: center;
+			}
+		}
 		/* Der Pfeil würde in der oberen Reihe in den Reiter darunter zeigen. */
 		.reiter:not(.zwei) .reiter-link[aria-current='page']::after {
 			display: none;

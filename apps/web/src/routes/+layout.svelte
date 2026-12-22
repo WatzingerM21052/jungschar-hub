@@ -57,6 +57,8 @@
 		// Gleiche Seite, nur andere Filter in der URL (z. B. Protokoll, Paket 6): kein Überblenden.
 		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
 		return new Promise((fertig) => {
+			// Zeichnet ein ausgelastetes Gerät gerade nicht, wartet der Wechsel nicht darauf.
+			setTimeout(fertig, 600);
 			document.startViewTransition(async () => {
 				fertig();
 				await navigation.complete;

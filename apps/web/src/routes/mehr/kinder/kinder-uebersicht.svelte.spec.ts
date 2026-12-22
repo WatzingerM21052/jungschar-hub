@@ -103,7 +103,7 @@ describe('Übersicht „Meine Kinder“', () => {
 		expect(pass.querySelectorAll('img')).toHaveLength(4);
 		const mehr = pass.querySelector('a.mehr')!;
 		expect(mehr.textContent).toBe('+8');
-		expect(mehr.getAttribute('aria-label')).toBe('8 weitere Abzeichen im Abenteuer-Pass');
+		expect(mehr.getAttribute('aria-label')).toBe('+8 weitere Abzeichen im Abenteuer-Pass');
 	});
 });
 

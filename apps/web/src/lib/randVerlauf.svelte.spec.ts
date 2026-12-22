@@ -18,6 +18,9 @@ describe('randVerlauf', () => {
 		expect(reihe.dataset.mehr).toBeUndefined();
 		reihe.insertAdjacentHTML('beforeend', '<i style="flex:none;width:450px">y</i>');
 		await expect.poll(() => reihe.dataset.mehr).toBe('rechts');
+		expect(reihe.tabIndex).toBe(0);
+		reihe.insertAdjacentHTML('beforeend', '<button style="flex:none">z</button>');
+		await expect.poll(() => reihe.getAttribute('tabindex')).toBeNull();
 		expect(getComputedStyle(reihe).maskImage).toContain('gradient');
 		reihe.scrollLeft = 100;
 		await expect.poll(() => reihe.dataset.mehr).toBe('links rechts');

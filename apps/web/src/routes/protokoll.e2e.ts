@@ -102,7 +102,7 @@ test('Kind-Protokoll: freigeben, Familie sieht es, Freigabe zurücknehmen', asyn
 	await expect(protokollAbschnitt(page)).toBeVisible();
 	await protokollAbschnitt(page).locator('summary').click();
 	// User 30.11.: Der Erklärsatz steht hinter ⓘ.
-	await protokollAbschnitt(page).getByRole('button', { name: 'Was heißt „Protokoll“?' }).click();
+	await page.getByRole('button', { name: 'Was heißt „Protokoll“?' }).click();
 	await expect(
 		page
 			.getByRole('dialog', { name: 'Protokoll' })
