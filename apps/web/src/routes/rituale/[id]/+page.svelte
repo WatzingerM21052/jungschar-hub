@@ -27,7 +27,7 @@
 
 <svelte:head><title>{r?.titel ?? 'Ritual'} · Rituale · Jungschar-Hub</title></svelte:head>
 
-<RueckLink href={resolve('/rituale')} text="Rituale" bezeichnung="Zurück zu den Ritualen" />
+<RueckLink href={resolve('/rituale')} text="Rituale" bezeichnung="Zurück zu: Rituale" />
 {#if !r}
 	<SeitenKopf titel="Ritual" />
 	<Leer titel="Dieses Ritual gibt es nicht" text="In der Sammlung findest du alle anderen." />

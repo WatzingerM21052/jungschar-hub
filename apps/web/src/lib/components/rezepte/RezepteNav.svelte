@@ -60,4 +60,18 @@
 		font-size: var(--text-etikett);
 		text-align: center;
 	}
+	@media (max-width: 379px) {
+		.reiter {
+			display: flex;
+		}
+		a {
+			flex: 1 1 auto;
+			justify-content: center;
+			padding: 0 8px;
+			white-space: nowrap;
+		}
+		a > :global(svg) {
+			display: none;
+		}
+	}
 </style>

@@ -230,7 +230,7 @@
 <RueckLink
 	href="{resolve('/leitung/elternbriefe')}?ansicht=elternabende"
 	text="Elternabende"
-	bezeichnung="Zurück zu den Elternabenden"
+	bezeichnung="Zurück zu: Elternabende"
 />
 
 {#if !sichtbar || !zeit}

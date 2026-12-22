@@ -100,13 +100,32 @@
 	input {
 		font: inherit;
 		min-height: 44px;
-		min-width: 0;
+		min-width: 7.6em;
 		flex: 1 1 auto;
 		padding: 0 var(--abstand-2);
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		color: var(--text);
+	}
+	/* Am Handy steht „Gehe zu“ klein über dem Feld, damit das Datum ganz zu sehen ist (H-LAY-04). */
+	@media (max-width: 759px) {
+		.werkzeug {
+			align-items: flex-end;
+		}
+		.gehe-zu {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 2px;
+			font-size: var(--text-klein);
+		}
+		input {
+			flex: none;
+			width: 100%;
+			box-sizing: border-box;
+			font-size: 1rem;
+			font-weight: 400;
+		}
 	}
 	@media (min-width: 760px) {
 		.gehe-zu {

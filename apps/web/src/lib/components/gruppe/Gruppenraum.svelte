@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { asset, resolve } from '$app/paths';
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -268,7 +269,7 @@
 					{#if geburtstage.length}<span><i class="l-geburtstag"></i>Geburtstag</span>{/if}
 				</span>
 			</div>
-			<ol class="tage" aria-label="Die nächsten {tage.length} Tage">
+			<ol {@attach randVerlauf} class="tage" aria-label="Die nächsten {tage.length} Tage">
 				{#each tage as t (t.tag)}
 					{@const erster = t.termine[0]}
 					{@const datum = alsDatum(t.tag)}

@@ -166,9 +166,9 @@
 						type="button"
 						class={['mahl-knopf', { leer: !g, warnt }]}
 						disabled={!darf}
-						aria-label="{i + 1}. Tag, {m.text}: {g ? g.name : 'noch offen'}{alt
-							? `, Alternative ${alt.name}`
-							: ''}"
+						aria-label="{m.zeit} {m.text}: {g ? g.name : 'Noch offen'}{alt
+							? `, Alternative: ${alt.name}`
+							: ''}{warnt ? ', Hinweis' : ''}, {i + 1}. Tag"
 						onclick={() =>
 							waehlen(m.schluessel, `${formatDatumLang(new Date(`${t.datum}T12:00`))} · ${m.text}`)}
 					>

@@ -170,7 +170,7 @@
 <svelte:window onbeforeprint={blattZeigen} />
 <svelte:head><title>{rezept?.name ?? 'Rezept'} · Rezepte · Jungschar-Hub</title></svelte:head>
 
-<RueckLink href={resolve('/leitung/rezepte')} text="Rezepte" bezeichnung="Zurück zu den Rezepten" />
+<RueckLink href={resolve('/leitung/rezepte')} text="Rezepte" bezeichnung="Zurück zu: Rezepte" />
 
 {#if !rezept}
 	<Leer

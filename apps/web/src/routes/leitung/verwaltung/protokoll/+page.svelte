@@ -209,6 +209,7 @@
 		{/if}
 
 		<section class="verlauf" aria-label="Verlauf">
+			{#if !kindId}<h2 class="unsichtbar">Einträge</h2>{/if}
 			<ProtokollZeitleiste
 				{zeilen}
 				stichtag={kindId ? heute : undefined}
@@ -223,6 +224,15 @@
 {/if}
 
 <style>
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
 	.seite {
 		display: flex;
 		flex-direction: column;

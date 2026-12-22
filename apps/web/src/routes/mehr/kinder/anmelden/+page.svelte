@@ -56,7 +56,7 @@
 		// Nimmt auch den ganzen eingefügten Einladungs-Link an, nicht nur den Code.
 		const norm = codeAusEingabe(code);
 		if (!norm) {
-			codeFehler = 'Dieser Code ist ungültig.';
+			codeFehler = code.trim() ? 'Dieser Code ist ungültig.' : 'Bitte gib einen Code ein.';
 			return;
 		}
 

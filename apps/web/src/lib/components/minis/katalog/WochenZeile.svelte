@@ -758,6 +758,7 @@
 	}
 	.titel {
 		font-weight: 700;
+		hyphens: auto;
 		overflow-wrap: anywhere;
 	}
 	.titel.feiertag {

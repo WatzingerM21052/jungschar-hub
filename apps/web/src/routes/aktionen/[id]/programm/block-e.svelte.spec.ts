@@ -90,7 +90,7 @@ describe('Block E1: Lagerprogramm', () => {
 		anmelden('leitung');
 		await zeigen();
 		await page.getByRole('tab', { name: /Di/ }).click();
-		await page.getByRole('button', { name: /Tag bearbeiten: Di/ }).click();
+		await page.getByRole('button', { name: /Tagesablauf bearbeiten: Di/ }).click();
 		const dialog = page.getByRole('dialog');
 		await dialog.getByRole('button', { name: 'Fester Punkt' }).click();
 		await dialog.getByRole('button', { name: 'Programmblock' }).click();
@@ -111,7 +111,7 @@ describe('Block E1: Lagerprogramm', () => {
 		anmelden('leitung');
 		await zeigen();
 		await page.getByRole('tab', { name: /Di/ }).click();
-		await page.getByRole('button', { name: /Tag bearbeiten: Di/ }).click();
+		await page.getByRole('button', { name: /Tagesablauf bearbeiten: Di/ }).click();
 		const dialog = page.getByRole('dialog');
 		await dialog.getByRole('button', { name: 'Mittagessen entfernen' }).click();
 		await dialog.getByRole('button', { name: 'Speichern' }).click();
@@ -126,7 +126,9 @@ describe('Block E1: Lagerprogramm', () => {
 		await page.getByRole('tab', { name: /Mi/ }).click();
 		await expect
 			.element(
-				page.getByRole('button', { name: /Vormittag, 08:30–12:00: Stationenlauf im Haus, Plan B/ })
+				page.getByRole('button', {
+					name: /Vormittag · .*Stationenlauf im Haus.*08:30–12:00, Plan B/
+				})
 			)
 			.toBeInTheDocument();
 	});
@@ -136,7 +138,7 @@ describe('Block E1: Lagerprogramm', () => {
 		await zeigen();
 		await page.getByRole('tab', { name: /Fr/ }).click();
 		const tag = page.getByRole('region', { name: /Lagertag/ });
-		await tag.getByRole('button', { name: /Vormittag.*noch offen/ }).click();
+		await tag.getByRole('button', { name: /Vormittag.*Noch offen/ }).click();
 		const dialog = page.getByRole('dialog');
 		await dialog.getByRole('radio', { name: 'Eigener Punkt' }).click();
 		await dialog.getByRole('textbox', { name: 'Was' }).fill('Schnitzeljagd im Dorf');

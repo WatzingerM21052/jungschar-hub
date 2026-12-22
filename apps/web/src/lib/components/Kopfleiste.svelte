@@ -107,6 +107,25 @@
 			display: none;
 		}
 	}
+	/* Schmale Geräte: enger stellen, sonst liegt die Glocke auf dem Testdaten-Badge (H4). */
+	@media (max-width: 379px) {
+		.kopfleiste.handy {
+			gap: 2px;
+			padding-inline: 12px;
+		}
+		.marke {
+			flex: 1;
+			gap: var(--abstand-2);
+		}
+		.marke :global(.badge::after) {
+			display: none;
+		}
+	}
+	@media (max-width: 339px) {
+		.wortmarke {
+			font-size: 18px;
+		}
+	}
 	/* Sehr schmale Geräte (unter 375 px): Ohne Verbindung weicht das Testdaten-Badge der Marke. */
 	@media (max-width: 374px) {
 		.marke.offline :global(.badge) {

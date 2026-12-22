@@ -132,7 +132,7 @@ test('„Alle Neuigkeiten“ führt zur Liste, „Start“ bleibt aktiv', async 
 	await expect(
 		hauptnavigation(page).getByRole('link', { name: 'Start', exact: true })
 	).toHaveAttribute('aria-current', 'page');
-	await page.getByRole('link', { name: 'Zurück zur Startseite' }).click();
+	await page.getByRole('link', { name: 'Zurück zum Start' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Hallo');
 });
 

@@ -12,7 +12,7 @@ test('Lagerprogramm: Karte im Leitungsraum, Block mit Idee füllen, Material fü
 	// Tagesansicht: in der Tagesleiste den Freitag wählen.
 	await page.getByRole('tab', { name: /Fr/ }).click();
 	const tag = page.getByRole('region', { name: /Lagertag/ });
-	await tag.getByRole('button', { name: /Abend.*noch offen/ }).click();
+	await tag.getByRole('button', { name: /Abend.*Noch offen/ }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByRole('combobox', { name: /Idee suchen/ }).fill('Lagerfeuerabend');
 	await page.getByRole('option', { name: /Lagerfeuerabend \(Gruppenstunde\)/ }).click();

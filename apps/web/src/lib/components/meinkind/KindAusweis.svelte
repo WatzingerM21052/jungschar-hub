@@ -130,7 +130,8 @@
 				</div>
 			</dl>
 			<div class="unten">
-				<section class="pass" aria-label="Abenteuer-Pass">
+				<!-- Gruppen statt Landmarken: Bei neun Kindern gäbe es sonst 27 gleichnamige (H-BAR-03). -->
+				<div class="pass" role="group" aria-label="Abenteuer-Pass">
 					<h3 class="eti">Abenteuer-Pass</h3>
 					<ul>
 						{#each pass.sichtbar as a, i (i)}
@@ -148,9 +149,9 @@
 								<a
 									class="mehr"
 									href={resolve('/mehr/pass')}
-									aria-label="{pass.mehr.toLocaleString(
-										'de-AT'
-									)} weitere Abzeichen im Abenteuer-Pass"
+									aria-label={pass.mehr > 99
+										? `99+ weitere Abzeichen im Abenteuer-Pass (${pass.mehr.toLocaleString('de-AT')})`
+										: `+${pass.mehr} weitere Abzeichen im Abenteuer-Pass`}
 									title="{pass.mehr.toLocaleString('de-AT')} weitere Abzeichen"
 									>{pass.mehr > 99 ? '99+' : `+${pass.mehr}`}</a
 								>
@@ -160,8 +161,8 @@
 							<li class="frei" aria-hidden="true"></li>
 						{/each}
 					</ul>
-				</section>
-				<section class="termine" aria-label="Nächste Termine">
+				</div>
+				<div class="termine" role="group" aria-label="Nächste Termine">
 					<h3 class="eti nur-schmal-versteckt">
 						{form === 'original' ? 'Nächstes' : 'Nächste Termine'}
 					</h3>
@@ -178,11 +179,15 @@
 					{:else}
 						<p class="leise">Gerade nichts geplant.</p>
 					{/if}
-				</section>
+				</div>
 			</div>
 		</div>
 
-		<section class="stempel" aria-label="Stempel{offen ? `, ${offen} offen` : ', alles erledigt'}">
+		<div
+			class="stempel"
+			role="group"
+			aria-label="Stempel{offen ? `, ${offen} offen` : ', alles erledigt'}"
+		>
 			<h3 class="eti">Stempel</h3>
 			{#if stempel}
 				<ul>
@@ -214,7 +219,7 @@
 			<a class="oeffnen" href={stammblatt}
 				>Stammblatt öffnen<Icon name="chevron-right" groesse="1em" /></a
 			>
-		</section>
+		</div>
 	</div>
 </article>
 
@@ -532,6 +537,19 @@
 	}
 
 	/* Breit (PC): Szene links, läuft nach rechts ins Papier; drei Spalten. */
+	/* Schmale Handys: Pass-Plätze in eigener Zeile, Stempel untereinander (H4). */
+	@container (max-width: 300px) {
+		.pass {
+			flex-wrap: wrap;
+		}
+		.stempel ul {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.marke {
+			flex-direction: row;
+			min-height: 44px;
+		}
+	}
 	@container (min-width: 820px) {
 		.innen {
 			grid-template-columns: 300px minmax(0, 1fr) 240px;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ruhig } from '#lib/rueckmeldung.ts';
 	import { druck } from '#lib/drucken.svelte.ts';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -151,7 +152,9 @@
 	async function ansehen() {
 		stammdatenOffen = true;
 		await tick();
-		document.getElementById('stammdaten')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		document
+			.getElementById('stammdaten')
+			?.scrollIntoView({ behavior: ruhig() ? 'auto' : 'smooth', block: 'start' });
 	}
 </script>
 

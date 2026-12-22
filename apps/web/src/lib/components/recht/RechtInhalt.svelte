@@ -28,7 +28,10 @@
 
 <style>
 	.inhalt {
+		min-width: 0;
 		display: grid;
+		/* Lange Wörter dürfen die Spalte nicht verbreitern (320 px). */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--abstand-3);
 		line-height: 1.65;
 		hyphens: auto;
