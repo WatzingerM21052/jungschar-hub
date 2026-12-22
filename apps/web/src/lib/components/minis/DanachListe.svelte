@@ -346,7 +346,7 @@
 	}
 	.mitte .titel {
 		font-weight: 700;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		line-height: 1.3;
 		overflow-wrap: anywhere;
 	}
@@ -366,7 +366,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--flaeche-zart);
 		color: var(--akzent-dunkel);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;
 	}
@@ -381,14 +381,14 @@
 		border-radius: 10px;
 	}
 	.marke.klein :global(.datumsmarke .unten) {
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.marke.klein :global(.datumsmarke .oben) {
-		font-size: 10px;
+		font-size: var(--text-etikett);
 	}
 	/* Zeitraum („20–26“) in 40 px: kleinere Ziffern, damit nichts abgeschnitten wird. */
 	.marke.bereich :global(.datumsmarke .unten) {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		letter-spacing: -0.02em;
 	}
 	/* Aufgeklappter Inhalt einer Zeile, bündig mit ihrem Text. */
@@ -401,7 +401,7 @@
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	/* Review K2: Chip und „Ändern“ rechts in der Zeile. */
 	.antwort-stand {

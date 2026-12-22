@@ -223,7 +223,7 @@
 		padding: 0;
 		margin-bottom: var(--abstand-1);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.wer-suche {
 		max-width: 260px;
@@ -243,7 +243,7 @@
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: 999px;
 		background: var(--flaeche);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		cursor: pointer;
 	}
 	.chip.an {
@@ -267,7 +267,7 @@
 		align-items: center;
 		gap: 6px;
 		margin: 0;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--hinweis-text);
 	}
 </style>

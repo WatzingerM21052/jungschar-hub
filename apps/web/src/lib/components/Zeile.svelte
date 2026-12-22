@@ -126,7 +126,7 @@
 	}
 	.titel {
 		font-weight: 700;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		line-height: 1.3;
 	}
 	.text {

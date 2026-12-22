@@ -80,7 +80,7 @@
 		padding: 0 16px;
 		border-radius: var(--radius-pille);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 		transition:
@@ -148,7 +148,7 @@
 		background: #fdc638;
 	}
 	.wo {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.hell .wo {

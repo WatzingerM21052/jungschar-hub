@@ -202,7 +202,7 @@
 		background: color-mix(in srgb, var(--ton) 22%, var(--papier-tief));
 		color: var(--text);
 		font: inherit;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		cursor: pointer;
 		box-shadow:
@@ -278,8 +278,8 @@
 	}
 	.datum {
 		padding: 7px 10px 0 0;
-		font-size: 12.5px;
-		font-weight: 600;
+		font-size: var(--text-klein);
+		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 		color: var(--text-leise);
 		text-align: right;
@@ -342,8 +342,8 @@
 	.marke {
 		padding: 0 7px;
 		border-radius: var(--radius-pille);
-		font-size: 11.5px;
-		font-weight: 600;
+		font-size: var(--text-etikett);
+		font-weight: 700;
 	}
 	.marke-neutral {
 		background: color-mix(in srgb, var(--papier-text) 8%, transparent);
@@ -429,7 +429,7 @@
 		background: #fbf7ea;
 		color: #3b2a12;
 		font-family: var(--schrift-anzeige);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		letter-spacing: 0.04em;
 	}
 	.griffloch {
@@ -465,7 +465,7 @@
 			grid-template-columns: 62px minmax(0, 1fr);
 		}
 		.datum {
-			font-size: 11.5px;
+			font-size: var(--text-etikett);
 			padding-right: 6px;
 		}
 		.was {

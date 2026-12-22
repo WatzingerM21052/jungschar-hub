@@ -50,7 +50,7 @@
 	}
 	.name {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

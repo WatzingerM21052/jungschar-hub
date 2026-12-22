@@ -266,7 +266,7 @@
 	}
 	.k-titel {
 		color: var(--text-leise);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -278,7 +278,7 @@
 	}
 	.k-leise {
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		hyphens: auto;
 	}
 	.k-symbol {
@@ -332,7 +332,7 @@
 		align-items: flex-start;
 		gap: 6px;
 		margin: 0 0 var(--abstand-3);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.hinweise {
@@ -382,7 +382,7 @@
 		color: var(--text);
 		text-align: left;
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		cursor: pointer;
 	}
 	.hinweise button:not(:disabled):hover {

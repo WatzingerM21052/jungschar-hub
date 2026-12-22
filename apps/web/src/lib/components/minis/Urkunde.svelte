@@ -248,7 +248,7 @@
 		margin: 0;
 		padding-top: var(--abstand-2);
 		border-top: 1px solid var(--u-tinte);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--u-leise);
 		text-align: left;
 	}
@@ -274,8 +274,8 @@
 	}
 	.stil-feierlich .ueberzeile,
 	.stil-bild .ueberzeile {
-		font-size: 15px;
-		font-weight: 600;
+		font-size: var(--text-lesen);
+		font-weight: 700;
 		letter-spacing: 0.28em;
 		text-transform: uppercase;
 		color: var(--u-ocker-dunkel);
@@ -376,10 +376,11 @@
 		background: var(--u-gelb);
 		color: var(--u-tinte);
 		font-size: 20px;
-		font-weight: 800;
+		font-weight: 700;
 	}
 	.stil-froehlich h1 {
 		font-family: var(--schrift-anzeige);
+		font-weight: 400;
 		font-size: 52px;
 		color: var(--u-petrol);
 	}

@@ -44,7 +44,7 @@
 		padding: 0 var(--abstand-3);
 		border-radius: var(--radius-klein);
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		text-decoration: none;
 	}

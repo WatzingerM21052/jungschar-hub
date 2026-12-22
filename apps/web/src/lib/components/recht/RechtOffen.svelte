@@ -64,7 +64,7 @@
 		padding: 0 7px;
 		border-radius: 4px;
 		color: #fff;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.marke.fehlt {

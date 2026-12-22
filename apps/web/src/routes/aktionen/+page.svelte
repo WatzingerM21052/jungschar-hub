@@ -326,7 +326,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -515,7 +515,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--erfolg);
 	}
@@ -525,7 +525,7 @@
 		gap: var(--abstand-1);
 	}
 	.frei {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.plaetze.knapp .frei {
@@ -556,7 +556,7 @@
 		gap: var(--abstand-2);
 	}
 	.klein {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.14em;
 		color: var(--farbe-ocker-dunkel);
@@ -626,7 +626,7 @@
 		}
 		.frist {
 			text-align: center;
-			font-size: 12px;
+			font-size: var(--text-etikett);
 			line-height: 1.3;
 		}
 	}

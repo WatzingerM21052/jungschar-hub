@@ -205,7 +205,7 @@
 	}
 	.leise {
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.zutaten {
 		grid-row: 2;
@@ -218,7 +218,7 @@
 		max-height: 35dvh;
 		overflow: auto;
 		background: var(--flaeche-zart, var(--akzent-hell));
-		font-size: 17px;
+		font-size: var(--text-h3);
 	}
 	.mitte {
 		grid-row: 3;
@@ -238,13 +238,13 @@
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.schritt {
 		margin: 0;
 		font-size: clamp(24px, 4.2vw, 38px);
 		line-height: 1.35;
-		font-weight: 600;
+		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.tipp {
@@ -254,7 +254,7 @@
 		padding: var(--abstand-3);
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
-		font-size: 17px;
+		font-size: var(--text-h3);
 	}
 	.unten {
 		grid-row: 4;
@@ -343,7 +343,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 	}

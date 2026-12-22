@@ -56,7 +56,7 @@
 	}
 	label {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.zeile {
 		display: flex;
@@ -73,7 +73,7 @@
 		background: var(--hintergrund);
 		color: var(--text);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	input:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);

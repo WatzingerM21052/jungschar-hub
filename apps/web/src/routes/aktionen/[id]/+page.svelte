@@ -281,7 +281,7 @@
 	}
 	.zusammen dd {
 		margin: 0;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.gesundheit {
 		display: flex;
@@ -446,7 +446,7 @@
 		gap: var(--abstand-1);
 	}
 	.schluss {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.knoepfe {
 		display: flex;
@@ -459,7 +459,7 @@
 		padding: 0;
 		display: grid;
 		gap: var(--abstand-1);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.stand li {
 		display: flex;
@@ -471,10 +471,10 @@
 		font-weight: 700;
 	}
 	.beendet {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.wen {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}

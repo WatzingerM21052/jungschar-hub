@@ -180,7 +180,7 @@
 		padding: 0 var(--abstand-3);
 		border-radius: var(--radius-pille);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.pille {

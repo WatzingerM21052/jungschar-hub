@@ -263,7 +263,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.haken {
 		display: inline-grid;

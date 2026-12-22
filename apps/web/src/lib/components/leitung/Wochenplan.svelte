@@ -59,7 +59,7 @@
 		font-size: var(--text-h2);
 	}
 	.stand {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--hinweis-text);
 	}
@@ -114,7 +114,7 @@
 		min-width: 0;
 	}
 	.wann {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	strong {

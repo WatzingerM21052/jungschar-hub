@@ -343,7 +343,7 @@
 	}
 	.held-glas :global(.eckdaten) {
 		color: var(--text);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		margin-top: var(--abstand-1);
 	}
 	.klassiker-liste {

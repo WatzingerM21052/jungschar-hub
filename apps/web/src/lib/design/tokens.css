@@ -217,8 +217,10 @@
 	/* Schriftstufen (B1 §3); h1 bleibt clamp(30px, 4.5vw, 42px) im SeitenKopf */
 	--text-h2: 22px; /* Abschnitt/Karte, Serif 400 */
 	--text-h3: 17px; /* Unterabschnitt, Sans 700 */
+	--text-lesen: 15px; /* Fließtext in Karten und Listen */
+	--text-mittel: 14px; /* Knöpfe, Felder, Nebentext */
 	--text-klein: 13px; /* Hilfe, Meta */
-	--text-etikett: 12px; /* Chips, Status, Sans 700 */
+	--text-etikett: 12px; /* Chips, Status, Sans 700; kleiner wird Schrift nirgends */
 	--text-ueberzeile: 12px; /* Sans 700, Großbuchstaben, letter-spacing 0.08em */
 
 	/*

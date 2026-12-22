@@ -218,15 +218,15 @@
 	}
 	.ziel label {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text);
 	}
 	.satz {
 		margin: var(--abstand-3) 0 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.fehler {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}

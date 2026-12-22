@@ -1072,7 +1072,7 @@
 	/* Feiertage wie am Papierplan rot, mit ✦ (P9a). */
 	.feiertag :global(.titel) {
 		color: var(--farbe-wappen-rot);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.plan {
 		margin-top: var(--abstand-3);
@@ -1111,7 +1111,7 @@
 	.fehler {
 		margin: 0;
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	/* Bündig mit der rechten Kante der Plan-Karte (max. 960 px). */
 	.erklaer-zeile {

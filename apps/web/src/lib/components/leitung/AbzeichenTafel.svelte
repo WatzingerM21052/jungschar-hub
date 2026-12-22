@@ -211,14 +211,14 @@
 	}
 	.abz-titel {
 		display: block;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		line-height: 1.15;
 		text-align: center;
 	}
 	.abz-zahl {
 		display: block;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		color: var(--text-leise);
 		text-align: center;
 	}
@@ -233,7 +233,7 @@
 	.kind-name {
 		margin-left: 8px;
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.summe {
 		margin-left: 6px;
@@ -241,7 +241,7 @@
 		border-radius: 999px;
 		background: var(--farbe-ocker-hell);
 		color: var(--farbe-ocker-dunkel);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	td {
@@ -275,7 +275,7 @@
 	}
 	@media (max-width: 599px) {
 		.kind-name {
-			font-size: 13px;
+			font-size: var(--text-klein);
 		}
 		.kind :global(.kreis) {
 			display: none;

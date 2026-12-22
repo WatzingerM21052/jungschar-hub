@@ -91,4 +91,13 @@ describe('Abenteuer-Pass-Seite', () => {
 			r.unmount();
 		}
 	});
+
+	it('Sternenhimmel: der Seitentitel ist auch am Tag hell (Nachthimmel dahinter)', async () => {
+		document.documentElement.dataset.tageszeit = 'vormittag';
+		passAnsichtSetzen('sternbild');
+		await zeigen();
+		const kopf = document.querySelector('.seitenkopf')!;
+		expect(getComputedStyle(kopf).color).toBe('rgb(255, 255, 255)');
+		delete document.documentElement.dataset.tageszeit;
+	});
 });

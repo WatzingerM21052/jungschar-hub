@@ -138,7 +138,7 @@
 		grid-column: 1 / -1;
 		margin: 0;
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 		font-size: var(--text-klein);
 	}
 	/* Schmal: Name über dem Feld, Knopf daneben. */

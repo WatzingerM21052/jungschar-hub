@@ -117,7 +117,7 @@
 		align-items: center;
 		gap: var(--abstand-2);
 		min-width: 0;
-		font-weight: 600;
+		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.zeitraum :global(svg) {

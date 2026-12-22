@@ -456,7 +456,7 @@
 	}
 	/* P9f2b §3.2: Grund eines Abschieds, nur für die Leitung. */
 	.grund {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text);
 		overflow-wrap: anywhere;
 	}

@@ -213,8 +213,8 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--text-mittel);
+		font-weight: 700;
 		cursor: pointer;
 		transition:
 			background-color 0.15s,
@@ -260,7 +260,7 @@
 		background: none;
 		color: var(--akzent);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		text-decoration: underline;
 		cursor: pointer;
@@ -490,7 +490,7 @@
 		padding: 1px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		font-size: var(--text-etikett);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.marke-neutral {
 		background: var(--flaeche-zart);

@@ -221,7 +221,7 @@
 		background: var(--farbe-petrol-500);
 		color: var(--akzent-text);
 		font-family: var(--schrift-anzeige);
-		font-size: 22px; /* Initiale im Kreis */
+		font-size: var(--text-h2); /* Initiale im Kreis */
 		line-height: 1;
 	}
 	.text {
@@ -236,7 +236,7 @@
 		overflow-wrap: anywhere;
 	}
 	.zusatz {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.informiert {

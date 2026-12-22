@@ -262,7 +262,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--erfolg-flaeche);
 		color: var(--erfolg);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
 	}

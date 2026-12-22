@@ -660,7 +660,7 @@
 	h3 {
 		margin: 0;
 		font-size: var(--text-ueberzeile);
-		font-weight: 800;
+		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--text-leise);
@@ -864,7 +864,7 @@
 	}
 	.ueberzeile {
 		font-size: var(--text-ueberzeile);
-		font-weight: 800;
+		font-weight: 700;
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--farbe-ocker-hell);
@@ -903,7 +903,7 @@
 		justify-items: center;
 		gap: 4px;
 		font-size: var(--text-klein);
-		font-weight: 800;
+		font-weight: 700;
 	}
 	.weg-bogen {
 		flex: 1;
@@ -930,7 +930,7 @@
 		background: var(--farbe-ocker-hell);
 		box-shadow: inset 0 0 0 2px var(--gruppenfarbe);
 		color: var(--gruppenfarbe);
-		font-weight: 800;
+		font-weight: 700;
 		font-size: calc(var(--groesse) * 0.45);
 		line-height: 1;
 	}
@@ -1048,7 +1048,7 @@
 		/* Etwas dunkler als --farbe-ocker (Pfarrlogo), damit Weiß 4,7:1 erreicht (vorher 3,8:1). */
 		background: #8f6e3d;
 		color: #fff;
-		font-weight: 800;
+		font-weight: 700;
 		font-size: var(--text-klein);
 	}
 	.filter {
@@ -1107,7 +1107,7 @@
 		padding: 4px 10px;
 		border-radius: 8px;
 		font-size: var(--text-klein);
-		font-weight: 800;
+		font-weight: 700;
 	}
 	.offen-marke {
 		background: var(--farbe-ocker-hell);
@@ -1253,7 +1253,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-weight: 800;
+		font-weight: 700;
 		text-decoration: none;
 		cursor: pointer;
 	}
@@ -1321,7 +1321,7 @@
 	.ring-zahl {
 		text-anchor: middle;
 		font-size: 8.5px;
-		font-weight: 800;
+		font-weight: 700;
 		fill: var(--text);
 	}
 	.ring-wort {
@@ -1368,7 +1368,7 @@
 	}
 	.stufe-zahl {
 		font-size: var(--text-klein);
-		font-weight: 800;
+		font-weight: 700;
 	}
 	.saeule {
 		position: relative;
@@ -1444,7 +1444,7 @@
 		display: grid;
 	}
 	.kommen-wort {
-		font-weight: 800;
+		font-weight: 700;
 		color: var(--farbe-ocker-dunkel);
 	}
 

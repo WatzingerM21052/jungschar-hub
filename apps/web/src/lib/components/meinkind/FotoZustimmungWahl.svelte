@@ -125,7 +125,7 @@
 	}
 	.einleitung {
 		margin: 0 0 var(--abstand-2);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.orte {
 		display: grid;

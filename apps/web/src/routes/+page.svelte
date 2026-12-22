@@ -577,7 +577,7 @@
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--text-stark);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		line-height: 1.5;
 	}
 
@@ -752,7 +752,7 @@
 	}
 	.weiter-leitung .pfeil {
 		color: var(--hinweis);
-		font-size: 22px;
+		font-size: var(--text-h2);
 	}
 
 	/* Beim ersten Anzeigen blenden die Abschnitte nacheinander ein, ohne Bewegung. */

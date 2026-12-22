@@ -87,7 +87,7 @@
 	}
 	label {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.optional {
 		font-weight: 400;
@@ -124,7 +124,7 @@
 		color: var(--text-leise);
 	}
 	.fehler {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}

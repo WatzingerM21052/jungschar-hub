@@ -575,7 +575,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 13.5px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 		transition:
@@ -597,7 +597,7 @@
 		color: var(--text);
 	}
 	.filterchip .zahl {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		opacity: 0.75;
 	}
 	.trenner {
@@ -614,7 +614,7 @@
 	}
 	.leise {
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.chip {
 		display: inline-flex;
@@ -623,7 +623,7 @@
 		padding: 1px 9px;
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--text) 7%, transparent);
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.chip.warn {
@@ -668,7 +668,7 @@
 		overflow-wrap: anywhere;
 	}
 	.klein {
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 	}
 	.knopf-klein {
 		display: inline-flex;
@@ -681,7 +681,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 	}

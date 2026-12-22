@@ -340,7 +340,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
-		font-size: 17px;
+		font-size: var(--text-h3);
 		letter-spacing: 0;
 		text-transform: none;
 		color: var(--text);
@@ -354,7 +354,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--hinweis);
 		color: var(--auf-hinweis);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.unsichtbar {
 		position: absolute;
@@ -399,7 +399,7 @@
 	}
 	.stempel small {
 		display: block;
-		font-size: 10.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.12em;
 		color: var(--zweit-text);

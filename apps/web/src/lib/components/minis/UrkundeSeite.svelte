@@ -151,7 +151,7 @@
 		gap: var(--abstand-1);
 		min-height: 44px;
 		color: var(--akzent);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.wahl {
 		display: flex;
@@ -167,7 +167,7 @@
 	}
 	.wahl-titel {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.jahre {
 		width: 11em;

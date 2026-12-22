@@ -149,7 +149,7 @@
 		}
 		.zeitraum {
 			margin: 0 0 3mm;
-			font-weight: 600;
+			font-weight: 700;
 		}
 		.gruss {
 			margin: 0 0 5mm;
@@ -179,7 +179,7 @@
 		.feiertag {
 			display: block;
 			color: #b3001b;
-			font-weight: 600;
+			font-weight: 700;
 			font-size: 10pt;
 		}
 		.obermini {

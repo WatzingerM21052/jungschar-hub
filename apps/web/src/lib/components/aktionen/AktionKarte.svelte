@@ -131,7 +131,7 @@
 	}
 	.kurz {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		line-height: 1.45;
 		color: var(--text-leise);
 	}
@@ -181,7 +181,7 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--flaeche) 90%, transparent);
 		color: var(--text);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.blatt {
@@ -200,7 +200,7 @@
 		padding: 4px 6px;
 		background: var(--zweit-akzent);
 		color: var(--akzent-text);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.12em;
 	}
@@ -213,7 +213,7 @@
 	}
 	.jahr {
 		padding-bottom: 7px;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 500;
 		color: var(--zweit-text);
 	}
@@ -230,7 +230,7 @@
 		padding: 0;
 		display: grid;
 		gap: 6px;
-		font-size: 13.5px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.fakten li {
@@ -248,7 +248,7 @@
 		margin-top: auto;
 	}
 	.frei {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.plaetze.knapp .frei {
@@ -264,7 +264,7 @@
 		gap: var(--abstand-2);
 		padding-top: 14px;
 		border-top: 1px solid var(--farbe-linie);
-		font-size: 13.5px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -316,7 +316,7 @@
 		height: 100%;
 	}
 	.datum {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.16em;
 		color: var(--zweit-text);
@@ -335,11 +335,11 @@
 	}
 	.heft .kurz {
 		max-width: 300px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.heft .fakten {
 		display: block;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		line-height: 1.6;
 	}
 	.pille {
@@ -349,7 +349,7 @@
 		padding: 5px 12px 5px 9px;
 		border-radius: var(--radius-pille);
 		background: var(--flaeche-zart);
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.pille.offen {
@@ -368,7 +368,7 @@
 		gap: var(--abstand-2);
 		padding-top: 12px;
 		border-top: 1px solid var(--farbe-ocker-hell);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 		text-align: left;
 	}

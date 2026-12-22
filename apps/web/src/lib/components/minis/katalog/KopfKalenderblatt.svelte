@@ -164,7 +164,7 @@
 	}
 	.zeitraum {
 		margin: 0;
-		font-size: 14.5px;
+		font-size: var(--text-lesen);
 		color: var(--text-leise);
 	}
 	.werkzeug {

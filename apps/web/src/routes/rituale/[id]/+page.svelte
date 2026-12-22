@@ -229,7 +229,7 @@
 	}
 	.vorkommen a {
 		color: var(--text);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.leise {
 		margin: 0;

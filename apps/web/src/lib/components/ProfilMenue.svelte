@@ -349,7 +349,7 @@
 	.kreis.gross {
 		width: 64px;
 		height: 64px;
-		font-size: 22px;
+		font-size: var(--text-h2);
 		box-shadow: none;
 	}
 

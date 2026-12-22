@@ -118,7 +118,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 2px var(--abstand-2);
-		font-weight: 600;
+		font-weight: 700;
 		opacity: 0.95;
 	}
 	/* Gruß in eigener Zeile, ruhig abgesetzt wie bisher auf dem Titelblatt. */

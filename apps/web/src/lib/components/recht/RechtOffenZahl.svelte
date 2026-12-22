@@ -15,7 +15,7 @@
 		padding: 0 7px;
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, #c98a12 20%, transparent);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.02em;
 		vertical-align: 0.2em;

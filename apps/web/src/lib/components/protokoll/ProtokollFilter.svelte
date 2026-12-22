@@ -175,7 +175,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--akzent);
 		color: var(--akzent-text);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 	}
 	.auswahl {
 		display: grid;

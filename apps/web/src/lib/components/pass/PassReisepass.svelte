@@ -297,7 +297,7 @@
 	.land {
 		position: relative;
 		margin: 0;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.18em;
 		text-transform: uppercase;
@@ -354,7 +354,7 @@
 		gap: 10px;
 	}
 	dt {
-		font-size: 10px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
@@ -362,13 +362,13 @@
 	}
 	dd {
 		margin: 1px 0 0;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		font-weight: 700;
 	}
 	dd.name {
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 22px;
+		font-size: var(--text-h2);
 	}
 	.unterschrift {
 		position: relative;
@@ -409,14 +409,14 @@
 		margin: 0;
 	}
 	.titel {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
 		color: var(--leise);
 	}
 	.nr {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		color: var(--leise);
 		white-space: nowrap;
@@ -510,7 +510,7 @@
 		height: 34px;
 	}
 	.oval strong {
-		font-size: 10.5px;
+		font-size: var(--text-etikett);
 	}
 	/* Motiv als Tintendruck: grau gerechnet, dunkle Stellen in der Tinte. */
 	.motiv {
@@ -536,8 +536,8 @@
 	.abdruck strong {
 		position: relative;
 		max-width: 100%;
-		font-size: 11.5px;
-		font-weight: 800;
+		font-size: var(--text-etikett);
+		font-weight: 700;
 		line-height: 1.1;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
@@ -546,7 +546,7 @@
 	}
 	.abdruck .tag {
 		position: relative;
-		font-size: 10px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.1em;
 	}
@@ -566,7 +566,7 @@
 		border-radius: var(--radius-pille);
 		background: #fdc638;
 		color: #15282a;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		box-shadow: 0 2px 4px rgb(0 0 0 / 0.25);
 	}
@@ -585,10 +585,10 @@
 		border-radius: 50%;
 		color: var(--leise);
 		text-align: center;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 	}
 	.platz strong {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
 	}

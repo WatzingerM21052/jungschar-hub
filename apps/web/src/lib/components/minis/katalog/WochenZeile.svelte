@@ -547,8 +547,8 @@
 	}
 	.feiertag {
 		color: var(--farbe-wappen-rot);
-		font-weight: 600;
-		font-size: 14px;
+		font-weight: 700;
+		font-size: var(--text-mittel);
 	}
 	.obermini {
 		display: inline-flex;
@@ -796,7 +796,7 @@
 		border-radius: 50%;
 		background: var(--navigation);
 		color: #fff;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	/* Ocker eine Spur tiefer (7.12.): weiße Initiale mit 4,7:1 statt 3,8:1. */
@@ -878,7 +878,7 @@
 		color: var(--l-text);
 	}
 	.fb-monat {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.12em;
 	}
@@ -888,7 +888,7 @@
 		line-height: 1;
 	}
 	.fb-zeit {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		overflow-wrap: anywhere;
 	}
 	.fb-strich {
@@ -955,7 +955,7 @@
 	.form-band .wann b {
 		font-family: inherit;
 		font-weight: 700;
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.form-band .was {
 		flex-direction: row;
@@ -992,7 +992,7 @@
 			padding: var(--abstand-2) var(--abstand-4);
 		}
 		.fb-tage {
-			font-size: 22px;
+			font-size: var(--text-h2);
 		}
 		.fb-strich {
 			top: auto;
@@ -1062,11 +1062,11 @@
 	}
 	.mb-datum {
 		font-family: var(--schrift-anzeige);
-		font-size: 22px;
+		font-size: var(--text-h2);
 		line-height: 1.15;
 	}
 	.mb-titel small {
-		font-size: 11.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -1081,7 +1081,7 @@
 	}
 	.mb-namen {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.5;
 		color: var(--text-leise);
 	}

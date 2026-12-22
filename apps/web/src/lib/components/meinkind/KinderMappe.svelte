@@ -316,7 +316,7 @@
 		background: var(--zweit-flaeche);
 	}
 	.blatt-tag {
-		font-size: 10px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.1em;
 		color: #8a6a2f;
@@ -500,7 +500,7 @@
 		padding: var(--abstand-3);
 		border-radius: var(--radius-mittel);
 		background: var(--hintergrund);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	p.termin {
 		margin-bottom: 0;
@@ -700,7 +700,7 @@
 	}
 	.hell {
 		color: #c9e3e2;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.deko {
 		position: absolute;

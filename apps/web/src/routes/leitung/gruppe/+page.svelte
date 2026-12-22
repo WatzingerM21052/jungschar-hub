@@ -461,7 +461,7 @@
 		background: var(--akzent-hell);
 		color: var(--text-stark);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		text-align: left;
 		cursor: pointer;
@@ -519,7 +519,7 @@
 	.pfeil {
 		grid-area: pfeil;
 		color: var(--akzent);
-		font-size: 22px;
+		font-size: var(--text-h2);
 	}
 	.ohne-gruppe-zeile {
 		display: flex;

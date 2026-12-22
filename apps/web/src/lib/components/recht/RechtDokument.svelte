@@ -144,7 +144,7 @@
 	}
 	.inhalt-titel {
 		margin: 0 0 8px 14px;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -166,7 +166,7 @@
 		border-left: 2px solid var(--farbe-linie);
 		color: var(--text-leise);
 		text-decoration: none;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.35;
 	}
 	.inhalt a:hover,
@@ -179,7 +179,7 @@
 		border-left: 3px solid var(--ton);
 		padding-left: 11px;
 		color: var(--text);
-		font-weight: 650;
+		font-weight: 700;
 		background: color-mix(in srgb, var(--ton) 8%, transparent);
 	}
 	.inhalt a:focus-visible,
@@ -199,7 +199,7 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, #c98a12 20%, transparent);
 		color: var(--text);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		text-align: center;
 	}
@@ -242,7 +242,7 @@
 		color: var(--text);
 	}
 	.klapp-text span {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
@@ -299,7 +299,7 @@
 		justify-content: space-between;
 		gap: var(--abstand-2);
 		margin-bottom: var(--abstand-4);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.stand {
@@ -318,7 +318,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-weight: 600;
+		font-weight: 700;
 		cursor: pointer;
 	}
 	.drucken:hover {
@@ -340,7 +340,7 @@
 		line-height: 1.3;
 	}
 	h2 .nr {
-		font-weight: 600;
+		font-weight: 700;
 	}
 	section > :global(:not(h2)) {
 		margin-left: 2rem;

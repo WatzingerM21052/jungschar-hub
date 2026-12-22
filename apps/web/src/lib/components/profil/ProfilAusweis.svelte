@@ -172,7 +172,7 @@
 		font-size: 1.1rem;
 	}
 	.art {
-		font-size: 10.5px;
+		font-size: var(--text-etikett);
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
 		opacity: 0.85;
@@ -250,7 +250,7 @@
 		grid-column: 1 / -1;
 	}
 	dt {
-		font-size: 10.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
@@ -258,7 +258,7 @@
 	}
 	dd {
 		margin: 0;
-		font-weight: 600;
+		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.marken {
@@ -268,7 +268,7 @@
 		margin-top: 2px;
 	}
 	.vor {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		opacity: 0.75;
 	}
 	.trenn {
@@ -284,7 +284,7 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--band) 12%, transparent);
 		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--band) 30%, transparent);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	:global(:root[data-modus='dunkel']) .marke {
 		background: rgb(255 255 255 / 0.08);
@@ -297,7 +297,7 @@
 		gap: 10px;
 		padding: 9px 18px;
 		border-top: 1px solid color-mix(in srgb, var(--band) 18%, transparent);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		letter-spacing: 0.06em;
 		opacity: 0.75;
 	}
@@ -390,7 +390,7 @@
 		outline-offset: 2px;
 	}
 	.kind-text {
-		font-weight: 600;
+		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.beiblatt :global(.kaertchen a > svg:last-child) {

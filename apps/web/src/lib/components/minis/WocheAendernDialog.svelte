@@ -179,7 +179,7 @@
 		align-items: center;
 		gap: var(--abstand-1);
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--erfolg);
 	}
@@ -189,7 +189,7 @@
 	.fehler {
 		margin: 0;
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.vorlesen {
 		position: absolute;

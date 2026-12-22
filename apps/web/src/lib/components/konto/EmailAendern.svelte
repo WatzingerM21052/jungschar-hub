@@ -144,7 +144,7 @@
 	}
 	.leise {
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.5;
 		overflow-wrap: anywhere;
 	}
@@ -154,7 +154,7 @@
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--text-stark);
-		font-size: 22px;
+		font-size: var(--text-h2);
 		font-weight: 700;
 		line-height: 1.3;
 		overflow-wrap: anywhere;

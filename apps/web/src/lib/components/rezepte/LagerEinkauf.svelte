@@ -209,7 +209,7 @@
 	.etikett.klein {
 		margin: 0 0 4px;
 		color: var(--text-leise);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
 	}
@@ -218,7 +218,7 @@
 		align-items: center;
 		gap: 6px;
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.personen {
 		display: inline-flex;
@@ -239,7 +239,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		cursor: pointer;
 		transition:
@@ -268,7 +268,7 @@
 		gap: 10px;
 		padding: 7px 0;
 		border-bottom: 1px solid color-mix(in srgb, var(--farbe-linie) 70%, transparent);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.menge {
 		font-weight: 700;
@@ -277,7 +277,7 @@
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.vorschau .leise {
 		margin-top: 6px;

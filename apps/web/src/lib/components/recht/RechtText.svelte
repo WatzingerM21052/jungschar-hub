@@ -37,7 +37,7 @@
 		border-radius: 3px;
 		background: #9a6a0a;
 		color: #fff;
-		font-size: 0.72em;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;

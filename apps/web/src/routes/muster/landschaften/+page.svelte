@@ -152,7 +152,7 @@
 		border: 1px solid var(--farbe-linie);
 		background: var(--flaeche);
 		cursor: pointer;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.chip.an {
 		background: var(--akzent);

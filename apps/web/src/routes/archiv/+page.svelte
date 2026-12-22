@@ -234,7 +234,7 @@
 		border: 1px solid #a17d49;
 		border-radius: 3px;
 		background: #fffaf0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.griff {

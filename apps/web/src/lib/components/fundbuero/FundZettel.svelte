@@ -302,7 +302,7 @@
 		writing-mode: vertical-rl;
 		rotate: 180deg;
 		font-size: 10.5px;
-		font-weight: 600;
+		font-weight: 700;
 		letter-spacing: 0.02em;
 		color: var(--text-leise);
 		text-align: center;

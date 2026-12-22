@@ -149,7 +149,7 @@
 		border-top: 1px solid var(--farbe-linie);
 		background: var(--hintergrund);
 		color: var(--text-leise);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -177,7 +177,7 @@
 		background: transparent;
 		color: var(--text);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		text-align: left;
 		cursor: pointer;
 		transition: background-color 0.15s;
@@ -194,12 +194,12 @@
 		flex-direction: column;
 		align-items: center;
 		font-family: var(--schrift-anzeige);
-		font-size: 17px;
+		font-size: var(--text-h3);
 		line-height: 1;
 	}
 	.tag small {
 		font-family: var(--schrift-text);
-		font-size: 10px;
+		font-size: var(--text-etikett);
 		color: var(--text-leise);
 	}
 	.was {
@@ -220,7 +220,7 @@
 		white-space: nowrap;
 	}
 	.stand :global(.status) {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		padding-block: 1px;
 		white-space: nowrap;
 	}

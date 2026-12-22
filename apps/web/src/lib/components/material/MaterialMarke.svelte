@@ -28,7 +28,7 @@
 		gap: 4px;
 		padding: 1px 8px;
 		border-radius: var(--radius-pille);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;
 		vertical-align: middle;

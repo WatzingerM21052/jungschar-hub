@@ -499,8 +499,8 @@
 		border-radius: var(--radius-pille);
 		background: var(--erfolg-flaeche);
 		color: var(--text);
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--text-mittel);
+		font-weight: 700;
 	}
 	.geplant :global(svg) {
 		flex: none;
@@ -634,7 +634,7 @@
 	}
 	.quelle {
 		margin: var(--abstand-2) 0 0;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		color: var(--text-leise);
 	}
 	.liste {
@@ -688,7 +688,7 @@
 	}
 	.herkunft {
 		display: block;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		color: var(--text-leise);
 	}
 	.herkunft::before {
@@ -847,7 +847,7 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--erfolg) 14%, var(--flaeche));
 		color: var(--erfolg);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.schritte {

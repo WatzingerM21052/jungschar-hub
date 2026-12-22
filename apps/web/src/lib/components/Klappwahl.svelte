@@ -361,7 +361,7 @@
 		background: var(--klapp-feld, var(--flaeche));
 		color: var(--klapp-tinte, var(--text));
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		white-space: nowrap;
 		cursor: pointer;
@@ -491,7 +491,7 @@
 		background: none;
 		color: var(--klapp-tinte, var(--text));
 		font: inherit;
-		font-size: 14.5px;
+		font-size: var(--text-lesen);
 		outline: none;
 	}
 	.suche:focus-within {
@@ -502,7 +502,7 @@
 		flex: none;
 		margin: 0;
 		padding: 6px 12px;
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 		font-style: italic;
 		color: var(--klapp-leise, var(--text-leise));
 	}
@@ -532,7 +532,7 @@
 		min-height: 42px;
 		padding: 0 12px;
 		border-radius: 10px;
-		font-size: 14.5px;
+		font-size: var(--text-lesen);
 		cursor: pointer;
 	}
 	.option.aktiv {
@@ -550,7 +550,7 @@
 		opacity: 0.7;
 	}
 	.option small {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-style: italic;
 	}
 </style>

@@ -356,7 +356,7 @@
 	p {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.bald {
 		aspect-ratio: 4 / 3;
@@ -478,7 +478,7 @@
 		font-size: 1rem;
 	}
 	.pinnwand p {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 	}
 	.pinnwand .bald {
 		align-self: flex-start;

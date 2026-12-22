@@ -122,7 +122,7 @@
 	}
 	.zeitraum {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		opacity: 0.92;
 	}
 	.gruss {
@@ -133,7 +133,7 @@
 		padding: 7px 12px;
 		border-radius: 12px;
 		background: color-mix(in srgb, var(--l-text) 14%, transparent);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.motiv {
 		position: absolute;
@@ -173,10 +173,10 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.unter {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.ton-offen {
@@ -198,7 +198,7 @@
 		background: none;
 		color: var(--akzent);
 		font: inherit;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		cursor: pointer;
 	}

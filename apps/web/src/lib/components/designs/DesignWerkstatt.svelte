@@ -314,7 +314,7 @@
 	}
 	.kopf p {
 		margin: 4px 0 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: #3c5559;
 	}
 	.zu {
@@ -490,7 +490,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--akzent);
 		text-decoration: none;
@@ -535,7 +535,7 @@
 		border-radius: var(--radius-pille);
 		background: rgba(22, 52, 58, 0.86);
 		color: #fff;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 
@@ -594,12 +594,12 @@
 		border-radius: var(--radius-pille);
 		background: var(--flaeche-zart);
 		color: var(--akzent-dunkel, var(--akzent));
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.v-beschreibung {
 		flex-basis: 100%;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		line-height: 1.4;
 		color: var(--text-leise);
 	}
@@ -709,7 +709,7 @@
 			padding-right: 22px;
 		}
 		.v-beschreibung {
-			font-size: 12.5px;
+			font-size: var(--text-klein);
 		}
 		.haken {
 			top: 8px;
@@ -737,7 +737,7 @@
 			font-size: 23px;
 		}
 		.kopf p {
-			font-size: 13px;
+			font-size: var(--text-klein);
 		}
 		.kachel {
 			display: none;
@@ -798,7 +798,7 @@
 		}
 		.fuss .leise {
 			padding: 0 12px;
-			font-size: 14px;
+			font-size: var(--text-mittel);
 		}
 	}
 

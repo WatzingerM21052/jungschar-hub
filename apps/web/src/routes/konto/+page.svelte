@@ -207,7 +207,7 @@
 	.worum p {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.5;
 	}
 	.karte {
@@ -241,7 +241,7 @@
 	}
 	.leise {
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.45;
 	}
 	.kreis {

@@ -344,7 +344,7 @@
 	/* Speichern: kurzer Haken, der sich zeichnet. */
 	.hinweis-gespeichert {
 		color: var(--erfolg);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.haken {
 		display: inline-flex;
@@ -401,7 +401,7 @@
 	.weg-titel,
 	.frage {
 		margin: 0 0 var(--abstand-2);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.weg-knoepfe {
 		display: flex;
@@ -439,7 +439,7 @@
 	}
 	.ueberblick .frei {
 		color: var(--erfolg);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.ueberblick li.leer .frei {
 		color: var(--text-leise);
@@ -465,7 +465,7 @@
 	}
 	.wer.frei {
 		color: var(--erfolg);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.zustand {
 		font-size: var(--text-klein);
@@ -475,7 +475,7 @@
 	}
 	.zustand-reparieren {
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.felder {
 		display: grid;
@@ -490,7 +490,7 @@
 	.fehler {
 		margin: var(--abstand-2) 0 0;
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 		font-size: var(--text-klein);
 	}
 	.archiv summary {
@@ -498,7 +498,7 @@
 		display: flex;
 		align-items: center;
 		cursor: pointer;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	@media (max-width: 559.98px) {
 		.liste li {

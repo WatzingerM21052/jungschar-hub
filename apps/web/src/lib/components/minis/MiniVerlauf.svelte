@@ -351,7 +351,7 @@
 		font-size: var(--text-klein);
 	}
 	.summe {
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.nur-druck {
 		display: none;

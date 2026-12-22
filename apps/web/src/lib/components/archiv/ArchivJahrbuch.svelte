@@ -200,7 +200,7 @@
 		background: color-mix(in srgb, var(--ton) 78%, #000);
 		color: #fff;
 		font: inherit;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		letter-spacing: 0.02em;
 		cursor: pointer;
@@ -287,7 +287,7 @@
 		position: absolute;
 		bottom: var(--abstand-3);
 		font-family: var(--schrift-anzeige);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.links .nummer {
@@ -344,7 +344,7 @@
 	}
 	.wt {
 		margin-top: 3px;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
@@ -360,7 +360,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -393,8 +393,8 @@
 	.marke {
 		padding: 0 7px;
 		border-radius: var(--radius-pille);
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--text-etikett);
+		font-weight: 700;
 	}
 	.marke-neutral {
 		background: color-mix(in srgb, var(--papier-text) 8%, transparent);

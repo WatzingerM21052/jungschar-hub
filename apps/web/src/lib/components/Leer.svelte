@@ -82,7 +82,7 @@
 	p {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.aktion {
 		display: flex;

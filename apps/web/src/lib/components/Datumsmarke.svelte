@@ -166,6 +166,7 @@
 	}
 	.unten {
 		font-family: var(--schrift-anzeige);
+		font-weight: 400;
 		font-size: 20px;
 	}
 	.zeitraum .unten {
@@ -177,7 +178,7 @@
 	.wechsel .oben,
 	.wechsel .unten {
 		font-family: var(--schrift-text);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: -0.01em;
 	}

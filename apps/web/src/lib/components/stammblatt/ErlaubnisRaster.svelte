@@ -133,7 +133,7 @@
 		display: grid;
 		place-items: center;
 		border-radius: 50%;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		line-height: 1;
 		/* Weiß im Hellen, dunkel auf den hellen Dunkelmodus-Farben. */

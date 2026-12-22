@@ -50,7 +50,7 @@
 		border-radius: var(--radius-knopf);
 		color: var(--leiste-text);
 		text-decoration: none;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	/* Aktiv: gelb wie im Entwurf (navigation.html), ohne Fläche. */

@@ -119,7 +119,7 @@
 	}
 	.ueber {
 		margin: 0 0 8px;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
@@ -200,7 +200,7 @@
 	dd {
 		margin: 0;
 		color: var(--tinte);
-		font-weight: 600;
+		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.name {
@@ -243,7 +243,7 @@
 		outline-offset: 4px;
 	}
 	.kind-text {
-		font-weight: 600;
+		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.rechts :global(.sticker a > svg:last-child) {

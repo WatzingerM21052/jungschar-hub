@@ -115,7 +115,7 @@
 		min-width: 0;
 	}
 	.ueber {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
@@ -138,7 +138,7 @@
 		background: transparent;
 		color: var(--akzent);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 	}
@@ -173,7 +173,7 @@
 	}
 	.titel {
 		overflow: hidden;
-		font-weight: 600;
+		font-weight: 700;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -181,7 +181,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		white-space: nowrap;
 		color: var(--text-leise);
 	}
@@ -190,7 +190,7 @@
 	}
 	.leer {
 		margin: var(--abstand-2) 0 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	@media (max-width: 480px) {

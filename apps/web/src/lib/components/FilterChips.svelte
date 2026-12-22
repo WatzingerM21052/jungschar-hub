@@ -75,7 +75,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 500;
 		cursor: pointer;
 	}

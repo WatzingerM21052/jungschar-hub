@@ -154,7 +154,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -225,8 +225,8 @@
 		border-radius: var(--radius-pille);
 		background: var(--flaeche-zart);
 		border: 1px solid var(--farbe-linie);
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--text-mittel);
+		font-weight: 700;
 	}
 	.weg {
 		display: grid;

@@ -423,7 +423,7 @@
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.gd {
 		display: flex;
@@ -480,7 +480,7 @@
 		margin-top: var(--abstand-3);
 	}
 	.wer-wahl label {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}

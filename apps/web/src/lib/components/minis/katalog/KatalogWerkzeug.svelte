@@ -120,7 +120,7 @@
 		margin: var(--abstand-2) 0 0;
 		min-height: 1.45em;
 		color: var(--text);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.meldung:empty {
 		min-height: 0;

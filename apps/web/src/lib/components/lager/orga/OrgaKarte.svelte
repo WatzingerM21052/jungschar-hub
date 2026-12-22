@@ -60,7 +60,7 @@
 		gap: 10px;
 		margin: 0;
 		font-family: var(--schrift-anzeige);
-		font-weight: 600;
+		font-weight: 400;
 		font-size: var(--text-h2);
 	}
 	.symbol {
@@ -79,7 +79,7 @@
 	}
 	.info {
 		margin: 0 0 var(--abstand-3);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	@media (max-width: 599px) {
@@ -99,7 +99,7 @@
 		background: var(--flaeche);
 		color: var(--akzent);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		text-decoration: none;
 		cursor: pointer;
@@ -150,7 +150,7 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--text) 6%, transparent);
 		color: var(--text-leise);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		line-height: 22px;
 		white-space: nowrap;
 	}
@@ -175,7 +175,7 @@
 		border-left: 3px solid var(--akzent);
 		border-radius: 0 var(--radius-klein, 8px) var(--radius-klein, 8px) 0;
 		background: color-mix(in srgb, var(--akzent) 8%, var(--flaeche));
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		letter-spacing: 0.02em;
 		text-transform: uppercase;
@@ -190,14 +190,14 @@
 		padding: 0 6px;
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--text) 8%, transparent);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		text-align: center;
 		text-transform: none;
 	}
 	.karte :global(.leise) {
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.karte :global(.sr) {
 		position: absolute;
@@ -216,7 +216,7 @@
 		background: var(--warnung-flaeche);
 		display: grid;
 		gap: 6px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.karte :global(.hinweise li) {
 		display: flex;

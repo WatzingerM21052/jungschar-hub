@@ -377,7 +377,7 @@
 		color: #7a2a20;
 	}
 	.unter {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: #6e5226;
 	}
 	/* Lederriemen mit Metallschnalle über der Klappe */
@@ -454,7 +454,7 @@
 		border-radius: 4px 12px 12px 4px;
 		background: var(--leder);
 		color: #fbefd8;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		letter-spacing: 0.05em;
 		box-shadow: 0 3px 5px rgb(0 0 0 / 0.35);
@@ -473,7 +473,7 @@
 		box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.4);
 	}
 	.seitennr {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--garn);
 		white-space: nowrap;
@@ -565,14 +565,14 @@
 	}
 	.band strong {
 		display: block;
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 		line-height: 1.15;
 		overflow-wrap: anywhere;
 	}
 	.band > span {
 		display: block;
 		margin-top: 1px;
-		font-size: 10px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		opacity: 0.8;
@@ -585,7 +585,7 @@
 		border-radius: var(--radius-pille);
 		background: #fdc638;
 		color: #15282a;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		box-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
 	}

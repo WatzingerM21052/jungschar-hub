@@ -323,14 +323,14 @@
 		padding: 0;
 		margin-bottom: var(--abstand-1);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.reihe-felder {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.kopf {
@@ -351,7 +351,7 @@
 		background: var(--flaeche-zart);
 		color: var(--akzent);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.leise {
 		display: inline-flex;
@@ -364,7 +364,7 @@
 		background: var(--flaeche);
 		color: var(--akzent);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 		transition: background-color 0.15s;
@@ -407,7 +407,7 @@
 	.phase-kopf .min {
 		margin-right: auto;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.werkzeug-knopf {
 		display: grid;
@@ -456,12 +456,12 @@
 	}
 	.meta {
 		grid-column: 2;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.ersatz {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.material {
@@ -477,14 +477,14 @@
 		align-items: center;
 		gap: 6px;
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--akzent);
 	}
 	.material ul {
 		margin: 0;
 		padding-left: 1.2em;
 		columns: 2 14em;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.nichts {
 		display: flex;

@@ -394,7 +394,7 @@
 		flex-wrap: wrap;
 		gap: 6px 16px;
 		margin-bottom: var(--abstand-3);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.legende {
 		display: inline-flex;
@@ -488,8 +488,8 @@
 		border-radius: 50%;
 		background: color-mix(in srgb, var(--akzent) 16%, var(--flaeche));
 		color: var(--akzent);
-		font-size: 10px;
-		font-weight: 800;
+		font-size: var(--text-etikett);
+		font-weight: 700;
 		letter-spacing: 0.02em;
 	}
 	.frei {
@@ -498,7 +498,7 @@
 		gap: 4px;
 		min-height: 22px;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.zelle.leer {
 		border-style: dashed;
@@ -516,13 +516,13 @@
 	}
 	.zelle b {
 		overflow-wrap: anywhere;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.dienst {
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
@@ -544,7 +544,7 @@
 	}
 	.chips .chip {
 		line-height: 30px;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text);
 	}
 	.chip-x {

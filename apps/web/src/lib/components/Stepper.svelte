@@ -77,7 +77,7 @@
 		display: block;
 		margin-bottom: var(--abstand-1);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.stepper {
 		display: inline-flex;

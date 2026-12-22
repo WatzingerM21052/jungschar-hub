@@ -447,7 +447,7 @@
 		min-width: 0;
 	}
 	.stand {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.stand.laeuft {

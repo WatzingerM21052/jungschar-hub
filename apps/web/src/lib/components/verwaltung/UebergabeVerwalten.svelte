@@ -433,7 +433,7 @@
 		padding: 0;
 		margin-bottom: var(--abstand-2);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.ziel {
 		position: relative;
@@ -477,7 +477,7 @@
 		accent-color: var(--akzent);
 	}
 	.fehler {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}

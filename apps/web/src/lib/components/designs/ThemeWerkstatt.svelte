@@ -217,7 +217,7 @@
 	}
 	.kopf p {
 		margin: 4px 0 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.zu {
@@ -289,7 +289,7 @@
 		background: var(--akzent-hell);
 		color: var(--farbe-petrol-900);
 		font-family: var(--schrift-text);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.beschreibung p {
@@ -469,7 +469,7 @@
 			font-size: 23px;
 		}
 		.kopf p {
-			font-size: 13px;
+			font-size: var(--text-klein);
 		}
 		.kachel,
 		.kopf-baender {
@@ -492,10 +492,10 @@
 			border-radius: 16px;
 		}
 		.beschreibung h3 {
-			font-size: 22px;
+			font-size: var(--text-h2);
 		}
 		.beschreibung p {
-			font-size: 14px;
+			font-size: var(--text-mittel);
 		}
 		.themes {
 			border-left: none;
@@ -510,7 +510,7 @@
 		}
 		.fuss .leise {
 			padding: 0 12px;
-			font-size: 14px;
+			font-size: var(--text-mittel);
 		}
 	}
 

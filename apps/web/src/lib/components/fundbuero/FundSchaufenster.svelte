@@ -111,7 +111,7 @@
 		letter-spacing: 0.02em;
 	}
 	.schild-klein {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.24em;
 		text-transform: uppercase;
@@ -247,7 +247,7 @@
 		border-radius: 2px 8px 8px 2px;
 		background: #fffaf0;
 		color: #6e1c1a;
-		font-size: 11.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;
 		rotate: var(--neigung);
@@ -330,7 +330,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--erfolg-flaeche);
 		color: var(--erfolg);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
 	}

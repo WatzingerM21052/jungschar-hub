@@ -759,7 +759,7 @@
 		white-space: nowrap;
 	}
 	.unter {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.marken {
@@ -776,7 +776,7 @@
 		min-height: 24px;
 		padding: 0 7px;
 		border-radius: 7px;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		white-space: nowrap;
 	}
@@ -822,7 +822,7 @@
 	}
 	.ring-zahl {
 		position: relative;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 	}
@@ -852,7 +852,7 @@
 		margin: var(--abstand-3) var(--abstand-3) 4px;
 		padding-bottom: 4px;
 		border-bottom: 2px solid var(--farbe-ocker-hell);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--farbe-ocker-dunkel);
 	}
 
@@ -947,7 +947,7 @@
 		color: var(--text-leise);
 	}
 	.klein {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 	}
 	.fakten {
 		margin: 0;
@@ -980,7 +980,7 @@
 		align-items: center;
 		gap: 3px;
 		color: var(--hinweis-text);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 	}
 	.block {
 		display: grid;
@@ -1045,7 +1045,7 @@
 		gap: 2px;
 	}
 	.medaille-titel {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		line-height: 1.2;
 	}

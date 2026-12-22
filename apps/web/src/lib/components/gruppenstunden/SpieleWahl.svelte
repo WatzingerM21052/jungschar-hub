@@ -226,16 +226,16 @@
 		overflow-wrap: anywhere;
 	}
 	.meta {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.grund {
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--hinweis-text);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.werkzeug-knopf,
 	.spiel-weg {
@@ -279,7 +279,7 @@
 		border-radius: var(--radius-mittel);
 		background: var(--hinweis-flaeche);
 		color: var(--hinweis-text);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.zeit-hinweis span {
 		flex: 1;
@@ -309,7 +309,7 @@
 		color: var(--akzent);
 		font: inherit;
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		cursor: pointer;
 		transition:
 			border-color 0.15s,

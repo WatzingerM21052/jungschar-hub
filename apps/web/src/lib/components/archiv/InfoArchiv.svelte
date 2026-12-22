@@ -61,7 +61,7 @@
 	}
 	.tag {
 		font-size: var(--text-klein);
-		font-weight: 600;
+		font-weight: 700;
 		color: var(--text-leise);
 	}
 	.betreff {
@@ -83,7 +83,7 @@
 		border-radius: 999px;
 		color: var(--warnung);
 		font-size: var(--text-klein);
-		font-weight: 600;
+		font-weight: 700;
 		white-space: nowrap;
 	}
 	@media (max-width: 479.98px) {

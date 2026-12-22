@@ -442,7 +442,7 @@
 		align-items: center;
 		gap: var(--abstand-3);
 		font-weight: 700;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.namen {
 		display: flex;

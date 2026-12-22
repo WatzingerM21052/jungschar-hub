@@ -457,7 +457,7 @@
 		min-width: 0;
 	}
 	dt {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
@@ -564,7 +564,7 @@
 	.nr {
 		font-variant-numeric: tabular-nums;
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.b-text {
 		display: flex;
@@ -586,7 +586,7 @@
 	}
 	.stand {
 		color: var(--text-leise);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
@@ -625,7 +625,7 @@
 		gap: 6px;
 	}
 	.etikett {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	@media (max-width: 599px) {

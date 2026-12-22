@@ -236,7 +236,7 @@
 		align-items: center;
 		gap: var(--abstand-2);
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	dd {
 		margin: 0;

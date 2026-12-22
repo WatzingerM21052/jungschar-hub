@@ -426,7 +426,7 @@
 		cursor: pointer;
 	}
 	.reiter .wt {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		color: var(--text-leise);
 	}
 	.reiter .nr {
@@ -470,7 +470,7 @@
 		min-width: 0;
 	}
 	.datum {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--akzent);
 	}
@@ -509,7 +509,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 5px;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--warnung-dunkel);
 	}
@@ -521,7 +521,7 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--akzent) 14%, var(--flaeche));
 		color: var(--text);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.ablauf-knopf {
@@ -535,7 +535,7 @@
 		background: var(--flaeche);
 		color: var(--akzent);
 		font: inherit;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		cursor: pointer;
 	}
@@ -561,12 +561,12 @@
 	.uhr {
 		display: flex;
 		flex-direction: column;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 	}
 	.uhr small {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 400;
 		color: var(--text-leise);
 	}
@@ -625,7 +625,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
@@ -635,7 +635,7 @@
 		display: flex;
 		align-items: flex-start;
 		gap: 6px;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		line-height: 1.3;
 	}
 	.block-titel :global(svg) {
@@ -647,7 +647,7 @@
 		overflow-wrap: anywhere;
 	}
 	.block-meta {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 		overflow-wrap: anywhere;
 	}
@@ -656,7 +656,7 @@
 		align-items: center;
 		gap: 6px;
 		min-height: 24px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.marken {
@@ -672,7 +672,7 @@
 		gap: 3px;
 		padding: 1px 6px;
 		border-radius: var(--radius-pille);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		background: color-mix(in srgb, var(--text) 7%, transparent);
 		color: var(--text-leise);
 	}
@@ -712,7 +712,7 @@
 		width: 64px;
 	}
 	th {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		color: var(--text-leise);
 		text-align: left;
@@ -723,7 +723,7 @@
 		text-align: center;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 	}
 	td {
 		padding: 0;
@@ -748,12 +748,12 @@
 		background: color-mix(in srgb, var(--akzent) 10%, transparent);
 	}
 	.kopf-tag .wt {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 400;
 		color: var(--text-leise);
 	}
 	.kopf-tag b {
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.kopf-tag.quer {
 		flex-direction: row;
@@ -814,7 +814,7 @@
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 		max-width: 100%;
-		font-size: 11.5px;
+		font-size: var(--text-etikett);
 		line-height: 1.25;
 		text-align: center;
 		hyphens: auto;

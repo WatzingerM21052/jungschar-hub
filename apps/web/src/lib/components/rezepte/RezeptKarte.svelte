@@ -131,7 +131,7 @@
 		gap: 10px;
 		min-width: 0;
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		white-space: nowrap;
 	}
 	.mahl {
@@ -162,7 +162,7 @@
 	.plan {
 		margin-left: auto;
 		color: var(--text-leise);
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 		white-space: nowrap;
 	}
 	.chip {
@@ -170,7 +170,7 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--text) 7%, transparent);
 		color: var(--text);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.chip.gut {

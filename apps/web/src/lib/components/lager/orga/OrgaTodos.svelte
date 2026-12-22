@@ -259,7 +259,7 @@
 		gap: 6px;
 	}
 	.etikett {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 </style>

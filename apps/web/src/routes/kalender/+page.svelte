@@ -510,7 +510,7 @@
 		gap: var(--abstand-2) var(--abstand-3);
 	}
 	.von label {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -579,7 +579,7 @@
 	.tag {
 		margin: 0;
 		padding: var(--abstand-1) 0 var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 		text-transform: none;
@@ -628,7 +628,7 @@
 		background: var(--flaeche);
 		color: var(--akzent);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 	}
@@ -659,7 +659,7 @@
 		border-radius: 50%;
 		border: 1px solid var(--farbe-linie);
 		background: var(--flaeche);
-		font-size: 22px;
+		font-size: var(--text-h2);
 		cursor: pointer;
 		color: var(--text);
 	}
@@ -747,7 +747,7 @@
 		align-items: center;
 		justify-content: center;
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.punkte {
 		display: flex;
@@ -755,7 +755,7 @@
 		gap: 3px;
 	}
 	.mehr {
-		font-size: 10px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		line-height: 1;
 		color: var(--text-leise);
@@ -788,7 +788,7 @@
 	.tipp {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	/* Monat blättern: Wochen gleiten leicht versetzt herein. */
 	.woche.von-rechts,

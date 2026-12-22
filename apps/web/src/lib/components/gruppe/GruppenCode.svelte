@@ -126,7 +126,7 @@
 		color: var(--text);
 	}
 	.stand {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}

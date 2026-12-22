@@ -41,7 +41,7 @@
 		gap: var(--abstand-2) var(--abstand-3);
 	}
 	label {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}

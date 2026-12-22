@@ -106,7 +106,7 @@
 {/snippet}
 
 <!-- Alle Ansichten liegen auf der Landschaft der Startseite (User 12.12.). -->
-<div class="pass-welt welt">
+<div class="pass-welt welt" class:nachts>
 	<Landschaft
 		jetzt={nachts ? NACHT : undefined}
 		horizont={ansicht === 'sternbild' ? 'var(--pass-horizont)' : undefined}
@@ -195,7 +195,8 @@
 		margin-inline: calc(-1 * var(--rand));
 		margin-top: var(--abstand-2);
 	}
-	/* Abends und nachts steht der Kopf auf dunklem Himmel. */
+	/* Abends, nachts und immer beim Sternenhimmel steht der Kopf auf dunklem Himmel. */
+	.welt.nachts .vorne > :global(.seitenkopf),
 	:global(:root[data-tageszeit='abend']) .welt .vorne > :global(.seitenkopf),
 	:global(:root[data-tageszeit='nacht']) .welt .vorne > :global(.seitenkopf) {
 		color: #fff;
@@ -282,7 +283,7 @@
 		background:
 			radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.35), transparent 60%), var(--kind);
 		color: #fff;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		box-shadow: 0 0 0 2px #fff;
 	}
 </style>

@@ -98,7 +98,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-1);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -126,7 +126,7 @@
 		white-space: nowrap;
 	}
 	.seite {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 	}

@@ -165,12 +165,13 @@
 	h1 {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
+		font-weight: 400;
 		font-size: 28px;
 	}
 	header p:not(.marke) {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.5;
 	}
 	section {

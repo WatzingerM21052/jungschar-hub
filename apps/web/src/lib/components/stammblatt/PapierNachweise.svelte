@@ -345,7 +345,7 @@
 	}
 	.stand,
 	.datei {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.stand.fehlt {

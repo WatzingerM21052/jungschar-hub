@@ -182,7 +182,7 @@
 	}
 	.legende {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.arten {
 		display: grid;
@@ -201,7 +201,7 @@
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 500;
 		cursor: pointer;
 		transition:

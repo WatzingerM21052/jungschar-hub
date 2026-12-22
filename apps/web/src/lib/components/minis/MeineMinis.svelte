@@ -175,7 +175,7 @@
 		border-radius: var(--radius-pille);
 		background: rgba(255, 255, 255, 0.22);
 		font-family: var(--schrift-anzeige);
-		font-size: 22px;
+		font-size: var(--text-h2);
 	}
 	/* Das ⋯ steht auf einem hellen Kreis, damit es auf der Teamfarbe sichtbar bleibt. */
 	.kopf :global(.ausloeser) {
@@ -192,7 +192,7 @@
 	.name {
 		margin: 0;
 		font-family: var(--schrift-anzeige);
-		font-size: 22px;
+		font-size: var(--text-h2);
 		font-weight: 400;
 		line-height: 1.3;
 		overflow-wrap: anywhere;
@@ -236,7 +236,7 @@
 		color: var(--text);
 		font: inherit;
 		font-size: var(--text-klein);
-		font-weight: 600;
+		font-weight: 700;
 		text-decoration: none;
 		cursor: pointer;
 		transition:

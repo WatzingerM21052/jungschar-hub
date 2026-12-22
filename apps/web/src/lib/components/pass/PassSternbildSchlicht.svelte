@@ -320,7 +320,7 @@
 	}
 	.kopf p {
 		margin: 4px 0 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--leise);
 	}
 	.kopf .jahr {
@@ -334,12 +334,12 @@
 		border-radius: var(--radius-pille);
 		border: 1px solid rgb(244 207 106 / 0.6);
 		color: var(--gold);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		letter-spacing: 0.06em;
 	}
 	.nr {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--leise);
 	}
@@ -441,7 +441,7 @@
 		text-align: center;
 	}
 	.schrift strong {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		line-height: 1.2;
 		color: #fff;
 		overflow-wrap: anywhere;
@@ -449,7 +449,7 @@
 	}
 	.schrift > span {
 		margin-top: 1px;
-		font-size: 10.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.1em;
 		color: var(--leise);
@@ -462,7 +462,7 @@
 		border-radius: var(--radius-pille);
 		background: #fdc638;
 		color: #15282a;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
 	}

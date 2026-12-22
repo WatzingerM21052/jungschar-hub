@@ -285,6 +285,7 @@
 	h1 {
 		margin: 0;
 		font-family: var(--schrift-anzeige, inherit);
+		font-weight: 400;
 		font-size: clamp(1.6rem, 3.4vw, 2.2rem);
 		line-height: 1.15;
 		text-wrap: balance;
@@ -453,7 +454,7 @@
 		align-items: center;
 		gap: 8px;
 		margin: 0;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.bestaetigen.fertig p {
 		color: var(--erfolg);

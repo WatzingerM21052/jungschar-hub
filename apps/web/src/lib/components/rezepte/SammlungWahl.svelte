@@ -178,7 +178,7 @@
 	.zahl,
 	.leise {
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	/* Unsichtbar über der ganzen Zeile: Klick, Tastatur und Vorleser wie gewohnt. */
 	.zeile input {
@@ -242,7 +242,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 	}

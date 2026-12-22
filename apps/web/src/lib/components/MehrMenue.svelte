@@ -220,7 +220,7 @@
 		border-radius: var(--radius-pille);
 		background: transparent;
 		color: var(--text-leise);
-		font-size: 22px;
+		font-size: var(--text-h2);
 		line-height: 1;
 		cursor: pointer;
 	}
@@ -252,7 +252,7 @@
 		border: 0;
 		box-shadow: inset 0 0 0 1.5px var(--farbe-linie);
 		color: var(--text);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	/* E2c: als Hauptknopf (wie Knopf „haupt“), 44 px hoch. */
 	.ausloeser.haupt .pille {

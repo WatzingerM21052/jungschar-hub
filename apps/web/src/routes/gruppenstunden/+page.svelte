@@ -364,7 +364,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -468,7 +468,7 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 22px;
+		font-size: var(--text-h2);
 		line-height: 1.2;
 	}
 	/* Die ganze Karte öffnet die Detailseite (Link im Titel, Fläche per ::after). */

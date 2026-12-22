@@ -161,17 +161,17 @@
 		padding: 12px 14px 14px;
 	}
 	.name {
-		font-size: 17px;
+		font-size: var(--text-h3);
 		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.leise {
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.zahl {
 		color: var(--akzent);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 </style>

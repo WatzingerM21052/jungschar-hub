@@ -464,7 +464,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--an);
 		color: var(--an-text);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		white-space: nowrap;
 		pointer-events: none;
@@ -541,7 +541,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--feld);
 		color: var(--leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.seite-feld input {

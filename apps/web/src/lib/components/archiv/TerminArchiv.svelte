@@ -59,7 +59,7 @@
 	}
 	.tag {
 		font-size: var(--text-klein);
-		font-weight: 600;
+		font-weight: 700;
 		color: var(--text-leise);
 	}
 	.was {
@@ -89,7 +89,7 @@
 		background: none;
 		border: 1px solid var(--warnung);
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	@media (max-width: 479.98px) {
 		.zeile {

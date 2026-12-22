@@ -169,7 +169,7 @@
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.keine {
 		padding: var(--abstand-2) var(--abstand-3);

@@ -560,7 +560,7 @@
 		gap: 6px;
 		margin: 0 0 4px;
 		font-size: 0.85rem;
-		font-weight: 600;
+		font-weight: 700;
 		color: var(--text-leise);
 	}
 	.betreff {
@@ -701,7 +701,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 13.5px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 	}
@@ -723,11 +723,11 @@
 	}
 	.hilfe.warnung {
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.hilfe.gut {
 		color: var(--erfolg);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.werte {
 		display: flex;
@@ -740,14 +740,14 @@
 		gap: 6px;
 		margin-bottom: 4px;
 		font-size: 0.85rem;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.offen-marke {
 		padding: 0 6px;
 		border-radius: var(--radius-pille);
 		background: var(--hinweis-flaeche);
 		color: var(--hinweis-text);
-		font-size: 0.7rem;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.wert input {

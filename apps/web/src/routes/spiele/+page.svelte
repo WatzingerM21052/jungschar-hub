@@ -378,7 +378,7 @@
 		color: var(--text);
 		font: inherit;
 		font-size: var(--text-klein);
-		font-weight: 600;
+		font-weight: 700;
 		cursor: pointer;
 		transition: background-color 0.15s;
 	}
@@ -467,7 +467,7 @@
 	}
 	.anzahl {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	/* Wie auf /aktionen. */
@@ -566,7 +566,7 @@
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -654,7 +654,7 @@
 		padding: 0 12px;
 		border-radius: 6px 6px 0 0;
 		color: #fff;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.reiter.drinnen {

@@ -101,7 +101,7 @@
 	.foto-anmerkung {
 		max-width: 100%;
 		font-style: italic;
-		font-weight: 600 !important;
+		font-weight: 700 !important;
 		white-space: normal;
 	}
 	.marke {

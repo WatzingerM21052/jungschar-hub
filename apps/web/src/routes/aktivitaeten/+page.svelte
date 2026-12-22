@@ -205,7 +205,7 @@
 	.text .vorschau {
 		margin-top: var(--abstand-1);
 		color: var(--text);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.leitung {
 		display: flex;

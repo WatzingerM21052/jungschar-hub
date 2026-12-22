@@ -703,7 +703,7 @@
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--text-stark);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.abschnitte {
 		display: grid;
@@ -815,7 +815,7 @@
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 </style>

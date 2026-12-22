@@ -67,7 +67,7 @@
 		border-radius: 999px;
 		background: var(--akzent);
 		color: var(--akzent-text);
-		font-size: 0.72rem;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.02em;
 	}
@@ -123,7 +123,7 @@
 		color: var(--akzent);
 	}
 	strong {
-		font-size: 17px;
+		font-size: var(--text-h3);
 		line-height: 1.25;
 	}
 	.unter {
@@ -185,7 +185,7 @@
 		display: none;
 	}
 	.zeile strong {
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.zeile:hover {
 		background: var(--flaeche-zart);
