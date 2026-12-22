@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { druck } from '#lib/drucken.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -226,7 +227,7 @@
 						icon="id-card"
 						titel="Stammdaten"
 						zusammenfassung="Rufname, Geburtstag, T-Shirt"
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 						bind:offen={stammdatenOffen}
 					>
 						<dl class="zeilen">
@@ -256,7 +257,7 @@
 					zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
 						? ` · ${stand.offen} offen`
 						: ''}"
-					fest={amPc.current}
+					fest={amPc.current || druck.an}
 				>
 					{#snippet info()}<Erklaerung begriff="erlaubnisse"><VorschlagLegende /></Erklaerung
 						>{/snippet}
@@ -276,7 +277,7 @@
 						zusammenfassung="{kind.abholung.length} {kind.abholung.length === 1
 							? 'Person'
 							: 'Personen'}"
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 					>
 						<AbholungBearbeiten
 							{kind}
@@ -302,7 +303,7 @@
 							: kind.notfall.allergene.length
 								? kind.notfall.allergene.map(kurzAllergen).join(', ')
 								: 'keine Allergien'}
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 					>
 						{#if gesundheit}
 							{#if laeuftBis}
@@ -377,7 +378,7 @@
 						icon="message-square"
 						titel={wortschatz.hinweisLeitung.name}
 						zusammenfassung={kind.hinweisLeitung ? 'ein Hinweis' : '—'}
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 					>
 						{#snippet info()}<Erklaerung begriff="hinweisLeitung" />{/snippet}
 						{#if kind.hinweisLeitung}
@@ -393,7 +394,7 @@
 						titel={wortschatz.abenteuerPass.name}
 						ton="pass"
 						zusammenfassung="{abzeichenAnzahl} Abzeichen"
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 					>
 						<AusweisKarte {kind} gruppe={ersteGruppe} {alter} entfernbar={false} />
 					</Abschnitt>
@@ -407,7 +408,7 @@
 						zusammenfassung={gekoppelt
 							? `${gekoppelt} ${gekoppelt === 1 ? 'Kopplung' : 'Kopplungen'}`
 							: 'nicht gekoppelt'}
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 					>
 						<ElternInformiert {kind} {stichtag} />
 					</Abschnitt>
@@ -418,7 +419,7 @@
 					icon="lock"
 					titel="Einwilligungen und Rechte"
 					zusammenfassung={kind.einwilligung.datenschutz ? 'erteilt' : 'noch offen'}
-					fest={amPc.current}
+					fest={amPc.current || druck.an}
 					offen={nurZustimmungen || zuFotos}
 				>
 					<!-- Solange oben die Erst-Karte steht, hat sie die einzige Foto-Zeile. -->

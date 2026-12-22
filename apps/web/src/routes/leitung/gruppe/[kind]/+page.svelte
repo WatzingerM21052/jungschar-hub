@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { druck } from '#lib/drucken.svelte.ts';
 	import { resolve } from '$app/paths';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -350,7 +351,7 @@
 							icon="id-card"
 							titel="Stammdaten"
 							zusammenfassung="Rufname, Geburtstag, T-Shirt"
-							fest={amPc.current}
+							fest={amPc.current || druck.an}
 							offen
 						>
 							<dl class="zeilen">
@@ -393,7 +394,7 @@
 							zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
 								? ` · ${stand.offen} offen`
 								: ''}"
-							fest={amPc.current}
+							fest={amPc.current || druck.an}
 						>
 							{#snippet info()}<Erklaerung begriff="erlaubnisse"><VorschlagLegende /></Erklaerung
 								>{/snippet}
@@ -414,7 +415,7 @@
 							zusammenfassung="{kind.abholung.length} {kind.abholung.length === 1
 								? 'Person'
 								: 'Personen'}"
-							fest={amPc.current}
+							fest={amPc.current || druck.an}
 							onzeigen={() => einmal(`${kind.id}:abholung`, () => abholungAnsehen(kind.id))}
 						>
 							{#if darfPflegen}
@@ -557,7 +558,7 @@
 							icon="message-square"
 							titel={wortschatz.hinweisLeitung.name}
 							zusammenfassung={kind.hinweisLeitung ? ersteWoerter(kind.hinweisLeitung) : '—'}
-							fest={amPc.current}
+							fest={amPc.current || druck.an}
 						>
 							{#snippet info()}<Erklaerung begriff="hinweisLeitung" />{/snippet}
 							{#if kind.hinweisLeitung}
@@ -580,7 +581,7 @@
 								zusammenfassung={anmerkungen.length === 1
 									? 'eine Anmerkung'
 									: `${anmerkungen.length} Anmerkungen`}
-								fest={amPc.current}
+								fest={amPc.current || druck.an}
 							>
 								<ul class="anmerkungen">
 									{#each anmerkungen as a (a.kontoId)}
@@ -599,7 +600,7 @@
 							titel={wortschatz.abenteuerPass.name}
 							ton="pass"
 							zusammenfassung="{abzeichenAnzahl} Abzeichen"
-							fest={amPc.current}
+							fest={amPc.current || druck.an}
 						>
 							<AusweisKarte
 								{kind}
@@ -616,7 +617,7 @@
 								icon="notebook-pen"
 								titel="Zustimmungen"
 								zusammenfassung="Erklärungen auf Papier"
-								fest={amPc.current}
+								fest={amPc.current || druck.an}
 							>
 								<PapierNachweise {kind} stichtag={heute} />
 							</Abschnitt>

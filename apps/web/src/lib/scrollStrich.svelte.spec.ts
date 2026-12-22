@@ -22,6 +22,15 @@ describe('Scrollstrich', () => {
 	const maus = (el: Element) =>
 		el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
 
+	/* Wiederholt, weil die echte Maus des Testbrowsers dazwischenfunken kann. */
+	const zeigtSich = (ueber: Element, s: () => HTMLElement | null) =>
+		expect
+			.poll(() => {
+				maus(ueber);
+				return s()?.hidden;
+			})
+			.toBe(false);
+
 	beforeEach(() => {
 		halter = document.createElement('div');
 		document.body.append(halter);
@@ -47,9 +56,8 @@ describe('Scrollstrich', () => {
 		halter.innerHTML =
 			'<div style="height:200px;width:200px;overflow:auto"><p style="height:1000px;margin:0">x</p></div>';
 		const liste = halter.firstElementChild!;
-		maus(liste.firstElementChild!);
 		const s = () => strich('.y:not(.seite)')!;
-		await expect.poll(() => s()?.hidden).toBe(false);
+		await zeigtSich(liste.firstElementChild!, s);
 		const r = liste.getBoundingClientRect();
 		expect(s().getBoundingClientRect().right).toBeCloseTo(r.right, 0);
 		expect(s().getBoundingClientRect().top).toBeCloseTo(r.top + 3, 0);
@@ -72,9 +80,8 @@ describe('Scrollstrich', () => {
 		const dialog = halter.querySelector('dialog')!;
 		dialog.showModal();
 		const liste = dialog.firstElementChild!;
-		maus(liste);
 		const s = () => dialog.querySelector<HTMLElement>('.scroll-strich.y')!;
-		await expect.poll(() => s()?.hidden).toBe(false);
+		await zeigtSich(liste, s);
 		await expect.poll(() => strich('.seite')?.hidden ?? true).toBe(true);
 		const r = liste.getBoundingClientRect();
 		const b = s().getBoundingClientRect();

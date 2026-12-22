@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { druck } from '#lib/drucken.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import { untrack } from 'svelte';
@@ -99,7 +100,7 @@
 		icon="calendar-days"
 		titel="Termine und Aktionen"
 		zusammenfassung="{termine.length} {termine.length === 1 ? 'Termin' : 'Termine'}"
-		fest={amPc.current}
+		fest={amPc.current || druck.an}
 		offen
 	>
 		{#if termine.length}
@@ -129,7 +130,7 @@
 			titel="Abenteuer-Pass"
 			ton="pass"
 			zusammenfassung="{demo.abzeichen[kind.id]?.length ?? 0} Abzeichen"
-			fest={amPc.current}
+			fest={amPc.current || druck.an}
 		>
 			<AusweisKarte {kind} gruppe={ersteGruppe} {alter} entfernbar={false} />
 		</Abschnitt>
@@ -142,7 +143,7 @@
 			titel="Notfallkarte"
 			ton="notfall"
 			zusammenfassung="nur ansehen"
-			fest={amPc.current}
+			fest={amPc.current || druck.an}
 		>
 			<dl class="zeilen">
 				{#each kind.notfall.kontakte as k, i (i)}
@@ -180,7 +181,7 @@
 			icon="message-square"
 			titel="Eure Anmerkung"
 			zusammenfassung={kopplung.anmerkung ? 'eine Anmerkung' : '—'}
-			fest={amPc.current}
+			fest={amPc.current || druck.an}
 		>
 			<form
 				class="anmerkung"

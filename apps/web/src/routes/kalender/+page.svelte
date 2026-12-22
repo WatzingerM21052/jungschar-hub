@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { druck } from '#lib/drucken.svelte.ts';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import TerminAnlegen from '#lib/components/kalender/TerminAnlegen.svelte';
@@ -370,7 +371,7 @@
 </div>
 
 {#if ansicht === 'liste'}
-	<div class="listen-bereich" class:mit-monat={breit}>
+	<div class="listen-bereich" class:mit-monat={breit && !druck.an}>
 		<div class="listen-spalte">
 			{#if liste.length === 0}
 				<Leer
@@ -403,7 +404,7 @@
 			{/if}
 		</div>
 		<!-- Nur am großen Bildschirm im Dokument, damit am Handy nichts Unsichtbares vorgelesen wird. -->
-		{#if breit}
+		{#if breit && !druck.an}
 			<aside class="seitenmonat" aria-label="Monatsübersicht">{@render monatBlock()}</aside>
 		{/if}
 	</div>

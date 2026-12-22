@@ -229,4 +229,46 @@
 			transition: none;
 		}
 	}
+
+	/*
+	 * Zentrale Druckregel (Design-Audit, H-DRU-02), das Netz für jede Seite:
+	 * Rahmen, Himmel und Kulissen kommen nie aufs Papier, Zugeklapptes schon.
+	 * Seiten mit eigenem Druckblatt (`.druck`, Urkunde, Plan …) regeln den Rest selbst.
+	 */
+	@media print {
+		.zum-inhalt,
+		.nur-pc,
+		.nur-handy,
+		:global(:is(.kopfleiste, .fusszeile, .meldungen, .seitenhimmel)),
+		:global(:is(.kulisse, .landschaft, .tageshimmel)) {
+			display: none !important;
+		}
+		.rahmen {
+			display: block !important;
+			min-height: 0 !important;
+		}
+		.inhalt {
+			max-width: none;
+			padding: 0;
+			--inhalt-rand: 0px;
+			/* Farbflächen mitdrucken: Weiße Schrift darauf wäre sonst unsichtbar. */
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+		:global(html),
+		:global(body) {
+			background: #fff !important;
+		}
+		.inhalt :global(details::details-content) {
+			content-visibility: visible;
+			block-size: auto;
+		}
+		.inhalt :global(:is(h1, h2, h3)) {
+			break-after: avoid;
+		}
+		/* Einträge nicht zerschneiden; Chrome hängt sonst auch leere Seiten an. */
+		.inhalt :global(:is(li, tr, figure, summary)) {
+			break-inside: avoid;
+		}
+	}
 </style>

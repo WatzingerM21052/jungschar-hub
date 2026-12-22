@@ -437,6 +437,11 @@ html[data-scroll-strich]::-webkit-scrollbar {
 	}
 }
 
+/* Papier: gleicher Rand für alle Seiten, Druckblätter mit eigenem `@page` gehen vor. */
+@page {
+	margin: 14mm;
+}
+
 /*
  * Theme-Ebene „Standard“ (Paket 2, Designplan 29.11.): Tageszeit überall.
  * `data-tageszeit` am <html> (lib/tageszeitDokument.ts) wählt eine kleine

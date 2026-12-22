@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { flushSync } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -131,10 +131,11 @@
 		);
 	}
 
+	// Das Blatt entsteht erst zum Drucken, auch bei Strg+P (Design-Audit H-DRU-01).
 	let drucken = $state(false);
-	async function druckenJetzt() {
-		drucken = true;
-		await tick();
+	const blattZeigen = () => flushSync(() => (drucken = true));
+	function druckenJetzt() {
+		blattZeigen();
 		window.print();
 	}
 
@@ -166,6 +167,7 @@
 	});
 </script>
 
+<svelte:window onbeforeprint={blattZeigen} />
 <svelte:head><title>{rezept?.name ?? 'Rezept'} · Rezepte · Jungschar-Hub</title></svelte:head>
 
 <RueckLink href={resolve('/leitung/rezepte')} text="Rezepte" bezeichnung="Zurück zu den Rezepten" />

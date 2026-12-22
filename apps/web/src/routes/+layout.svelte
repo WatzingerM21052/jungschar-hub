@@ -21,6 +21,7 @@
 	import { pwaStarten } from '#lib/pwa/zustand.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import type { LayoutProps } from './$types';
+	import { druckHell } from '#lib/drucken.svelte.ts';
 	import { scrollStrichStarten } from '#lib/scrollStrich.ts';
 	import Feier from '#lib/components/Feier.svelte';
 	import { tageszeitAmDokument } from '#lib/tageszeitDokument.ts';
@@ -46,6 +47,9 @@
 
 	// Schwebender Scrollstrich statt Balken mit Rinne (Design-Audit).
 	$effect(() => scrollStrichStarten());
+
+	// Papier ist immer hell (Design-Audit).
+	$effect(() => druckHell());
 
 	// Sanfte Seitenübergänge, wo der Browser View Transitions kann.
 	onNavigate((navigation) => {
