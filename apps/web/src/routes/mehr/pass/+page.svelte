@@ -222,7 +222,7 @@
 		gap: 6px;
 		padding: 5px;
 		border-radius: var(--radius-pille);
-		background: rgb(255 255 255 / 0.55);
+		background: rgb(255 255 255 / 0.78);
 		box-shadow:
 			inset 0 0 0 1px rgb(255 255 255 / 0.6),
 			0 8px 24px -12px rgb(0 0 0 / 0.35);
@@ -263,6 +263,8 @@
 		--klapp-hoehe: 40px;
 		--klapp-rand: transparent;
 		--klapp-tinte: #15282a;
+		/* Fest, sonst käme abends die helle Himmelsschrift des Kopfs durch. */
+		--klapp-leise: #4c5c5d;
 		--klapp-hover: rgb(255 255 255 / 0.6);
 		--klapp-liste: #fffdf6;
 		font-weight: 700;

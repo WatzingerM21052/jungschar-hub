@@ -102,7 +102,7 @@
 	@media (min-width: 960px) {
 		.inhalt {
 			position: sticky;
-			top: calc(var(--kopf-hoehe, 64px) + var(--abstand-3));
+			top: calc(var(--kopf-hoehe) + var(--abstand-3));
 		}
 	}
 	.inhalt-titel {
@@ -242,7 +242,7 @@
 		display: grid;
 		grid-template-columns: 34px minmax(0, 1fr);
 		gap: var(--abstand-2);
-		scroll-margin-top: calc(var(--kopf-hoehe, 64px) + var(--abstand-4));
+		scroll-margin-top: calc(var(--kopf-hoehe) + var(--abstand-4));
 	}
 	.abschnitt > .nr {
 		font-family: var(--schrift-anzeige);

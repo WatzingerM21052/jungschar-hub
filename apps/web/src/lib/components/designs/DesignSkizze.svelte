@@ -2025,7 +2025,7 @@
 	}
 	/* Farben: aus den Theme-Werten, damit die Skizze zum Rest passt. */
 	.grund {
-		fill: var(--flaeche-tief, var(--hintergrund, #f4f1ea));
+		fill: var(--hintergrund, #f4f1ea);
 	}
 	.karte {
 		fill: var(--flaeche);

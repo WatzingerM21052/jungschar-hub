@@ -133,8 +133,8 @@
 		.inhalt {
 			display: block;
 			position: sticky;
-			top: calc(var(--kopf-hoehe, 64px) + var(--abstand-4));
-			max-height: calc(100dvh - var(--kopf-hoehe, 64px) - 2 * var(--abstand-4));
+			top: calc(var(--kopf-hoehe) + var(--abstand-4));
+			max-height: calc(100dvh - var(--kopf-hoehe) - 2 * var(--abstand-4));
 			overflow-y: auto;
 			padding: 14px 8px 12px 0;
 			border-radius: var(--radius-gross);
@@ -191,7 +191,7 @@
 	}
 	.nr {
 		font-variant-numeric: tabular-nums;
-		color: var(--ton);
+		color: color-mix(in srgb, var(--ton) 82%, var(--text));
 	}
 	.offen {
 		min-width: 1.3rem;
@@ -207,7 +207,7 @@
 	/* Klappwahl am Handy: bleibt unter der Kopfleiste stehen. */
 	.klapp {
 		position: sticky;
-		top: calc(var(--kopf-hoehe, 56px) + 8px);
+		top: calc(var(--kopf-hoehe) + 8px);
 		z-index: 3;
 		border-radius: var(--radius-mittel);
 		background: var(--papier);
@@ -329,7 +329,7 @@
 		margin-top: var(--abstand-5);
 		padding-top: var(--abstand-5);
 		border-top: 1px solid var(--farbe-linie);
-		scroll-margin-top: calc(var(--kopf-hoehe, 64px) + 72px);
+		scroll-margin-top: calc(var(--kopf-hoehe) + 72px);
 	}
 	h2 {
 		display: grid;

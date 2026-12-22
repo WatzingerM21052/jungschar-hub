@@ -453,7 +453,7 @@
 	@media (max-width: 600px) {
 		.urkunde {
 			min-height: 0;
-			padding: var(--abstand-7, 40px) var(--abstand-4);
+			padding: 40px var(--abstand-4);
 		}
 		.stil-feierlich h1 {
 			font-size: 36px;

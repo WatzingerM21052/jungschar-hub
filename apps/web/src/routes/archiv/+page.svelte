@@ -193,7 +193,7 @@
 			flex-direction: column;
 			flex-wrap: nowrap;
 			position: sticky;
-			top: calc(var(--kopf-hoehe, 64px) + var(--abstand-3));
+			top: calc(var(--kopf-hoehe) + var(--abstand-3));
 		}
 	}
 	.schublade {

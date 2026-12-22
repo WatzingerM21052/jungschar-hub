@@ -173,7 +173,7 @@
 		border: 1.5px solid var(--akzent);
 		border-radius: var(--radius-pille);
 		background: var(--akzent);
-		color: var(--auf-akzent, #fff);
+		color: var(--akzent-text);
 		font: inherit;
 		font-weight: 700;
 		cursor: pointer;

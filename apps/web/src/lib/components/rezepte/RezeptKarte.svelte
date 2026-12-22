@@ -95,7 +95,7 @@
 		text-decoration: none;
 	}
 	.link:focus-visible {
-		outline: 3px solid var(--fokus, var(--akzent));
+		outline: 3px solid var(--akzent);
 		outline-offset: -3px;
 		border-radius: var(--radius-mittel);
 	}

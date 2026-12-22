@@ -65,8 +65,8 @@
 		margin-left: 6px;
 		padding: 1px 7px;
 		border-radius: 999px;
-		background: var(--farbe-petrol-600, #0b5b62);
-		color: #fff;
+		background: var(--akzent);
+		color: var(--akzent-text);
 		font-size: 0.72rem;
 		font-weight: 700;
 		letter-spacing: 0.02em;

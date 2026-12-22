@@ -350,7 +350,7 @@
 	}
 	.monat-kopf {
 		position: sticky;
-		top: calc(var(--kopf-hoehe, 64px) + var(--abstand-2));
+		top: calc(var(--kopf-hoehe) + var(--abstand-2));
 		z-index: 2;
 		display: flex;
 		align-items: baseline;

@@ -857,8 +857,8 @@
 	.zusatz {
 		margin-top: var(--abstand-3);
 		padding: var(--abstand-3) var(--abstand-4);
-		border: 1px solid var(--farbe-rand, rgb(0 0 0 / 0.1));
-		border-radius: var(--radius-karte, 14px);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-knopf);
 		background: var(--farbe-flaeche, #fff);
 	}
 </style>

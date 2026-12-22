@@ -274,6 +274,8 @@
 	--abstand-4: 16px;
 	--abstand-5: 22px;
 	--abstand-6: 32px;
+	/* Höhe der klebenden Kopfleiste samt Linie, für alles, was darunter klebt oder anspringt. */
+	--kopf-hoehe: calc(57px + env(safe-area-inset-top, 0px));
 	/* Zwischen Karten (D1, Spez. §1). 8, 16 und 32 sind --abstand-2, -4 und -6. */
 	--abstand-karten: 24px;
 

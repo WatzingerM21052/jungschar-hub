@@ -233,7 +233,7 @@
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.einzeln h2 {
-		font-size: var(--text-h1, 2rem);
+		font-size: 2rem;
 	}
 	.album {
 		position: relative;

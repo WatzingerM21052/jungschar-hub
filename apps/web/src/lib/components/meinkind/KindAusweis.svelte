@@ -426,7 +426,7 @@
 	.termine .tag {
 		flex: none;
 		width: 48px;
-		color: var(--goldbraun);
+		color: color-mix(in srgb, var(--goldbraun) 82%, var(--text));
 	}
 	.termine strong {
 		min-width: 0;

@@ -136,7 +136,7 @@
 	}
 	h1 {
 		margin: 0;
-		font-size: var(--text-gross, 1.25rem);
+		font-size: 1.25rem;
 	}
 	.reihe {
 		display: flex;

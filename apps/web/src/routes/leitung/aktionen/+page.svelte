@@ -708,7 +708,7 @@
 	@media (min-width: 960px) {
 		.aktionen {
 			position: sticky;
-			top: calc(var(--kopf-hoehe, 64px) + var(--abstand-3));
+			top: calc(var(--kopf-hoehe) + var(--abstand-3));
 		}
 	}
 	.aktionen-inhalt {

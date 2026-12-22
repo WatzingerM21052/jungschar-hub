@@ -399,7 +399,7 @@
 		place-items: center;
 		border-radius: 12px;
 		background: var(--ton);
-		color: #fff;
+		color: var(--akzent-text);
 	}
 	.kapitel-kopf h2 {
 		margin: 0;

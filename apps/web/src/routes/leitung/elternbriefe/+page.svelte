@@ -399,6 +399,9 @@
 		font-size: 12px;
 		opacity: 0.75;
 	}
+	.chip[aria-pressed='true'] .zahl {
+		opacity: 1;
+	}
 	.suche {
 		display: flex;
 		align-items: center;

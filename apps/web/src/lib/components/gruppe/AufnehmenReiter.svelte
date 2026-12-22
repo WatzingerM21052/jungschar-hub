@@ -654,7 +654,7 @@
 		align-items: center;
 		justify-content: center;
 		background: var(--text-leise);
-		color: #fff;
+		color: var(--akzent-text);
 	}
 	.punkt.gut {
 		background: var(--erfolg);
