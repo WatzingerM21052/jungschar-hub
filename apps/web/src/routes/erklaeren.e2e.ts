@@ -23,13 +23,13 @@ test('Erlaubnis-Kachel „Kleingruppe“: ganzer Satz mit Vornamen, Esc schließ
 	await expect(kachel).toBeFocused();
 
 	// Das ⓘ am Kartentitel erklärt die Erlaubnisse allgemein.
-	await erlaubnisse.getByRole('button', { name: 'Was heißt „Erlaubnisse“?' }).click();
+	await page.getByRole('button', { name: 'Was heißt „Erlaubnisse“?' }).click();
 	await expect(page.getByRole('dialog', { name: 'Erlaubnisse' })).toContainText(
 		'Das entscheiden die Eltern'
 	);
 	await page.getByRole('dialog').getByRole('button', { name: 'Verstanden' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	// Der Abschnitt bleibt dabei, wie er war (das ⓘ steht am Handy im Aufklapp-Kopf).
+	// Der Abschnitt bleibt dabei, wie er war (das ⓘ liegt am Handy über dem Aufklapp-Kopf).
 	await expect(kachel).toBeVisible();
 });
 

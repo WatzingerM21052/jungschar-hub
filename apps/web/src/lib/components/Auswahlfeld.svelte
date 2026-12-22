@@ -119,8 +119,16 @@
 		});
 		return b;
 	});
-	const zeigen = $derived(offen && sichtbar.length > 0);
 	const gewaehlt = (w: string) => klein(w) === klein(wert) && klein(wert) !== '';
+	/*
+	 * Fertig getippt und kein anderer Vorschlag mehr: Die Liste hätte nichts zu
+	 * bieten und würde am Handy nur verdecken, was darunter steht. Mit `onwahl`
+	 * bleibt sie offen, dort löst erst das Wählen etwas aus.
+	 */
+	const fertig = $derived(
+		gefiltert && !onwahl && sichtbar.length === 1 && gewaehlt(sichtbar[0].wert)
+	);
+	const zeigen = $derived(offen && sichtbar.length > 0 && !fertig);
 
 	/** Den passenden Teil hervorheben (nur Anzeige). */
 	function teile(w: string): [string, string, string] {

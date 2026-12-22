@@ -62,6 +62,17 @@ describe('Auswahlfeld', () => {
 		await expect.element(wert()).toHaveTextContent('Turnsaal Schule');
 	});
 
+	it('fertig getippt: kein anderer Vorschlag mehr, die Liste geht zu', async () => {
+		await render(AuswahlProbe, { vorschlaege: ORTE });
+		await feld().fill('Pfarrsaa');
+		await expect.element(liste()).toBeVisible();
+		await feld().fill('pfarrsaal');
+		await expect.element(liste()).not.toBeInTheDocument();
+		// Pfeil runter zeigt weiter alle.
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.element(liste()).toBeVisible();
+	});
+
 	it('Gruppen mit Titel, die eingetragene Option ist markiert', async () => {
 		await render(AuswahlProbe, {
 			vorschlaege: [
