@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/design/tokens.css';
+import { modusSetzen, modusZuruecksetzen } from '#lib/darstellung/modus.svelte.ts';
+import { festeZeitSetzen } from '#lib/darstellung/uhr.svelte.ts';
 import { HIMMEL } from '#lib/tageszeit.ts';
 import Tageshimmel from './Tageshimmel.svelte';
 
@@ -9,6 +11,11 @@ import Tageshimmel from './Tageshimmel.svelte';
  * dekorativ, ohne Klickziele, ohne Bewegung, nicht im Druck.
  */
 const um = (stunde: number, minute = 0) => new Date(2026, 10, 22, stunde, minute);
+
+afterEach(() => {
+	festeZeitSetzen(null);
+	modusZuruecksetzen();
+});
 
 describe('Tageshimmel', () => {
 	it('ist Dekoration: aria-hidden, ohne Links, Knöpfe oder Text', async () => {
@@ -56,5 +63,18 @@ describe('Tageshimmel', () => {
 			return d;
 		};
 		expect(await formen(7)).toEqual(await formen(23));
+	});
+
+	it('folgt der fest gewählten Tageszeit, auch beim Umschalten; `jetzt` behält Vorrang', async () => {
+		const zeit = (c: Element) => c.querySelector<HTMLElement>('.tageshimmel')!.dataset.tageszeit;
+		// Fest auf Hell: „Nach Tageszeit“ wäre nachts dunkel, dann gilt die Nachtfassung.
+		modusSetzen('hell');
+		festeZeitSetzen('morgen');
+		const frei = await render(Tageshimmel);
+		expect(zeit(frei.container)).toBe('morgen');
+		festeZeitSetzen('abend');
+		await expect.poll(() => zeit(frei.container)).toBe('abend');
+		const vorgegeben = await render(Tageshimmel, { jetzt: um(10) });
+		expect(zeit(vorgegeben.container)).toBe('vormittag');
 	});
 });

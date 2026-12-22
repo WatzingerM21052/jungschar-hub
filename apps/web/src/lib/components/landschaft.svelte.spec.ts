@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/design/tokens.css';
+import { modusSetzen, modusZuruecksetzen } from '#lib/darstellung/modus.svelte.ts';
+import { festeZeitSetzen } from '#lib/darstellung/uhr.svelte.ts';
 import Landschaft from './Landschaft.svelte';
 
 /*
@@ -8,6 +10,11 @@ import Landschaft from './Landschaft.svelte';
  * Tageszeit darüber. Rein dekorativ.
  */
 const um = (stunde: number) => new Date(2026, 11, 6, stunde, 0);
+
+afterEach(() => {
+	festeZeitSetzen(null);
+	modusZuruecksetzen();
+});
 
 describe('Landschaft', () => {
 	it('ist Dekoration mit den fünf gezeichneten Ebenen', async () => {
@@ -70,5 +77,18 @@ describe('Landschaft', () => {
 			await render(Landschaft, { jetzt: um(23) })
 		).container.querySelector<HTMLElement>('.landschaft')!;
 		expect(nacht.style.background).not.toContain('230, 244, 245');
+	});
+
+	it('folgt der fest gewählten Tageszeit, auch beim Umschalten; `jetzt` behält Vorrang', async () => {
+		const zeit = (c: Element) => c.querySelector<HTMLElement>('.landschaft')!.dataset.tageszeit;
+		// Fest auf Hell: „Nach Tageszeit“ wäre nachts dunkel, dann gilt die Nachtfassung.
+		modusSetzen('hell');
+		festeZeitSetzen('morgen');
+		const frei = await render(Landschaft);
+		expect(zeit(frei.container)).toBe('morgen');
+		festeZeitSetzen('abend');
+		await expect.poll(() => zeit(frei.container)).toBe('abend');
+		const vorgegeben = await render(Landschaft, { jetzt: um(10) });
+		expect(zeit(vorgegeben.container)).toBe('vormittag');
 	});
 });
