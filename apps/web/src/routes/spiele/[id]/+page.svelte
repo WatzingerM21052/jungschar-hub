@@ -122,7 +122,7 @@
 				{#if klassikerListe.length}
 					<ul class="klassiker-liste" aria-label="Klassiker">
 						{#each klassikerListe as k (k.ort)}
-							<li class="klassiker"><Icon name="star" groesse={13} />{klassikerText(k)}</li>
+							<li class="klassiker"><Icon name="star" groesse={14} />{klassikerText(k)}</li>
 						{/each}
 					</ul>
 				{/if}
@@ -279,13 +279,9 @@
 	.held-bild {
 		position: absolute;
 		inset: 0;
-	}
-	/* Unten weich in den Seitengrund, damit die Karten darunter „aus dem Bild“ kommen. */
-	.held-bild::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(to bottom, transparent 55%, var(--hintergrund));
+		/* Unten weich in den Seitengrund, damit die Karten darunter „aus dem Bild“ kommen. Als
+		   Maske, weil der Himmel dahinter keine feste Farbe hat (sonst harte Kante). */
+		mask-image: linear-gradient(to bottom, #000 55%, transparent);
 	}
 	.held-leiste {
 		position: relative;
