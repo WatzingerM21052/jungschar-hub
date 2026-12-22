@@ -11,7 +11,7 @@ import Seite from './+page.svelte';
  * Komponententest. Hannah ist für jeden Stichtag der Testversion volljährig.
  */
 const KARTE =
-	'Hannah ist jetzt volljährig. Bitte meldet euch bei der Jungschar-Leitung, damit Hannah ein eigenes Konto bekommt.';
+	'Hannah ist jetzt volljährig. Bitte melde dich bei der Jungschar-Leitung, damit Hannah ein eigenes Konto bekommt.';
 
 describe('Startseite: Hinweis Volljährigkeit', () => {
 	beforeEach(() => demoZuruecksetzen());

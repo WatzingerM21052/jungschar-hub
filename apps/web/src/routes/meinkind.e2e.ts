@@ -325,19 +325,19 @@ test('Eltern lösen den Info-Link ein: nur die lesende Sicht, nicht das Stammbla
 	await page.getByRole('button', { name: 'Weiter' }).click();
 
 	await expect(
-		page.getByText('Ihr seid jetzt mit Elias verbunden und werdet informiert.')
+		page.getByText('Du bist jetzt mit Elias verbunden und wirst informiert.')
 	).toBeVisible();
 	// M4: der Kopf der nur lesenden Info-Seite zeigt nur den Vornamen, kein Alter, keine Gruppen.
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elias');
 	await expect(
-		page.getByText('Elias hält euch freiwillig informiert. Ändern könnt ihr hier nichts.')
+		page.getByText('Elias hält dich freiwillig informiert. Ändern kannst du hier nichts.')
 	).toBeVisible();
 	await expect(page.getByText('Termine und Aktionen', { exact: true })).toBeVisible();
 	await expect(page.getByText('Stammdaten', { exact: true })).toHaveCount(0);
 	await expect(page.getByText('Einwilligungen und Rechte', { exact: true })).toHaveCount(0);
 
 	await page.getByRole('link', { name: 'Alle Kinder', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Ihr werdet informiert' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Du wirst informiert' })).toBeVisible();
 	await expect(page.getByRole('link', { name: /^Elias Pichler/ })).toHaveAttribute(
 		'href',
 		/\/mehr\/kinder\/info\/k-elias$/

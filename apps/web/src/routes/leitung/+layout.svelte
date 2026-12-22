@@ -55,13 +55,14 @@
 	// Das Stammblatt zeigt selbst „← Gruppe {Name}“ (B1 §6), nicht den Weg zum Raum.
 	// Ebenso der Verlauf eines Minis „← Minis verwalten“ (P9f2b §4.2) und die
 	// Unterseiten der Rezepte „← Rezepte“ bzw. „← Sammlungen“ (E2c) und ein
-	// einzelner Elternbrief „← Elternbriefe“ (F1).
+	// einzelner Elternbrief „← Elternbriefe“ (F1) oder Elternabend „← Elternabende“.
 	const imStammblatt = $derived(
 		page.route.id === '/leitung/gruppe/[kind]' ||
 			page.route.id === '/leitung/minis/verlauf/[kind]' ||
 			page.route.id === '/leitung/rezepte/[id]' ||
 			page.route.id === '/leitung/rezepte/sammlungen/[id]' ||
-			page.route.id === '/leitung/elternbriefe/[id]'
+			page.route.id === '/leitung/elternbriefe/[id]' ||
+			page.route.id === '/leitung/elternabend/[id]'
 	);
 
 	// Wem die Leitungsrolle genommen wurde (`rolleNehmen`), der steht nicht mehr

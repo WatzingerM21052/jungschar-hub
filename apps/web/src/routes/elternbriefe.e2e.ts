@@ -30,5 +30,5 @@ test('Elternbrief: Familie liest und bestätigt', async ({ page }) => {
 	);
 	await expect(page.getByRole('link', { name: 'Zur Foto-Zustimmung von Lena' })).toBeVisible();
 	await page.getByRole('button', { name: 'Gelesen', exact: true }).click();
-	await expect(page.getByText('Ihr habt den Brief als gelesen markiert.')).toBeVisible();
+	await expect(page.getByText('Du hast den Brief als gelesen markiert.')).toBeVisible();
 });

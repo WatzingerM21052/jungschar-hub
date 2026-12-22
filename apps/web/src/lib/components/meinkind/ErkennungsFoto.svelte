@@ -62,7 +62,7 @@
 			if (erkennungSetzen(kind.id, seite, true, stichtag))
 				melden(
 					erkennungWirksam(kind, stichtag)
-						? 'Eingeschaltet. Jetzt könnt ihr ein Foto wählen.'
+						? 'Eingeschaltet. Jetzt kannst du ein Foto wählen.'
 						: `Eingeschaltet. Es gilt, sobald auch ${andere} einschaltet.`
 				);
 			feld.checked = kind.einwilligung.erkennung?.[seite] !== undefined;
@@ -107,7 +107,7 @@
 
 <p class="leise">
 	Ein Foto, damit die Gruppenleitung {istSelbst ? 'dich' : kind.vorname} beim Abhaken erkennt. Nur die
-	Gruppenleitung sieht es, nur in der App. {istSelbst ? 'Du kannst' : 'Ihr könnt'} es jederzeit löschen.
+	Gruppenleitung sieht es, nur in der App. Du kannst es jederzeit löschen.
 </p>
 
 <div class="schalter-zeile">
@@ -115,7 +115,7 @@
 		<strong>Foto zum Erkennen erlauben</strong>
 		{#if beide}
 			<span>
-				Es gilt nur, wenn {istSelbst ? 'du und deine Eltern' : `${kind.vorname} und ihr`} beide einschaltet.
+				Es gilt nur, wenn {istSelbst ? 'du und deine Eltern' : `${kind.vorname} und du`} beide einschalten.
 				{#if andereAn}{istSelbst ? 'Deine Eltern haben' : `${kind.vorname} hat`} schon eingeschaltet.{:else}{istSelbst
 						? 'Deine Eltern haben'
 						: `${kind.vorname} hat`} noch nicht eingeschaltet.{/if}

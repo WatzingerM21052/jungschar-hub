@@ -331,7 +331,7 @@ export type Kind = {
 		am: string;
 		vonName: string;
 		begruendung: string;
-		/** Datum der abgelehnten Anfrage (JJJJ-MM-TT), für „Eure Löschanfrage vom …“. */
+		/** Datum der abgelehnten Anfrage (JJJJ-MM-TT), für „Deine Löschanfrage vom …“. */
 		antragVom?: string;
 	};
 	/**

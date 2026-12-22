@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -72,7 +73,7 @@
 
 <div class="archiv-seite">
 	{#if form === 'reiter'}
-		<div class="werkzeug">
+		<div {@attach randVerlauf} class="werkzeug">
 			<Umschalter
 				bezeichnung="Bereich des Archivs"
 				optionen={bereiche.map((b) => ({ id: b.id, label: b.label }))}

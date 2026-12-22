@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { bereichBilder } from '#lib/bilder.ts';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
@@ -45,5 +46,5 @@
 <SeitenKopf titel="Entdecken" untertitel="Fotos, die Ideenkiste, Fundsachen und Vergangenes." />
 
 {#if kategorie?.art === 'kategorie'}
-	<UebersichtKarten eintraege={kategorie.eintraege} {vorschau} />
+	<UebersichtKarten eintraege={kategorie.eintraege} {vorschau} bilder={bereichBilder} />
 {/if}

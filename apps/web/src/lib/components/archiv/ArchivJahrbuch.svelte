@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -58,7 +59,7 @@
 		<ArchivSuchfeld bind:wert={suche} />
 	</div>
 	<div class="buch">
-		<div class="laschen" role="group" aria-label="Bereich des Archivs">
+		<div {@attach randVerlauf} class="laschen" role="group" aria-label="Bereich des Archivs">
 			{#each LASCHEN as l (l.id ?? 'alles')}
 				<button
 					type="button"

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
@@ -7,6 +6,7 @@
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -84,7 +84,7 @@
 				// Sicht, nie zur vollen Seite eines eigenen Kindes.
 				const kind = demo.kinder.find((k) => k.id === ergebnis.kindId);
 				melden(
-					`Ihr seid jetzt mit ${kind?.vorname ?? 'dem Mitglied'} verbunden und werdet informiert.`
+					`Du bist jetzt mit ${kind?.vorname ?? 'dem Mitglied'} verbunden und wirst informiert.`
 				);
 				goto(resolve('/mehr/kinder/info/[kind]', { kind: ergebnis.kindId }));
 				return;
@@ -160,9 +160,7 @@
 	<SeitenKopf titel={wortschatz.kindHinzufuegen.name} />
 	<Leer bild="wegweiser" titel="Nur für Eltern." text="Diese Seite gibt es nur für Elternkonten." />
 {:else}
-	<a class="zurueck" href={resolve('/mehr/kinder')}
-		><Icon name="arrow-left" groesse="1em" /> Meine Kinder</a
-	>
+	<RueckLink href={resolve('/mehr/kinder')} text="Meine Kinder" />
 	<SeitenKopf titel={wortschatz.kindHinzufuegen.name} untertitel="mit Code der Gruppenleitung" />
 
 	{#if schritt === 'code'}
@@ -255,19 +253,14 @@
 {/if}
 
 <style>
-	.zurueck {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		min-height: 44px;
-		font-weight: 700;
-		text-decoration: none;
-		margin-bottom: var(--abstand-1);
-	}
 	.formular {
 		display: grid;
 		gap: var(--abstand-4);
-		max-width: 420px;
+		max-width: 460px;
+		box-sizing: border-box;
+		padding: var(--abstand-5);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
 	}
 	.erklaerung {
 		margin: 0;

@@ -565,7 +565,7 @@
 	}
 	.betreff {
 		margin: 0;
-		color: var(--text-stark, var(--text));
+		color: var(--text);
 		font-family: var(--schrift-anzeige);
 		font-size: clamp(1.6rem, 3vw, 2.2rem);
 		font-weight: 400;

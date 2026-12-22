@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import Icon from './Icon.svelte';
 	import type { MenueEintrag } from '#lib/navigation.ts';
 
@@ -11,8 +11,14 @@
 	 */
 	let {
 		eintraege,
-		vorschau = {}
-	}: { eintraege: MenueEintrag[]; vorschau?: Record<string, string> } = $props();
+		vorschau = {},
+		bilder = {}
+	}: {
+		eintraege: MenueEintrag[];
+		vorschau?: Record<string, string>;
+		/** Bild oben auf der Karte, das Icon sitzt dann als Plakette halb darauf. */
+		bilder?: Record<string, Parameters<typeof asset>[0]>;
+	} = $props();
 
 	/*
 	 * Farbton des Icons je Eintrag (Durchsicht 15.11.): Die Übersichten waren
@@ -32,22 +38,28 @@
 	};
 </script>
 
-<ul class="karten">
+<ul class="karten" class:bildkarten={Object.keys(bilder).length > 0}>
 	{#each eintraege as e (e.id)}
 		<li>
 			<a
 				class="karte"
 				class:hilfe={e.id === 'hilfe'}
+				class:mit-bild={!!bilder[e.id]}
 				data-ton={toene[e.id]}
 				href={resolve(e.pfad as '/')}
 			>
-				<span class="icon"><Icon name={e.icon} groesse={26} /></span>
-				<span class="text">
-					<strong>{e.label}</strong>
-					<span>{e.hinweis}</span>
-					{#if vorschau[e.id]}<span class="vorschau">{vorschau[e.id]}</span>{/if}
+				{#if bilder[e.id]}
+					<img class="bild" src={asset(bilder[e.id])} alt="" width="320" height="200" />
+				{/if}
+				<span class="zeile">
+					<span class="icon"><Icon name={e.icon} groesse={26} /></span>
+					<span class="text">
+						<strong>{e.label}</strong>
+						<span>{e.hinweis}</span>
+						{#if vorschau[e.id]}<span class="vorschau">{vorschau[e.id]}</span>{/if}
+					</span>
+					<Icon name="chevron-right" groesse={18} />
 				</span>
-				<Icon name="chevron-right" groesse={18} />
 			</a>
 		</li>
 	{/each}
@@ -68,15 +80,19 @@
 			max-width: 1180px;
 		}
 	}
+	/* Mit Bildern zwei große Karten nebeneinander, wie auf `/aktivitaeten`. */
+	@media (min-width: 760px) {
+		.bildkarten {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
 	.karte {
 		--ton-flaeche: var(--akzent-hell);
 		--ton-text: var(--text-stark);
-		display: flex;
-		align-items: flex-start;
-		gap: var(--abstand-4);
+		display: block;
+		overflow: hidden;
 		height: 100%;
 		box-sizing: border-box;
-		padding: var(--abstand-4);
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross);
@@ -95,7 +111,32 @@
 		--ton-flaeche: var(--hinweis-flaeche);
 		--ton-text: var(--hinweis-text);
 	}
-	.karte > :global(svg:last-child) {
+	.zeile {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--abstand-4);
+		padding: var(--abstand-4);
+	}
+	.bild {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 21 / 8;
+		object-fit: cover;
+		object-position: center 70%;
+		background: var(--ton-flaeche);
+	}
+	/* Dunkel: taghelle Szenen gedämpft, wie auf `/aktivitaeten`. */
+	:global(:root[data-modus='dunkel']) .bild {
+		filter: brightness(0.8) saturate(0.9);
+	}
+	/* Das Symbol sitzt halb auf dem Bild. */
+	.mit-bild .icon {
+		position: relative;
+		margin-top: calc(-1 * var(--abstand-4) - 28px);
+		border: 3px solid var(--flaeche);
+	}
+	.zeile > :global(svg:last-child) {
 		margin-left: auto;
 		align-self: center;
 		flex-shrink: 0;

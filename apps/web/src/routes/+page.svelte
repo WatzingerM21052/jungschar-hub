@@ -199,10 +199,10 @@
 {/snippet}
 
 {#snippet volljaehrig()}
-	<ul class="volljaehrig" aria-label="Hinweise zu euren Kindern">
+	<ul class="volljaehrig" aria-label="Hinweise zu deinen Kindern">
 		{#each volljaehrigeKinder as kind (kind.id)}
 			<li class="volljaehrig-karte">
-				{kind.vorname} ist jetzt volljährig. Bitte meldet euch bei der Jungschar-Leitung, damit
+				{kind.vorname} ist jetzt volljährig. Bitte melde dich bei der Jungschar-Leitung, damit
 				{kind.vorname} ein eigenes Konto bekommt.
 			</li>
 		{/each}

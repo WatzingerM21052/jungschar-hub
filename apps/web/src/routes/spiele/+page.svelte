@@ -149,7 +149,7 @@
 >
 	{#snippet aktionen()}
 		{#if leitung}
-			<Knopf onclick={() => (neuOffen = true)}
+			<Knopf variante="haupt" onclick={() => (neuOffen = true)}
 				><Icon name="plus" groesse={18} /> Spiel anlegen</Knopf
 			>
 		{/if}

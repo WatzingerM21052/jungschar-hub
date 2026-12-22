@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Leer from '#lib/components/Leer.svelte';
@@ -50,7 +51,7 @@
 		text="Diesen Bereich sehen nur Jungschar-Verantwortliche und Admin."
 	/>
 {:else}
-	<div class="werkzeug">
+	<div {@attach randVerlauf} class="werkzeug">
 		<Umschalter
 			bezeichnung="Teil der Verwaltung"
 			optionen={[

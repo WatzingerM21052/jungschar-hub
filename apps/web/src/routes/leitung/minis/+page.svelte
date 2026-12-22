@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { miniName } from '#lib/minis/namen.ts';
@@ -692,7 +693,7 @@
 		text="Den Minis-Plan führen nur Minis-Verantwortliche, Jungschar-Verantwortliche und Admin."
 	/>
 {:else}
-	<div class="werkzeug">
+	<div {@attach randVerlauf} class="werkzeug">
 		<Umschalter
 			bezeichnung="Bereich"
 			optionen={[

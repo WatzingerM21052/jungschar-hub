@@ -35,7 +35,7 @@ describe('Mein Kind: Sophie (15) mit eigenem Konto', () => {
 		await render(Seite, { data: { kindId: 'k-sophie' } } as never);
 
 		await expect
-			.element(page.getByText(/Sophie hat entschieden, dass ihr nur Zustimmungen seht./))
+			.element(page.getByText(/Sophie hat entschieden, dass du nur Zustimmungen siehst./))
 			.toBeVisible();
 		const titel = ueberschriften();
 		expect(titel).toContain('Erlaubnisse');
@@ -205,7 +205,7 @@ describe('Mein Kind: Max (Familie Eder), Löschanfrage', () => {
 		await expect
 			.element(
 				page.getByText(
-					'Eure Löschanfrage vom 10.09.2026 wurde nicht umgesetzt. Begründung: Max ist für das Lager angemeldet. Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.'
+					'Deine Löschanfrage vom 10.09.2026 wurde nicht umgesetzt. Begründung: Max ist für das Lager angemeldet. Bei Fragen melde dich bei der Jungschar-Leitung. Du kannst dich auch bei der Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.'
 				)
 			)
 			.toBeVisible();

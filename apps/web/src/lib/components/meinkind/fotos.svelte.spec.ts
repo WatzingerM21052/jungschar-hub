@@ -109,14 +109,14 @@ describe('Fotos im Stammblatt (Eltern)', () => {
 		alsEltern('k-familie-mayr', 'k-sophie');
 		await page.getByRole('button', { name: 'Fotos ändern' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Fotos von Sophie' });
-		await expect.element(schalter()).toHaveAccessibleDescription('Sophie: ja, ihr: ja, gilt: ja');
+		await expect.element(schalter()).toHaveAccessibleDescription('Sophie: ja, du: ja, gilt: ja');
 		const box = () => dialog.element().querySelector('.zustimmung')!;
 		expect(box().getAttribute('data-ton')).toBe('gilt');
 
 		kind('k-sophie').einwilligung.fotoSeiten!.selbst!.zugestimmt = false;
 		await expect
 			.element(schalter())
-			.toHaveAccessibleDescription('Sophie: nein, ihr: ja, gilt: nein');
+			.toHaveAccessibleDescription('Sophie: nein, du: ja, gilt: nein');
 		expect(box().getAttribute('data-ton')).toBe('gilt-nicht');
 		const v = box().querySelector('.vergleich')!;
 		expect(v.querySelector('[data-wer="kind"]')?.getAttribute('data-stand')).toBe('nein');

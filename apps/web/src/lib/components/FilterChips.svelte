@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	let {
 		optionen,
 		wert = $bindable(),
@@ -20,7 +21,7 @@
 <!-- Überschrift, damit klar ist, wonach gefiltert wird (sichtbar, außer wo die Chips für sich sprechen). -->
 <div class="filter">
 	<span class={['titel', { unsichtbar: !titelSichtbar }]} id="{name}-titel">{bezeichnung}</span>
-	<div class="chips" role="radiogroup" aria-labelledby="{name}-titel">
+	<div {@attach randVerlauf} class="chips" role="radiogroup" aria-labelledby="{name}-titel">
 		{#each optionen as option (option.id)}
 			<label class:aktiv={wert === option.id}>
 				<input type="radio" {name} value={option.id} bind:group={wert} />

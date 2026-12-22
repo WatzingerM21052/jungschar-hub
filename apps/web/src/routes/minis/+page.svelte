@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { urkundenAnlaesse } from '#lib/demo/minisUrkunde.svelte.ts';
 	import type { RueckArt } from '#lib/rueckmeldung.ts';
@@ -776,7 +777,7 @@
 		...(dankesblattDaten(m.id)
 			? [
 					{
-						text: 'Dankesblatt drucken',
+						text: 'Urkunde drucken',
 						aktion: () => goto(resolve('/minis/danke/[kind]', { kind: m.id }))
 					}
 				]
@@ -896,7 +897,7 @@
 	{/snippet}
 </MinisKopf>
 
-<div class="werkzeug">
+<div {@attach randVerlauf} class="werkzeug">
 	<Umschalter
 		bezeichnung="Bereich"
 		optionen={[

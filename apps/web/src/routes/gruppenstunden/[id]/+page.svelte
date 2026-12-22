@@ -89,7 +89,7 @@
 				>
 				{#if leitung}
 					<Knopf
-						class="einplanen"
+						class="nur-symbol-schmal"
 						aria-label="Einplanen"
 						title="Einplanen"
 						onclick={() => (einplanenOffen = true)}
@@ -217,14 +217,14 @@
 		margin-top: var(--abstand-2);
 		max-width: 26rem;
 	}
-	/* Block C: am Handy ist „Einplanen“ nur ein Symbol, damit die Knöpfe in eine Zeile passen. */
+	/* Am Handy sind „Einplanen“ und „Bearbeiten“ nur Symbole, damit die Knöpfe in eine Zeile passen. */
 	@media (max-width: 600px) {
-		.kopf-zeile :global(.einplanen) {
+		.kopf-zeile :global(.nur-symbol-schmal) {
 			width: 44px;
 			padding: 0;
 			justify-content: center;
 		}
-		.kopf-zeile :global(.einplanen .knopf-text) {
+		.kopf-zeile :global(.nur-symbol-schmal .knopf-text) {
 			display: none;
 		}
 	}

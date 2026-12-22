@@ -304,7 +304,7 @@
 <SeitenKopf
 	archiv="termine"
 	titel="Kalender"
-	untertitel="Alle Termine eurer Gruppen, der Minis und der Pfarre."
+	untertitel="Alle Termine deiner Gruppen, der Minis und der Pfarre."
 >
 	{#snippet aktionen()}
 		{#if darfAnlegen}

@@ -592,7 +592,8 @@
 	.standard {
 		padding: 1px 8px;
 		border-radius: var(--radius-pille);
-		background: var(--flaeche-zart);
+		/* Sichtbare Fläche: Auf Weiß wirkte die Marke sonst nur eingerückt. */
+		background: var(--akzent-hell);
 		color: var(--akzent-dunkel, var(--akzent));
 		font-size: var(--text-etikett);
 		font-weight: 700;

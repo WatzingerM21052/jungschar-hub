@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { druck } from '#lib/drucken.svelte.ts';
-	import Icon from '#lib/components/Icon.svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
@@ -9,6 +8,7 @@
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import AbholungBearbeiten from '#lib/components/meinkind/AbholungBearbeiten.svelte';
 	import ElternInformiert from '#lib/components/meinkind/ElternInformiert.svelte';
@@ -156,9 +156,7 @@
 </script>
 
 {#if zurueck}
-	<a class="zurueck" href={resolve('/mehr/kinder')}
-		><Icon name="arrow-left" groesse="1em" /> Alle Kinder</a
-	>
+	<RueckLink href={resolve('/mehr/kinder')} text="Alle Kinder" />
 {/if}
 <SeitenKopf
 	ueber={titel ? undefined : 'Meine Kinder'}
@@ -179,8 +177,8 @@
 			{/if}
 			{#if nurZustimmungen}
 				<InfoBox>
-					{kind.vorname} hat entschieden, dass ihr nur Zustimmungen seht. Erlaubnisse und Einwilligungen
-					gebt weiter ihr.
+					{kind.vorname} hat entschieden, dass du nur Zustimmungen siehst. Erlaubnisse und Einwilligungen
+					gibst weiter du.
 				</InfoBox>
 			{/if}
 
@@ -441,15 +439,6 @@
 {/if}
 
 <style>
-	.zurueck {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		min-height: 44px;
-		font-weight: 700;
-		text-decoration: none;
-		margin-bottom: var(--abstand-1);
-	}
 	/*
 	 * Paket 5 (30.11.): eine Spalte in derselben Reihenfolge wie das
 	 * Stammblatt der Leitung, am breiten PC rechts die Sprungmarken.

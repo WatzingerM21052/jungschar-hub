@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -55,7 +56,7 @@
 		<ArchivSuchfeld bind:wert={suche} />
 	</div>
 	<div class="kasten">
-		<div class="reiter" role="group" aria-label="Bereich des Archivs">
+		<div {@attach randVerlauf} class="reiter" role="group" aria-label="Bereich des Archivs">
 			{#each REITER as r, i (r.id ?? 'alles')}
 				<button
 					type="button"

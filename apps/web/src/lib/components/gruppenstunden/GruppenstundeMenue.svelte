@@ -42,8 +42,12 @@
 </script>
 
 {#if knopf}
-	<Knopf onclick={() => (bearbeitenOffen = true)}
-		><Icon name="pencil" groesse={18} /> Bearbeiten</Knopf
+	<Knopf
+		class="nur-symbol-schmal"
+		aria-label="Bearbeiten"
+		title="Bearbeiten"
+		onclick={() => (bearbeitenOffen = true)}
+		><Icon name="pencil" groesse={18} /><span class="knopf-text">Bearbeiten</span></Knopf
 	>
 {/if}
 <MehrMenue

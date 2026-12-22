@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -118,7 +119,7 @@
 	</div>
 
 	{#if ansicht === 'tag'}
-		<div class="leiste" role="tablist" aria-label="Tag wählen">
+		<div {@attach randVerlauf} class="leiste" role="tablist" aria-label="Tag wählen">
 			{#each plan.tage as tg, i (tg.datum)}
 				{@const s = staende[i]}
 				<button

@@ -890,7 +890,7 @@
 											...(dankesblattDaten(m.id)
 												? [
 														{
-															text: 'Dankesblatt drucken',
+															text: 'Urkunde drucken',
 															aktion: () => goto(resolve('/minis/danke/[kind]', { kind: m.id }))
 														}
 													]

@@ -356,6 +356,25 @@
 	height: 0;
 }
 
+/* Waagrechte Reihen laufen dort weich aus, wo es weitergeht (`lib/randVerlauf.ts`). */
+[data-mehr] {
+	--mehr-links: 0px;
+	--mehr-rechts: 0px;
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		#000 var(--mehr-links),
+		#000 calc(100% - var(--mehr-rechts)),
+		transparent
+	);
+}
+[data-mehr~='links'] {
+	--mehr-links: 36px;
+}
+[data-mehr~='rechts'] {
+	--mehr-rechts: 36px;
+}
+
 /*
  * Schwebender Strich (`lib/scrollStrich.ts`, Design-Audit): Läuft das Modul,
  * weicht der Balken des Browsers samt seiner Rinne. Der Strich liegt über dem

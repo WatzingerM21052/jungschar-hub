@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -65,7 +66,7 @@
 <section class="zeitstrahl" aria-label="Archiv">
 	<div class="werkzeug">
 		<ArchivSuchfeld bind:wert={suche} />
-		<div class="filter" role="group" aria-label="Bereiche zeigen">
+		<div {@attach randVerlauf} class="filter" role="group" aria-label="Bereiche zeigen">
 			{#each bereiche as b (b.id)}
 				<button
 					type="button"

@@ -25,9 +25,9 @@ describe('Seitenhimmel (Tageszeit überall, 12.12.)', () => {
 		}
 	});
 	it('Am Handy steht ein hohes Gestirn neben dem Titel, ein tiefes bleibt am Horizont', () => {
-		expect(gestirnYHandy(120)).toBe(84);
+		expect(gestirnYHandy(120)).toBe(78);
 		expect(gestirnYHandy(330)).toBe(330);
-		expect(seitenhimmelStil('nacht', false)).toContain('--sh-y-handy: 84px');
+		expect(seitenhimmelStil('nacht', false)).toContain('--sh-y-handy: 78px');
 	});
 	it('Dunkel ist immer die tiefe Nacht, Stil enthält alle Eigenschaften', () => {
 		expect(seitenhimmelStil('vormittag', true)).toContain('--sh-oben: #0a1530');

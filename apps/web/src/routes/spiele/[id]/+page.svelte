@@ -99,11 +99,8 @@
 				/>
 			</span>
 			<span class="leiste-rechts">
-				{#if demo.rolle === 'leitung'}
-					<span class="glas-pille menue">
-						<SpielMenue {spiel} ongeloescht={() => goto(resolve('/spiele'))} />
-					</span>
-				{/if}
+				<!-- Reihenfolge auf allen Detailseiten: Merken, Drucken, Einplanen, Mehr (H-FAD-01). -->
+				<MerkKnopf id={spiel.id} titel={spiel.titel} />
 				<span class="glas-pille drucken">
 					<button
 						type="button"
@@ -113,7 +110,11 @@
 						onclick={() => window.print()}><Icon name="printer" groesse={18} /></button
 					>
 				</span>
-				<MerkKnopf id={spiel.id} titel={spiel.titel} />
+				{#if demo.rolle === 'leitung'}
+					<span class="glas-pille menue">
+						<SpielMenue {spiel} ongeloescht={() => goto(resolve('/spiele'))} />
+					</span>
+				{/if}
 			</span>
 		</div>
 		<div class="held-innen">

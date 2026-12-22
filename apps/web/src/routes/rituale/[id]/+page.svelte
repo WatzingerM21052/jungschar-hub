@@ -33,10 +33,19 @@
 	<Leer titel="Dieses Ritual gibt es nicht" text="In der Sammlung findest du alle anderen." />
 {:else}
 	<header class="kopf" data-art={r.art}>
-		<span class="band">
-			<Icon name={r.art === 'impuls' ? 'church' : 'flame'} groesse={16} />
-			{RITUAL_ART_TEXT[r.art]} · {RITUAL_WANN_TEXT[r.wann]}
-		</span>
+		<div class="kopf-zeile">
+			<span class="band">
+				<Icon name={r.art === 'impuls' ? 'church' : 'flame'} groesse={16} />
+				{RITUAL_ART_TEXT[r.art]} · {RITUAL_WANN_TEXT[r.wann]}
+			</span>
+			<button
+				type="button"
+				class="rund"
+				aria-label="Ritual drucken"
+				title="Drucken"
+				onclick={() => window.print()}><Icon name="printer" groesse={18} /></button
+			>
+		</div>
 		<h1>{r.titel}</h1>
 		<p class="kurz">{r.kurz}</p>
 		<ul class="eckdaten" aria-label="Eckdaten">
@@ -112,6 +121,33 @@
 	.kopf[data-art='impuls'] {
 		--ton: var(--akzent);
 		--ton-flaeche: var(--akzent-hell);
+	}
+	.kopf-zeile {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--abstand-2);
+	}
+	.rund {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 1px solid var(--farbe-linie);
+		border-radius: 50%;
+		background: var(--flaeche);
+		color: var(--text);
+		cursor: pointer;
+	}
+	.rund:hover {
+		border-color: var(--akzent);
+	}
+	@media print {
+		.rund {
+			display: none;
+		}
 	}
 	.band {
 		display: inline-flex;

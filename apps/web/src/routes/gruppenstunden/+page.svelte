@@ -163,7 +163,8 @@
 			<Knopf onclick={() => (lastMinuteOffen = true)}
 				><Icon name="zap" groesse={18} /> Last-Minute</Knopf
 			>
-			<Knopf onclick={() => (neuOffen = true)}><Icon name="plus" groesse={18} /> Idee anlegen</Knopf
+			<Knopf variante="haupt" onclick={() => (neuOffen = true)}
+				><Icon name="plus" groesse={18} /> Idee anlegen</Knopf
 			>
 		{/if}
 	{/snippet}

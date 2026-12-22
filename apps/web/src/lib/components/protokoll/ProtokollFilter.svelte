@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Feld from '#lib/components/Feld.svelte';
@@ -113,7 +114,7 @@
 
 	<div class="unten">
 		{#if !kindId}
-			<div class="zeitraum">
+			<div {@attach randVerlauf} class="zeitraum">
 				<Umschalter
 					bezeichnung="Zeitraum"
 					optionen={[

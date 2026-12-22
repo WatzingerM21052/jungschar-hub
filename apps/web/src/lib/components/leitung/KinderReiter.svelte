@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { asset, resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
@@ -460,7 +461,7 @@
 			{/if}
 
 			{#if mitBuchstaben}
-				<nav class="buchstaben" aria-label="Nach Anfangsbuchstabe zeigen">
+				<nav {@attach randVerlauf} class="buchstaben" aria-label="Nach Anfangsbuchstabe zeigen">
 					{#if !gross}
 						<button
 							type="button"

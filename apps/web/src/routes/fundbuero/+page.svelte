@@ -171,7 +171,9 @@
 	{/snippet}
 	{#snippet aktionen()}
 		{#if leitung}
-			<Knopf onclick={eintragen}><Icon name="plus" groesse={18} /> Fundstück eintragen</Knopf>
+			<Knopf variante="haupt" onclick={eintragen}
+				><Icon name="plus" groesse={18} /> Fundstück eintragen</Knopf
+			>
 		{/if}
 	{/snippet}
 </SeitenKopf>
@@ -273,7 +275,7 @@
 				</p>
 			{:else if !leitung}
 				<p class="leise">
-					Gehört es euch? Dann meldet es hier, die Leitung kümmert sich um die Übergabe.
+					Gehört es dir? Dann melde es hier, die Leitung kümmert sich um die Übergabe.
 				</p>
 			{/if}
 		</div>

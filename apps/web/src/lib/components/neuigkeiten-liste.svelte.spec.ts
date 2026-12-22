@@ -169,10 +169,10 @@ describe('Neuigkeiten: Designs (User 6.12.)', () => {
 		expect(document.querySelector('.zeitleiste .stempel')).not.toBeNull();
 	});
 
-	it('Erst das Neue: Ungelesenes oben unter „Neu für euch“', async () => {
+	it('Erst das Neue: Ungelesenes oben unter „Neu für dich“', async () => {
 		designSetzen('neuigkeiten', 'neu-zuerst');
 		render(NeuigkeitenListe);
-		const neu = page.getByRole('region', { name: /Neu für euch/ });
+		const neu = page.getByRole('region', { name: /Neu für dich/ });
 		await expect.element(neu.getByText('Laternen für das Martinsfest')).toBeVisible();
 		// Der Rest folgt nach Woche oder Monat; welcher Titel, hängt vom Wochentag ab
 		// (montags ist „Diese Woche“ noch leer).

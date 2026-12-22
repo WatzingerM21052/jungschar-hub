@@ -142,8 +142,8 @@
 	const untertitel = $derived(
 		wirksam === 'infos'
 			? leitung
-				? 'Was an eure Gruppen gegangen ist, von allen Leiter*innen.'
-				: 'Nachrichten der Leitung an die Gruppen eurer Kinder.'
+				? 'Was an deine Gruppen gegangen ist, von allen Leiter*innen.'
+				: 'Nachrichten der Leitung an die Gruppen deiner Kinder.'
 			: `Was in den letzten ${NEUIGKEIT_TAGE} Tagen dazugekommen ist.`
 	);
 	const leer = $derived(
@@ -156,7 +156,7 @@
 					: wirksam === 'briefe'
 						? {
 								titel: 'Keine neuen Elternbriefe',
-								text: 'Briefe der Leitung an eure Gruppen stehen dann hier.'
+								text: 'Briefe der Leitung an deine Gruppen stehen dann hier.'
 							}
 						: {
 								titel: 'Gerade gibt es nichts Neues.',
@@ -255,7 +255,7 @@
 		{#if neu.length}
 			<section class="neu-block" aria-labelledby="neu-titel">
 				<h2 id="neu-titel" class="gruppen-titel gross">
-					Neu für euch <span class="zahl">{neu.length}</span>
+					Neu für dich <span class="zahl">{neu.length}</span>
 				</h2>
 				<ul class="stapel">
 					{#each neu as z (schluessel(z))}
