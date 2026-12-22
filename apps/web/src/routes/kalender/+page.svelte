@@ -701,30 +701,34 @@
 			max-height: none;
 		}
 	}
-	.tagfeld.fremd {
-		opacity: 0.4;
-	}
-	/* Vergangene Tage ausgegraut (Wunschliste 30.11.), weiter anklickbar fürs Nachschauen. */
-	.tagfeld.vorbei:not(.gewaehlt) {
-		opacity: 0.55;
-	}
-	/* Dunkel (Runde 7.12.): weniger blass, sonst gehen die Zahlen im dunklen Grund unter. */
-	:global(:root[data-modus='dunkel']) .tagfeld.fremd {
-		opacity: 0.6;
-	}
-	:global(:root[data-modus='dunkel']) .tagfeld.vorbei:not(.gewaehlt) {
-		opacity: 0.8;
+	/*
+	 * Zwei Stufen blasser, über Farben statt Deckkraft, damit die Zahlen lesbar
+	 * bleiben: Vergangene Tage (Wunschliste 30.11.) mit zartem Feld und leiser
+	 * Zahl, Tage des Nachbarmonats ganz ohne Feld und noch leiser.
+	 */
+	.tagfeld.vorbei {
+		background: color-mix(in srgb, var(--hintergrund) 50%, transparent);
 	}
 	.tagfeld.vorbei .zahl {
 		color: var(--text-leise);
 		font-weight: 400;
+	}
+	.tagfeld.fremd {
+		background: transparent;
+	}
+	.tagfeld.fremd .zahl {
+		color: color-mix(in srgb, var(--text-leise) 88%, var(--flaeche));
+		font-weight: 400;
+	}
+	.tagfeld.fremd .punkte {
+		opacity: 0.6;
 	}
 	.tagfeld.vorbei .punkte {
 		filter: grayscale(1);
 		opacity: 0.55;
 	}
 	.tagesliste.vorbei :global(.termine) {
-		opacity: 0.6;
+		opacity: 0.88;
 		filter: grayscale(0.6);
 	}
 	.tagfeld.heute .zahl {
