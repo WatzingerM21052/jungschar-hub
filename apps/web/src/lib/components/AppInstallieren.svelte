@@ -89,6 +89,6 @@
 	}
 	.leise {
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 </style>

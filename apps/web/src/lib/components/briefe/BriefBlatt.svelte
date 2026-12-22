@@ -487,7 +487,7 @@
 	}
 	.absender-ort,
 	.datum {
-		font-size: 0.82em;
+		font-size: max(12px, 0.82em);
 		color: var(--blatt-leise);
 	}
 	.datum {
@@ -640,15 +640,15 @@
 		color: var(--blatt-akzent);
 	}
 	.eck dt {
-		font-size: 0.74em;
-		font-weight: 600;
+		font-size: max(12px, 0.74em);
+		font-weight: 700;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
 		color: var(--blatt-leise);
 	}
 	.eck dd {
 		margin: 0;
-		font-weight: 600;
+		font-weight: 700;
 	}
 
 	/* Packliste mit Kästchen */
@@ -662,7 +662,7 @@
 	}
 	.pack h4 {
 		margin: 0 0 0.3em;
-		font-size: 0.78em;
+		font-size: max(12px, 0.78em);
 		font-weight: 700;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
@@ -712,7 +712,7 @@
 		display: flex;
 		gap: 0.35em;
 		align-items: baseline;
-		font-size: 0.8em;
+		font-size: max(12px, 0.8em);
 		color: var(--blatt-leise);
 	}
 	.tag-kurz {
@@ -724,7 +724,7 @@
 	.tag-titel {
 		display: block;
 		margin-top: 0.15em;
-		font-weight: 600;
+		font-weight: 700;
 		line-height: 1.3;
 	}
 	.ablauf {
@@ -774,11 +774,11 @@
 		flex-direction: column;
 	}
 	.termin-titel {
-		font-weight: 600;
+		font-weight: 700;
 		line-height: 1.3;
 	}
 	.termin-wo {
-		font-size: 0.85em;
+		font-size: max(12px, 0.85em);
 		color: var(--blatt-leise);
 	}
 
@@ -799,7 +799,7 @@
 		border: 1px solid var(--blatt-linie);
 		border-radius: 999px;
 		background: var(--blatt-flaeche);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.team-initiale {
 		display: grid;
@@ -866,7 +866,7 @@
 		border-bottom: 1px solid var(--blatt-tinte);
 	}
 	.feld-name {
-		font-size: 0.74em;
+		font-size: max(12px, 0.74em);
 		color: var(--blatt-leise);
 	}
 	.wahl {
@@ -888,7 +888,7 @@
 	.fuss {
 		margin-top: auto;
 		padding-top: 2.2em;
-		font-size: 0.72em;
+		font-size: max(12px, 0.72em);
 		color: var(--blatt-leise);
 		text-align: center;
 		letter-spacing: 0.03em;

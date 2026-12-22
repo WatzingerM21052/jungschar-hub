@@ -51,7 +51,7 @@
 		display: flex;
 		align-items: flex-start;
 		gap: var(--abstand-3);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		line-height: 1.5;
 	}
 	.symbol {
@@ -82,6 +82,6 @@
 		color: var(--erfolg);
 	}
 	strong {
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 </style>

@@ -504,7 +504,7 @@
 		display: block;
 		margin-bottom: 6px;
 		font-size: 0.82rem;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.eck-wahl {
 		display: flex;
@@ -523,7 +523,7 @@
 		color: var(--text);
 		font: inherit;
 		font-size: 0.82rem;
-		font-weight: 600;
+		font-weight: 700;
 		cursor: pointer;
 	}
 	.eck-chip:hover {
@@ -543,7 +543,7 @@
 		display: block;
 		margin-bottom: 4px;
 		font-size: 0.78rem;
-		font-weight: 600;
+		font-weight: 700;
 		color: var(--text-leise);
 	}
 	.quelle {
@@ -574,7 +574,7 @@
 		margin: 0 0 8px;
 		color: var(--warnung);
 		font-size: 0.85rem;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.unsichtbar {
 		position: absolute;

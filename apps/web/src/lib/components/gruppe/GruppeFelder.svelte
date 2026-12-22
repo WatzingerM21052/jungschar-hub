@@ -105,7 +105,7 @@
 		padding: 0;
 		margin-bottom: var(--abstand-1);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text);
 	}
 	.paar {
@@ -122,7 +122,7 @@
 		color: var(--text-leise);
 	}
 	.fehler {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}

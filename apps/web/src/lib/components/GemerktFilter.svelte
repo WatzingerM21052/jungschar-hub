@@ -33,7 +33,7 @@
 		color: var(--text);
 		font: inherit;
 		font-size: var(--text-klein);
-		font-weight: 600;
+		font-weight: 700;
 		cursor: pointer;
 		transition: background-color 0.15s;
 	}
@@ -58,7 +58,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--farbe-gelb);
 		color: #3b2a00;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		text-align: center;
 	}
 </style>

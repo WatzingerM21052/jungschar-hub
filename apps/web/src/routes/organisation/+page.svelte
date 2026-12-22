@@ -80,7 +80,7 @@
 		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-knopf);
 		background: var(--akzent-hell);
-		color: var(--akzent);
+		color: var(--akzent-dunkel);
 		font-weight: 700;
 		text-decoration: none;
 	}

@@ -435,7 +435,7 @@
 	}
 	.unter {
 		margin: 8px 0 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--kreide-leise);
 	}
 	.jahr {
@@ -451,7 +451,7 @@
 		padding: 5px 14px;
 		background: #f1e7d2;
 		color: #3d2c12;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		letter-spacing: 0.05em;
 		rotate: 1.5deg;
@@ -593,7 +593,7 @@
 	.schrift .wann {
 		display: block;
 		margin-top: 2px;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		color: var(--kreide-leise);
 	}
 	.neu-marke {
@@ -604,7 +604,7 @@
 		border-radius: var(--radius-pille);
 		background: #fdc638;
 		color: var(--tinte);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		box-shadow: 0 2px 4px rgb(0 0 0 / 0.35);
 	}
@@ -674,7 +674,7 @@
 			height: 48px;
 		}
 		.schrift strong {
-			font-size: 17px;
+			font-size: var(--text-h3);
 		}
 		.klebeband {
 			width: 64px;

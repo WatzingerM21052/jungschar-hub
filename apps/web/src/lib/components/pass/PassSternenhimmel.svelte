@@ -811,7 +811,7 @@
 	}
 	.kopf p {
 		margin: 4px 0 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--leise);
 		text-shadow: 0 1px 4px rgb(0 0 0 / 0.6);
 	}
@@ -881,19 +881,19 @@
 	}
 	.bildname .name {
 		font-family: var(--schrift-anzeige);
-		font-size: 22px;
+		font-size: var(--text-h2);
 		color: var(--gold);
 		letter-spacing: 0.04em;
 		text-shadow: 0 0 14px rgb(244 207 106 / 0.35);
 	}
 	.bildname .wann {
-		font-size: 11.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.14em;
 		color: var(--leise);
 	}
 	.bildname.klein .name {
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 
 	.sterne {
@@ -968,7 +968,7 @@
 		text-align: center;
 	}
 	.schrift strong {
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 		line-height: 1.2;
 		color: #fff;
 		overflow-wrap: anywhere;
@@ -976,7 +976,7 @@
 	}
 	.schrift > span {
 		margin-top: 1px;
-		font-size: 10px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.1em;
 		color: var(--leise);
@@ -989,7 +989,7 @@
 		border-radius: var(--radius-pille);
 		background: #fdc638;
 		color: #15282a;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
 	}
@@ -1075,7 +1075,7 @@
 		background: rgb(9 18 44 / 0.7);
 		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
 		color: var(--leise);
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 		text-align: center;
 		pointer-events: none;
 		transition: opacity 0.6s;
@@ -1184,7 +1184,7 @@
 			width: 92px;
 		}
 		.schrift strong {
-			font-size: 11.5px;
+			font-size: var(--text-etikett);
 		}
 		.hilfe {
 			bottom: 12px;

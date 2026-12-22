@@ -135,7 +135,7 @@
 		flex: 1;
 		min-width: 0;
 		text-align: right;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 		white-space: nowrap;
 		overflow: hidden;

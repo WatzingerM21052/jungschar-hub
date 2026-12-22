@@ -240,7 +240,7 @@
 		padding: 0;
 		margin-bottom: var(--abstand-2);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.gruppen {
 		display: flex;
@@ -258,7 +258,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 13.5px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 	}
@@ -276,13 +276,13 @@
 	}
 	.hilfe {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.fehler {
 		display: block;
 		margin-top: var(--abstand-1);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}

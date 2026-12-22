@@ -30,11 +30,11 @@ describe('Info-Seite der gekoppelten Eltern', () => {
 
 		await expect
 			.element(
-				page.getByText('Elias hält euch freiwillig informiert. Ändern könnt ihr hier nichts.')
+				page.getByText('Elias hält dich freiwillig informiert. Ändern kannst du hier nichts.')
 			)
 			.toBeVisible();
 		const titel = ueberschriften();
-		for (const da of ['Termine und Aktionen', 'Abenteuer-Pass', 'Eure Anmerkung'])
+		for (const da of ['Termine und Aktionen', 'Abenteuer-Pass', 'Deine Anmerkung'])
 			expect(titel).toContain(da);
 		for (const fehlt of [
 			'Notfallkarte',
@@ -127,7 +127,7 @@ describe('Info-Seite der gekoppelten Eltern', () => {
 		demo.kontoId = 'k-familie-pichler';
 
 		await expect
-			.element(page.getByText('Diese Seite ist nicht (mehr) für euch freigegeben.'))
+			.element(page.getByText('Diese Seite ist nicht (mehr) für dich freigegeben.'))
 			.toBeVisible();
 		expect(document.body.textContent).not.toContain('Abenteuer-Pass');
 	});
@@ -145,7 +145,7 @@ describe('Info-Seite: fremd oder nicht gekoppelt', () => {
 		demo.kontoId = kontoId;
 		await render(Seite, { data: { kindId } } as never);
 		await expect
-			.element(page.getByText('Diese Seite ist nicht (mehr) für euch freigegeben.'))
+			.element(page.getByText('Diese Seite ist nicht (mehr) für dich freigegeben.'))
 			.toBeVisible();
 		expect(document.body.textContent).not.toContain('Abenteuer-Pass');
 	});
@@ -155,7 +155,7 @@ describe('Info-Seite: fremd oder nicht gekoppelt', () => {
 		demo.ichId = 'p-johanna';
 		await render(Seite, { data: { kindId: 'k-elias' } } as never);
 		await expect
-			.element(page.getByText('Diese Seite ist nicht (mehr) für euch freigegeben.'))
+			.element(page.getByText('Diese Seite ist nicht (mehr) für dich freigegeben.'))
 			.toBeVisible();
 	});
 });

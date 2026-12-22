@@ -41,7 +41,7 @@
 		border-radius: var(--radius-pille);
 		color: var(--text);
 		font-weight: 700;
-		font-size: 14.5px;
+		font-size: var(--text-lesen);
 		text-decoration: none;
 	}
 	a:hover {
@@ -57,7 +57,7 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--text) 8%, transparent);
 		color: var(--text-leise);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		text-align: center;
 	}
 </style>

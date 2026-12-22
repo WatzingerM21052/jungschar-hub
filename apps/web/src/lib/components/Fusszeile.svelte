@@ -163,6 +163,15 @@
 		text-decoration: none;
 		transition: background-color 0.15s;
 	}
+	/* Am Handy dichter (Design-Audit F12): 34 px je Zeile, seitlich bleibt Abstand. */
+	@media (max-width: 639px) {
+		.marke {
+			padding: 0;
+		}
+		a {
+			min-height: 34px;
+		}
+	}
 	a:hover {
 		background: color-mix(in srgb, var(--akzent) 12%, transparent);
 	}

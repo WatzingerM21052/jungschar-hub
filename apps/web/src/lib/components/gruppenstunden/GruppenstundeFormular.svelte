@@ -578,7 +578,7 @@
 		margin: 0;
 		color: var(--warnung);
 		font-size: var(--text-klein);
-		font-weight: 600;
+		font-weight: 700;
 	}
 
 	/* Material */

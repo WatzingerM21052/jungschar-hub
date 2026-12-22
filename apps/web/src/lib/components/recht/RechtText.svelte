@@ -37,7 +37,7 @@
 		border-radius: 3px;
 		background: #9a6a0a;
 		color: #fff;
-		font-size: 0.72em;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
@@ -45,6 +45,10 @@
 	}
 	.fehlt .art {
 		background: var(--farbe-wappen-rot);
+	}
+	/* Im Dunkeln ist das Wappenrot ein helles Lachsrot: dunkle Schrift darauf. */
+	:global(:root[data-modus='dunkel']) .fehlt .art {
+		color: #2b0d09;
 	}
 	.was {
 		font-style: italic;

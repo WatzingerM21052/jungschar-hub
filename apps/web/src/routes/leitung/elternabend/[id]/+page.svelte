@@ -585,12 +585,12 @@
 		gap: 6px;
 		margin: 0 0 4px;
 		font-size: 0.85rem;
-		font-weight: 600;
+		font-weight: 700;
 		color: var(--text-leise);
 	}
 	.titel {
 		margin: 0;
-		color: var(--text-stark, var(--text));
+		color: var(--text);
 		font-family: var(--schrift-anzeige);
 		font-size: clamp(1.6rem, 3vw, 2.2rem);
 		font-weight: 400;
@@ -709,7 +709,7 @@
 		gap: 6px;
 		margin: 0 0 var(--abstand-3);
 		color: var(--text-leise);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.zeit-summe.ueberzogen {
 		color: var(--warnung);
@@ -765,7 +765,7 @@
 	.uhr {
 		flex: none;
 		width: 3.2em;
-		font-weight: 800;
+		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 		color: var(--akzent);
 	}
@@ -818,7 +818,7 @@
 		background: var(--akzent);
 		color: var(--akzent-text);
 		font-size: 11px;
-		font-weight: 800;
+		font-weight: 700;
 		line-height: 16px;
 	}
 	.notizen {

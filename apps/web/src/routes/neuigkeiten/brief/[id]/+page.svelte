@@ -120,7 +120,7 @@
 		<section class="antwort" aria-label="Rückmeldung">
 			<p class="antwort-frage">{frage}</p>
 			{#if aktion}
-				<p class="antwort-text">Ihr meldet euch direkt im Hub an, ganz ohne Zettel.</p>
+				<p class="antwort-text">Du meldest dich direkt im Hub an, ganz ohne Zettel.</p>
 				<a class="antwort-knopf" href={resolve('/aktionen/[id]', { id: aktion.id })}
 					><Icon name="aktionen" groesse={18} />Zur Anmeldung</a
 				>
@@ -164,9 +164,9 @@
 
 	{#snippet zusage()}
 		<section class="antwort" aria-label="Zusage zum Elternabend">
-			<p class="antwort-frage"><Icon name="calendar-check" groesse={18} />Kommt ihr?</p>
+			<p class="antwort-frage"><Icon name="calendar-check" groesse={18} />Kommst du?</p>
 			{#if kannAntworten}
-				<div class="zusage-wahl" role="group" aria-label="Eure Antwort">
+				<div class="zusage-wahl" role="group" aria-label="Deine Antwort">
 					<button
 						type="button"
 						class="zusage-knopf"
@@ -186,21 +186,21 @@
 				</div>
 				<p class="antwort-text" aria-live="polite">
 					{#if meine?.antwort === 'ja'}
-						Schön, dass ihr kommt! Ändern geht bis zum Tag des Elternabends.
+						Schön, dass du kommst! Ändern geht bis zum Tag des Elternabends.
 					{:else if meine?.antwort === 'nein'}
-						Danke für eure Rückmeldung. Ändern geht bis zum Tag des Elternabends.
+						Danke für deine Rückmeldung. Ändern geht bis zum Tag des Elternabends.
 					{:else}
 						Ein Tipp genügt, ganz ohne Zettel.
 					{/if}
 				</p>
 			{:else if eltern && meine}
 				<p class="antwort-text">
-					{meine.antwort === 'ja' ? 'Ihr habt zugesagt.' : 'Ihr habt abgesagt.'}
+					{meine.antwort === 'ja' ? 'Du hast zugesagt.' : 'Du hast abgesagt.'}
 				</p>
 			{:else if eltern && abend && abendVorbei(abend, tagSchluessel(demoJetzt()))}
 				<p class="antwort-text">Der Elternabend ist vorbei.</p>
 			{:else if eltern}
-				<p class="antwort-text">Gebt der Leitung bitte Bescheid, ob ihr kommt.</p>
+				<p class="antwort-text">Gib der Leitung bitte Bescheid, ob du kommst.</p>
 			{:else}
 				<p class="antwort-text">
 					Die Familien antworten hier mit „Wir kommen“ oder „Wir kommen nicht“.
@@ -243,7 +243,7 @@
 		{#if eltern}
 			<div class={['bestaetigen', { fertig: gelesen }]}>
 				{#if gelesen}
-					<p><Icon name="check" groesse={18} /> Ihr habt den Brief als gelesen markiert.</p>
+					<p><Icon name="check" groesse={18} /> Du hast den Brief als gelesen markiert.</p>
 					<Knopf variante="leise" onclick={() => briefGelesenZuruecknehmen(sichtbar.id)}
 						>Doch nicht gelesen</Knopf
 					>
@@ -285,6 +285,7 @@
 	h1 {
 		margin: 0;
 		font-family: var(--schrift-anzeige, inherit);
+		font-weight: 400;
 		font-size: clamp(1.6rem, 3.4vw, 2.2rem);
 		line-height: 1.15;
 		text-wrap: balance;
@@ -453,7 +454,7 @@
 		align-items: center;
 		gap: 8px;
 		margin: 0;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.bestaetigen.fertig p {
 		color: var(--erfolg);

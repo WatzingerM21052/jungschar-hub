@@ -67,7 +67,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--akzent);
 		color: var(--akzent-text);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		white-space: nowrap;
 		pointer-events: none;

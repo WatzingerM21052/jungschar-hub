@@ -171,7 +171,9 @@
 	{/snippet}
 	{#snippet aktionen()}
 		{#if leitung}
-			<Knopf onclick={eintragen}><Icon name="plus" groesse={18} /> Fundstück eintragen</Knopf>
+			<Knopf variante="haupt" onclick={eintragen}
+				><Icon name="plus" groesse={18} /> Fundstück eintragen</Knopf
+			>
 		{/if}
 	{/snippet}
 </SeitenKopf>
@@ -273,7 +275,7 @@
 				</p>
 			{:else if !leitung}
 				<p class="leise">
-					Gehört es euch? Dann meldet es hier, die Leitung kümmert sich um die Übergabe.
+					Gehört es dir? Dann melde es hier, die Leitung kümmert sich um die Übergabe.
 				</p>
 			{/if}
 		</div>
@@ -408,7 +410,7 @@
 		color: var(--text-stark);
 		border-radius: var(--radius-mittel);
 		padding: var(--abstand-2) var(--abstand-3);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.leise {
 		font-size: var(--text-klein);
@@ -456,7 +458,7 @@
 		padding: var(--abstand-2);
 		border: 2px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		cursor: pointer;
 	}
 	.bild-wahl.gewaehlt {

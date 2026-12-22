@@ -399,7 +399,7 @@
 		place-items: center;
 		border-radius: 12px;
 		background: var(--ton);
-		color: #fff;
+		color: var(--akzent-text);
 	}
 	.kapitel-kopf h2 {
 		margin: 0;
@@ -466,12 +466,12 @@
 		border-radius: var(--radius-pille);
 		background: #0d4a50;
 		color: #f4f1e8;
-		font-size: 12px;
-		font-weight: 600;
+		font-size: var(--text-etikett);
+		font-weight: 700;
 		white-space: nowrap;
 	}
 	.menue-hinweis {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		color: var(--text-leise);
 	}
 	.ort {
@@ -531,7 +531,7 @@
 		padding: 0 12px;
 		border-radius: var(--radius-pille);
 		color: var(--akzent);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		text-decoration: none;
 		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--akzent) 40%, transparent);

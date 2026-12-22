@@ -33,8 +33,7 @@ function jonasVerabschiedet() {
 	];
 }
 
-const hinweis = () =>
-	page.getByText('Das Dankesblatt gibt es erst nach einem bestätigten Abschied.');
+const hinweis = () => page.getByText('Die Urkunde gibt es erst nach einem bestätigten Abschied.');
 
 beforeEach(() => demoZuruecksetzen());
 
@@ -51,7 +50,7 @@ describe('Seite /minis/danke/[kind]', () => {
 			.element(page.getByRole('button', { name: 'Drucken / als PDF speichern' }))
 			.toBeVisible();
 		await expect
-			.element(page.getByRole('link', { name: 'Zurück' }))
+			.element(page.getByRole('link', { name: 'Zurück zu den Minis' }))
 			.toHaveAttribute('href', '/minis');
 	});
 
@@ -63,7 +62,7 @@ describe('Seite /minis/danke/[kind]', () => {
 			.element(page.getByRole('heading', { level: 1 }))
 			.toHaveTextContent('Danke, Jonas!');
 		await expect
-			.element(page.getByRole('link', { name: 'Zurück' }))
+			.element(page.getByRole('link', { name: 'Zurück zu den Minis' }))
 			.toHaveAttribute('href', '/leitung/minis?bereich=minis');
 	});
 
@@ -71,6 +70,7 @@ describe('Seite /minis/danke/[kind]', () => {
 		anmelden('eltern');
 		await seite('k-jonas');
 		await expect.element(hinweis()).toBeVisible();
+		await expect.element(page.getByRole('heading', { level: 1, name: 'Urkunde' })).toBeVisible();
 		jonasVerabschiedet();
 		anmelden('mitglied');
 		await seite('k-jonas');

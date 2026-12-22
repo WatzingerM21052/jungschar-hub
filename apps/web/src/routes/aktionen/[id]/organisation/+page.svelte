@@ -156,7 +156,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--text);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		text-decoration: none;
 		transition:
@@ -171,7 +171,7 @@
 		align-items: flex-start;
 		gap: 6px;
 		margin: 0 0 var(--abstand-3);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.bereich {

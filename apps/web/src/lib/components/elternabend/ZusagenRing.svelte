@@ -79,7 +79,7 @@
 	.mitte {
 		fill: var(--text);
 		font-size: 11px;
-		font-weight: 800;
+		font-weight: 700;
 		text-anchor: middle;
 	}
 	.mitte-klein {

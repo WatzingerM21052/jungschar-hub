@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { flushSync } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -131,10 +131,11 @@
 		);
 	}
 
+	// Das Blatt entsteht erst zum Drucken, auch bei Strg+P (Design-Audit H-DRU-01).
 	let drucken = $state(false);
-	async function druckenJetzt() {
-		drucken = true;
-		await tick();
+	const blattZeigen = () => flushSync(() => (drucken = true));
+	function druckenJetzt() {
+		blattZeigen();
 		window.print();
 	}
 
@@ -166,6 +167,7 @@
 	});
 </script>
 
+<svelte:window onbeforeprint={blattZeigen} />
 <svelte:head><title>{rezept?.name ?? 'Rezept'} · Rezepte · Jungschar-Hub</title></svelte:head>
 
 <RueckLink href={resolve('/leitung/rezepte')} text="Rezepte" bezeichnung="Zurück zu den Rezepten" />
@@ -503,7 +505,7 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-size: clamp(30px, 3.4vw, 44px);
-		font-weight: 600;
+		font-weight: 400;
 		line-height: 1.05;
 		letter-spacing: -0.01em;
 		overflow-wrap: anywhere;
@@ -512,28 +514,28 @@
 		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-size: 24px;
-		font-weight: 600;
+		font-weight: 400;
 		line-height: 1.15;
 	}
 	.beschreibung {
 		margin: 0;
 		max-width: 60ch;
 		color: var(--text-leise);
-		font-size: 17px;
+		font-size: var(--text-h3);
 		line-height: 1.5;
 	}
 	.byline {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.klein {
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.marken {
 		display: flex;
@@ -550,7 +552,7 @@
 		border-radius: var(--radius-pille);
 		background: transparent;
 		color: var(--text);
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		text-decoration: none;
 		transition:
@@ -592,7 +594,7 @@
 	}
 	dt {
 		color: var(--text-leise);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		line-height: 1.2;
 	}
 	dd {
@@ -637,7 +639,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 14.5px;
+		font-size: var(--text-lesen);
 		font-weight: 700;
 		text-decoration: none;
 		cursor: pointer;
@@ -676,7 +678,6 @@
 		overflow: auto;
 		overscroll-behavior: contain;
 		border-radius: var(--radius-gross);
-		scrollbar-width: thin;
 	}
 	.haupt-spalte {
 		display: grid;
@@ -702,7 +703,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.schnell {
@@ -718,7 +719,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		cursor: pointer;
 		transition:
@@ -824,7 +825,7 @@
 	.nr {
 		font-family: var(--schrift-anzeige);
 		font-size: 30px;
-		font-weight: 600;
+		font-weight: 400;
 		line-height: 1;
 		color: var(--akzent);
 		text-align: center;
@@ -877,7 +878,7 @@
 		margin: 0;
 		padding-top: 4px;
 		color: var(--text-leise);
-		font-size: 13.5px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.wert {
@@ -899,7 +900,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--warnung-flaeche);
 		color: var(--warnung-dunkel);
-		font-size: 13.5px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.buchstabe {
@@ -909,7 +910,7 @@
 		height: 20px;
 		border-radius: 50%;
 		background: var(--flaeche);
-		font-size: 11.5px;
+		font-size: var(--text-etikett);
 	}
 	.geplant {
 		list-style: none;
@@ -994,7 +995,7 @@
 			min-height: 56px;
 			padding: 6px 4px;
 			border-radius: var(--radius-mittel);
-			font-size: 13px;
+			font-size: var(--text-klein);
 		}
 		.details {
 			padding: var(--abstand-4) var(--abstand-3);

@@ -197,7 +197,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 22px;
+		font-size: var(--text-h2);
 	}
 	.text {
 		flex: 1;
@@ -241,5 +241,10 @@
 		color: var(--akzent);
 		font-weight: 700;
 		text-underline-offset: 3px;
+
+		/* Eigene Fläche: Darunter liegt die Landschaft (H-FAD-14). */
+		padding: 0 var(--abstand-4);
+		border-radius: var(--radius-pille);
+		background: var(--flaeche);
 	}
 </style>

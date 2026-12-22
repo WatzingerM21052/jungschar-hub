@@ -253,7 +253,7 @@
 	.ort {
 		min-width: 0;
 		max-width: 100%;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.35;
 		color: var(--text-leise);
 		/* Lange Hinweise brechen um, auch ohne Leerzeichen; eigene Zeilenumbrüche bleiben. */

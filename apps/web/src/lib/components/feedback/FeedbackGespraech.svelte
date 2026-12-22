@@ -82,7 +82,7 @@
 		line-height: 1.25;
 	}
 	.wer span {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		opacity: 0.85;
 	}
 	.verlauf {
@@ -97,7 +97,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--text-leise);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 	}
 	.blase {
 		display: grid;

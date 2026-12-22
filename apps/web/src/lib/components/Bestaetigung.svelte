@@ -371,8 +371,9 @@
 		overflow-y: auto;
 		/* Platz für den Fokusring (3 px + Abstand), sonst schneidet der Scroll-
 		   Bereich ihn ab; der negative Rand hält den Inhalt an seiner Stelle. */
-		padding: 6px;
-		margin: -6px;
+		padding: 6px 16px 6px 6px;
+		/* Rechts weiter in den Dialogrand: Dort liegt der Scrollstrich, nicht auf den Feldern. */
+		margin: -6px -16px -6px -6px;
 		overscroll-behavior: contain;
 		color: var(--text-leise);
 		line-height: 1.55;

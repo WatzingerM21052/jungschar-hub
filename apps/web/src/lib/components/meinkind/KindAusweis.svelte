@@ -235,7 +235,7 @@
 	}
 	.eti {
 		margin: 0;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -285,7 +285,7 @@
 		padding: 3px 12px;
 		border-radius: var(--radius-pille);
 		background: var(--papier);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 
@@ -387,7 +387,7 @@
 		border-radius: 50%;
 		background: var(--text);
 		color: var(--papier);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		text-decoration: none;
 		box-shadow:
@@ -420,13 +420,13 @@
 		display: flex;
 		align-items: baseline;
 		gap: var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		min-width: 0;
 	}
 	.termine .tag {
 		flex: none;
 		width: 48px;
-		color: var(--goldbraun);
+		color: color-mix(in srgb, var(--goldbraun) 82%, var(--text));
 	}
 	.termine strong {
 		min-width: 0;
@@ -444,7 +444,7 @@
 	}
 	.leise {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 
@@ -478,7 +478,7 @@
 		box-sizing: border-box;
 		padding: 6px;
 		border-radius: var(--radius-klein);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		text-align: center;
 		text-decoration: none;
 	}
@@ -511,7 +511,7 @@
 		background: var(--akzent-hell);
 		color: var(--farbe-petrol-900);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.oeffnen {
 		display: inline-flex;
@@ -520,7 +520,7 @@
 		align-self: flex-end;
 		min-height: 32px;
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.nur-sr {
 		position: absolute;
@@ -636,7 +636,7 @@
 			gap: 10px;
 			min-height: 44px;
 			padding: 0 14px;
-			font-size: 14px;
+			font-size: var(--text-mittel);
 			text-align: left;
 		}
 		.oeffnen {

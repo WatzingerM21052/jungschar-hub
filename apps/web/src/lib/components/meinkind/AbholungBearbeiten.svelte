@@ -17,7 +17,7 @@
 		kind,
 		stichtag,
 		darf,
-		leerText = 'Niemand eingetragen. Dann holt nur ihr selbst ab.'
+		leerText = 'Niemand eingetragen. Dann holst nur du selbst ab.'
 	}: { kind: Kind; stichtag: string; darf: boolean; leerText?: string } = $props();
 
 	let offen = $state(false);

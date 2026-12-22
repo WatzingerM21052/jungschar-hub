@@ -212,7 +212,7 @@
 	}
 	h3 {
 		margin: 0;
-		font-size: var(--text-normal, 1rem);
+		font-size: 1rem;
 	}
 	.stand {
 		margin: 0;

@@ -173,7 +173,7 @@
 		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 		cursor: pointer;
 		white-space: nowrap;

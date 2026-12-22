@@ -277,7 +277,7 @@
 		background: var(--navigation);
 		color: #fff;
 		font-family: var(--schrift-anzeige);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.knoepfe {
 		display: flex;

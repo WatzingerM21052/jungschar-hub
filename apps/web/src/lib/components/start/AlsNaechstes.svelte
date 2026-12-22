@@ -591,7 +591,7 @@
 	.gross-wann,
 	.gross-ort {
 		color: var(--navigation-leise);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.gross-ort {
 		white-space: pre-line;
@@ -734,7 +734,7 @@
 		line-height: 1.15;
 	}
 	.tag-wt {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
@@ -791,7 +791,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--zweit-flaeche);
 		color: var(--zweit-text);
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.band-woche span {
@@ -826,7 +826,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		text-transform: uppercase;
 		color: var(--text-leise);
@@ -880,7 +880,7 @@
 		padding: 14px 0 5px;
 		background: var(--akzent);
 		color: var(--akzent-text);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.1em;
 		text-align: center;
@@ -897,7 +897,7 @@
 	}
 	.abreiss-wt {
 		padding-bottom: 8px;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		text-align: center;
 		color: var(--text-leise);
@@ -994,7 +994,7 @@
 		padding: 3px 0;
 		background: var(--zweit-akzent);
 		color: var(--akzent-text);
-		font-size: 10.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.1em;
 		text-align: center;
@@ -1005,7 +1005,7 @@
 		place-items: center;
 		min-height: 48px;
 		font-family: var(--schrift-anzeige);
-		font-size: 22px;
+		font-size: var(--text-h2);
 		color: var(--farbe-ocker-dunkel);
 	}
 	.zettel {
@@ -1088,10 +1088,10 @@
 		text-align: right;
 	}
 	.wann b {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.wann span {
-		font-size: 12.5px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.halt-aufgabe .wann b {
@@ -1163,7 +1163,7 @@
 		}
 		.abreiss-monat {
 			padding-top: 11px;
-			font-size: 9.5px;
+			font-size: var(--text-etikett);
 		}
 	}
 	@media (min-width: 720px) {
@@ -1190,10 +1190,10 @@
 		}
 		.abreiss-monat {
 			padding-top: 18px;
-			font-size: 13px;
+			font-size: var(--text-klein);
 		}
 		.abreiss-wt {
-			font-size: 15px;
+			font-size: var(--text-lesen);
 		}
 		.ringe i {
 			width: 9px;

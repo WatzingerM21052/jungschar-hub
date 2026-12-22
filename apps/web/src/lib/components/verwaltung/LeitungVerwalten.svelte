@@ -1148,7 +1148,7 @@
 		padding: 0;
 		margin-bottom: var(--abstand-2);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text);
 	}
 	.ziel {
@@ -1186,10 +1186,10 @@
 	}
 	.satz {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.fehler {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}

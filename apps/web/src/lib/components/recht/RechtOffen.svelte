@@ -64,11 +64,15 @@
 		padding: 0 7px;
 		border-radius: 4px;
 		color: #fff;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.marke.fehlt {
 		background: var(--farbe-wappen-rot);
+	}
+	/* Im Dunkeln ist das Wappenrot ein helles Lachsrot: dunkle Schrift darauf. */
+	:global(:root[data-modus='dunkel']) .marke.fehlt {
+		color: #2b0d09;
 	}
 	.marke.pruefen {
 		background: #9a6a0a;

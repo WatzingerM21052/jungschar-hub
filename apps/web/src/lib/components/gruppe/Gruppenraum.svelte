@@ -616,8 +616,8 @@
 		box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.6);
 	}
 	.kb-wt {
-		font-size: 13px;
-		font-weight: 800;
+		font-size: var(--text-klein);
+		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--farbe-ocker-dunkel);
@@ -628,7 +628,7 @@
 		line-height: 1;
 	}
 	.kb-monat {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.held-text {
@@ -640,7 +640,7 @@
 	.ueberzeile {
 		font-family: var(--schrift-text);
 		font-size: var(--text-ueberzeile);
-		font-weight: 800;
+		font-weight: 700;
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--farbe-ocker-hell);
@@ -682,7 +682,7 @@
 		background: var(--warnung-flaeche);
 		color: var(--warnung);
 		font-size: var(--text-klein);
-		font-weight: 800;
+		font-weight: 700;
 	}
 	.held-knoepfe {
 		display: flex;
@@ -699,7 +699,7 @@
 		background: transparent;
 		color: var(--navigation-text);
 		font: inherit;
-		font-weight: 800;
+		font-weight: 700;
 		text-decoration: none;
 		cursor: pointer;
 	}
@@ -736,7 +736,7 @@
 	.legende {
 		display: flex;
 		gap: var(--abstand-3);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		color: var(--text-leise);
 	}
 	.legende span {
@@ -776,7 +776,7 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 3px;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 	}
 	.wt {
 		color: var(--text-leise);
@@ -784,7 +784,7 @@
 	}
 	.tag.heute .wt {
 		color: var(--akzent);
-		font-weight: 800;
+		font-weight: 700;
 	}
 	.zahl {
 		width: 34px;
@@ -795,7 +795,7 @@
 		align-items: center;
 		justify-content: center;
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		border: 0;
 		background: none;
 		color: var(--text);
@@ -806,12 +806,12 @@
 	.heute .zahl {
 		background: var(--akzent);
 		color: var(--akzent-text);
-		font-weight: 800;
+		font-weight: 700;
 	}
 	.zahl.mit {
 		background: var(--farbe-ocker-hell);
 		color: var(--farbe-ocker-dunkel);
-		font-weight: 800;
+		font-weight: 700;
 		box-shadow: inset 0 0 0 1.5px var(--farbe-ocker);
 		cursor: pointer;
 	}
@@ -833,7 +833,7 @@
 	.zahl.feiertag {
 		border: 2px solid var(--liturgie-rot);
 		color: var(--liturgie-rot);
-		font-weight: 800;
+		font-weight: 700;
 	}
 	.punkt-geburtstag {
 		position: absolute;
@@ -927,7 +927,7 @@
 		font-size: var(--text-klein);
 	}
 	.tun {
-		font-weight: 800;
+		font-weight: 700;
 		color: var(--ton);
 		white-space: nowrap;
 	}
@@ -974,7 +974,7 @@
 	}
 	.k-titel {
 		font-size: var(--text-ueberzeile);
-		font-weight: 800;
+		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		color: var(--text-leise);
@@ -990,7 +990,7 @@
 	}
 	.k-zahl small {
 		font-family: var(--schrift-text);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		color: var(--text-leise);
 	}
 	.k-zahl.leer {
@@ -1023,8 +1023,8 @@
 		justify-content: center;
 		background: var(--flaeche-zart);
 		color: var(--text-leise);
-		font-size: 11px;
-		font-weight: 800;
+		font-size: var(--text-etikett);
+		font-weight: 700;
 	}
 	.balken {
 		height: 28px;
@@ -1045,8 +1045,8 @@
 	.marke {
 		padding: 3px 8px;
 		border-radius: 7px;
-		font-size: 12px;
-		font-weight: 800;
+		font-size: var(--text-etikett);
+		font-weight: 700;
 	}
 	.marke.ocker {
 		background: var(--farbe-ocker-hell);
@@ -1062,7 +1062,7 @@
 		align-items: center;
 		gap: 2px;
 		font-size: var(--text-klein);
-		font-weight: 800;
+		font-weight: 700;
 		color: var(--akzent);
 	}
 

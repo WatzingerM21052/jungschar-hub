@@ -295,7 +295,7 @@
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	/* Die Altarglocke wie bei „Vertretung gesucht“ (64 px auf Petrol 50). */
 	.glocke {

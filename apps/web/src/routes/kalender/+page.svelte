@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { druck } from '#lib/drucken.svelte.ts';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import TerminAnlegen from '#lib/components/kalender/TerminAnlegen.svelte';
@@ -303,7 +304,7 @@
 <SeitenKopf
 	archiv="termine"
 	titel="Kalender"
-	untertitel="Alle Termine eurer Gruppen, der Minis und der Pfarre."
+	untertitel="Alle Termine deiner Gruppen, der Minis und der Pfarre."
 >
 	{#snippet aktionen()}
 		{#if darfAnlegen}
@@ -370,7 +371,7 @@
 </div>
 
 {#if ansicht === 'liste'}
-	<div class="listen-bereich" class:mit-monat={breit}>
+	<div class="listen-bereich" class:mit-monat={breit && !druck.an}>
 		<div class="listen-spalte">
 			{#if liste.length === 0}
 				<Leer
@@ -403,7 +404,7 @@
 			{/if}
 		</div>
 		<!-- Nur am großen Bildschirm im Dokument, damit am Handy nichts Unsichtbares vorgelesen wird. -->
-		{#if breit}
+		{#if breit && !druck.an}
 			<aside class="seitenmonat" aria-label="Monatsübersicht">{@render monatBlock()}</aside>
 		{/if}
 	</div>
@@ -509,7 +510,7 @@
 		gap: var(--abstand-2) var(--abstand-3);
 	}
 	.von label {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}
@@ -578,7 +579,7 @@
 	.tag {
 		margin: 0;
 		padding: var(--abstand-1) 0 var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 		text-transform: none;
@@ -627,7 +628,7 @@
 		background: var(--flaeche);
 		color: var(--akzent);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 	}
@@ -658,7 +659,7 @@
 		border-radius: 50%;
 		border: 1px solid var(--farbe-linie);
 		background: var(--flaeche);
-		font-size: 22px;
+		font-size: var(--text-h2);
 		cursor: pointer;
 		color: var(--text);
 	}
@@ -701,30 +702,34 @@
 			max-height: none;
 		}
 	}
-	.tagfeld.fremd {
-		opacity: 0.4;
-	}
-	/* Vergangene Tage ausgegraut (Wunschliste 30.11.), weiter anklickbar fürs Nachschauen. */
-	.tagfeld.vorbei:not(.gewaehlt) {
-		opacity: 0.55;
-	}
-	/* Dunkel (Runde 7.12.): weniger blass, sonst gehen die Zahlen im dunklen Grund unter. */
-	:global(:root[data-modus='dunkel']) .tagfeld.fremd {
-		opacity: 0.6;
-	}
-	:global(:root[data-modus='dunkel']) .tagfeld.vorbei:not(.gewaehlt) {
-		opacity: 0.8;
+	/*
+	 * Zwei Stufen blasser, über Farben statt Deckkraft, damit die Zahlen lesbar
+	 * bleiben: Vergangene Tage (Wunschliste 30.11.) mit zartem Feld und leiser
+	 * Zahl, Tage des Nachbarmonats ganz ohne Feld und noch leiser.
+	 */
+	.tagfeld.vorbei {
+		background: color-mix(in srgb, var(--hintergrund) 50%, transparent);
 	}
 	.tagfeld.vorbei .zahl {
 		color: var(--text-leise);
 		font-weight: 400;
+	}
+	.tagfeld.fremd {
+		background: transparent;
+	}
+	.tagfeld.fremd .zahl {
+		color: color-mix(in srgb, var(--text-leise) 88%, var(--flaeche));
+		font-weight: 400;
+	}
+	.tagfeld.fremd .punkte {
+		opacity: 0.6;
 	}
 	.tagfeld.vorbei .punkte {
 		filter: grayscale(1);
 		opacity: 0.55;
 	}
 	.tagesliste.vorbei :global(.termine) {
-		opacity: 0.6;
+		opacity: 0.88;
 		filter: grayscale(0.6);
 	}
 	.tagfeld.heute .zahl {
@@ -742,7 +747,7 @@
 		align-items: center;
 		justify-content: center;
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.punkte {
 		display: flex;
@@ -750,7 +755,7 @@
 		gap: 3px;
 	}
 	.mehr {
-		font-size: 10px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		line-height: 1;
 		color: var(--text-leise);
@@ -783,7 +788,7 @@
 	.tipp {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	/* Monat blättern: Wochen gleiten leicht versetzt herein. */
 	.woche.von-rechts,

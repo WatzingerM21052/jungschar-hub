@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { mehrzahl } from '#lib/format.ts';
 	import { resolve } from '$app/paths';
@@ -270,7 +271,7 @@
 {/if}
 
 {#if gruppenOptionen.length > 1}
-	<div class="werkzeug">
+	<div {@attach randVerlauf} class="werkzeug">
 		<Umschalter bezeichnung="Gruppe" optionen={gruppenOptionen} bind:wert={gruppeId} />
 	</div>
 {/if}
@@ -304,7 +305,7 @@
 		/>
 	{/if}
 {:else if gruppe}
-	<div class="werkzeug">
+	<div {@attach randVerlauf} class="werkzeug">
 		<Umschalter bezeichnung="Teil der Gruppe" optionen={teilOptionen} bind:wert={teil} />
 	</div>
 
@@ -461,7 +462,7 @@
 		background: var(--akzent-hell);
 		color: var(--text-stark);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		text-align: left;
 		cursor: pointer;
@@ -519,7 +520,7 @@
 	.pfeil {
 		grid-area: pfeil;
 		color: var(--akzent);
-		font-size: 22px;
+		font-size: var(--text-h2);
 	}
 	.ohne-gruppe-zeile {
 		display: flex;

@@ -217,8 +217,10 @@
 	/* Schriftstufen (B1 §3); h1 bleibt clamp(30px, 4.5vw, 42px) im SeitenKopf */
 	--text-h2: 22px; /* Abschnitt/Karte, Serif 400 */
 	--text-h3: 17px; /* Unterabschnitt, Sans 700 */
+	--text-lesen: 15px; /* Fließtext in Karten und Listen */
+	--text-mittel: 14px; /* Knöpfe, Felder, Nebentext */
 	--text-klein: 13px; /* Hilfe, Meta */
-	--text-etikett: 12px; /* Chips, Status, Sans 700 */
+	--text-etikett: 12px; /* Chips, Status, Sans 700; kleiner wird Schrift nirgends */
 	--text-ueberzeile: 12px; /* Sans 700, Großbuchstaben, letter-spacing 0.08em */
 
 	/*
@@ -274,6 +276,8 @@
 	--abstand-4: 16px;
 	--abstand-5: 22px;
 	--abstand-6: 32px;
+	/* Höhe der klebenden Kopfleiste samt Linie, für alles, was darunter klebt oder anspringt. */
+	--kopf-hoehe: calc(57px + env(safe-area-inset-top, 0px));
 	/* Zwischen Karten (D1, Spez. §1). 8, 16 und 32 sind --abstand-2, -4 und -6. */
 	--abstand-karten: 24px;
 
@@ -350,6 +354,113 @@
 	display: none;
 	width: 0;
 	height: 0;
+}
+
+/* Waagrechte Reihen laufen dort weich aus, wo es weitergeht (`lib/randVerlauf.ts`). */
+[data-mehr] {
+	--mehr-links: 0px;
+	--mehr-rechts: 0px;
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		#000 var(--mehr-links),
+		#000 calc(100% - var(--mehr-rechts)),
+		transparent
+	);
+}
+[data-mehr~='links'] {
+	--mehr-links: 36px;
+}
+[data-mehr~='rechts'] {
+	--mehr-rechts: 36px;
+}
+
+/*
+ * Schwebender Strich (`lib/scrollStrich.ts`, Design-Audit): Läuft das Modul,
+ * weicht der Balken des Browsers samt seiner Rinne. Der Strich liegt über dem
+ * Inhalt, ist breiter greifbar als sichtbar und wird beim Scrollen deutlicher.
+ */
+html[data-scroll-strich] {
+	scrollbar-width: none;
+}
+html[data-scroll-strich] ::-webkit-scrollbar,
+html[data-scroll-strich]::-webkit-scrollbar {
+	display: none;
+}
+.scroll-strich {
+	position: fixed;
+	z-index: 40;
+	inset: 0 auto auto 0;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	opacity: 0.75;
+	transition: opacity 0.2s ease;
+	touch-action: none;
+	user-select: none;
+}
+.scroll-strich[hidden] {
+	display: none;
+}
+.scroll-strich.y {
+	width: 12px;
+}
+.scroll-strich.x {
+	height: 12px;
+}
+.scroll-strich::after {
+	content: '';
+	position: absolute;
+	inset: 0 3px 0 5px;
+	border-radius: 4px;
+	background: var(--strich-farbe, var(--scroll-daumen));
+	transition: inset 0.12s ease;
+}
+.scroll-strich.x::after {
+	inset: 5px 0 3px;
+}
+/* Auf Himmel, Bergen und Wiese: kräftiger, mit feinem hellem bzw. dunklem Saum. */
+.scroll-strich.seite::after {
+	background: color-mix(in srgb, var(--text) 45%, transparent);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--flaeche) 45%, transparent);
+}
+.scroll-strich:is(.wach, .zieht, :hover) {
+	opacity: 1;
+}
+.scroll-strich:is(.zieht, :hover)::after {
+	inset: 0 2px;
+	background: var(--scroll-daumen-aktiv);
+}
+.scroll-strich.x:is(.zieht, :hover)::after {
+	inset: 2px 0;
+}
+.scroll-strich.seite:is(.zieht, :hover)::after {
+	background: color-mix(in srgb, var(--text) 65%, transparent);
+}
+/* Mit dem Finger: nur beim Scrollen zu sehen und nie im Weg. */
+@media (pointer: coarse) {
+	.scroll-strich {
+		pointer-events: none;
+	}
+	.scroll-strich:not(.wach) {
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.scroll-strich,
+	.scroll-strich::after {
+		transition: none;
+	}
+}
+@media print {
+	.scroll-strich {
+		display: none;
+	}
+}
+
+/* Papier: gleicher Rand für alle Seiten, Druckblätter mit eigenem `@page` gehen vor. */
+@page {
+	margin: 14mm;
 }
 
 /*

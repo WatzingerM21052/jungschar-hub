@@ -65,9 +65,9 @@
 		margin-left: 6px;
 		padding: 1px 7px;
 		border-radius: 999px;
-		background: var(--farbe-petrol-600, #0b5b62);
-		color: #fff;
-		font-size: 0.72rem;
+		background: var(--akzent);
+		color: var(--akzent-text);
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.02em;
 	}
@@ -123,7 +123,7 @@
 		color: var(--akzent);
 	}
 	strong {
-		font-size: 17px;
+		font-size: var(--text-h3);
 		line-height: 1.25;
 	}
 	.unter {
@@ -185,7 +185,7 @@
 		display: none;
 	}
 	.zeile strong {
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.zeile:hover {
 		background: var(--flaeche-zart);

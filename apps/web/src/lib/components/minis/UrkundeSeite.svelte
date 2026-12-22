@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Feld from '#lib/components/Feld.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import RueckLink from '#lib/components/RueckLink.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Tageshimmel from '#lib/components/Tageshimmel.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
@@ -71,8 +73,8 @@
 
 <Tageshimmel />
 
-<div class="leiste">
-	<a class="zurueck" href={resolve(zurueck as '/')}><Icon name="arrow-left" /> Zurück</a>
+<div class="leiste" class:ohne-blatt={!daten}>
+	<RueckLink href={resolve(zurueck as '/')} text="Minis" bezeichnung="Zurück zu den Minis" />
 	{#if daten}
 		<Knopf variante="haupt" onclick={() => window.print()}
 			><Icon name="printer" groesse={18} /> Drucken / als PDF speichern</Knopf
@@ -125,14 +127,21 @@
 	</div>
 	<Urkunde {daten} {stil} />
 {:else}
-	<InfoBox>
-		{nurAbschied
-			? 'Das Dankesblatt gibt es erst nach einem bestätigten Abschied.'
+	<SeitenKopf titel="Urkunde" />
+	<Leer
+		bild="wegweiser"
+		titel={nurAbschied ? 'Noch keine Urkunde zum Abschied' : 'Hier gibt es keine Urkunde'}
+		text={nurAbschied
+			? 'Die Urkunde gibt es erst nach einem bestätigten Abschied.'
 			: 'Eine Urkunde gibt es für aktive Minis und nach einem bestätigten Abschied.'}
-	</InfoBox>
+	/>
 {/if}
 
 <style>
+	/* Ohne Blatt steht der Rückweg bündig über dem Seitentitel. */
+	.leiste.ohne-blatt {
+		max-width: none;
+	}
 	.leiste,
 	.wahl {
 		max-width: 210mm;
@@ -144,14 +153,6 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--abstand-3);
-	}
-	.zurueck {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		min-height: 44px;
-		color: var(--akzent);
-		font-weight: 600;
 	}
 	.wahl {
 		display: flex;
@@ -167,7 +168,7 @@
 	}
 	.wahl-titel {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.jahre {
 		width: 11em;

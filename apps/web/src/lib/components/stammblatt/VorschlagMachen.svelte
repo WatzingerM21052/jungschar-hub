@@ -174,12 +174,12 @@
 	}
 	.neu-label {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text);
 	}
 	.fehler {
 		flex-basis: 100%;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}
@@ -190,7 +190,7 @@
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 </style>

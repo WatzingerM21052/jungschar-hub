@@ -112,7 +112,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--akzent);
 		text-underline-offset: 3px;
@@ -209,20 +209,20 @@
 	.titel {
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 17px;
+		font-size: var(--text-h3);
 		line-height: 1.15;
 		overflow-wrap: break-word;
 		hyphens: auto;
 	}
 	.etikett {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
 		color: var(--goldbraun);
 	}
 	.fuss {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		color: var(--text-leise);
 	}
 	/* Info: Notizzettel mit leicht vergilbtem Papier und feinen Linien. */
@@ -330,14 +330,14 @@
 			padding: 5px 5px 8px;
 		}
 		.titel {
-			font-size: 13px;
+			font-size: var(--text-klein);
 			letter-spacing: -0.01em;
 		}
 		.etikett {
-			font-size: 9.5px;
+			font-size: var(--text-etikett);
 		}
 		.fuss {
-			font-size: 11px;
+			font-size: var(--text-etikett);
 		}
 		.zettel.aktion .fuss,
 		.zettel.album .fuss {

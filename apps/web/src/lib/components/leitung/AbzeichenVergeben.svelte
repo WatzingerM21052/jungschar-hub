@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { asset } from '$app/paths';
 	import { abzeichenBild, abzeichenMotive } from '#lib/bilder.ts';
@@ -568,7 +569,11 @@
 					{/if}
 
 					{#if mitBuchstaben}
-						<nav class="buchstaben" aria-label="Abzeichen nach Anfangsbuchstabe">
+						<nav
+							{@attach randVerlauf}
+							class="buchstaben"
+							aria-label="Abzeichen nach Anfangsbuchstabe"
+						>
 							{#if !gross}
 								<button
 									type="button"

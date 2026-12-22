@@ -285,7 +285,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					},
 					{
 						titel: '„Gelesen“ bei Infos der Leitung',
-						text: 'Tippt ihr bei einer Info der Leitung auf „Gelesen“, sieht die Leitung, dass eure Familie sie gelesen hat. Sie sieht auch, welche Familien der Gruppe noch nicht auf „Gelesen“ getippt haben. Das Öffnen allein zählt nicht. Neue Aktionen und Alben haben keinen Gelesen-Stand für die Leitung.'
+						text: 'Tippst du bei einer Info der Leitung auf „Gelesen“, sieht die Leitung, dass deine Familie sie gelesen hat. Sie sieht auch, welche Familien der Gruppe noch nicht auf „Gelesen“ getippt haben. Das Öffnen allein zählt nicht. Neue Aktionen und Alben haben keinen Gelesen-Stand für die Leitung.'
 					}
 				]
 			},

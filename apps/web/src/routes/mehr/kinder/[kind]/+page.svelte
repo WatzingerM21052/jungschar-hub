@@ -51,7 +51,7 @@
 					<!-- User 30.11.: Erklärsatz hinter ⓘ. -->
 					{#snippet info()}<Erklaerung
 							titel="Protokoll"
-							text="Die Jungschar hat euch freigegeben, wer wann was zu {kind.vorname} gemacht hat."
+							text="Die Jungschar hat für dich freigegeben, wer wann was zu {kind.vorname} gemacht hat."
 						/>{/snippet}
 					<ProtokollZeitleiste
 						zeilen={protokollBuendeln(protokoll)}
@@ -65,7 +65,7 @@
 	<SeitenKopf ueber={istEltern ? 'Meine Kinder' : undefined} titel="Kind nicht sichtbar" />
 	<Leer
 		titel="Dieses Kind gehört nicht zu deinem Konto."
-		text="Hier stehen nur die eigenen Kinder. Gehört ein Kind zu euch, kann die Gruppenleitung euch einen Einladungs-Link schicken."
+		text="Hier stehen nur deine eigenen Kinder. Gehört ein Kind zu dir, kann die Gruppenleitung dir einen Einladungs-Link schicken."
 	/>
 {/if}
 

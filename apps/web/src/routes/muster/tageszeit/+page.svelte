@@ -105,7 +105,7 @@
 		max-width: 640px;
 		margin-bottom: var(--abstand-5);
 		padding: var(--abstand-5);
-		border-radius: var(--radius-karte);
+		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 		box-shadow: var(--karte-schatten);
 	}
@@ -152,7 +152,7 @@
 		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-pille);
 		background: var(--akzent-hell);
-		color: var(--akzent);
+		color: var(--akzent-dunkel);
 		font-weight: 700;
 		text-decoration: none;
 	}

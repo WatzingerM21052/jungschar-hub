@@ -317,7 +317,7 @@
 		overflow-wrap: anywhere;
 	}
 	.stand {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.marken {
@@ -357,7 +357,7 @@
 	}
 	.warnung {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}

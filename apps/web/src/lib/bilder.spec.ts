@@ -6,6 +6,7 @@ import {
 	aktionsBild,
 	albumBild,
 	fundBild,
+	bereichBilder,
 	fundBilder,
 	leerBild,
 	rezeptBildPfad,
@@ -58,7 +59,8 @@ describe('Zuordnung der Bilder', () => {
 			leerBild('wegweiser'),
 			leerBild('kalender-leer'),
 			leerBild('kalender-erledigt'),
-			...fundBilder.map((b) => fundBild(b))
+			...fundBilder.map((b) => fundBild(b)),
+			...Object.values(bereichBilder)
 		])
 			expect(gibtEs(pfad), pfad).toBe(true);
 	});

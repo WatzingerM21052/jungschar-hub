@@ -64,8 +64,8 @@
 	<h2 id="einwilligung-{uid}">Kurz zum Datenschutz</h2>
 	<p>
 		Gespeichert wird nur, was die Leitung für {wer} braucht: Stammdaten, Erlaubnisse, wer abholen darf
-		und, wenn {selbst ? 'du willst' : 'ihr wollt'}, die Notfallkarte. Sehen können das nur die
-		Gruppenleitung und die Verantwortlichen der Pfarre. Nichts davon geht an andere Familien.
+		und, wenn du willst, die Notfallkarte. Sehen können das nur die Gruppenleitung und die Verantwortlichen
+		der Pfarre. Nichts davon geht an andere Familien.
 	</p>
 
 	<div class="schalter">
@@ -148,11 +148,11 @@
 		min-width: 0;
 	}
 	.leise {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.fehler {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}

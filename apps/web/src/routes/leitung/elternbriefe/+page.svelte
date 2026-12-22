@@ -379,7 +379,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 13.5px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 		transition:
@@ -396,8 +396,11 @@
 		color: var(--akzent-text);
 	}
 	.chip .zahl {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		opacity: 0.75;
+	}
+	.chip[aria-pressed='true'] .zahl {
+		opacity: 1;
 	}
 	.suche {
 		display: flex;

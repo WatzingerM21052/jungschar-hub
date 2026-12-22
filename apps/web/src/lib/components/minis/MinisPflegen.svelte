@@ -890,7 +890,7 @@
 											...(dankesblattDaten(m.id)
 												? [
 														{
-															text: 'Dankesblatt drucken',
+															text: 'Urkunde drucken',
 															aktion: () => goto(resolve('/minis/danke/[kind]', { kind: m.id }))
 														}
 													]
@@ -1288,7 +1288,7 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.reihen li {
 		display: flex;
@@ -1383,7 +1383,7 @@
 		gap: var(--abstand-2);
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.gezaehlt :global(svg) {
 		flex-shrink: 0;
@@ -1425,7 +1425,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--abstand-1) var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.balken {
 		position: relative;
@@ -1623,7 +1623,7 @@
 		);
 		color: #ffffff;
 		font-weight: 700;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.obermini .avatar {
 		box-shadow:
@@ -1687,7 +1687,7 @@
 	.unter {
 		flex-basis: 100%;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.unter .fehlt {
 		color: var(--hinweis-text);
@@ -1697,7 +1697,7 @@
 	.zuletzt {
 		flex-basis: 100%;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	/* Knopf „Vor dem Dienst“ unter der Sakristei (User 30.11.). */
 	.vor-dienst-knopf {
@@ -1735,7 +1735,7 @@
 	.leise {
 		flex-basis: 100%;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		overflow-wrap: anywhere;
 	}
 	.felder {
@@ -1772,7 +1772,7 @@
 	.fehler {
 		margin: 0;
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.zeitraeume {
 		list-style: none;

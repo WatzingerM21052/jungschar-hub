@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import GruppeFelder from '#lib/components/gruppe/GruppeFelder.svelte';
@@ -48,7 +49,7 @@
 	}
 </script>
 
-<Knopf variante="haupt" onclick={oeffnen}>Gruppe anlegen</Knopf>
+<Knopf variante="haupt" onclick={oeffnen}><Icon name="plus" groesse={18} /> Gruppe anlegen</Knopf>
 
 <Bestaetigung
 	bind:offen

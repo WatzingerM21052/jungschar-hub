@@ -64,7 +64,7 @@
 		overflow: hidden;
 	}
 	details {
-		scroll-margin-top: calc(var(--kopf-hoehe, 64px) + var(--abstand-4));
+		scroll-margin-top: calc(var(--kopf-hoehe) + var(--abstand-4));
 	}
 	details + details {
 		border-top: 1px solid var(--farbe-linie);

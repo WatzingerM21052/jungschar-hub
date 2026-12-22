@@ -161,14 +161,14 @@
 		cursor: default;
 	}
 	.grund {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text);
 		overflow-wrap: anywhere;
 	}
 	.fehler {
 		margin: 0;
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.vorlesen {
 		position: absolute;

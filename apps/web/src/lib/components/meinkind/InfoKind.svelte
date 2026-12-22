@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
+	import { druck } from '#lib/drucken.svelte.ts';
 	import { resolve } from '$app/paths';
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -8,6 +8,7 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Abschnitt from '#lib/components/stammblatt/Abschnitt.svelte';
 	import AusweisKarte from '#lib/components/stammblatt/AusweisKarte.svelte';
@@ -86,20 +87,18 @@
 	}
 </script>
 
-<a class="zurueck" href={resolve('/mehr/kinder')}
-	><Icon name="arrow-left" groesse="1em" /> Alle Kinder</a
->
-<SeitenKopf ueber="Ihr werdet informiert" titel={kind.vorname} />
+<RueckLink href={resolve('/mehr/kinder')} text="Alle Kinder" />
+<SeitenKopf ueber="Du wirst informiert" titel={kind.vorname} />
 
 <div class="blatt" class:pc={amPc.current}>
-	<InfoBox>{kind.vorname} hält euch freiwillig informiert. Ändern könnt ihr hier nichts.</InfoBox>
+	<InfoBox>{kind.vorname} hält dich freiwillig informiert. Ändern kannst du hier nichts.</InfoBox>
 
 	<Abschnitt
 		id="termine"
 		icon="calendar-days"
 		titel="Termine und Aktionen"
 		zusammenfassung="{termine.length} {termine.length === 1 ? 'Termin' : 'Termine'}"
-		fest={amPc.current}
+		fest={amPc.current || druck.an}
 		offen
 	>
 		{#if termine.length}
@@ -129,7 +128,7 @@
 			titel="Abenteuer-Pass"
 			ton="pass"
 			zusammenfassung="{demo.abzeichen[kind.id]?.length ?? 0} Abzeichen"
-			fest={amPc.current}
+			fest={amPc.current || druck.an}
 		>
 			<AusweisKarte {kind} gruppe={ersteGruppe} {alter} entfernbar={false} />
 		</Abschnitt>
@@ -142,7 +141,7 @@
 			titel="Notfallkarte"
 			ton="notfall"
 			zusammenfassung="nur ansehen"
-			fest={amPc.current}
+			fest={amPc.current || druck.an}
 		>
 			<dl class="zeilen">
 				{#each kind.notfall.kontakte as k, i (i)}
@@ -178,9 +177,9 @@
 		<Abschnitt
 			id="anmerkung"
 			icon="message-square"
-			titel="Eure Anmerkung"
+			titel="Deine Anmerkung"
 			zusammenfassung={kopplung.anmerkung ? 'eine Anmerkung' : '—'}
-			fest={amPc.current}
+			fest={amPc.current || druck.an}
 		>
 			<form
 				class="anmerkung"
@@ -243,15 +242,6 @@
 </Bestaetigung>
 
 <style>
-	.zurueck {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		min-height: 44px;
-		font-weight: 700;
-		text-decoration: none;
-		margin-bottom: var(--abstand-1);
-	}
 	.blatt {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);

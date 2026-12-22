@@ -896,7 +896,7 @@
 		padding: var(--abstand-1) var(--abstand-3);
 		border-radius: var(--radius-pille);
 		background: var(--zweit-flaeche);
-		font-weight: 600;
+		font-weight: 700;
 		display: inline-flex;
 		align-items: center;
 	}
@@ -923,7 +923,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-weight: 600;
+		font-weight: 700;
 		cursor: pointer;
 		display: inline-flex;
 		align-items: center;
@@ -999,7 +999,7 @@
 	}
 	.feiertag {
 		color: var(--farbe-wappen-rot);
-		font-weight: 600;
+		font-weight: 700;
 		font-size: 14px;
 	}
 	.pillen {
@@ -1077,7 +1077,7 @@
 	.fehler {
 		margin: 0;
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	fieldset {
 		border: none;

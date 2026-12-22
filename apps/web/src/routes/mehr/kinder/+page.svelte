@@ -145,13 +145,13 @@
 	{:else}
 		<Leer
 			titel="Noch kein Kind verbunden."
-			text="Mit dem Einladungs-Link der Gruppenleitung erscheint euer Kind hier."
+			text="Mit dem Einladungs-Link der Gruppenleitung erscheint dein Kind hier."
 		/>
 	{/if}
 
 	{#if infoKinder.length}
 		<section class="informiert" aria-labelledby="informiert-titel">
-			<h2 id="informiert-titel">Ihr werdet informiert</h2>
+			<h2 id="informiert-titel">Du wirst informiert</h2>
 			<ul class="karten">
 				{#each infoKinder as { kind } (kind.id)}
 					<li>
@@ -159,7 +159,7 @@
 							<span class="initiale" aria-hidden="true">{kind.vorname.charAt(0)}</span>
 							<span class="text">
 								<strong class="name">{kind.vorname} {kind.nachname}</strong>
-								<span class="zusatz">Hält euch freiwillig informiert · nur ansehen</span>
+								<span class="zusatz">Hält dich freiwillig informiert · nur ansehen</span>
 							</span>
 							<span class="pfeil" aria-hidden="true"
 								><Icon name="chevron-right" groesse="1em" /></span
@@ -221,7 +221,7 @@
 		background: var(--farbe-petrol-500);
 		color: var(--akzent-text);
 		font-family: var(--schrift-anzeige);
-		font-size: 22px; /* Initiale im Kreis */
+		font-size: var(--text-h2); /* Initiale im Kreis */
 		line-height: 1;
 	}
 	.text {
@@ -236,7 +236,7 @@
 		overflow-wrap: anywhere;
 	}
 	.zusatz {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.informiert {

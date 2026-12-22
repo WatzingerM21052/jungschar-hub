@@ -199,10 +199,10 @@
 {/snippet}
 
 {#snippet volljaehrig()}
-	<ul class="volljaehrig" aria-label="Hinweise zu euren Kindern">
+	<ul class="volljaehrig" aria-label="Hinweise zu deinen Kindern">
 		{#each volljaehrigeKinder as kind (kind.id)}
 			<li class="volljaehrig-karte">
-				{kind.vorname} ist jetzt volljährig. Bitte meldet euch bei der Jungschar-Leitung, damit
+				{kind.vorname} ist jetzt volljährig. Bitte melde dich bei der Jungschar-Leitung, damit
 				{kind.vorname} ein eigenes Konto bekommt.
 			</li>
 		{/each}
@@ -577,7 +577,7 @@
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--text-stark);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		line-height: 1.5;
 	}
 
@@ -752,7 +752,7 @@
 	}
 	.weiter-leitung .pfeil {
 		color: var(--hinweis);
-		font-size: 22px;
+		font-size: var(--text-h2);
 	}
 
 	/* Beim ersten Anzeigen blenden die Abschnitte nacheinander ein, ohne Bewegung. */

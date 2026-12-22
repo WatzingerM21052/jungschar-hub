@@ -73,7 +73,7 @@
 	.satz {
 		margin: 0;
 		font-family: var(--schrift-text);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		font-weight: 700;
 		line-height: 1.3;
 		overflow-wrap: anywhere;

@@ -133,8 +133,8 @@
 		.inhalt {
 			display: block;
 			position: sticky;
-			top: calc(var(--kopf-hoehe, 64px) + var(--abstand-4));
-			max-height: calc(100dvh - var(--kopf-hoehe, 64px) - 2 * var(--abstand-4));
+			top: calc(var(--kopf-hoehe) + var(--abstand-4));
+			max-height: calc(100dvh - var(--kopf-hoehe) - 2 * var(--abstand-4));
 			overflow-y: auto;
 			padding: 14px 8px 12px 0;
 			border-radius: var(--radius-gross);
@@ -144,7 +144,7 @@
 	}
 	.inhalt-titel {
 		margin: 0 0 8px 14px;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -166,7 +166,7 @@
 		border-left: 2px solid var(--farbe-linie);
 		color: var(--text-leise);
 		text-decoration: none;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.35;
 	}
 	.inhalt a:hover,
@@ -179,7 +179,7 @@
 		border-left: 3px solid var(--ton);
 		padding-left: 11px;
 		color: var(--text);
-		font-weight: 650;
+		font-weight: 700;
 		background: color-mix(in srgb, var(--ton) 8%, transparent);
 	}
 	.inhalt a:focus-visible,
@@ -191,7 +191,7 @@
 	}
 	.nr {
 		font-variant-numeric: tabular-nums;
-		color: var(--ton);
+		color: color-mix(in srgb, var(--ton) 82%, var(--text));
 	}
 	.offen {
 		min-width: 1.3rem;
@@ -199,7 +199,7 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, #c98a12 20%, transparent);
 		color: var(--text);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		text-align: center;
 	}
@@ -207,7 +207,7 @@
 	/* Klappwahl am Handy: bleibt unter der Kopfleiste stehen. */
 	.klapp {
 		position: sticky;
-		top: calc(var(--kopf-hoehe, 56px) + 8px);
+		top: calc(var(--kopf-hoehe) + 8px);
 		z-index: 3;
 		border-radius: var(--radius-mittel);
 		background: var(--papier);
@@ -242,7 +242,7 @@
 		color: var(--text);
 	}
 	.klapp-text span {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
@@ -299,7 +299,7 @@
 		justify-content: space-between;
 		gap: var(--abstand-2);
 		margin-bottom: var(--abstand-4);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.stand {
@@ -318,7 +318,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-weight: 600;
+		font-weight: 700;
 		cursor: pointer;
 	}
 	.drucken:hover {
@@ -329,7 +329,7 @@
 		margin-top: var(--abstand-5);
 		padding-top: var(--abstand-5);
 		border-top: 1px solid var(--farbe-linie);
-		scroll-margin-top: calc(var(--kopf-hoehe, 64px) + 72px);
+		scroll-margin-top: calc(var(--kopf-hoehe) + 72px);
 	}
 	h2 {
 		display: grid;
@@ -340,7 +340,7 @@
 		line-height: 1.3;
 	}
 	h2 .nr {
-		font-weight: 600;
+		font-weight: 700;
 	}
 	section > :global(:not(h2)) {
 		margin-left: 2rem;

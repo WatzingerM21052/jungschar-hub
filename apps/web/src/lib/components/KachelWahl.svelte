@@ -50,7 +50,7 @@
 	}
 	.legende {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.kacheln {
 		display: grid;
@@ -69,7 +69,7 @@
 		border: 1.5px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 500;
 		text-align: center;
 		line-height: 1.2;
@@ -109,7 +109,7 @@
 		overflow-wrap: anywhere;
 	}
 	.hinweis {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 400;
 		color: var(--text-leise);
 	}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, replaceState } from '$app/navigation';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -72,7 +73,7 @@
 
 <div class="archiv-seite">
 	{#if form === 'reiter'}
-		<div class="werkzeug">
+		<div {@attach randVerlauf} class="werkzeug">
 			<Umschalter
 				bezeichnung="Bereich des Archivs"
 				optionen={bereiche.map((b) => ({ id: b.id, label: b.label }))}
@@ -193,7 +194,7 @@
 			flex-direction: column;
 			flex-wrap: nowrap;
 			position: sticky;
-			top: calc(var(--kopf-hoehe, 64px) + var(--abstand-3));
+			top: calc(var(--kopf-hoehe) + var(--abstand-3));
 		}
 	}
 	.schublade {
@@ -234,7 +235,7 @@
 		border: 1px solid #a17d49;
 		border-radius: 3px;
 		background: #fffaf0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.griff {

@@ -304,7 +304,7 @@
 	}
 	.leise {
 		margin: 6px 0 0;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.ablauf {
@@ -364,7 +364,7 @@
 		display: flex;
 		align-items: center;
 		gap: 4px;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.block-marke {
@@ -376,7 +376,7 @@
 	}
 	.fenster {
 		flex: 1 1 100%;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.knoepfe {
@@ -416,7 +416,7 @@
 	.fehler {
 		margin: 0;
 		padding-left: 1.2em;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--warnung-dunkel);
 	}
 	.warnung {
@@ -428,7 +428,7 @@
 		border-radius: var(--radius-mittel);
 		background: var(--warnung-flaeche);
 		color: var(--warnung-dunkel);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.warnung :global(svg) {
 		flex: none;

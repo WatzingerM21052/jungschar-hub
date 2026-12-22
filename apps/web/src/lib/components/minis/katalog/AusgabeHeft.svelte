@@ -123,7 +123,7 @@
 	}
 	.zeitraum {
 		margin: 0;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.gruss {
 		margin: var(--abstand-2) 0 0;

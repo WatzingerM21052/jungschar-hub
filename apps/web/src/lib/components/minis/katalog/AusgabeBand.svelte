@@ -124,7 +124,7 @@
 	}
 	.wann {
 		font-size: var(--text-klein);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.gruss {
 		margin: 0;

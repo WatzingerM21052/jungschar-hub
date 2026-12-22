@@ -247,7 +247,7 @@
 		padding: 0;
 		margin-bottom: var(--abstand-2);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.art {
 		position: relative;
@@ -280,13 +280,13 @@
 		max-width: 100%;
 	}
 	.fehler {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}
 	.leise {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 </style>

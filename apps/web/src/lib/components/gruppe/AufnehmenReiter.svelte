@@ -422,7 +422,7 @@
 		background: var(--farbe-ocker-dunkel);
 		color: var(--akzent-text);
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.reihenfolge {
 		margin-left: auto;
@@ -513,13 +513,13 @@
 		border-radius: 6px;
 		background: var(--flaeche-zart);
 		color: var(--text-leise);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 	}
 	.marke.art {
 		text-transform: uppercase;
 		letter-spacing: 0.07em;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		color: var(--text-stark);
 	}
 	.marke.alt {
@@ -529,12 +529,12 @@
 	.name {
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
-		font-size: 22px;
+		font-size: var(--text-h2);
 		line-height: 1.2;
 	}
 	.alter {
 		font-family: var(--schrift-text);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.von {
@@ -555,7 +555,7 @@
 		gap: 4px;
 		padding: 3px 8px;
 		border-radius: 7px;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		background: var(--akzent-hell);
 		color: var(--text-stark);
@@ -643,7 +643,7 @@
 		background: var(--flaeche);
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.punkt {
 		flex: none;
@@ -654,7 +654,7 @@
 		align-items: center;
 		justify-content: center;
 		background: var(--text-leise);
-		color: #fff;
+		color: var(--akzent-text);
 	}
 	.punkt.gut {
 		background: var(--erfolg);

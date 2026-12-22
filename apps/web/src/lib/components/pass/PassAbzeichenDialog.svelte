@@ -340,7 +340,7 @@
 		border-radius: var(--radius-pille);
 		background: #fdc638;
 		color: #15282a;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		box-shadow: 0 3px 8px rgb(0 0 0 / 0.2);
 		rotate: 8deg;
@@ -372,7 +372,7 @@
 		border-radius: var(--radius-pille);
 		background: rgb(255 255 255 / 0.85);
 		color: var(--zeit-tinte);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -391,7 +391,7 @@
 	.marke {
 		margin: 0;
 		text-align: center;
-		font-size: 11.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -419,7 +419,7 @@
 		border: 2px solid #2f4f8f;
 		border-radius: 5px;
 		color: #2f4f8f;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.12em;
 		rotate: -6deg;
@@ -468,7 +468,7 @@
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		font-size: 11.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;

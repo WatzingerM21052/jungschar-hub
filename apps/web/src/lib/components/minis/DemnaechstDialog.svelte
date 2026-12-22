@@ -198,7 +198,7 @@
 	.namen dt,
 	.gruppe-wort {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.namen dd {
 		margin: 0;

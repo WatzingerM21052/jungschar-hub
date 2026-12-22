@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Icon from '#lib/components/Icon.svelte';
+	import { druck } from '#lib/drucken.svelte.ts';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
@@ -8,6 +8,7 @@
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import AbholungBearbeiten from '#lib/components/meinkind/AbholungBearbeiten.svelte';
 	import ElternInformiert from '#lib/components/meinkind/ElternInformiert.svelte';
@@ -155,9 +156,7 @@
 </script>
 
 {#if zurueck}
-	<a class="zurueck" href={resolve('/mehr/kinder')}
-		><Icon name="arrow-left" groesse="1em" /> Alle Kinder</a
-	>
+	<RueckLink href={resolve('/mehr/kinder')} text="Alle Kinder" />
 {/if}
 <SeitenKopf
 	ueber={titel ? undefined : 'Meine Kinder'}
@@ -178,8 +177,8 @@
 			{/if}
 			{#if nurZustimmungen}
 				<InfoBox>
-					{kind.vorname} hat entschieden, dass ihr nur Zustimmungen seht. Erlaubnisse und Einwilligungen
-					gebt weiter ihr.
+					{kind.vorname} hat entschieden, dass du nur Zustimmungen siehst. Erlaubnisse und Einwilligungen
+					gibst weiter du.
 				</InfoBox>
 			{/if}
 
@@ -226,7 +225,7 @@
 						icon="id-card"
 						titel="Stammdaten"
 						zusammenfassung="Rufname, Geburtstag, T-Shirt"
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 						bind:offen={stammdatenOffen}
 					>
 						<dl class="zeilen">
@@ -256,7 +255,7 @@
 					zusammenfassung="{stand.ja} ja · {stand.nein} nein{stand.offen
 						? ` · ${stand.offen} offen`
 						: ''}"
-					fest={amPc.current}
+					fest={amPc.current || druck.an}
 				>
 					{#snippet info()}<Erklaerung begriff="erlaubnisse"><VorschlagLegende /></Erklaerung
 						>{/snippet}
@@ -276,7 +275,7 @@
 						zusammenfassung="{kind.abholung.length} {kind.abholung.length === 1
 							? 'Person'
 							: 'Personen'}"
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 					>
 						<AbholungBearbeiten
 							{kind}
@@ -302,7 +301,7 @@
 							: kind.notfall.allergene.length
 								? kind.notfall.allergene.map(kurzAllergen).join(', ')
 								: 'keine Allergien'}
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 					>
 						{#if gesundheit}
 							{#if laeuftBis}
@@ -377,7 +376,7 @@
 						icon="message-square"
 						titel={wortschatz.hinweisLeitung.name}
 						zusammenfassung={kind.hinweisLeitung ? 'ein Hinweis' : '—'}
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 					>
 						{#snippet info()}<Erklaerung begriff="hinweisLeitung" />{/snippet}
 						{#if kind.hinweisLeitung}
@@ -393,7 +392,7 @@
 						titel={wortschatz.abenteuerPass.name}
 						ton="pass"
 						zusammenfassung="{abzeichenAnzahl} Abzeichen"
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 					>
 						<AusweisKarte {kind} gruppe={ersteGruppe} {alter} entfernbar={false} />
 					</Abschnitt>
@@ -407,7 +406,7 @@
 						zusammenfassung={gekoppelt
 							? `${gekoppelt} ${gekoppelt === 1 ? 'Kopplung' : 'Kopplungen'}`
 							: 'nicht gekoppelt'}
-						fest={amPc.current}
+						fest={amPc.current || druck.an}
 					>
 						<ElternInformiert {kind} {stichtag} />
 					</Abschnitt>
@@ -418,7 +417,7 @@
 					icon="lock"
 					titel="Einwilligungen und Rechte"
 					zusammenfassung={kind.einwilligung.datenschutz ? 'erteilt' : 'noch offen'}
-					fest={amPc.current}
+					fest={amPc.current || druck.an}
 					offen={nurZustimmungen || zuFotos}
 				>
 					<!-- Solange oben die Erst-Karte steht, hat sie die einzige Foto-Zeile. -->
@@ -440,15 +439,6 @@
 {/if}
 
 <style>
-	.zurueck {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		min-height: 44px;
-		font-weight: 700;
-		text-decoration: none;
-		margin-bottom: var(--abstand-1);
-	}
 	/*
 	 * Paket 5 (30.11.): eine Spalte in derselben Reihenfolge wie das
 	 * Stammblatt der Leitung, am breiten PC rechts die Sprungmarken.
@@ -564,7 +554,7 @@
 		background: var(--vorschlag-flaeche);
 		color: var(--vorschlag-text);
 		border: 1.5px dashed var(--vorschlag-rand);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.nicht-ausgefuellt {

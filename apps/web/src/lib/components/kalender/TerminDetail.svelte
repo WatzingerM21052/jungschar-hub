@@ -302,7 +302,7 @@
 		min-width: 10em;
 	}
 	.programm-titel {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -328,7 +328,7 @@
 		background: var(--flaeche);
 		color: var(--akzent);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		text-decoration: none;
 		cursor: pointer;

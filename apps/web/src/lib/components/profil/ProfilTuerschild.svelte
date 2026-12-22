@@ -161,7 +161,7 @@
 		gap: 8px;
 	}
 	dt {
-		font-size: 10.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
@@ -169,7 +169,7 @@
 	}
 	dd {
 		margin: 0;
-		font-weight: 600;
+		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.klinke {
@@ -297,7 +297,7 @@
 		border-radius: 12px;
 	}
 	.kind-text {
-		font-weight: 600;
+		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.brett :global(.mehr) {

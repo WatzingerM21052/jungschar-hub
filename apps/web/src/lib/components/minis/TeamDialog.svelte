@@ -202,7 +202,7 @@
 		align-items: center;
 		gap: var(--abstand-1);
 		margin: var(--abstand-2) 0 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}

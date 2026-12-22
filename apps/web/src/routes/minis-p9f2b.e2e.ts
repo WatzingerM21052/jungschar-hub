@@ -176,11 +176,11 @@ test('Abschied: Familie meldet, Leitung bestätigt, fehlt im Plan, Dankesblatt (
 	expect(spaeter.length).toBeGreaterThan(0);
 	for (const z of spaeter) expect(z.text, z.beginn).not.toContain('Elias');
 
-	// 6. Reiter „Minis“: „Ehemalige (1)“, Elias ⋯ „Dankesblatt drucken“.
+	// 6. Reiter „Minis“: „Ehemalige (1)“, Elias ⋯ „Urkunde drucken“.
 	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
 	await main.getByRole('button', { name: 'Ehemalige (1)' }).click();
 	await main.getByRole('button', { name: 'Weitere Aktionen: Elias' }).click();
-	await page.getByRole('button', { name: 'Dankesblatt drucken' }).click();
+	await page.getByRole('button', { name: 'Urkunde drucken' }).click();
 	await expect(page).toHaveURL(/\/minis\/danke\/k-elias$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Danke, Elias!');
 	await expect(page.locator('.urkunde').getByText(/^\d+ Dienste?$/)).toBeVisible();

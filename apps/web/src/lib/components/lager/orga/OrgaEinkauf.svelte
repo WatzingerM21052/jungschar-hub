@@ -169,7 +169,7 @@
 		align-items: center;
 		gap: 8px;
 		margin-bottom: var(--abstand-3);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.etikett {
 		font-weight: 700;
@@ -214,7 +214,7 @@
 		overflow-wrap: anywhere;
 	}
 	.name small {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 	}
 	.menge {
 		font-variant-numeric: tabular-nums;

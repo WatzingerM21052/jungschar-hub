@@ -34,7 +34,7 @@ test('Elternabend: planen, Tagesordnung ergänzen, einladen', async ({ page }) =
 /* Familie sagt in der Einladung zu, mit Rückgängig. */
 test('Elternabend: Familie sagt zu und wieder zurück', async ({ page }) => {
 	await direktAls(page, 'eltern', '/neuigkeiten/brief/b-elternabend');
-	await expect(page.getByText('Kommt ihr?')).toBeVisible();
+	await expect(page.getByText('Kommst du?')).toBeVisible();
 	await page.getByRole('button', { name: 'Wir kommen', exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Wir kommen', exact: true })).toHaveAttribute(
 		'aria-pressed',

@@ -278,7 +278,7 @@
 <style>
 	.leer {
 		margin: 0 0 var(--abstand-2);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	/* Farben je Status: Symbol, Balken, Filter, Gruppenkopf. */
@@ -303,7 +303,7 @@
 	}
 	.stand {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.stand b {
@@ -342,7 +342,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--flaeche);
 		color: var(--text);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		cursor: pointer;
 	}
 	.status-chip :global(svg) {
@@ -368,7 +368,7 @@
 		padding: 0 6px;
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--text) 8%, transparent);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		text-align: center;
 	}
@@ -421,7 +421,7 @@
 		border-left: 3px solid var(--status, var(--akzent));
 		border-radius: 0 var(--radius-klein) var(--radius-klein) 0;
 		background: color-mix(in srgb, var(--status, var(--akzent)) 8%, var(--flaeche));
-		font-size: 13px;
+		font-size: var(--text-klein);
 		cursor: pointer;
 		list-style: none;
 	}
@@ -463,7 +463,7 @@
 		gap: 10px;
 		min-height: 44px;
 		padding: 4px 10px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		cursor: pointer;
 	}
 	.zeile label:hover {
@@ -487,7 +487,7 @@
 	}
 	.fehlt-was {
 		margin-left: 6px;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		color: var(--hinweis-text);
 	}
 	.eingepackt .name {
@@ -505,7 +505,7 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--text) 6%, transparent);
 		color: var(--text-leise);
-		font-size: 11.5px;
+		font-size: var(--text-etikett);
 		line-height: 20px;
 		white-space: nowrap;
 	}
@@ -537,7 +537,7 @@
 		background: none;
 		color: var(--text);
 		font: inherit;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		cursor: pointer;
 	}

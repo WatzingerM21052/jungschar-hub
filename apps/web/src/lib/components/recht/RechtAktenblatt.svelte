@@ -102,7 +102,7 @@
 	@media (min-width: 960px) {
 		.inhalt {
 			position: sticky;
-			top: calc(var(--kopf-hoehe, 64px) + var(--abstand-3));
+			top: calc(var(--kopf-hoehe) + var(--abstand-3));
 		}
 	}
 	.inhalt-titel {
@@ -147,7 +147,7 @@
 		padding: 0 5px;
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, #c98a12 22%, transparent);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		text-align: center;
 	}
@@ -231,7 +231,7 @@
 		border-radius: 4px;
 		color: #8a5d06;
 		font-weight: 700;
-		font-size: 0.72rem;
+		font-size: var(--text-etikett);
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
 	}
@@ -242,7 +242,7 @@
 		display: grid;
 		grid-template-columns: 34px minmax(0, 1fr);
 		gap: var(--abstand-2);
-		scroll-margin-top: calc(var(--kopf-hoehe, 64px) + var(--abstand-4));
+		scroll-margin-top: calc(var(--kopf-hoehe) + var(--abstand-4));
 	}
 	.abschnitt > .nr {
 		font-family: var(--schrift-anzeige);
@@ -267,7 +267,7 @@
 		gap: 6px 18px;
 		padding-top: var(--abstand-3);
 		border-top: 1px solid var(--farbe-linie);
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		letter-spacing: 0.04em;
 		color: var(--text-leise);
 	}

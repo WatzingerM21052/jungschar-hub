@@ -172,7 +172,7 @@
 	}
 	small {
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 	}
 	.was b {
 		overflow-wrap: anywhere;
@@ -182,7 +182,7 @@
 		align-items: center;
 		gap: 4px;
 		max-width: 12em;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--akzent);
 		text-align: right;
@@ -209,8 +209,8 @@
 		gap: 6px;
 		margin: var(--abstand-3) 0 0;
 		color: var(--hinweis-text);
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--text-mittel);
+		font-weight: 700;
 	}
 	.leer {
 		margin: 0;

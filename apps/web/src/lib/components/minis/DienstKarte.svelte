@@ -213,7 +213,7 @@
 	}
 	.leise {
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.weitere {
 		list-style: none;
@@ -222,7 +222,7 @@
 		display: grid;
 		gap: var(--abstand-1);
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.mit-wem {
 		display: flex;

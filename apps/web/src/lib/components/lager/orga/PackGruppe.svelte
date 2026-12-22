@@ -163,7 +163,7 @@
 	}
 	.zahl-rechts {
 		color: var(--text-leise);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}

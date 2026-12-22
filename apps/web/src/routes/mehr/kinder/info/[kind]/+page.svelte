@@ -36,5 +36,5 @@
 	{/key}
 {:else}
 	<SeitenKopf ueber={istEltern ? 'Meine Kinder' : undefined} titel="Nicht freigegeben" />
-	<Leer titel="Diese Seite ist nicht (mehr) für euch freigegeben." />
+	<Leer titel="Diese Seite ist nicht (mehr) für dich freigegeben." />
 {/if}

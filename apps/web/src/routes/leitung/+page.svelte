@@ -526,7 +526,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--akzent);
 		text-underline-offset: 3px;

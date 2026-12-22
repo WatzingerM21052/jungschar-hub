@@ -517,7 +517,7 @@
 	.mehr {
 		margin: 0;
 		padding: 8px 12px 10px;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-style: italic;
 		color: var(--text-leise, #5b6b6c);
 	}

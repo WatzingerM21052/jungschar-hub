@@ -233,7 +233,7 @@
 		background: var(--hinweis-flaeche);
 		color: var(--hinweis-text);
 		font-size: var(--text-klein);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.warnung :global(svg) {
 		flex: none;

@@ -59,7 +59,7 @@
 		const wort = { ja: 'ja', nein: 'nein', offen: 'noch nicht gewählt' };
 		const teile = selbst
 			? `Eltern: ${wort[andere]}, du: ${wort[eigen]}`
-			: `${kind.vorname}: ${wort[andere]}, ihr: ${wort[eigen]}`;
+			: `${kind.vorname}: ${wort[andere]}, du: ${wort[eigen]}`;
 		return {
 			kind: selbst ? eigen : andere,
 			eltern: selbst ? andere : eigen,
@@ -92,7 +92,7 @@
 			<p class="leise">
 				{selbst
 					? 'Es gilt, wenn du und deine Eltern beide zustimmen.'
-					: `Es gilt, wenn ${kind.vorname} und ihr beide zustimmt.`}
+					: `Es gilt, wenn ${kind.vorname} und du beide zustimmen.`}
 				{#if !andereStand}
 					<strong class="fehlt">
 						<FotoSeitenZeichen wer={selbst ? 'eltern' : 'kind'} stand="offen" />

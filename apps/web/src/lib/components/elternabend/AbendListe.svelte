@@ -169,14 +169,14 @@
 	}
 	.wt,
 	.mo {
-		font-size: 0.72rem;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 	}
 	.tag {
 		font-size: 1.45rem;
-		font-weight: 800;
+		font-weight: 700;
 	}
 	h3 {
 		margin: 0;

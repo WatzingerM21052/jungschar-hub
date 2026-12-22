@@ -106,7 +106,7 @@ test('Kind-Protokoll: freigeben, Familie sieht es, Freigabe zurücknehmen', asyn
 	await expect(
 		page
 			.getByRole('dialog', { name: 'Protokoll' })
-			.getByText('Die Jungschar hat euch freigegeben, wer wann was zu Lena gemacht hat.')
+			.getByText('Die Jungschar hat für dich freigegeben, wer wann was zu Lena gemacht hat.')
 	).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(

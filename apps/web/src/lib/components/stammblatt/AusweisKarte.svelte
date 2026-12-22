@@ -188,7 +188,7 @@
 	}
 	.eti {
 		margin: 0;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -292,7 +292,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.anlass {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.aufnaeher {

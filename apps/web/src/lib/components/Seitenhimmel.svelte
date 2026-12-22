@@ -35,7 +35,7 @@
 		.filter((_, i) => i % 3 === 0)
 		.map(kreis)
 		.join('');
-	/* Ein paar helle Sterne als feines Glanzkreuz. */
+	/* Ein paar helle Sterne: rund mit weichem Hof, kein Kreuz (sah aus wie ein Plus-Knopf). */
 	const HELL = [
 		[180, 90],
 		[530, 60],
@@ -43,9 +43,7 @@
 		[1210, 230],
 		[330, 260],
 		[760, 300]
-	]
-		.map(([x, y]) => `M${x - 5} ${y}H${x + 5}M${x} ${y - 5}V${y + 5}`)
-		.join('');
+	];
 	/* Weiche Wolkenbänke für den Tag. */
 	const wolke = (x: number, y: number, b: number) =>
 		`M${x} ${y}c${b * 0.1} ${-b * 0.22} ${b * 0.34} ${-b * 0.26} ${b * 0.46} ${-b * 0.1}c${b * 0.1} ${-b * 0.2} ${b * 0.38} ${-b * 0.22} ${b * 0.48} ${-b * 0.02}c${b * 0.12} ${-b * 0.02} ${b * 0.2} ${b * 0.06} ${b * 0.2} ${b * 0.12}Z`;
@@ -83,7 +81,10 @@
 		<g class="nacht">
 			<path class="sterne" d={STERNE_A} />
 			<path class="sterne leiser" d={STERNE_B} />
-			<path class="sterne-hell" d={HELL} />
+			{#each HELL as [x, y] (x)}
+				<circle class="hof" cx={x} cy={y} r="6" />
+				<circle class="sterne" cx={x} cy={y} r="2.1" />
+			{/each}
 		</g>
 		<g class="gestirn">
 			<circle class="schein" r="150" fill="url(#sh-schein)" />
@@ -150,19 +151,14 @@
 	.leiser {
 		opacity: 0.6;
 	}
-	.sterne-hell {
-		fill: none;
-		stroke: #ffffff;
-		stroke-width: 1.2;
-		stroke-linecap: round;
+	.hof {
+		fill: #ffffff;
+		opacity: 0.16;
 	}
 	/* Auf dem mondhellen Himmel brauchen die Sterne einen feinen Rand. */
 	:global(:root:not([data-modus='dunkel'])) .sterne {
 		stroke: #7f93c4;
 		stroke-width: 0.6;
-	}
-	:global(:root:not([data-modus='dunkel'])) .sterne-hell {
-		stroke: #6f84b8;
 	}
 	.gestirn {
 		transform: translate(var(--sh-x), var(--sh-y));

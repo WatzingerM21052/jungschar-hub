@@ -26,8 +26,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--abstand-1);
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--text-mittel);
+		font-weight: 700;
 		overflow-wrap: anywhere;
 	}
 	.status.gut {

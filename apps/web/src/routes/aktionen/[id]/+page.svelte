@@ -6,6 +6,7 @@
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
@@ -84,9 +85,7 @@
 
 <svelte:head><title>{aktion.titel} · Jungschar-Hub</title></svelte:head>
 
-<a class="zurueck" href={resolve('/aktionen')}
-	><Icon name="arrow-left" groesse="1em" /> Alle Aktionen</a
->
+<RueckLink href={resolve('/aktionen')} text="Alle Aktionen" />
 
 <SeitenKopf ueber={aktion.zeitraum} titel={aktion.titel} untertitel={aktion.kurz} />
 
@@ -244,7 +243,7 @@
 			Ohne Einwilligung in Gesundheitsdaten sieht das Küchenteam keine Allergien. {demo.rolle ===
 			'jugend'
 				? 'Du kannst sie'
-				: 'Ihr könnt sie'} jederzeit auf der Notfallkarte nachtragen.
+				: 'Du kannst sie'} jederzeit auf der Notfallkarte nachtragen.
 		{/if}
 	</p>
 	{#if gewaehlt && demo.rolle !== 'jugend'}
@@ -281,7 +280,7 @@
 	}
 	.zusammen dd {
 		margin: 0;
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.gesundheit {
 		display: flex;
@@ -319,15 +318,6 @@
 	.abmelden:hover {
 		color: var(--text);
 		border-color: var(--text-leise);
-	}
-	.zurueck {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		min-height: 44px;
-		font-weight: 700;
-		text-decoration: none;
-		margin-bottom: var(--abstand-1);
 	}
 	.titelbild {
 		margin-bottom: var(--abstand-3);
@@ -446,7 +436,7 @@
 		gap: var(--abstand-1);
 	}
 	.schluss {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.knoepfe {
 		display: flex;
@@ -459,7 +449,7 @@
 		padding: 0;
 		display: grid;
 		gap: var(--abstand-1);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.stand li {
 		display: flex;
@@ -471,10 +461,10 @@
 		font-weight: 700;
 	}
 	.beendet {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.wen {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--text-leise);
 	}

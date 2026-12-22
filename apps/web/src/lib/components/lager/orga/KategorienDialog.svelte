@@ -337,7 +337,7 @@
 	.fehler {
 		display: block;
 		margin: 2px 0 2px 34px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		color: var(--warnung);
 	}
@@ -370,14 +370,14 @@
 	}
 	.leise {
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.hinweis {
 		display: flex;
 		align-items: flex-start;
 		gap: 8px;
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.hinweis :global(svg) {

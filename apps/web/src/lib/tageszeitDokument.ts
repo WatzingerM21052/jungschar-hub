@@ -20,6 +20,8 @@ export function tageszeitAmDokument(
 	uhr: () => Date = () => new Date()
 ): () => void {
 	const setzen = () => {
+		// Beim Drucken gilt das Licht aus `lib/drucken.svelte.ts`.
+		if (el.dataset.druck !== undefined) return;
 		const zeit = szenenZeit(festeZeit() ?? tageszeitJetzt(uhr()), el.dataset.modus === 'dunkel');
 		if (el.dataset.tageszeit !== zeit) el.dataset.tageszeit = zeit;
 	};

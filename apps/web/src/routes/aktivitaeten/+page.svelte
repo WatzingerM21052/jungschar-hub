@@ -172,8 +172,9 @@
 	.leitung:focus-visible {
 		background: color-mix(in srgb, var(--ton-flaeche) 45%, var(--flaeche));
 	}
-	/* Das Symbol sitzt halb auf dem Bild. */
+	/* Das Symbol sitzt halb auf dem Bild, auch wenn es dunkel gedämpft ist (`filter` hebt es an). */
 	.icon {
+		position: relative;
 		margin-top: calc(-1 * var(--abstand-4) - 28px);
 		border: 3px solid var(--flaeche);
 		width: 56px;
@@ -205,7 +206,7 @@
 	.text .vorschau {
 		margin-top: var(--abstand-1);
 		color: var(--text);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.leitung {
 		display: flex;

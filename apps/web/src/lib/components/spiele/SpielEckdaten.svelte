@@ -60,7 +60,7 @@
 		padding: var(--abstand-3) var(--abstand-4);
 		border-radius: var(--radius-gross);
 		background: var(--flaeche);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		color: var(--text);
 	}
 	.unsichtbar {

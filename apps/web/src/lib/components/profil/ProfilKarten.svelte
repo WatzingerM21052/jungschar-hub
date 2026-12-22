@@ -75,7 +75,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 22px;
+		font-size: var(--text-h2);
 		font-weight: 700;
 	}
 	.wer {

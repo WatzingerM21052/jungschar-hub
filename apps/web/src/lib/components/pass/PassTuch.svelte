@@ -426,7 +426,7 @@
 	}
 	.unter {
 		margin: 6px 0 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: #f3d9b2;
 	}
 	.jahr {
@@ -443,7 +443,7 @@
 		border-radius: 3px;
 		background: #f1e2bf;
 		color: var(--filz-dunkel);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		box-shadow:
@@ -454,7 +454,7 @@
 		outline-offset: -4px;
 	}
 	.tuchnr {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		color: #f3d9b2;
 	}
@@ -571,7 +571,7 @@
 	}
 	.anhaenger strong {
 		display: block;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		line-height: 1.2;
 		overflow-wrap: anywhere;
 	}
@@ -579,7 +579,7 @@
 	.anhaenger > span {
 		display: block;
 		margin-top: 2px;
-		font-size: 10.5px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		color: var(--karton-leise);
@@ -592,7 +592,7 @@
 		border-radius: var(--radius-pille);
 		background: #fdc638;
 		color: var(--tinte);
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		box-shadow: 0 2px 4px rgb(0 0 0 / 0.25);
 	}

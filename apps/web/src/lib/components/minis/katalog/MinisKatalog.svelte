@@ -1033,7 +1033,7 @@
 		background: color-mix(in srgb, var(--flaeche-zart) 70%, var(--flaeche));
 		color: var(--text-leise);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		white-space: nowrap;
 		cursor: pointer;

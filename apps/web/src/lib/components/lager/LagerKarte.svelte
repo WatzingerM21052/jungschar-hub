@@ -75,14 +75,14 @@
 		min-width: 0;
 	}
 	.ueber {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
 		color: var(--text-leise);
 	}
 	.stand {
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 </style>

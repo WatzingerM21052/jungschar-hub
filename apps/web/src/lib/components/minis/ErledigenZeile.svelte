@@ -93,10 +93,10 @@
 		border-radius: 10px;
 	}
 	.marke :global(.datumsmarke .unten) {
-		font-size: 17px;
+		font-size: var(--text-h3);
 	}
 	.marke :global(.datumsmarke .oben) {
-		font-size: 10px;
+		font-size: var(--text-etikett);
 	}
 	.worte {
 		min-width: 0;
@@ -113,7 +113,7 @@
 	}
 	.titel {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		font-weight: 700;
 		line-height: 1.3;
 		overflow-wrap: anywhere;
@@ -122,7 +122,7 @@
 		display: inline-flex;
 	}
 	.chip :global(.status) {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		padding-block: 1px;
 	}
 	.meta {

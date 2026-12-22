@@ -133,10 +133,11 @@
 		display: grid;
 		place-items: center;
 		border-radius: 50%;
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		line-height: 1;
-		color: #ffffff;
+		/* Weiß im Hellen, dunkel auf den hellen Dunkelmodus-Farben. */
+		color: var(--akzent-text);
 	}
 	.ja .punkt {
 		background: var(--erfolg);

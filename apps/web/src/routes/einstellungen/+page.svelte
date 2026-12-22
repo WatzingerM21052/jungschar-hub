@@ -196,13 +196,13 @@
 	.worum p {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.5;
 	}
 	.hinweis {
 		margin: var(--abstand-1) 0 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.5;
 	}
 	/* Themes: kleine Live-Vorschau des gewählten Themes, daneben Name und Knopf. */

@@ -33,7 +33,7 @@
 	section {
 		display: grid;
 		gap: var(--abstand-2);
-		scroll-margin-top: calc(var(--kopf-hoehe, 64px) + var(--abstand-4));
+		scroll-margin-top: calc(var(--kopf-hoehe) + var(--abstand-4));
 	}
 	h2 {
 		margin: 0;

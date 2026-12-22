@@ -273,7 +273,7 @@
 						{/each}
 						{#if jugendlich}
 							<span class="leise klein"
-								>Es gilt, wenn {istSelbst ? 'du und deine Eltern' : `${kind.vorname} und ihr`} beide zustimmen.</span
+								>Es gilt, wenn {istSelbst ? 'du und deine Eltern' : `${kind.vorname} und du`} beide zustimmen.</span
 							>
 						{/if}
 					</div>
@@ -296,7 +296,7 @@
 		<section class="block" aria-labelledby="einladen-{uid}">
 			<h3 id="einladen-{uid}">Zweites Elternteil</h3>
 			<p class="leise">
-				Mit dem Link sieht und pflegt das zweite Elternteil {kind.vorname} genauso wie ihr. Der Link gilt
+				Mit dem Link sieht und pflegt das zweite Elternteil {kind.vorname} genauso wie du. Der Link gilt
 				14 Tage und lässt sich einmal einlösen.
 			</p>
 			{#if einladung}
@@ -336,8 +336,8 @@
 						Bei Fragen melde dich bei der Jungschar-Leitung. Du kannst dich auch bei der
 						Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.
 					{:else}
-						Eure Löschanfrage vom {ablehnung.vom} wurde nicht umgesetzt. Begründung: {ablehnung.grund}.
-						Bei Fragen meldet euch bei der Jungschar-Leitung. Ihr könnt euch auch bei der
+						Deine Löschanfrage vom {ablehnung.vom} wurde nicht umgesetzt. Begründung: {ablehnung.grund}.
+						Bei Fragen melde dich bei der Jungschar-Leitung. Du kannst dich auch bei der
 						Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.
 					{/if}
 				</InfoBox>
@@ -447,7 +447,7 @@
 		min-width: 0;
 	}
 	.stand {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.stand.laeuft {

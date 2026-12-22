@@ -708,7 +708,7 @@
 	@media (min-width: 960px) {
 		.aktionen {
 			position: sticky;
-			top: calc(var(--kopf-hoehe, 64px) + var(--abstand-3));
+			top: calc(var(--kopf-hoehe) + var(--abstand-3));
 		}
 	}
 	.aktionen-inhalt {
@@ -895,7 +895,7 @@
 	}
 	.banner-text p {
 		margin: 0;
-		font-weight: 600;
+		font-weight: 700;
 		opacity: 0.95;
 	}
 	.banner-status {
@@ -1057,7 +1057,7 @@
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.klein {
 		font-size: var(--text-klein);
@@ -1092,7 +1092,7 @@
 		background: var(--hintergrund);
 		color: var(--text-leise);
 		font-size: var(--text-klein);
-		font-weight: 600;
+		font-weight: 700;
 		text-align: center;
 	}
 	.kacheln strong {
@@ -1170,11 +1170,11 @@
 	table {
 		width: 100%;
 		border-collapse: collapse;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	th {
 		text-align: left;
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		color: var(--text-leise);
 		padding: 0 0 var(--abstand-1);
 	}
@@ -1416,7 +1416,7 @@
 		border: 1px solid #efe6d3;
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.allergen-kacheln .code {
 		width: 26px;
@@ -1534,7 +1534,7 @@
 	.form-tagesblatt .marke {
 		padding: 0;
 		background: none;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 400;
 		color: var(--text);
 	}
@@ -1550,7 +1550,7 @@
 	}
 	.achtung {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 		line-height: 1.7;
 	}
 	.achtung .etikett {

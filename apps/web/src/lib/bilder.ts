@@ -101,6 +101,13 @@ export function vignetteBild(name: Vignette) {
 }
 
 /** Szenen (D2): breit 1312 × 300, schmal 390 × 96 fürs Handy, beide mit `slice`. */
+/** Titelbilder der Übersicht „Entdecken“ (Design-Audit F6: beide Übersichten mit Bildkarten). */
+export const bereichBilder = {
+	galerie: 'bilder/briefe/foto.svg',
+	ideen: 'bilder/bereiche/ideen.svg',
+	fundbuero: 'bilder/bereiche/fundbuero.svg',
+	archiv: 'bilder/briefe/jahr.svg'
+} as const;
 export type Szene = 'kirchweg' | 'kirchweg-schmal';
 
 export function szeneBild(name: Szene) {

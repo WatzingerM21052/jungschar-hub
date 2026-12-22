@@ -246,7 +246,7 @@
 		box-shadow: 0 0 0 1px var(--farbe-linie);
 		color: var(--text);
 		text-decoration: none;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.stelle:hover {
 		box-shadow: 0 0 0 2px var(--akzent);
@@ -271,7 +271,7 @@
 	}
 	.stelle strong {
 		color: var(--akzent);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.einleitung {
 		color: var(--text-leise);
@@ -284,7 +284,7 @@
 		padding: var(--abstand-3) var(--abstand-4);
 		border: 1.5px dashed var(--farbe-linie);
 		border-radius: var(--radius-mittel);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	@media (max-width: 559px) {

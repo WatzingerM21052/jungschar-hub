@@ -126,7 +126,7 @@
 		align-items: center;
 		gap: 6px;
 		margin: 4px 0 0;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--hinweis-text);
 	}
 	.gewaehlt {
@@ -188,7 +188,7 @@
 		color: var(--warnung-dunkel);
 		font: inherit;
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		cursor: pointer;
 	}
 	.hinzu:hover {

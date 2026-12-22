@@ -239,12 +239,12 @@
 	}
 	.name {
 		font-family: var(--schrift-anzeige);
-		font-size: 22px; /* Marke, Ausnahme B1 §3 */
+		font-size: var(--text-h2); /* Marke, Ausnahme B1 §3 */
 		line-height: 1.1;
 		color: var(--leiste-stark);
 	}
 	.ort {
-		font-size: 12px;
+		font-size: var(--text-etikett);
 		font-weight: 400;
 	}
 	.wappen {

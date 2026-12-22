@@ -271,7 +271,7 @@
 		margin-bottom: 0.5rem;
 		padding: 0;
 		font-size: 0.8rem;
-		font-weight: 600;
+		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
 		color: var(--text-leise);
@@ -321,7 +321,7 @@
 	}
 	.v-name {
 		padding-inline: 0.2rem;
-		font-weight: 600;
+		font-weight: 700;
 		font-size: 0.92rem;
 		line-height: 1.25;
 	}
@@ -353,7 +353,7 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 13.5px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 		transition:
@@ -380,7 +380,7 @@
 		gap: 0.4rem;
 		margin: 1rem 0 0;
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 		font-size: 0.9rem;
 	}
 	@media (prefers-reduced-motion: reduce) {

@@ -162,7 +162,7 @@
 	.fehler {
 		margin: 0;
 		color: var(--warnung);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.ersatz {
 		margin: 0;

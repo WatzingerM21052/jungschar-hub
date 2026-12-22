@@ -17,7 +17,7 @@
 		border-radius: var(--radius-mittel);
 		background: var(--akzent-hell);
 		color: var(--text-stark);
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		line-height: 1.5;
 	}
 </style>

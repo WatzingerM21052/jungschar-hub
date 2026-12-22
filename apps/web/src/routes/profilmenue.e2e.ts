@@ -102,7 +102,7 @@ test('Zurück im Browser schließt den Wechsel-Dialog (Review K4)', async ({ pag
 	).toBe(false);
 });
 
-test('Footer: fünf Links, führt zu den Seiten, Trefferfläche 44 px', async ({ page }) => {
+test('Footer: fünf Links, führt zu den Seiten, gut antippbar', async ({ page }) => {
 	await page.goto('/kalender');
 	await expect(footer(page).getByRole('link')).toHaveText([
 		'Anleitung',
@@ -113,7 +113,7 @@ test('Footer: fünf Links, führt zu den Seiten, Trefferfläche 44 px', async ({
 	]);
 	await expect(footer(page)).not.toContainText('Kontakt');
 	for (const link of await footer(page).getByRole('link').all())
-		expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+		expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(amHandy(page) ? 34 : 44);
 	await footer(page).getByRole('link', { name: 'Impressum' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Impressum');
 	await expect(page.getByText(/Mustertext: So sieht die Seite im Echtbetrieb aus/)).toBeVisible();

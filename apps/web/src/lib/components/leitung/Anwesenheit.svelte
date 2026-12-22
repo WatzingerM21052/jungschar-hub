@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { resolve } from '$app/paths';
 	import FilterChips from '#lib/components/FilterChips.svelte';
@@ -384,7 +385,7 @@
 				{/if}
 
 				{#if mitBuchstaben}
-					<nav class="buchstaben" aria-label="Nach Anfangsbuchstabe zeigen">
+					<nav {@attach randVerlauf} class="buchstaben" aria-label="Nach Anfangsbuchstabe zeigen">
 						{#if !gross}
 							<button
 								type="button"
@@ -877,7 +878,7 @@
 			min-height: 58px;
 		}
 		.schilder .kissen .name {
-			font-size: 15px;
+			font-size: var(--text-lesen);
 		}
 		.schilder .avatar.ohne-foto {
 			display: none;
@@ -892,7 +893,7 @@
 		flex-direction: column;
 		align-items: center;
 		color: var(--farbe-ocker-dunkel);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 		pointer-events: none;
 	}
@@ -984,7 +985,7 @@
 			padding-inline: 5px;
 		}
 		.kreis .name {
-			font-size: 12px;
+			font-size: var(--text-etikett);
 		}
 	}
 	.zeilen {
@@ -995,14 +996,14 @@
 	.name {
 		min-width: 0;
 		font-weight: 700;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		line-height: 1.15;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.status {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		opacity: 0.85;
 	}
@@ -1051,7 +1052,7 @@
 	}
 	.karte h3 {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.heute-kopf {
 		display: flex;
@@ -1153,7 +1154,7 @@
 		border-radius: var(--radius-pille);
 		background: var(--farbe-ocker-hell);
 		color: var(--farbe-ocker-dunkel);
-		font-size: 13px;
+		font-size: var(--text-klein);
 		font-weight: 700;
 	}
 	.namen li.mehr {
@@ -1179,7 +1180,7 @@
 		align-items: center;
 		gap: 0 var(--abstand-2);
 		min-height: 36px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.buchstaben button[aria-current='true'] {
 		background: var(--akzent);
@@ -1206,7 +1207,7 @@
 	}
 	.lange a {
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: inherit;
 		min-height: 36px;
 		display: inline-flex;
@@ -1229,7 +1230,7 @@
 	}
 	.bezug {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.saeulen {
@@ -1387,7 +1388,7 @@
 	}
 	.leise {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		color: var(--text-leise);
 	}
 	.unsichtbar {

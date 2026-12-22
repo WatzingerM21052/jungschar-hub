@@ -294,7 +294,7 @@
 		background: transparent;
 		color: var(--akzent);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		cursor: pointer;
 	}
@@ -311,7 +311,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-2);
-		font-size: 15px;
+		font-size: var(--text-lesen);
 	}
 	.einzeln li {
 		display: grid;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -65,7 +66,7 @@
 <section class="zeitstrahl" aria-label="Archiv">
 	<div class="werkzeug">
 		<ArchivSuchfeld bind:wert={suche} />
-		<div class="filter" role="group" aria-label="Bereiche zeigen">
+		<div {@attach randVerlauf} class="filter" role="group" aria-label="Bereiche zeigen">
 			{#each bereiche as b (b.id)}
 				<button
 					type="button"
@@ -213,8 +214,8 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--text-mittel);
+		font-weight: 700;
 		cursor: pointer;
 		transition:
 			background-color 0.15s,
@@ -260,7 +261,7 @@
 		background: none;
 		color: var(--akzent);
 		font: inherit;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 		text-decoration: underline;
 		cursor: pointer;
@@ -350,7 +351,7 @@
 	}
 	.monat-kopf {
 		position: sticky;
-		top: calc(var(--kopf-hoehe, 64px) + var(--abstand-2));
+		top: calc(var(--kopf-hoehe) + var(--abstand-2));
 		z-index: 2;
 		display: flex;
 		align-items: baseline;
@@ -490,7 +491,7 @@
 		padding: 1px var(--abstand-2);
 		border-radius: var(--radius-pille);
 		font-size: var(--text-etikett);
-		font-weight: 600;
+		font-weight: 700;
 	}
 	.marke-neutral {
 		background: var(--flaeche-zart);

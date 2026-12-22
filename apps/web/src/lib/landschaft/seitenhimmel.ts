@@ -35,9 +35,10 @@ export const SEITENHIMMEL: Record<Tageszeit, SeitenHimmel> = {
 		mitte: '#dbeef8',
 		unten: '#f1f8fb',
 		gestirn: '#fff0bf',
-		x: 220,
-		y: 120,
-		xHandy: 600
+		/* Zwischen Titel (links) und Knöpfen (rechts), nie hinter der Schrift. */
+		x: 800,
+		y: 96,
+		xHandy: 860
 	},
 	nachmittag: {
 		oben: '#c6e1f1',
@@ -86,7 +87,7 @@ export const SEITENHIMMEL_DUNKEL: SeitenHimmel = {
  * Gestirn rückt neben den Titel (über den Untertitel), tiefe bleiben am Horizont.
  */
 export function gestirnYHandy(y: number): number {
-	return y > 200 ? y : 84;
+	return y > 200 ? y : 78;
 }
 
 export function seitenhimmelStil(zeit: Tageszeit, dunkel: boolean): string {

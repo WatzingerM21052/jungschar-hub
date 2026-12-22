@@ -317,7 +317,7 @@
 		align-items: center;
 		gap: 12px;
 		font-weight: 700;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 	}
 	.kueche {
 		display: flex;
@@ -330,7 +330,7 @@
 		flex-wrap: wrap;
 		gap: 6px;
 		margin: var(--abstand-3) 0 2px;
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.tag .datum {
@@ -391,7 +391,7 @@
 		}
 	}
 	.mahl-name {
-		font-size: 11px;
+		font-size: var(--text-etikett);
 		font-weight: 700;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
@@ -435,11 +435,11 @@
 	}
 	.feld .leise {
 		margin: 0;
-		font-size: 13px;
+		font-size: var(--text-klein);
 		color: var(--text-leise);
 	}
 	.etikett {
-		font-size: 14px;
+		font-size: var(--text-mittel);
 		font-weight: 700;
 	}
 	.essen-hinweise {
