@@ -189,7 +189,7 @@
 		>
 		<span class="unsichtbar" id="{uid}-griff">Mit Pfeil hoch und runter verschieben.</span>
 		<button type="button" class="kopf-knopf" aria-expanded={offen} onclick={ontoggle}>
-			<span class="art-icon" aria-hidden="true"><Icon name={info.icon} groesse={17} /></span>
+			<span class="art-icon" aria-hidden="true"><Icon name={info.icon} groesse={18} /></span>
 			<span class="kopf-text">
 				<span class="art-name">{info.name}</span>
 				<span class="kurz">{kurz}</span>
@@ -205,7 +205,7 @@
 	{#if offen}
 		<div class="inhalt" transition:slide={{ duration: 180 }}>
 			{#if fehler}<p class="fehler" role="alert">
-					<Icon name="circle-alert" groesse={15} />
+					<Icon name="circle-alert" groesse={16} />
 					{fehler}
 				</p>{/if}
 
@@ -244,7 +244,7 @@
 							class="eck-chip"
 							aria-pressed={baustein.felder.includes(f)}
 							onclick={() => eckUmschalten(f)}
-							><Icon name={ECK_ICONS[f]} groesse={15} /> {ECK_NAMEN[f]}</button
+							><Icon name={ECK_ICONS[f]} groesse={16} /> {ECK_NAMEN[f]}</button
 						>
 					{/each}
 				</div>

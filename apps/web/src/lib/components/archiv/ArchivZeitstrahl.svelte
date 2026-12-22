@@ -76,9 +76,9 @@
 					onclick={() => umschalten(b.id)}
 				>
 					<span class="chip-symbol" aria-hidden="true"
-						>{#if an.includes(b.id)}<Icon name="check" groesse={13} />{:else}<Icon
+						>{#if an.includes(b.id)}<Icon name="check" groesse={14} />{:else}<Icon
 								name={ARCHIV_ZUSATZ[b.id].icon}
-								groesse={13}
+								groesse={14}
 							/>{/if}</span
 					>
 					{b.label}
@@ -144,7 +144,7 @@
 			<span class="tag">{tagZahl(e.datum)}</span>
 			<span class="wt">{wt(e.datum)}</span>
 		</time>
-		<span class="knoten" aria-hidden="true"><Icon name={z.icon} groesse={15} /></span>
+		<span class="knoten" aria-hidden="true"><Icon name={z.icon} groesse={16} /></span>
 		<div class="karte">
 			<div class="kopf">
 				<span class="art">{z.einzahl}</span>

@@ -39,7 +39,7 @@
 			style:--ton={s.ton}
 			aria-current={s.id === aktuell ? 'page' : undefined}
 		>
-			<span class="zeichen" aria-hidden="true"><Icon name={s.icon} groesse={17} /></span>
+			<span class="zeichen" aria-hidden="true"><Icon name={s.icon} groesse={18} /></span>
 			<span class="text"><strong>{s.titel}</strong><span>{s.kurz}</span></span>
 		</a>
 	{/each}

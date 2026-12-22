@@ -60,7 +60,7 @@
 				{/each}
 			</span>
 			<div class="kopf-text">
-				<span class="kachel"><Icon name="palette" groesse={22} /></span>
+				<span class="kachel"><Icon name="palette" groesse={24} /></span>
 				<div>
 					<h2 id="{uid}-titel">Themes</h2>
 					<p>Das Farbkleid der ganzen App. Gilt sofort und für dieses Gerät.</p>

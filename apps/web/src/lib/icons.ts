@@ -207,6 +207,11 @@ export const icons = {
 	'chevrons-left': ['m11 17-5-5 5-5', 'm18 17-5-5 5-5'],
 	'chevrons-right': ['m6 17 5-5-5-5', 'm13 17 5-5-5-5'],
 	'panel-left': [{ rechteck: { x: 3, y: 3, width: 18, height: 18, rx: 2 } }, 'M9 3v18'],
+	'external-link': [
+		'M15 3h6v6',
+		'M10 14 21 3',
+		'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'
+	],
 	'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
 	'arrow-right': ['m12 5 7 7-7 7', 'M5 12h14'],
 	check: ['M20 6 9 17l-5-5'],

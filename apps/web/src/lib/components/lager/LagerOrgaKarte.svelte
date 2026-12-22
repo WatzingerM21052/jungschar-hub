@@ -25,7 +25,7 @@
 		class={['lager-karte', { fertig }]}
 		href={resolve('/aktionen/[id]/organisation', { id: aktionId })}
 	>
-		<span class="symbol" aria-hidden="true"><Icon name="clipboard-list" groesse={22} /></span>
+		<span class="symbol" aria-hidden="true"><Icon name="clipboard-list" groesse={24} /></span>
 		<span class="text">
 			<span class="ueber">Lager-Organisation</span>
 			<b>{titel}</b>

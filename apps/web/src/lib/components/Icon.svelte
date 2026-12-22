@@ -6,8 +6,9 @@
 	 * (`aria-hidden`): Was Screenreader vorlesen, steht als Text daneben.
 	 * `groesse` in px (Navigation, Knöpfe) oder in em (im Fließtext „1em“,
 	 * dann folgt das Icon der Schriftgröße des Elements um es herum).
+	 * Raster in px: 12, 14, 16, 18 (Knöpfe), 20, 24 (H-GRA-02).
 	 */
-	let { name, groesse = 22 }: { name: IconName; groesse?: number | `${number}em` } = $props();
+	let { name, groesse = 24 }: { name: IconName; groesse?: number | `${number}em` } = $props();
 </script>
 
 <svg

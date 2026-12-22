@@ -57,8 +57,8 @@
 			<h2>{aktion.titel}</h2>
 			<p class="kurz">{aktion.kurz}</p>
 			<ul class="fakten">
-				<li><Icon name="map-pin" groesse={15} />{aktion.ort}</li>
-				<li><Icon name="users" groesse={15} />{aktion.fuer}</li>
+				<li><Icon name="map-pin" groesse={16} />{aktion.ort}</li>
+				<li><Icon name="users" groesse={16} />{aktion.fuer}</li>
 			</ul>
 			<div class="plaetze" class:knapp>
 				<span class="frei">{plaetzeText}</span>
@@ -86,7 +86,7 @@
 			<p class="kurz">{aktion.kurz}</p>
 			<p class="fakten">{aktion.ort}<br />{aktion.fuer}</p>
 			<span class="pille {status}" class:knapp
-				><Icon name={statusIcon} groesse={15} />{beendet ? 'Beendet' : statusText[status]} · {plaetzeText}</span
+				><Icon name={statusIcon} groesse={16} />{beendet ? 'Beendet' : statusText[status]} · {plaetzeText}</span
 			>
 			<div class="fuss">
 				{#if dabei}

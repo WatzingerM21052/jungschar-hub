@@ -123,10 +123,10 @@
 					<div class="stapel">
 						<!-- Illustriertes Cover, bis es echte, freigegebene Fotos gibt (Brief §13.1). -->
 						<img class="cover" src={asset(albumBild(a.id))} alt="" width="800" height="500" />
-						<span class="zahl"><Icon name="galerie" groesse={13} />{a.anzahl}</span>
+						<span class="zahl"><Icon name="galerie" groesse={14} />{a.anzahl}</span>
 						<!-- Sichtbarkeit als Symbol (Entwurfsrunde 30.11.), erklärt im ⓘ der Seite. -->
 						<span class="sicht" title="Sichtbar für: {sichtbarkeitKurz(a.sichtbarkeit)}">
-							<Icon name={SICHT_ICON[a.sichtbarkeit]} groesse={15} />
+							<Icon name={SICHT_ICON[a.sichtbarkeit]} groesse={16} />
 							<span class="unsichtbar">Sichtbar für: {sichtbarkeitKurz(a.sichtbarkeit)}</span>
 						</span>
 					</div>

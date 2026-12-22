@@ -108,25 +108,25 @@
 		<p class="kurz">{g.kurz}</p>
 		<ul class="eckdaten" aria-label="Eckdaten">
 			<li>
-				<Icon name="smile" groesse={17} /><span class="unsichtbar">Alter:</span
+				<Icon name="smile" groesse={18} /><span class="unsichtbar">Alter:</span
 				>{g.alterVon}–{g.alterBis} J.
 			</li>
-			<li><Icon name="clock" groesse={17} /><span class="unsichtbar">Dauer:</span>{g.dauer} Min</li>
+			<li><Icon name="clock" groesse={18} /><span class="unsichtbar">Dauer:</span>{g.dauer} Min</li>
 			<li>
-				<Icon name={ORT_ICON[g.ort]} groesse={17} /><span class="unsichtbar">Wo:</span>{ORT_TEXT[
+				<Icon name={ORT_ICON[g.ort]} groesse={18} /><span class="unsichtbar">Wo:</span>{ORT_TEXT[
 					g.ort
 				]}
 			</li>
-			{#if g.abends}<li><Icon name="moon" groesse={17} />Braucht Dunkelheit</li>{/if}
+			{#if g.abends}<li><Icon name="moon" groesse={18} />Braucht Dunkelheit</li>{/if}
 			<li>
-				<Icon name="list-checks" groesse={17} />{g.phasen.length}
+				<Icon name="list-checks" groesse={18} />{g.phasen.length}
 				{g.phasen.length === 1 ? 'Phase' : 'Phasen'}
 			</li>
 		</ul>
 		{#if g.ziel}<p class="ziel"><strong>Worum es geht:</strong> {g.ziel}</p>{/if}
 		{#if geplant.length}
 			<p class="geplant">
-				<Icon name="calendar-days" groesse={17} />
+				<Icon name="calendar-days" groesse={18} />
 				<span
 					>Geplant für {geplant.map((t) => `${t.titel} am ${formatTag(t.start)}`).join(', ')}</span
 				>

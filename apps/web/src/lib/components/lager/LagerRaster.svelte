@@ -188,7 +188,7 @@
 			</header>
 			<div class="tag-info">
 				<span class={['stand', { fertig: staende[tag].fertig }]}>
-					<Icon name={staende[tag].fertig ? 'circle-check' : 'circle-alert'} groesse={15} />
+					<Icon name={staende[tag].fertig ? 'circle-check' : 'circle-alert'} groesse={16} />
 					{standText(tag)}
 				</span>
 				{#if t.ablauf}<span class="eigen">eigener Ablauf</span>{/if}
@@ -208,7 +208,7 @@
 					{#if eintrag.art === 'fix'}
 						<li class="fix">
 							<span class="uhr">{eintrag.zeit}</span>
-							<span class="fix-text"><Icon name={eintrag.icon} groesse={15} />{eintrag.text}</span>
+							<span class="fix-text"><Icon name={eintrag.icon} groesse={16} />{eintrag.text}</span>
 						</li>
 					{:else}
 						{@const z = zelle(tag, t, eintrag.id)}
@@ -226,12 +226,12 @@
 									<span class="block-name">{eintrag.text} · {f.minuten} Min</span>
 									<span class="marken" aria-hidden="true">
 										{#if z.zeigeB}<span class="marke regen"
-												><Icon name="cloud-rain" groesse={13} /> Plan B</span
+												><Icon name="cloud-rain" groesse={14} /> Plan B</span
 											>{:else if z.b.planB}<span class="marke" title="Plan B bei Regen vorhanden"
-												><Icon name="cloud-rain" groesse={13} /></span
+												><Icon name="cloud-rain" groesse={14} /></span
 											>{/if}
 										{#each [...new Set(z.hs.map((h) => h.art))] as art (art)}
-											<span class="marke warn"><Icon name={HINWEIS_ICON[art]} groesse={13} /></span>
+											<span class="marke warn"><Icon name={HINWEIS_ICON[art]} groesse={14} /></span>
 										{/each}
 									</span>
 								</span>
@@ -269,7 +269,7 @@
 						<Icon name={ART_ICON[z.info.art]} groesse={14} />
 						<span class="feld-text">{z.info.titel}</span>
 						{#if z.hs.length}<span class="feld-warn" aria-hidden="true"
-								><Icon name="triangle-alert" groesse={11} /></span
+								><Icon name="triangle-alert" groesse={12} /></span
 							>{/if}
 					{:else}
 						<Icon name="plus" groesse={14} />

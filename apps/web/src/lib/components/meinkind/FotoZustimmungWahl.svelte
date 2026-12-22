@@ -54,11 +54,11 @@
 		<p class="einleitung" id="{uid}-umfang">{FOTO_ZUSTIMMUNG.einleitung}</p>
 		<ul class="orte">
 			{#each FOTO_ZUSTIMMUNG.umfang as u (u)}
-				<li><Icon name="check" groesse={15} />{u}</li>
+				<li><Icon name="check" groesse={16} />{u}</li>
 			{/each}
 		</ul>
 		<details class="versprechen">
-			<summary><Icon name="chevron-right" groesse={15} />So gehen wir mit Fotos um</summary>
+			<summary><Icon name="chevron-right" groesse={16} />So gehen wir mit Fotos um</summary>
 			<ul>
 				{#each FOTO_ZUSTIMMUNG.versprechen as v (v)}<li>{v}</li>{/each}
 			</ul>

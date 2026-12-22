@@ -49,7 +49,7 @@
 		</div>
 		<h2 class="titel" id={titelId}>{titel}</h2>
 		<p class="zeitraum">{ausgabeZeitraum(beginn, ende, anzahl)}</p>
-		{#if gruss}<p class="gruss"><Icon name="sparkles" groesse={15} />{gruss}</p>{/if}
+		{#if gruss}<p class="gruss"><Icon name="sparkles" groesse={16} />{gruss}</p>{/if}
 		<div class="motiv" aria-hidden="true"><Motiv /></div>
 	</div>
 	{#if kennzahlen.length}
@@ -61,7 +61,7 @@
 					{#if k.unter}<span class="unter">{k.unter}</span>{/if}
 					{#if k.sprung}
 						<button type="button" class="sprung" onclick={k.sprung.aktion}
-							>{k.sprung.text}<Icon name="arrow-down" groesse={15} /></button
+							>{k.sprung.text}<Icon name="arrow-down" groesse={16} /></button
 						>
 					{/if}
 				</li>

@@ -308,7 +308,7 @@
 					{#each bereiche as b (b.id)}
 						<li class="bereich" style="--ton: {b.ton}">
 							<a href={resolve(b.pfad as '/')} class="bereich-haupt">
-								<span class="symbol" aria-hidden="true"><Icon name={b.icon} groesse={26} /></span>
+								<span class="symbol" aria-hidden="true"><Icon name={b.icon} groesse={24} /></span>
 								<span class="bereich-text">
 									<strong>{b.titel}</strong>
 									<span>{b.stand}</span>

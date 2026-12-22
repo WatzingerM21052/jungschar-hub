@@ -324,7 +324,7 @@
 						<div class="beitraege theme-karte">
 							<a class="beitrag gross" href={resolve(erste.pfad as '/')}>
 								<span class="art {erste.art}" aria-hidden="true"
-									><Icon name={neuigkeitIcon[erste.art]} groesse={26} /></span
+									><Icon name={neuigkeitIcon[erste.art]} groesse={24} /></span
 								>
 								<span class="beitrag-text">
 									<span class="meta"

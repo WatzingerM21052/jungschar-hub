@@ -17,7 +17,8 @@
 		ausloeserInhalt,
 		links = false,
 		filter = false,
-		haupt = false
+		haupt = false,
+		symbolSchmal = false
 	}: {
 		bezeichnung: string;
 		eintraege: Eintrag[];
@@ -45,6 +46,8 @@
 		links?: boolean;
 		/** E2c: Auslöser mit Text als Hauptknopf (z. B. „Neues Rezept“ mit Auswahl). */
 		haupt?: boolean;
+		/** Am Handy nur das Symbol, der Name bleibt für Vorleseprogramme (H-FAD-01). */
+		symbolSchmal?: boolean;
 	} = $props();
 
 	let offen = $state(false);
@@ -136,13 +139,13 @@
 		class:mit-text={!!text}
 		class:filter
 		class:haupt
+		class:symbol-schmal={symbolSchmal && !!icon}
 		class:eigen={!!ausloeserInhalt}
 		onclick={umschalten}
 		>{#if ausloeserInhalt}{@render ausloeserInhalt()}{:else if text}<span class="pille"
-				>{#if icon}<Icon name={icon} groesse={haupt ? 18 : 16} />{/if}{text}{#if haupt}<Icon
-						name="chevron-down"
-						groesse={16}
-					/>{/if}</span
+				>{#if icon}<Icon name={icon} groesse={haupt ? 18 : 16} />{/if}<span class="pillen-text"
+					>{text}</span
+				>{#if haupt}<Icon name="chevron-down" groesse={16} />{/if}</span
 			>{:else}<Icon name="ellipsis" groesse={18} />{/if}</button
 	>
 	{#if offen && abschnitte}
@@ -242,6 +245,23 @@
 		font-size: var(--text-klein);
 		font-weight: 700;
 		transition: background-color 0.15s;
+	}
+	@media (max-width: 479px) {
+		.ausloeser.symbol-schmal .pille {
+			justify-content: center;
+			width: 40px;
+			height: 40px;
+			box-sizing: border-box;
+			padding: 0;
+		}
+		.symbol-schmal .pillen-text {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 	/* Als Filter wie die Klappwahl daneben: neutraler Rand, 44 px, fett. */
 	.ausloeser.filter .pille {

@@ -70,18 +70,18 @@
 		</div>
 		<div class="stand">
 			{#if s.einladung === 'verschickt'}
-				<span class="marke gut"><Icon name="send" groesse={13} /> Eingeladen</span>
+				<span class="marke gut"><Icon name="send" groesse={14} /> Eingeladen</span>
 				<span class="zusagen">
 					<b>{s.ja}</b>
 					{s.ja === 1 ? 'kommt' : 'kommen'} · {s.offen} offen
 				</span>
 			{:else if s.einladung === 'entwurf'}
-				<span class="marke entwurf"><Icon name="pen-line" groesse={13} /> Einladung im Entwurf</span
+				<span class="marke entwurf"><Icon name="pen-line" groesse={14} /> Einladung im Entwurf</span
 				>
 			{:else if !alt}
-				<span class="marke leise"><Icon name="mail" groesse={13} /> Noch keine Einladung</span>
+				<span class="marke leise"><Icon name="mail" groesse={14} /> Noch keine Einladung</span>
 			{:else if a.protokollBriefId}
-				<span class="marke gut"><Icon name="notebook-pen" groesse={13} /> Protokoll</span>
+				<span class="marke gut"><Icon name="notebook-pen" groesse={14} /> Protokoll</span>
 			{/if}
 		</div>
 	</article>

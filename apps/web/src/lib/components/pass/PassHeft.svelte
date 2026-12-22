@@ -373,7 +373,7 @@
 							<dl class="zeilen">
 								{#each zeilen as z (z.was)}
 									<div>
-										<dt><Icon name={z.icon} groesse={15} />{z.was}</dt>
+										<dt><Icon name={z.icon} groesse={16} />{z.was}</dt>
 										<dd>{z.wert}</dd>
 									</div>
 								{/each}

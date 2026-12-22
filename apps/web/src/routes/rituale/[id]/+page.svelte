@@ -49,9 +49,9 @@
 		<h1>{r.titel}</h1>
 		<p class="kurz">{r.kurz}</p>
 		<ul class="eckdaten" aria-label="Eckdaten">
-			<li><Icon name="smile" groesse={17} />{r.alterVon}–{r.alterBis} J.</li>
-			<li><Icon name="clock" groesse={17} />{r.minuten} Min</li>
-			{#if r.anlass}<li><Icon name="calendar-days" groesse={17} />{anlassText(r.anlass)}</li>{/if}
+			<li><Icon name="smile" groesse={18} />{r.alterVon}–{r.alterBis} J.</li>
+			<li><Icon name="clock" groesse={18} />{r.minuten} Min</li>
+			{#if r.anlass}<li><Icon name="calendar-days" groesse={18} />{anlassText(r.anlass)}</li>{/if}
 		</ul>
 	</header>
 

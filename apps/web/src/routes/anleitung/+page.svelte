@@ -289,7 +289,7 @@
 
 	<section class="kapitel" aria-labelledby="kapitel-titel" style:--ton="var(--akzent)">
 		<header class="kapitel-kopf">
-			<span class="zeichen" aria-hidden="true"><Icon name={k.icon} groesse={22} /></span>
+			<span class="zeichen" aria-hidden="true"><Icon name={k.icon} groesse={24} /></span>
 			<div>
 				<h2 id="kapitel-titel">{k.titel}</h2>
 				<p>{k.schritte.length} Schritte · der Plan zeigt, wo es ist</p>
@@ -315,7 +315,7 @@
 							<a class="hin" href={resolve(s.wo.pfad)}
 								>Zur Seite<span class="unsichtbar"> „{s.wo.label}“</span><Icon
 									name="arrow-right"
-									groesse={15}
+									groesse={16}
 								/></a
 							>
 						{/if}
@@ -334,7 +334,9 @@
 					<li>
 						{o.was}:
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- externer Link -->
-						<a href={o.url} target="_blank" rel="noopener noreferrer">{o.name} ↗</a>
+						<a href={o.url} target="_blank" rel="noopener noreferrer"
+							>{o.name} <Icon name="external-link" groesse="0.95em" /></a
+						>
 					</li>
 				{/each}
 			</ul>

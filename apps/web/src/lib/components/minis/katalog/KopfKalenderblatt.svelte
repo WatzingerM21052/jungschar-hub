@@ -65,11 +65,11 @@
 					<span class="etikett">{k.etikett}</span>
 					{#if k.sprung}
 						<button type="button" class="wert sprung" onclick={k.sprung.aktion}
-							>{#if k.ton === 'offen'}<Icon name="circle-alert" groesse={15} />{/if}{k.wert}</button
+							>{#if k.ton === 'offen'}<Icon name="circle-alert" groesse={16} />{/if}{k.wert}</button
 						>
 					{:else}
 						<span class="wert"
-							>{#if k.ton === 'gut'}<Icon name="circle-check" groesse={15} />{/if}{k.wert}</span
+							>{#if k.ton === 'gut'}<Icon name="circle-check" groesse={16} />{/if}{k.wert}</span
 						>
 					{/if}
 				</div>

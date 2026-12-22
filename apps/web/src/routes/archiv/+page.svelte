@@ -131,7 +131,7 @@
 					onclick={() => (bereich = b.id)}
 				>
 					<span class="kachel-symbol" aria-hidden="true"
-						><Icon name={ZUSATZ[b.id].icon} groesse={22} /></span
+						><Icon name={ZUSATZ[b.id].icon} groesse={24} /></span
 					>
 					<strong>{b.label}</strong>
 					<span class="kachel-text">{ZUSATZ[b.id].text}</span>

@@ -242,7 +242,7 @@
 {:else}
 	<header class="kopf">
 		<div class="kopf-text">
-			<p class="ueber"><Icon name="users" groesse={15} /> Elternabend</p>
+			<p class="ueber"><Icon name="users" groesse={16} /> Elternabend</p>
 			<h1 class="titel">{sichtbar.titel}</h1>
 			<ul class="eckdaten">
 				<li><Icon name="calendar-days" groesse={16} />{abendWann(sichtbar)}</li>
@@ -369,7 +369,7 @@
 															class="notiz-weg"
 															aria-label="Notiz entfernen"
 															onclick={() => notizEntfernen(n.k)}
-															><Icon name="trash" groesse={15} /></button
+															><Icon name="trash" groesse={16} /></button
 														>
 													{/if}
 												</li>
@@ -411,7 +411,7 @@
 				<h2 id="einl-titel" class="block-titel">Einladung</h2>
 				{#if einladung?.verschickt}
 					<p class="zeile">
-						<span class="marke gut"><Icon name="send" groesse={13} /> Verschickt</span>
+						<span class="marke gut"><Icon name="send" groesse={14} /> Verschickt</span>
 						am {kurz.format(new Date(einladung.verschickt.zeit))}
 						{#if lesestand}
 							· {lesestand.gelesen.length} von {lesestand.gelesen.length + lesestand.offen.length}
@@ -424,7 +424,7 @@
 					>
 				{:else if einladung}
 					<p class="zeile">
-						<span class="marke entwurf"><Icon name="pen-line" groesse={13} /> Entwurf</span>
+						<span class="marke entwurf"><Icon name="pen-line" groesse={14} /> Entwurf</span>
 						noch nicht verschickt
 					</p>
 					<Knopf variante="haupt" onclick={() => zumBrief(einladung.id)}
@@ -523,10 +523,10 @@
 				{#if protokoll}
 					<p class="zeile">
 						{#if protokoll.verschickt}
-							<span class="marke gut"><Icon name="send" groesse={13} /> Verschickt</span>
+							<span class="marke gut"><Icon name="send" groesse={14} /> Verschickt</span>
 							am {kurz.format(new Date(protokoll.verschickt.zeit))}
 						{:else}
-							<span class="marke entwurf"><Icon name="pen-line" groesse={13} /> Entwurf</span>
+							<span class="marke entwurf"><Icon name="pen-line" groesse={14} /> Entwurf</span>
 							aus den Notizen
 						{/if}
 					</p>

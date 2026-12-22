@@ -326,12 +326,12 @@
 	{archiv ? 'im Archiv' : treffer.length === 1 ? 'Rezept' : 'Rezepte'}
 	{#if gefiltert}
 		<button type="button" class="archiv-link" onclick={zuruecksetzen}
-			><Icon name="x" groesse={15} /> Filter zurücksetzen</button
+			><Icon name="x" groesse={16} /> Filter zurücksetzen</button
 		>
 	{/if}
 	{#if imArchiv || archiv}
 		<button type="button" class="archiv-link" onclick={() => (archiv = !archiv)}
-			><Icon name="history" groesse={15} />
+			><Icon name="history" groesse={16} />
 			{archiv ? 'Zurück zur Sammlung' : `Archiv (${imArchiv})`}</button
 		>
 	{/if}
@@ -431,14 +431,14 @@
 						<span class="marken">
 							{#if doppelt}<span class="chip warn">Gibt es schon</span>{/if}
 							{#if r.hinweise.length}<span class="chip warn"
-									><Icon name="triangle-alert" groesse={13} />
+									><Icon name="triangle-alert" groesse={14} />
 									{r.hinweise.length}
 									{r.hinweise.length === 1 ? 'Hinweis' : 'Hinweise'}</span
 								>{/if}
 						</span>
 					</span>
 					<button type="button" class="knopf-klein" onclick={() => pruefen(i)}
-						><Icon name="pencil" groesse={15} /> Prüfen</button
+						><Icon name="pencil" groesse={16} /> Prüfen</button
 					>
 				</li>
 			{/each}

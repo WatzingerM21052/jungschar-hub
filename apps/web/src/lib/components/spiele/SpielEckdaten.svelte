@@ -29,7 +29,7 @@
 <ul class="eckdaten" class:gross aria-label="Eckdaten">
 	{#each daten as d (d.name)}
 		<li>
-			<Icon name={d.icon} groesse={gross ? 18 : 15} />
+			<Icon name={d.icon} groesse={gross ? 18 : 16} />
 			<span class="unsichtbar">{d.name}:</span>
 			{d.text}
 		</li>

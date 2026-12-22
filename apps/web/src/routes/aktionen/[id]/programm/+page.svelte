@@ -94,6 +94,7 @@
 				bezeichnung="Drucken"
 				text="Drucken"
 				icon="printer"
+				symbolSchmal
 				eintraege={[
 					{ text: 'Wochenübersicht (A4 quer)', aktion: () => druckStarten('woche') },
 					{ text: 'Tagespläne fürs Team', aktion: () => druckStarten('tage') },

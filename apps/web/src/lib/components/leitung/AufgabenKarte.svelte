@@ -64,7 +64,7 @@
 	<h2 id="{uid}-titel" class="ueberzeile">Bitte erledigen</h2>
 	{#if sortiert.length === 0}
 		<p class={['erledigt', { geschafft }]} role="status">
-			<span class="haken"><Icon name="check" groesse={22} /></span>
+			<span class="haken"><Icon name="check" groesse={24} /></span>
 			<span><strong>Alles erledigt</strong><span>Gerade wartet nichts auf euch.</span></span>
 		</p>
 	{:else}

@@ -27,7 +27,6 @@
 	} from '#lib/demo/elternabendAktionen.svelte.ts';
 	import { abendVorbei, type ZusageAntwort } from '#lib/elternbriefe/elternabend.ts';
 	import { darfFotoSeiteAendern, demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
-	import { VORLAGEN } from '#lib/elternbriefe/modell.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { meineKinder } from '#lib/demo/familie.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -147,7 +146,7 @@
 						<li>
 							<span class="foto-name">{f.kind.vorname}</span>
 							<span class="foto-stand" data-stand={f.stand}>
-								<Icon name={STAND[f.stand].icon} groesse={15} />{STAND[f.stand].text}
+								<Icon name={STAND[f.stand].icon} groesse={16} />{STAND[f.stand].text}
 							</span>
 							{#if f.aendern}<a
 									class="antwort-knopf"
@@ -218,8 +217,8 @@
 	{:else}
 		<header class="kopf">
 			<p class="ueber">
-				<Icon name="mail-open" groesse={15} />
-				Elternbrief · {VORLAGEN[sichtbar.vorlage].name}
+				<Icon name="mail-open" groesse={16} />
+				Elternbrief
 			</p>
 			<h1>{briefTitel(sichtbar)}</h1>
 			<p class="meta">

@@ -171,7 +171,7 @@
 						onchange={(e) => haken(m.text, e.currentTarget.checked)}
 					/>
 					<span class="symbol" title={STATUS[status].kurz}
-						><Icon name={STATUS[status].icon} groesse={15} /></span
+						><Icon name={STATUS[status].icon} groesse={16} /></span
 					>
 					<span class="name">
 						{m.text}{#if fehlt}<span class="fehlt-was">fehlt: {fehlt}</span>{/if}<span class="sr"

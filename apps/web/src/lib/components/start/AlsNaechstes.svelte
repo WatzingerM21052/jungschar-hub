@@ -278,7 +278,7 @@
 					style:grid-column="{bandWoche.von} / {bandWoche.bis}"
 					aria-hidden="true"
 				>
-					<Icon name="church" groesse={13} />
+					<Icon name="church" groesse={14} />
 					<span>Dienstwoche{namen.length ? ` ${namen.join(' und ')}` : ''}</span>
 				</li>
 			{/if}
@@ -369,7 +369,7 @@
 					<span class="dienst-zettel" aria-hidden="true">
 						<span class="dienst-kopf">Dienst</span>
 						<span class="dienst-spanne">
-							{#if woche}{wocheSpanne}{:else}<Icon name="circle-check" groesse={26} />{/if}
+							{#if woche}{wocheSpanne}{:else}<Icon name="circle-check" groesse={24} />{/if}
 						</span>
 					</span>
 					<span class="aufgabe-text">

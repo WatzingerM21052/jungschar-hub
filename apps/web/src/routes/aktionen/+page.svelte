@@ -224,8 +224,8 @@
 						<h2>{aktion.titel}</h2>
 						<p class="kurz">{aktion.kurz}</p>
 						<ul class="fakten">
-							<li><Icon name="map-pin" groesse={15} />{aktion.ort}</li>
-							<li><Icon name="users" groesse={15} />{aktion.fuer}</li>
+							<li><Icon name="map-pin" groesse={16} />{aktion.ort}</li>
+							<li><Icon name="users" groesse={16} />{aktion.fuer}</li>
 						</ul>
 						<div class="unten">
 							{#if dabei}
