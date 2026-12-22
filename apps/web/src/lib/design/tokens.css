@@ -355,6 +355,89 @@
 }
 
 /*
+ * Schwebender Strich (`lib/scrollStrich.ts`, Design-Audit): Läuft das Modul,
+ * weicht der Balken des Browsers samt seiner Rinne. Der Strich liegt über dem
+ * Inhalt, ist breiter greifbar als sichtbar und wird beim Scrollen deutlicher.
+ */
+html[data-scroll-strich] {
+	scrollbar-width: none;
+}
+html[data-scroll-strich] ::-webkit-scrollbar,
+html[data-scroll-strich]::-webkit-scrollbar {
+	display: none;
+}
+.scroll-strich {
+	position: fixed;
+	z-index: 40;
+	inset: 0 auto auto 0;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	opacity: 0.75;
+	transition: opacity 0.2s ease;
+	touch-action: none;
+	user-select: none;
+}
+.scroll-strich[hidden] {
+	display: none;
+}
+.scroll-strich.y {
+	width: 12px;
+}
+.scroll-strich.x {
+	height: 12px;
+}
+.scroll-strich::after {
+	content: '';
+	position: absolute;
+	inset: 0 3px 0 5px;
+	border-radius: 4px;
+	background: var(--strich-farbe, var(--scroll-daumen));
+	transition: inset 0.12s ease;
+}
+.scroll-strich.x::after {
+	inset: 5px 0 3px;
+}
+/* Auf Himmel, Bergen und Wiese: kräftiger, mit feinem hellem bzw. dunklem Saum. */
+.scroll-strich.seite::after {
+	background: color-mix(in srgb, var(--text) 45%, transparent);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--flaeche) 45%, transparent);
+}
+.scroll-strich:is(.wach, .zieht, :hover) {
+	opacity: 1;
+}
+.scroll-strich:is(.zieht, :hover)::after {
+	inset: 0 2px;
+	background: var(--scroll-daumen-aktiv);
+}
+.scroll-strich.x:is(.zieht, :hover)::after {
+	inset: 2px 0;
+}
+.scroll-strich.seite:is(.zieht, :hover)::after {
+	background: color-mix(in srgb, var(--text) 65%, transparent);
+}
+/* Mit dem Finger: nur beim Scrollen zu sehen und nie im Weg. */
+@media (pointer: coarse) {
+	.scroll-strich {
+		pointer-events: none;
+	}
+	.scroll-strich:not(.wach) {
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.scroll-strich,
+	.scroll-strich::after {
+		transition: none;
+	}
+}
+@media print {
+	.scroll-strich {
+		display: none;
+	}
+}
+
+/*
  * Theme-Ebene „Standard“ (Paket 2, Designplan 29.11.): Tageszeit überall.
  * `data-tageszeit` am <html> (lib/tageszeitDokument.ts) wählt eine kleine
  * Farbtabelle: oben ein heller Seitenhimmel, dazu ein Ton, den die Szenen

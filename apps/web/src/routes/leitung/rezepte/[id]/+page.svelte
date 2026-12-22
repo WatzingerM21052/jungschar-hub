@@ -676,7 +676,6 @@
 		overflow: auto;
 		overscroll-behavior: contain;
 		border-radius: var(--radius-gross);
-		scrollbar-width: thin;
 	}
 	.haupt-spalte {
 		display: grid;

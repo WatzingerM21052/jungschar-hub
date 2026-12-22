@@ -21,6 +21,7 @@
 	import { pwaStarten } from '#lib/pwa/zustand.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import type { LayoutProps } from './$types';
+	import { scrollStrichStarten } from '#lib/scrollStrich.ts';
 	import Feier from '#lib/components/Feier.svelte';
 	import { tageszeitAmDokument } from '#lib/tageszeitDokument.ts';
 	import {
@@ -42,6 +43,9 @@
 	$effect(() => themeAmDokument());
 	// Hell/Dunkel (7.12.): eigener Schalter, „Wie das Gerät“ folgt dem Gerät.
 	$effect(() => modusAmDokument(modus()));
+
+	// Schwebender Scrollstrich statt Balken mit Rinne (Design-Audit).
+	$effect(() => scrollStrichStarten());
 
 	// Sanfte Seitenübergänge, wo der Browser View Transitions kann.
 	onNavigate((navigation) => {

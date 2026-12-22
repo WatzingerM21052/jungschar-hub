@@ -645,7 +645,6 @@
 		min-width: 0;
 		max-height: calc(100dvh - 2 * var(--abstand-4));
 		overflow: auto;
-		scrollbar-width: thin;
 		border-radius: var(--radius-gross);
 	}
 	.vorschau-rahmen {
