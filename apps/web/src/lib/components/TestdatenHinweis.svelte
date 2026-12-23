@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { server } from '#lib/testraum/abgleich.svelte.ts';
 	import Erklaerung from './Erklaerung.svelte';
 
 	/*
@@ -9,7 +10,11 @@
 	let { dunkel = false }: { dunkel?: boolean } = $props();
 </script>
 
-<Erklaerung begriff="testdaten">
+<Erklaerung
+	begriff={server.status === 'gespeichert' || server.status === 'speichert'
+		? 'testdatenServer'
+		: 'testdaten'}
+>
 	{#snippet ausloeser(oeffnen)}
 		<button
 			type="button"

@@ -65,7 +65,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 2. **Rezeptsammlung** mit Link-Import und Foto/OCR, sobald der Server da ist.
 3. **Sichtung auf dem eigenen Handy** (Touch, echte Schriftgröße); die 390-px-Sichtung im Browser ist erledigt.
 4. **Spielesammlung weiter ausbauen** (mehr Spiele; Anhänge brauchen das Backend).
-5. **Backend #38 mit dem Sicherheits-Paket** ([backend.md](backend.md)): zurückgestellt bis das Frontend fertig ist. Davon hängen Wochenordnung, eigene Bilder, Push und Anhänge ab.
+5. **Backend #38 mit dem Sicherheits-Paket** ([backend.md](backend.md)): begonnen am 23.12. mit dem Testraum für erfundene Daten ([0005](entscheidungen/0005-testraum-am-server.md)), als Nächstes Konten. Davon hängen Wochenordnung, eigene Bilder, Push und Anhänge ab.
 6. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung. Die Seiten `/impressum`, `/datenschutz` und `/nutzungsbedingungen` stehen, die Texte werden vor dem Go-live abgestimmt.
 
 ## Offene Fragen an die Projektleitung

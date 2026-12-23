@@ -3,6 +3,7 @@ import { resolve } from '$app/paths';
 import { redirect } from '@sveltejs/kit';
 import { istFrei } from '#lib/demo/freieSeiten.ts';
 import { sitzung, sitzungWiederherstellen } from '#lib/demo/sitzung.svelte.ts';
+import { serverStarten } from '#lib/testraum/abgleich.svelte.ts';
 import type { LayoutLoad } from './$types';
 
 // Reine Client-App: alles wird vorab als statische Dateien gebaut (GitHub Pages).
@@ -18,7 +19,11 @@ export const load: LayoutLoad = ({ url, route }) => {
 	// clientseitiger Navigation (z. B. Browser-Zurück) nicht erneut aus. Ohne
 	// das würde der Wächter nach „Ausloggen” bei Browser-Zurück nicht greifen.
 	void url.pathname;
-	if (sitzung.angemeldet || sitzungWiederherstellen()) return;
-	if (istFrei(route.id)) return;
-	redirect(307, resolve('/einloggen'));
+	const { id } = route;
+	// Testraum am Server (Entscheidung 0005): erst die gespeicherten Daten, dann die erste Seite.
+	const waechter = () => {
+		if (sitzung.angemeldet || sitzungWiederherstellen() || istFrei(id)) return;
+		redirect(307, resolve('/einloggen'));
+	};
+	return serverStarten()?.then(waechter) ?? waechter();
 };

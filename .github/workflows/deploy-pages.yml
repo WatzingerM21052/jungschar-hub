@@ -40,6 +40,7 @@ jobs:
         run: npm run build -w @jungschar-hub/web
         env:
           BASE_PATH: /jungschar-hub
+          VITE_API_URL: https://jungschar-hub-api.jungschar-hub-api.workers.dev
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

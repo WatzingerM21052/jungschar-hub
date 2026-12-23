@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { designSicht } from '#lib/demo/bereich.svelte.ts';
+	import ServerKarte from '#lib/components/ServerKarte.svelte';
+	import { hatServer } from '#lib/testraum/abgleich.svelte.ts';
 	import AppInstallieren from '#lib/components/AppInstallieren.svelte';
 	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
@@ -85,6 +87,18 @@
 			</p>
 		</div>
 	</section>
+
+	{#if hatServer}
+		<!-- Testraum am Server (Entscheidung 0005), bis es Konten gibt. -->
+		<section class="abschnitt" aria-labelledby="e-server">
+			<div class="worum">
+				<span class="medaillon" aria-hidden="true"><Icon name="cloud" groesse={24} /></span>
+				<h2 id="e-server">Testdaten speichern</h2>
+				<p>Änderungen behalten und auf mehreren Geräten sehen.</p>
+			</div>
+			<div class="karte"><ServerKarte /></div>
+		</section>
+	{/if}
 
 	<section class="abschnitt" aria-labelledby="e-app">
 		<div class="worum">

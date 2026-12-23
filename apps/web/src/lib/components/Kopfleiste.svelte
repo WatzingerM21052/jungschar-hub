@@ -5,6 +5,8 @@
 	import ProfilMenue from './ProfilMenue.svelte';
 	import { pwa } from '#lib/pwa/zustand.svelte.ts';
 	import OfflineMarke from './OfflineMarke.svelte';
+	import { serverStoerung } from '#lib/testraum/abgleich.svelte.ts';
+	import ServerMarke from './ServerMarke.svelte';
 	import TestdatenHinweis from './TestdatenHinweis.svelte';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -41,7 +43,7 @@
 			<Icon name="panel-left" groesse={24} />
 		</button>
 	{/if}
-	<div class="marke" class:offline={!pwa.online}>
+	<div class="marke" class:offline={!pwa.online} class:stoerung={serverStoerung()}>
 		{#if !pc || aus}
 			<a
 				class="wortmarke"
@@ -51,6 +53,7 @@
 		{/if}
 		<TestdatenHinweis />
 		<OfflineMarke />
+		<ServerMarke />
 	</div>
 	<Glocke fuer={pc ? 'pc' : 'handy'} />
 	<ProfilMenue fuer={pc ? 'pc' : 'handy'} />
@@ -104,6 +107,12 @@
 			gap: var(--abstand-2);
 		}
 		.marke.offline :global(.badge::after) {
+			display: none;
+		}
+	}
+	/* Kommt nichts am Server an, ist das am Handy wichtiger als das Testdaten-Badge. */
+	@media (max-width: 479px) {
+		.marke.stoerung :global(.badge) {
 			display: none;
 		}
 	}

@@ -494,7 +494,8 @@ export function protokollieren(
 		? startAktionen.find((a) => a.id === ziel.aktionId)?.titel
 		: undefined;
 	demo.protokoll.push({
-		id: `pr-${++protokollNummer}`,
+		// Mit Zeit: Die Nummer allein beginnt nach jedem Neuladen wieder bei 1.
+		id: `pr-${Date.now().toString(36)}-${++protokollNummer}`,
 		zeit: demoJetzt().getTime(),
 		wer,
 		werName,
@@ -1847,13 +1848,18 @@ export function codeErzeugen(name: string): string {
 		ohneUmlaute(name)
 			.replace(/[^A-Z]/g, '')
 			.slice(0, 3) || 'KIN';
-	let n = ++codeNummer;
-	let suffix = '';
-	for (let i = 0; i < 4; i++) {
-		suffix = codeZeichen[n % codeZeichen.length] + suffix;
-		n = Math.floor(n / codeZeichen.length);
+	const vergeben = [...demo.einladungen, ...demo.gruppenCodes].map((c) => c.code);
+	for (;;) {
+		let n = ++codeNummer;
+		let suffix = '';
+		for (let i = 0; i < 4; i++) {
+			suffix = codeZeichen[n % codeZeichen.length] + suffix;
+			n = Math.floor(n / codeZeichen.length);
+		}
+		const code = `${praefix}-${suffix}`;
+		// Der Zähler beginnt nach jedem Neuladen von vorn, gespeicherte Codes bleiben.
+		if (!vergeben.includes(code)) return code;
 	}
-	return `${praefix}-${suffix}`;
 }
 
 /**

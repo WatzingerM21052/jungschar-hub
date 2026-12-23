@@ -1,6 +1,8 @@
 # Backend
 
-Plan für das Backend (`apps/api`, Hono auf Cloudflare Workers). Stand: zurückgestellt, bis das Frontend fertig ist (Entscheidung der Projektleitung vom 7.12.2026). Heute gibt es nur `GET /api/status`.
+Plan für das Backend (`apps/api`, Hono auf Cloudflare Workers). Stand 23.12.2026: Es gibt den **Testraum** für erfundene Daten ([Entscheidung 0005](entscheidungen/0005-testraum-am-server.md)). Als Nächstes kommen die Konten.
+
+**Lokal starten:** `apps/api/.dev.vars.example` nach `.dev.vars` kopieren, in `apps/api` einmal `npx wrangler d1 migrations apply jungschar-hub --local`, dann im Hauptordner `npm run dev:api` und `npm run dev:web`.
 
 ## Speicher
 
@@ -11,7 +13,8 @@ Plan für das Backend (`apps/api`, Hono auf Cloudflare Workers). Stand: zurückg
 
 ## Erste echte API (#38)
 
-- D1-Datenbank **mit `--jurisdiction=eu`** anlegen. Das geht nur beim Anlegen, siehe Hinweis in `wrangler.toml`.
+- Die D1-Datenbank ist mit `--jurisdiction=eu` angelegt (23.12.).
+- Der Testraum vertraut dem Gerät und gilt nur für erfundene Daten. Die folgenden Punkte ersetzen ihn, bevor echte Daten kommen.
 - Zuerst Tabellen ohne Personenbezug: Termine, Aktionen (ohne Anmeldungen) und Spiele. Die Fantasiedaten dienen als Seed.
 - Lesen ohne Login. Schreiben erst mit Leitungs-Login nach [Entscheidung 0004](entscheidungen/0004-anmeldung-und-externe-dienste.md) (E-Mail + Passwort, 2FA für die Leitung, Passkey empfohlen).
 - Frontend: Wechsel von `lib/demo` auf `fetch`, mit Lade- und Fehlerzuständen.
