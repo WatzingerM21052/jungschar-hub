@@ -282,10 +282,11 @@
 		margin-inline: calc(-1 * var(--rand));
 		margin-top: var(--abstand-2);
 	}
-	/* Abends, nachts und immer beim Sternenhimmel steht der Kopf auf dunklem Himmel. */
-	.welt.nachts .vorne > :global(.seitenkopf),
-	:global(:root[data-tageszeit='abend']) .welt .vorne > :global(.seitenkopf),
-	:global(:root[data-tageszeit='nacht']) .welt .vorne > :global(.seitenkopf) {
+	/* Abends, nachts und immer beim Sternenhimmel steht der Titel auf dunklem Himmel.
+	   Nur der Text: Knöpfe daneben haben ihre eigene helle Fläche. */
+	.welt.nachts .vorne > :global(.seitenkopf > .text),
+	:global(:root[data-tageszeit='abend']) .welt .vorne > :global(.seitenkopf > .text),
+	:global(:root[data-tageszeit='nacht']) .welt .vorne > :global(.seitenkopf > .text) {
 		color: #fff;
 		--text: #fff;
 		--text-leise: #e4ecef;
