@@ -113,7 +113,7 @@ test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „k
 	// P9f2b T0g: Chip in „Meine Minis“, dann der Dialog „Meine Abwesenheiten“.
 	await page.getByRole('button', { name: 'Meine Abwesenheiten' }).click();
 	const liste = page.getByRole('dialog', { name: 'Meine Abwesenheiten' });
-	await liste.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+	await liste.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).click();
 	const d = page.getByRole('dialog', { name: 'Abwesenheit eintragen' });
 	await d.getByLabel('Von').fill(tagIn(3));
 	await d.getByLabel('Bis').fill(tagIn(3));

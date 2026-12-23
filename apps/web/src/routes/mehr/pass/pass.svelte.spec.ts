@@ -96,8 +96,18 @@ describe('Abenteuer-Pass-Seite', () => {
 		document.documentElement.dataset.tageszeit = 'vormittag';
 		passAnsichtSetzen('sternbild');
 		await zeigen();
-		const kopf = document.querySelector('.seitenkopf')!;
+		const kopf = document.querySelector('.seitenkopf h1')!;
 		expect(getComputedStyle(kopf).color).toBe('rgb(255, 255, 255)');
 		delete document.documentElement.dataset.tageszeit;
+	});
+
+	it('hält den Druckknopf auch vor dem Sternenhimmel lesbar', async () => {
+		passAnsichtSetzen('sternbild');
+		await zeigen();
+		const knopf = page.getByRole('button', { name: 'Drucken' }).first().element();
+		const titel = page.getByRole('heading', { level: 1 }).element();
+		// Der Titel ist hell auf Nachthimmel, der Knopf hat eine eigene Fläche und normale Schrift.
+		expect(getComputedStyle(titel).color).toBe('rgb(255, 255, 255)');
+		expect(getComputedStyle(knopf).color).not.toBe('rgb(255, 255, 255)');
 	});
 });

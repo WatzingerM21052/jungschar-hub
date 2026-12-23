@@ -330,7 +330,7 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 	);
 	await pruefen(
 		page,
-		() => zeitraeume.getByRole('button', { name: 'Abwesenheit eintragen' }).click(),
+		() => zeitraeume.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).click(),
 		'Abwesenheit eintragen',
 		'mittel'
 	);
@@ -350,7 +350,7 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 	await expect(zeitraeume).toBeVisible();
 	await fokusIn(zeitraeume);
 	// Escape schließt nur den obersten Dialog: erst „Abwesenheit eintragen“, dann die Liste.
-	await zeitraeume.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+	await zeitraeume.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).click();
 	await expect(offenerDialog(page, 'Abwesenheit eintragen')).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(offenerDialog(page, 'Abwesenheit eintragen')).toHaveCount(0);
@@ -374,7 +374,7 @@ test('Familie: alle Dialoge auf Meine Wochen, Plan, Gesucht', async ({ page }) =
 		page,
 		async () => {
 			await main.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
-			await page.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+			await page.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).click();
 		},
 		'Abwesenheit eintragen',
 		'mittel'
@@ -463,7 +463,7 @@ test('Mitglied (Obermini): Dialoge auf „Meine Wochen“ und „Trotzdem eintra
 		'mittel',
 		null
 	);
-	await liste.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+	await liste.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).click();
 	const eintragen = offenerDialog(page, 'Abwesenheit eintragen');
 	await eintragen.getByLabel('Von').fill(tagIn(3));
 	await eintragen.getByLabel('Bis').fill(tagIn(3));

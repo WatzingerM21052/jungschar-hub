@@ -67,7 +67,9 @@ test('Gewand wird zu klein → Leitung erledigt (P9f2b)', async ({ page }) => {
 	// Der Wechsel führt zur Startseite; erst danach weiter (sonst läuft der Klick ins Leere).
 	await expect(page).toHaveURL(/\/$/);
 	await ueberAktivitaeten(page, 'Minis');
-	await expect(page.getByRole('button', { name: 'Mein Gewand: 145' })).toHaveText('Gewand 145');
+	await expect(page.getByRole('button', { name: 'Mein Gewand: Gewand 145' })).toHaveText(
+		'Gewand 145'
+	);
 });
 
 test('Ferien-Abfrage: Leitung fragt, Familie antwortet, Vorschlag berücksichtigt (P9f2b)', async ({

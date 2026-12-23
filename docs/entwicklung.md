@@ -67,6 +67,7 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
   - Nach CSS-Änderungen `npm run build`, denn der Dev-Server verschluckt kaputtes CSS.
   - Vitest mit `--maxWorkers=2`. Vitest und Playwright nie gleichzeitig laufen lassen.
   - **E2E lokal ist Pflicht** (`npm run test:e2e` in `apps/web`, etwa 30 Minuten, zuletzt 509 grün). Die CI prüft sie seit 6.12. nicht mehr. Bricht der Lauf wegen Speichermangels ab, nicht pushen, sondern neu starten, wenn genug Speicher frei ist.
+  - **Bildvergleich:** `bildvergleich.e2e.ts` vergleicht zehn Seiten mit den Bildern in `apps/web/bildvergleich/`. Ist die Änderung gewollt: Unterschiede ansehen, dann `npx playwright test bildvergleich --update-snapshots`. Läuft nur unter Windows (Schriften sehen sonst anders aus).
   - **Actions-Minuten sparen:** erst lokal alles grün, dann pro PR nur einmal pushen, keine Nachbesserungs-Pushes; mehrere Pakete in einem PR bündeln.
   - Datumsabhängige Tests immer relativ zu `demoJetzt()` schreiben, nie mit festen Tagen wie „Rorate“.
 - **Hell bleibt Hell:** Änderungen für Dunkel nur über Tokens oder Regeln unter `:root[data-modus='dunkel']`; der helle Modus soll pixelgleich bleiben (Vergleich vorher/nachher mit fester Uhr).

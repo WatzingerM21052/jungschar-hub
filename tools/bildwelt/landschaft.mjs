@@ -28,7 +28,7 @@ import {
 {
 	const h = 220;
 	const defs =
-		'<linearGradient id="wolke" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6f1f1"/></linearGradient>';
+		'<linearGradient id="wolke" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e9ec"/></linearGradient>';
 	const vogel = (x, y, s) =>
 		`<path d="M${x - 9 * s} ${y}q${4.5 * s} ${-6 * s} ${9 * s} 0q${4.5 * s} ${-6 * s} ${9 * s} 0" fill="none" stroke="#4f928c" stroke-width="${r1(1.8 * s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 	const inhalt =
