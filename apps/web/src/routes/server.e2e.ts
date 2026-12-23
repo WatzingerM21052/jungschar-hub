@@ -131,6 +131,11 @@ test('Zwei Geräte: anlegen, ändern, löschen, Rückgängig und Zurücksetzen',
 	await verbinden(a.page);
 	await verbunden(a.page);
 	expect(await zahl(db, '')).toBeGreaterThan(600);
+	// Alle 32 Kinder der Testdaten, auch Theo und Moritz (Namensvettern in der Testfamilie).
+	const kinder = await db
+		.prepare("SELECT count(*) AS n FROM saetze WHERE sammlung = 'kinder' AND geloescht = 0")
+		.first<{ n: number }>();
+	expect(kinder!.n).toBe(32);
 
 	await spielAnlegen(a.page, 'Quietschkreis');
 	await expect.poll(() => zahl(db, 'Quietschkreis')).toBeGreaterThan(0);
