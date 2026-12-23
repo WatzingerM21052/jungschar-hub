@@ -538,7 +538,8 @@ test('Abzeichen: an mehrere Kinder vergeben, erscheint im Abenteuer-Pass', async
 	// Paket 7c: Kachel antippen, am Handy kommt das Abzeichen als Blatt von unten.
 	await page.getByRole('button', { name: 'Rallye', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 2, name: 'Rallye' })).toBeVisible();
-	await expect(page.getByRole('checkbox', { name: /^Lena/ })).toBeDisabled();
+	// Lena hat es schon von früher, darf es aber noch einmal bekommen (User 23.12.).
+	await expect(page.getByRole('checkbox', { name: /^Lena.*zuletzt 26\.09\.2026/ })).toBeEnabled();
 	await page.getByRole('button', { name: 'Alle, die es noch nicht haben' }).click();
 	await expect(page.getByRole('button', { name: 'An 6 Kinder vergeben' })).toBeVisible();
 

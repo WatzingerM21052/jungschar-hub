@@ -158,13 +158,7 @@
 		demo.alben.filter((a) => albumAlsNeuigkeitErlaubt(a, demo.rolle)).length
 	);
 	const abzeichen = $derived(
-		familie.kinder.reduce(
-			(summe, k) =>
-				summe +
-				demo.abzeichenKatalog.filter((a) => demo.abzeichen[k.id]?.some((x) => x.id === a.id))
-					.length,
-			0
-		)
+		familie.kinder.reduce((summe, k) => summe + (demo.abzeichen[k.id]?.length ?? 0), 0)
 	);
 	const vorschau = $derived<Partial<Record<ErlebnisId, string>>>({
 		aktivitaeten:
