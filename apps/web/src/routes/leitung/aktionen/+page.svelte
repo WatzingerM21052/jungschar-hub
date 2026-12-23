@@ -21,6 +21,9 @@
 		type AktionDetail,
 		type AnmeldeStatus
 	} from '#lib/demo/aktionen.ts';
+	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
+	import ListeDruck from '#lib/components/druck/ListeDruck.svelte';
+	import { druckWahl } from '#lib/druckwahl.svelte.ts';
 	import { aktionBeginn, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
 	import { anmeldungen, platzText, type PlatzStatus } from '#lib/demo/anmeldungen.ts';
 	import { darfIchSehen, kindPerId } from '#lib/demo/auswahl.svelte.ts';
@@ -112,6 +115,7 @@
 	 * bisher festgehalten.
 	 */
 	let namenDialog = $state(false);
+	let druckenOffen = $state(false);
 	let namenSuche = $state('');
 	let namenAllergen = $state('');
 	let namenSeite = $state(0);
@@ -385,11 +389,9 @@
 						: 'Anmeldung bis'}
 					{aktion.anmeldeschlussText}
 				</p>
-				{#if form === 'tagesblatt'}
-					<button type="button" class="zweit drucken" onclick={() => window.print()}
-						><Icon name="printer" groesse={16} />Drucken</button
-					>
-				{/if}
+				<button type="button" class="zweit drucken" onclick={() => (druckenOffen = true)}
+					><Icon name="printer" groesse={16} />Liste drucken</button
+				>
 				<a class="familien" href={resolve('/aktionen/[id]', { id: aktion.id })}
 					>Seite für Familien ansehen <Icon name="chevron-right" groesse="1em" /></a
 				>
@@ -683,6 +685,9 @@
 	{stammblattKind}
 	onschliessen={detailsSchliessen}
 />
+
+<DruckDialog bind:offen={druckenOffen} />
+<ListeDruck {aktion} {liste} {namen} gruppe={gruppenMarke} bunt={druckWahl.farbe === 'bunt'} />
 
 <style>
 	/* Leitstand (Variante A, 5.12.): links die Aktionen, rechts die gewählte. */
@@ -1569,13 +1574,6 @@
 			rotate: none;
 		}
 		.kopfzeile {
-			display: none;
-		}
-	}
-	@media print {
-		.form-tagesblatt .aktionen,
-		.form-tagesblatt .drucken,
-		.form-tagesblatt .familien {
 			display: none;
 		}
 	}

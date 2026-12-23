@@ -153,8 +153,8 @@ describe('protokollSatz', () => {
 	it('nennt Abzeichen, Aktion und die Änderung an Stufe und Rechten (11.12.)', () => {
 		const satz = (aktion: ProtokollAktion, o: Partial<ProtokollEintrag> = {}) =>
 			protokollSatz(vollerEintrag(aktion, { gruppenNamen: [], ...o }), gruppenName);
-		expect(satz('abzeichen-vergeben', { abzeichenName: '1. Lager' })).toBe(
-			'Katrin Huber hat Anna Kartoffel das Abzeichen „1. Lager“ vergeben.'
+		expect(satz('abzeichen-vergeben', { abzeichenName: 'Lager' })).toBe(
+			'Katrin Huber hat Anna Kartoffel das Abzeichen „Lager“ vergeben.'
 		);
 		expect(satz('abzeichen-entfernt')).toBe(
 			'Katrin Huber hat Anna Kartoffel ein Abzeichen abgenommen.'

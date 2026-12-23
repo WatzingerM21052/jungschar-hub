@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { flushSync } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -13,7 +12,9 @@
 	import LagerEinkauf from '#lib/components/rezepte/LagerEinkauf.svelte';
 	import RezeptBearbeiten from '#lib/components/rezepte/RezeptBearbeiten.svelte';
 	import RezeptBild from '#lib/components/rezepte/RezeptBild.svelte';
-	import RezeptDruck from '#lib/components/rezepte/RezeptDruck.svelte';
+	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
+	import RezeptDruck from '#lib/components/druck/RezeptDruck.svelte';
+	import { druckWahl } from '#lib/druckwahl.svelte.ts';
 	import RezeptKarte from '#lib/components/rezepte/RezeptKarte.svelte';
 	import SammlungWahl from '#lib/components/rezepte/SammlungWahl.svelte';
 	import { allergene } from '#lib/allergene.ts';
@@ -131,13 +132,7 @@
 		);
 	}
 
-	// Das Blatt entsteht erst zum Drucken, auch bei Strg+P (Design-Audit H-DRU-01).
-	let drucken = $state(false);
-	const blattZeigen = () => flushSync(() => (drucken = true));
-	function druckenJetzt() {
-		blattZeigen();
-		window.print();
-	}
+	let druckenOffen = $state(false);
 
 	const mehr = $derived.by(() => {
 		if (!rezept) return [];
@@ -167,7 +162,6 @@
 	});
 </script>
 
-<svelte:window onbeforeprint={blattZeigen} />
 <svelte:head><title>{rezept?.name ?? 'Rezept'} · Rezepte · Jungschar-Hub</title></svelte:head>
 
 <RueckLink href={resolve('/leitung/rezepte')} text="Rezepte" bezeichnung="Zurück zu: Rezepte" />
@@ -251,7 +245,7 @@
 								><Icon name="bookmark" groesse={18} /> Sammlung</button
 							>
 						{/if}
-						<button type="button" class="knopf" onclick={druckenJetzt}
+						<button type="button" class="knopf" onclick={() => (druckenOffen = true)}
 							><Icon name="printer" groesse={18} /> Drucken</button
 						>
 						{#if mehr.length}<MehrMenue bezeichnung={r.name} eintraege={mehr} />{/if}
@@ -453,7 +447,8 @@
 	{/if}
 
 	<DruckStil />
-	{#if drucken}<RezeptDruck rezept={r} {personen} />{/if}
+	<DruckDialog bind:offen={druckenOffen} />
+	<RezeptDruck rezept={r} {personen} bunt={druckWahl.farbe === 'bunt'} />
 {/if}
 
 <style>
@@ -1008,11 +1003,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		.rezept {
 			animation: none;
-		}
-	}
-	@media print {
-		.rezept {
-			display: none !important;
 		}
 	}
 </style>

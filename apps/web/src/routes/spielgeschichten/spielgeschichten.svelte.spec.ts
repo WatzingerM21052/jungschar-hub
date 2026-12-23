@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { passFelder, startSpielgeschichten } from '#lib/demo/spielgeschichten.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { druckHell } from '#lib/drucken.svelte.ts';
 import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
 import Liste from './+page.svelte';
 import Detail from './[id]/+page.svelte';
@@ -128,22 +129,30 @@ describe('Spielgeschichten: Detail', () => {
 		const g = startSpielgeschichten.find((x) => x.id === 'sg-unterschriften')!;
 		let gedruckt = { paesse: 0, felder: 0, karten: 0 };
 		const druck = vi.spyOn(window, 'print').mockImplementation(() => {
+			window.dispatchEvent(new Event('beforeprint'));
 			gedruckt = {
 				paesse: document.querySelectorAll('.bogen .pass').length,
 				felder: document.querySelectorAll('.bogen .pass:first-child .felder li').length,
 				karten: document.querySelectorAll('.bogen .karte').length
 			};
+			window.dispatchEvent(new Event('afterprint'));
 		});
+		const licht = druckHell();
 		await render(Detail, props(g.id));
+		const dialog = page.getByRole('dialog', { name: 'Drucken' });
 		await page.getByRole('button', { name: 'Drucken' }).click();
-		await page.getByRole('button', { name: /für die Kinder$/ }).click();
+		await dialog.getByRole('radio', { name: /für die Kinder/ }).click();
+		await dialog.getByRole('button', { name: 'Drucken' }).click();
 		await expect.poll(() => gedruckt.paesse).toBe(2);
 		expect(gedruckt.felder).toBe(passFelder(g).length);
+		await expect.poll(() => document.querySelector('.druckblatt')).toBeNull();
 		await page.getByRole('button', { name: 'Drucken' }).click();
-		await page.getByRole('button', { name: 'Postenkarten für die Leitung' }).click();
+		await dialog.getByRole('radio', { name: /Postenkarten/ }).click();
+		await dialog.getByRole('button', { name: 'Drucken' }).click();
 		// Eine Karte für die Zentrale, eine je Posten.
 		await expect.poll(() => gedruckt.karten).toBe(1 + (g.art === 'posten' ? g.posten.length : 0));
 		druck.mockRestore();
+		licht();
 	});
 
 	it('unbekannte Geschichte zeigt einen freundlichen Leerzustand', async () => {

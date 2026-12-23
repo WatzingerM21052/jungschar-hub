@@ -244,7 +244,7 @@ describe('Designs B „Aktionsbühne“ und C „Tagesblatt“ (User 6.12.)', ()
 	it('C: Tagesblatt mit Drucken, Platz als Wort, Küche „Für … kochen“', async () => {
 		designSetzen('anmeldungen', 'tagesblatt');
 		await render(Seite);
-		await expect.element(page.getByRole('button', { name: 'Drucken' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Liste drucken' })).toBeVisible();
 		await expect
 			.element(page.getByRole('heading', { name: /^Für \d+ (Kind|Kinder) kochen$/ }))
 			.toBeVisible();

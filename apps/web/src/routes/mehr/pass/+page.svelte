@@ -6,6 +6,21 @@
 	import PassSternbildSchlicht from '#lib/components/pass/PassSternbildSchlicht.svelte';
 	import PassSternenhimmel from '#lib/components/pass/PassSternenhimmel.svelte';
 	import PassTuch from '#lib/components/pass/PassTuch.svelte';
+	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
+	import PassDruck from '#lib/components/druck/PassDruck.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import { druckWahl } from '#lib/druckwahl.svelte.ts';
+	import { jungscharjahr } from '#lib/elternbriefe/platzhalter.ts';
+	import { mehrzahl } from '#lib/format.ts';
+	import {
+		ALLE_JAHRE,
+		erlebnisse,
+		imZeitraum,
+		passJahre,
+		passSeiten,
+		type PassUmfang
+	} from '#lib/pass/druck.ts';
 	import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Landschaft from '#lib/components/Landschaft.svelte';
@@ -72,6 +87,20 @@
 	const NACHT = new Date(2026, 11, 12, 22, 30);
 	const nachts = $derived(ansicht === 'sternbild' || ansicht === 'sternbild-schlicht');
 	const stichtag = $derived(demoStichtag(tagSchluessel(new Date())));
+
+	/*
+	 * Drucken (H8): Standard ist das laufende Jungscharjahr; ist darin noch
+	 * nichts, gleich alle Jahre. Beim Wechsel des Kindes beginnt die Wahl neu.
+	 */
+	let druckenOffen = $state(false);
+	let umfang = $state<PassUmfang>('gross');
+	const jahre = $derived(passJahre(abzeichen, stichtag));
+	let zeitraum = $derived.by(() => {
+		const jetzt = jungscharjahr(stichtag);
+		return imZeitraum(abzeichen, jetzt).length || !abzeichen.length ? jetzt : ALLE_JAHRE;
+	});
+	const zuDrucken = $derived(imZeitraum(abzeichen, zeitraum));
+	const monat = new Intl.DateTimeFormat('de-AT', { month: 'long', year: 'numeric' });
 </script>
 
 <svelte:head><title>Abenteuer-Pass · Jungschar-Hub</title></svelte:head>
@@ -105,6 +134,64 @@
 	{/if}
 {/snippet}
 
+{#snippet kopfAktionen()}
+	{@render kinderwahl()}
+	{#if kind}<Knopf
+			class="nur-symbol-schmal"
+			aria-label="Drucken"
+			title="Drucken"
+			onclick={() => (druckenOffen = true)}
+			><Icon name="printer" groesse={18} /><span class="knopf-text">Drucken</span></Knopf
+		>{/if}
+{/snippet}
+
+{#if kind && demo.rolle === 'eltern'}
+	<DruckDialog
+		bind:offen={druckenOffen}
+		umfang={[
+			{ wert: 'gross', text: 'Schön groß', icon: 'star', hinweis: 'viel Platz je Erlebnis' },
+			{
+				wert: 'eine-seite',
+				text: 'Alles auf einer Seite',
+				icon: 'file-text',
+				hinweis: 'spart Papier'
+			}
+		]}
+		wert={umfang}
+		onumfang={(w) => (umfang = w)}
+	>
+		{#snippet extra(was)}
+			{@const seiten = passSeiten(zuDrucken, was ?? umfang).length}
+			<div class="zeitraum">
+				<label for="pass-zeitraum">Zeitraum</label>
+				<Klappwahl
+					id="pass-zeitraum"
+					art="feld"
+					wert={zeitraum}
+					optionen={[
+						...jahre.map((j) => ({ wert: j, text: `Jungscharjahr ${j}` })),
+						{ wert: ALLE_JAHRE, text: 'Alle Jahre' }
+					]}
+					onwahl={(w) => (zeitraum = w)}
+				/>
+				<p aria-live="polite">
+					{erlebnisse(zuDrucken.length)}, {mehrzahl(seiten, 'Seite', 'Seiten')}
+				</p>
+			</div>
+		{/snippet}
+	</DruckDialog>
+	<PassDruck
+		vorname={kind.vorname}
+		unter="Bei der Jungschar seit {monat.format(
+			new Date(`${seit(kind.id, abzeichen).slice(0, 10)}T12:00:00`)
+		)} · {gruppenText(kind)}"
+		abzeichen={zuDrucken}
+		{zeitraum}
+		{umfang}
+		bunt={druckWahl.farbe === 'bunt'}
+	/>
+{/if}
+
 <!-- Alle Ansichten liegen auf der Landschaft der Startseite (User 12.12.). -->
 <div class="pass-welt welt" class:nachts>
 	<Landschaft
@@ -115,7 +202,7 @@
 		<SeitenKopf
 			titel="Abenteuer-Pass"
 			untertitel="Abzeichen gibt es für Erlebnisse, nicht für Fleißpunkte."
-			aktionen={demo.rolle === 'eltern' ? kinderwahl : undefined}
+			aktionen={demo.rolle === 'eltern' ? kopfAktionen : undefined}
 		/>
 
 		{#if demo.rolle !== 'eltern' || !kind}
@@ -214,6 +301,18 @@
 		.welt :global(.landschaft .mond) {
 			right: 5%;
 		}
+	}
+
+	.zeitraum {
+		display: grid;
+		gap: var(--abstand-1);
+	}
+	.zeitraum label {
+		font-weight: 700;
+	}
+	.zeitraum p {
+		margin: 0;
+		font-weight: 700;
 	}
 
 	/* Kinderwahl: Namensschilder aus Glas auf dem Himmel. */
