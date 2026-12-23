@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { kinderDerGruppe } from './auswahl.svelte';
+import { leitungsEinzelAufgaben } from './aufgabenJetzt.svelte';
 import {
 	anwesenheitVierWochen,
 	gruppenStaende,
@@ -49,6 +50,18 @@ describe('Listen je Rolle', () => {
 		expect(staende.map((s) => s.gruppe.id).sort()).toEqual(demo.gruppen.map((g) => g.id).sort());
 		const starts = staende.flatMap((s) => (s.naechste ? [s.naechste.start] : []));
 		expect(starts).toEqual([...starts].sort());
+	});
+
+	it('eine abgesagte Stunde ist weder die nächste noch fehlt ihr ein Programm', () => {
+		anmelden('leitung');
+		const stunde = gruppenStaende(heute)[0].naechste!;
+		delete stunde.programm;
+		const aufgabe = () =>
+			leitungsEinzelAufgaben(heute).some((a) => a.id === `programm:${stunde.id}`);
+		expect(aufgabe()).toBe(true);
+		demo.abgesagt.push(stunde.id);
+		expect(gruppenStaende(heute)[0].naechste?.id).not.toBe(stunde.id);
+		expect(aufgabe()).toBe(false);
 	});
 
 	it('reine Minis-Verantwortliche: nur Pfarr- und Minis-Termine, kein Lager', () => {

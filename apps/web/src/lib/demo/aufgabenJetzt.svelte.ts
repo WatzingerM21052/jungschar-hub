@@ -157,6 +157,7 @@ export function leitungsEinzelAufgaben(heute: string): EinzelAufgabe[] {
 					t.start.slice(0, 10) >= heute &&
 					t.start.slice(0, 10) < ende &&
 					!t.programm &&
+					!demo.abgesagt.includes(t.id) &&
 					istGruppenstunde(t)
 			)
 			.sort((a, b) => a.start.localeCompare(b.start));

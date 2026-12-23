@@ -139,7 +139,9 @@ export function gruppenStaende(heute: string): GruppenStand[] {
 	return sichtbareGruppen()
 		.map((gruppe): GruppenStand => {
 			const stunden = demo.termine
-				.filter((t) => t.gruppe === gruppe.id && istGruppenstunde(t))
+				.filter(
+					(t) => t.gruppe === gruppe.id && istGruppenstunde(t) && !demo.abgesagt.includes(t.id)
+				)
 				.sort((a, b) => a.start.localeCompare(b.start));
 			const vergangen = stunden.filter((t) => t.start.slice(0, 10) < heute);
 			const letzte = vergangen.at(-1);
