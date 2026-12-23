@@ -96,6 +96,10 @@
 	// „Termin anlegen“ aus dem Leitungsraum: /kalender?neu
 	onMount(() => {
 		if (darfAnlegen && page.url.searchParams.has('neu')) neuOeffnen();
+		// Direkt zu einem Termin (Aufgaben im Leitungsraum): /kalender?termin=<id>
+		const id = page.url.searchParams.get('termin');
+		const termin = id && termineFuer(demo.termine, demo.rolle, demo.kind).find((t) => t.id === id);
+		if (termin) detailOeffnen(termin);
 	});
 
 	// Eltern filtern nach Kind, Jugendliche sehen nur das Eigene, die Leitung filtert nach Gruppe.

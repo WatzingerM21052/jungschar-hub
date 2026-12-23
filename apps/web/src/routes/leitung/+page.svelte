@@ -11,6 +11,7 @@
 	import UebergabeHinweis from '#lib/components/verwaltung/UebergabeHinweis.svelte';
 	import { ich, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag, type KalenderTermin } from '#lib/demo/termine.ts';
+	import { kistenGruppe } from '#lib/demo/materialkiste.svelte.ts';
 	import { laufendeUebergabeFuerAdmin } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -43,6 +44,7 @@
 	}
 	onMount(() => {
 		if (page.url.searchParams.has('info') && !glRechtFehlt('planen')) infoOffen = true;
+		if (page.url.searchParams.has('kiste') && kistenGruppe()) kisteOffen = true;
 	});
 
 	const gruppenListe = $derived(sichtbareGruppen());

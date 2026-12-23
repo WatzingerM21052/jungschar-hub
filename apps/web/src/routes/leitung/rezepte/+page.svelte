@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -137,6 +138,10 @@
 		bearbeiten = null;
 		bearbeitenOffen = true;
 	}
+	// Aus der Suche im Leitungsraum: /leitung/rezepte?neu
+	onMount(() => {
+		if (darf && new URLSearchParams(location.search).has('neu')) neu();
+	});
 	let sammlungOffen = $state(false);
 	let sammlungFuer = $state<Rezept | null>(null);
 

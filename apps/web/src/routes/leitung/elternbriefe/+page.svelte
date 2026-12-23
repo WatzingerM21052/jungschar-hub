@@ -55,8 +55,13 @@
 
 	let ansicht = $state<'briefe' | 'vorlagen' | 'elternabende'>('briefe');
 	onMount(() => {
-		if (new URLSearchParams(location.search).get('ansicht') === 'elternabende')
-			ansicht = 'elternabende';
+		const adresse = new URLSearchParams(location.search);
+		if (adresse.get('ansicht') === 'elternabende') ansicht = 'elternabende';
+		// Aus der Suche im Leitungsraum: gleich anlegen.
+		if (adresse.has('neu') && darfAnlegen) {
+			if (ansicht === 'elternabende') abendOffen = true;
+			else neu();
+		}
 	});
 	let abendOffen = $state(false);
 	const zumAbend = (id: string) => goto(resolve('/leitung/elternabend/[id]', { id }));
