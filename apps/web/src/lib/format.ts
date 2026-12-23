@@ -24,5 +24,5 @@ export function formatDatumLang(datum: Date): string {
 
 /** „1 Kind“, „2 Kinder“: Zahl mit Einzahl nur bei genau 1. */
 export function mehrzahl(n: number, eins: string, viele: string): string {
-	return `${n} ${n === 1 ? eins : viele}`;
+	return `${n.toLocaleString('de-AT')} ${n === 1 ? eins : viele}`;
 }

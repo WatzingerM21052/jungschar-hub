@@ -116,6 +116,7 @@
 			<div class="modus">
 				<FilterChips
 					bezeichnung="Hell oder dunkel"
+					umbrechen
 					optionen={MODI.map((id) => ({ id, label: MODUS_NAME[id] }))}
 					bind:wert={() => modus(), (m) => modusSetzen(m)}
 				/>

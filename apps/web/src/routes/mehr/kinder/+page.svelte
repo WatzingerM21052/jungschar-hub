@@ -114,7 +114,7 @@
 	>
 		{#snippet aktionen()}
 			<Knopf variante="haupt" onclick={() => goto(resolve('/mehr/kinder/anmelden'))}
-				>{wortschatz.kindHinzufuegen.name}</Knopf
+				><Icon name="plus" groesse={18} /> {wortschatz.kindHinzufuegen.name}</Knopf
 			>
 		{/snippet}
 	</SeitenKopf>

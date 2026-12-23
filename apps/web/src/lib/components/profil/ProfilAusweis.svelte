@@ -50,7 +50,8 @@
 											>{/if}{#each z.liste as g, i (g)}{#if i}<span class="trenn"
 													>,
 												</span>{/if}<span class="marke">{g}</span>{/each}</span
-									>{:else}{z.wert}{/if}
+									>{:else}{#each z.wert.split('@') as teil, i (i)}{#if i}@<wbr
+											/>{/if}{teil}{/each}{/if}
 							</dd>
 						</div>
 					{/each}

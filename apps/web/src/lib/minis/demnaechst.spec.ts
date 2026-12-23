@@ -86,6 +86,11 @@ describe('Demnächst (P9f2b §0b.2)', () => {
 		});
 		expect(b.eintraege[2]).toMatchObject({ stand: 'abgesagt', ton: 'abgesagt', abgesagt: true });
 	});
+	it('Probe ohne Zusage: neutral statt grünem Haken', () => {
+		const leer = { ...basis, proben: basis.proben.map((p) => ({ ...p, kommen: 0 })) };
+		const staende = demnaechst(leer).flatMap((g) => g.eintraege.filter((e) => e.art === 'probe'));
+		expect(staende[0]).toMatchObject({ stand: 'noch niemand', ton: 'alle' });
+	});
 	it('zu wenige Minis als Hinweis; Woche ohne Termine fehlt', () => {
 		const wenig = {
 			...basis,

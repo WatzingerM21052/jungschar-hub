@@ -302,10 +302,11 @@
 	/* Am Handy läuft der Untertitel über die ganze Breite: Mond hoch neben den Titel. */
 	@media (max-width: 639px) {
 		.mond {
-			top: 14px;
+			/* Über der Begrüßung, damit er nicht auf langen Namen liegt. */
+			top: 4px;
 			right: 5%;
-			width: 40px;
-			height: 40px;
+			width: 32px;
+			height: 32px;
 		}
 	}
 	@media (min-width: 960px) {

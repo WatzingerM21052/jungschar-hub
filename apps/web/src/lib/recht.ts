@@ -109,7 +109,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 			},
 			{
 				id: 'ecg',
-				titel: 'Angaben nach § 5 ECG',
+				titel: 'Angaben nach §\u00a05 ECG',
 				icon: 'file-text',
 				kurz: 'Rechtsform, Aufsicht, Register und Steuernummer.',
 				punkte: [
@@ -130,7 +130,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 			},
 			{
 				id: 'blattlinie',
-				titel: 'Offenlegung nach § 25 MedienG',
+				titel: 'Offenlegung nach §\u00a025 MedienG',
 				icon: 'megaphone',
 				kurz: 'Wofür der Jungschar-Hub da ist und wem er gehört.',
 				punkte: [
