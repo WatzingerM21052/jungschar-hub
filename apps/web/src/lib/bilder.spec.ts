@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -82,8 +83,8 @@ describe('Regeln für alle Bilder (Art Direction §6)', () => {
 		expect(svg).not.toMatch(/<text|<tspan|<image|<foreignObject|<script|<style/);
 		// Nur der SVG-Namensraum, sonst keine Adresse.
 		expect(svg.replaceAll('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:|data:/);
-		// Klein genug fürs Handy.
-		expect(svg.length).toBeLessThan(40_000);
+		// Klein genug fürs Handy: gezählt wird, was übers Netz geht (gepackt).
+		expect(gzipSync(svg).length).toBeLessThan(25_000);
 	});
 });
 

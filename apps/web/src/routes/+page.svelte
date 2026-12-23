@@ -426,6 +426,10 @@
 			0 1px 2px rgb(8 16 32 / 0.6),
 			0 0 16px rgb(8 16 32 / 0.5);
 	}
+	/* Die Auswahl hat eine eigene Fläche, dort würde der Schatten schmieren. */
+	:global(:root[data-tageszeit='nacht']) .welt .kopf .kinder {
+		text-shadow: none;
+	}
 	:global(:root[data-tageszeit='abend']) .welt .datum,
 	:global(:root[data-tageszeit='nacht']) .welt .datum {
 		color: #e7ecf3;

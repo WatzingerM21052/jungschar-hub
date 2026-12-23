@@ -77,15 +77,9 @@ export function laubbaum(x, y, h, dunkel, mittel, hell, z) {
 		`<path d="${schatten}" fill="${dunkel}"/><path d="${mitte}" fill="${mittel}"/><path d="${licht}" fill="${hell}" opacity=".75"/>`
 	);
 }
-/** Haufenwolke: Kuppen mit flacher, leicht schattiger Unterseite. */
+/** Haufenwolke: ein einziger Umriss mit flachem Boden, damit nachts keine Kanten durchscheinen. */
 export function wolke(x, y, s, deck = 1) {
-	const k = (dx, dy, r) =>
-		`M${r1(x + (dx - r) * s)} ${r1(y + dy * s)}a${r1(r * s)} ${r1(r * s)} 0 1 0 ${r1(2 * r * s)} 0a${r1(r * s)} ${r1(r * s)} 0 1 0 ${r1(-2 * r * s)} 0`;
-	const koerper = k(-62, 4, 26) + k(-26, -10, 36) + k(18, -18, 42) + k(60, -2, 30) + k(92, 8, 20);
-	const boden = `M${r1(x - 94 * s)} ${r1(y + 12 * s)}h${r1(204 * s)}a${r1(14 * s)} ${r1(14 * s)} 0 0 1 0 ${r1(16 * s)}h${r1(-204 * s)}a${r1(14 * s)} ${r1(14 * s)} 0 0 1 0 ${r1(-16 * s)}z`;
-	const schatten = `M${r1(x - 90 * s)} ${r1(y + 18 * s)}h${r1(196 * s)}a${r1(10 * s)} ${r1(10 * s)} 0 0 1 0 ${r1(10 * s)}h${r1(-196 * s)}a${r1(10 * s)} ${r1(10 * s)} 0 0 1 0 ${r1(-10 * s)}z`;
-	const licht = k(-30, -16, 22) + k(12, -28, 26);
-	return `<g opacity="${deck}"><path d="${koerper}${boden}" fill="url(#wolke)"/><path d="${schatten}" fill="#d6e7e8" opacity=".55"/></g>`;
+	return `<path transform="translate(${x} ${y}) scale(${s})" d="M-92 24c-24 0-26-30-2-32 0-24 30-32 44-17 11-28 55-32 67-4 21-13 47 0 45 21 28-2 32 32 4 32z" fill="url(#wolke)" opacity="${deck}"/>`;
 }
 export const svg = (h, inhalt, defs = '') =>
 	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B} ${h}" width="${B}" height="${h}">${defs ? `<defs>${defs}</defs>` : ''}${inhalt}</svg>\n`;

@@ -104,7 +104,7 @@
 		vormittag: { farbe: '#ffffff', anteil: 0 },
 		nachmittag: { farbe: '#f3d48c', anteil: 12 },
 		abend: { farbe: '#d9825a', anteil: 32 },
-		nacht: { farbe: '#1f2d55', anteil: 62 }
+		nacht: { farbe: '#35528f', anteil: 86 }
 	};
 	const ton = $derived(TON[zeit]);
 	const dunkel = $derived(zeit === 'abend' || zeit === 'nacht');
@@ -167,6 +167,7 @@
 		{/key}
 	{/if}
 	<div class="ton"></div>
+	{#if zeit === 'nacht'}<div class="mondlicht"></div>{/if}
 	{#if dunkel && licht && lager}
 		<div
 			class="ebene unten licht"
@@ -216,6 +217,13 @@
 		mix-blend-mode: multiply;
 		mask-image: linear-gradient(transparent, #000 90px);
 	}
+	/* Mondlicht über Himmel und Hügeln, damit die Nacht blau statt grau wirkt (23.12.). */
+	.mondlicht {
+		position: absolute;
+		inset: 0;
+		z-index: 5;
+		background: radial-gradient(60% 520px at 86% 60px, rgb(170 196 255 / 0.2), transparent 75%);
+	}
 	/* Wolken: abends gedämpft, nachts kaum noch zu sehen. */
 	[data-tageszeit='abend'] .wolken {
 		opacity: 0.7;
@@ -230,6 +238,7 @@
 	}
 	.mond {
 		position: absolute;
+		z-index: 6;
 		top: 54px;
 		right: 12%;
 		width: 46px;
