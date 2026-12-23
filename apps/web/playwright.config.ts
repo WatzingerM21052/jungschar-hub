@@ -14,7 +14,8 @@ export default defineConfig({
 	expect: {
 		timeout: 10_000,
 		// Bildvergleich (bildvergleich.e2e.ts): kleine Unterschiede beim Kantenglätten sind egal.
-		toHaveScreenshot: { maxDiffPixelRatio: 0.002 }
+		// Farbtoleranz strenger als der Standard (0,2): Der ließ neue Grafiken als „gleich“ durch.
+		toHaveScreenshot: { maxDiffPixelRatio: 0.002, threshold: 0.05 }
 	},
 	snapshotPathTemplate: 'bildvergleich/{projectName}/{arg}{ext}',
 	retries: process.env.CI ? 2 : 0,

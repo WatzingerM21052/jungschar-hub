@@ -100,7 +100,27 @@
 				<span class="tasche rechts" aria-hidden="true"><span class="flasche"></span></span>
 
 				<div class="koerper">
+					<svg class="falten" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
+						<path
+							class="dunkel"
+							d="M18 60C40 150 30 260 52 380M384 50C362 150 372 270 346 384M70 392C140 372 250 398 338 376M96 20C120 50 180 46 210 24M250 380C262 350 300 340 330 352M60 330C90 320 100 344 130 340"
+						/>
+						<path
+							class="hell"
+							d="M32 70C52 160 44 260 66 370M368 66C350 160 358 260 334 366M84 380C150 362 250 386 326 364M104 34C126 60 184 56 218 34"
+						/>
+					</svg>
 					<div class="klappe">
+						<svg class="falten" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
+							<path
+								class="dunkel"
+								d="M18 60C40 150 30 260 52 380M384 50C362 150 372 270 346 384M70 392C140 372 250 398 338 376M96 20C120 50 180 46 210 24M250 380C262 350 300 340 330 352M60 330C90 320 100 344 130 340"
+							/>
+							<path
+								class="hell"
+								d="M32 70C52 160 44 260 66 370M368 66C350 160 358 260 334 366M84 380C150 362 250 386 326 364M104 34C126 60 184 56 218 34"
+							/>
+						</svg>
 						<span class="schild">
 							<h2 id={titelId}>{wessen} Rucksack</h2>
 							<span class="unter">{unterzeile}</span>
@@ -263,8 +283,16 @@
 		bottom: 70px;
 		width: 74px;
 		height: 230px;
-		border-radius: 30px 30px 26px 26px;
+		border-radius: 18px 18px 40px 40px / 14px 14px 70px 70px;
 		background:
+			linear-gradient(#0000 22px, rgb(233 220 180 / 0.3) 22px 23px, #0000 23px),
+			linear-gradient(
+				90deg,
+				rgb(0 0 0 / 0.3),
+				transparent 35%,
+				rgb(255 255 255 / 0.07) 60%,
+				rgb(0 0 0 / 0.25)
+			),
 			repeating-linear-gradient(0deg, rgb(0 0 0 / 0.05) 0 2px, transparent 2px 4px),
 			var(--stoff-dunkel);
 		box-shadow: inset 0 10px 0 rgb(0 0 0 / 0.15);
@@ -285,7 +313,15 @@
 		height: 90px;
 		translate: -50% 0;
 		border-radius: 10px 10px 6px 6px;
-		background: linear-gradient(90deg, #7fb5c9, #b9dde8 40%, #6aa3b8);
+		background: linear-gradient(
+			90deg,
+			#4c8299,
+			#a9d3e0 22%,
+			#dff1f6 32%,
+			#86bccf 46%,
+			#5b95ab 78%,
+			#3f7388
+		);
 		z-index: -1;
 	}
 	.flasche::before {
@@ -303,7 +339,7 @@
 	.koerper {
 		position: relative;
 		z-index: 1;
-		border-radius: 120px 120px 34px 34px;
+		border-radius: 78px 78px 96px 96px / 64px 64px 120px 120px;
 		background:
 			/* Leinwandstruktur */
 			repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
@@ -322,10 +358,34 @@
 		position: absolute;
 		inset: 10px;
 		border: 2px dashed rgb(233 220 180 / 0.35);
-		border-radius: 112px 112px 26px 26px;
+		border-radius: 70px 70px 88px 88px / 56px 56px 112px 112px;
 		pointer-events: none;
 	}
 
+	/* Weiche Stofffalten, damit der Rucksack nach Stoff und nicht nach Schachtel aussieht. */
+	.falten {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+		pointer-events: none;
+	}
+	.falten path {
+		fill: none;
+		stroke-linecap: round;
+		vector-effect: non-scaling-stroke;
+	}
+	.falten .dunkel {
+		stroke: rgb(10 20 6 / 0.24);
+		stroke-width: 15px;
+		filter: blur(5px);
+	}
+	.falten .hell {
+		stroke: rgb(240 250 214 / 0.09);
+		stroke-width: 8px;
+		filter: blur(4px);
+	}
 	/* Stoffklappe oben */
 	.klappe {
 		position: relative;
@@ -333,7 +393,8 @@
 		place-items: center;
 		min-height: 150px;
 		padding: 38px 24% 34px;
-		border-radius: 120px 120px 44px 44px;
+		margin: 0 -10px;
+		border-radius: 84px 84px 60px 60px / 72px 72px 34px 34px;
 		background:
 			repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
 			radial-gradient(ellipse 60% 60% at 40% 30%, rgb(255 255 255 / 0.1), transparent 70%),
@@ -347,7 +408,7 @@
 		position: absolute;
 		inset: 8px 8px 9px;
 		border: 2px dashed rgb(233 220 180 / 0.45);
-		border-radius: 112px 112px 38px 38px;
+		border-radius: 76px 76px 54px 54px / 64px 64px 28px 28px;
 		pointer-events: none;
 	}
 	/* Aufgenähtes Namensschild */
@@ -392,6 +453,22 @@
 			var(--leder);
 		box-shadow: 0 4px 6px rgb(0 0 0 / 0.35);
 		z-index: 2;
+	}
+	/* Lochreihe unter der Schnalle */
+	.riemen::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		bottom: 6px;
+		width: 4px;
+		height: 4px;
+		translate: -50% 0;
+		border-radius: 50%;
+		background: #2b1708;
+		box-shadow:
+			0 -52px 0 #2b1708,
+			0 -66px 0 #2b1708,
+			0 -80px 0 #2b1708;
 	}
 	.riemen::before {
 		content: '';

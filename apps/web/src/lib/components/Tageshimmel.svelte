@@ -29,6 +29,7 @@
 	import { szenenZeit } from '#lib/tageszeitDokument.ts';
 	import {
 		buschel,
+		halme,
 		hoeheBei,
 		kamm,
 		kammFlaeche,
@@ -370,6 +371,8 @@
 	]
 		.map(([x, y, h]) => buschel(x, y, h))
 		.join('');
+	/* Feine Halme über die ganze Wiese. */
+	const HALME = halme(NAH, { zahl: 300, tief: 70, hoehe: 6, saat: 73 });
 	const BLUMEN = [
 		[120, 488],
 		[150, 500],
@@ -663,6 +666,7 @@
 		<!-- nahe Wiese mit Obstbäumen, Marterl, Gras -->
 		<path d={nah.flaeche} fill="url(#nah-{uid})" />
 		<path class="kante breit" d={nah.kante} stroke={l.licht} opacity="0.7" />
+		<path class="gras halme" d={HALME} stroke={l.baum} />
 		<!-- Weg zur Kirche, über alle Hügel -->
 		<path d={WEG} fill={l.weg} />
 		<path class="wegrand" d={WEG} stroke={l.wegRand} />
@@ -751,6 +755,10 @@
 		stroke-width: 2;
 		stroke-linecap: round;
 		opacity: 0.8;
+	}
+	.halme {
+		stroke-width: 1;
+		opacity: 0.35;
 	}
 	.voegel path {
 		fill: none;

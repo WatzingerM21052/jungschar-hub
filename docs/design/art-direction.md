@@ -129,7 +129,9 @@ Die Serie wird nicht von Hand gezeichnet, sondern mit zwei kleinen Skripten erze
 | Vignetten (D2, 160 × 160): Zelt, Wegweiser, Lagerfeuer, Leuchter, Weihrauchfass, Altarglocke, Vortragekreuz, Gewand, Kalenderblatt, Kirche, Lichtung | `static/bilder/vignetten/` | `node tools/bildwelt/bilder.mjs` | `Leer.svelte` (Eigenschaft `bild`), `Buehne.svelte`, Musterseite |
 | Szene „Kirchweg“ (D2), breit und schmal | `static/bilder/szenen/` | ebenso | noch nicht eingesetzt (D3/D4) |
 | Abzeichen: sechs Aufnäher des Katalogs und der freie Platz | `static/bilder/abzeichen/` | `titelbilder.mjs`, der freie Platz `bilder.mjs` | `AbenteuerPass.svelte` |
-| Fundstücke: Flasche, Kappe, Schuh, Jacke, Federpennal, Fundkiste | `static/bilder/fundstuecke/` | Schuh `titelbilder.mjs`, die übrigen sind eigene Dateien ohne Skript | Fundbüro (Feld `bild` am Fundstück) |
+| Fundstücke: Flasche, Kappe, Schuh, Jacke, Federpennal, Fundkiste | `static/bilder/fundstuecke/` | `tools/bildwelt/fundstuecke.mjs` (23.12., natürliche Formen, Falten, Nähte) | Fundbüro (Feld `bild` am Fundstück) |
+| Weggabelung der Fehlerseite (23.12.); Himmel und Wegweiser kommen aus der App | `static/bilder/szenen/weggabelung.svg` | `tools/bildwelt/weggabelung.mjs` | `routes/+error.svelte` |
+| Feinzeichnung (23.12.): Verläufe, Material und Details über Briefen, Rezepten, Vignetten, Kirchweg; Gras auf der Wiese, Bäume beim Einloggen, Bäume und Zweig hinter Briefen und Rezepten | `static/bilder/`, `static/landschaft/{wiese,rand-links,rand-rechts}.svg` | `tools/bildwelt/bilder-fein.mjs`, `bilder-fein2.mjs`, `fuellen.mjs` | überall dort, `Landschaft.svelte` |
 
 - **Zuordnung:** `apps/web/src/lib/bilder.ts`. Unbekannte Inhalte bekommen das Ersatzbild ihrer Familie. Kommt später ein echtes, freigegebenes Foto, füllt es dieselbe Fläche.
 - **Titelbilder (23.12.):** werden auf der Detailseite bis 3:1 beschnitten, Wichtiges gehört bei 1200 × 800 zwischen y 230 und 575.

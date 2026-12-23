@@ -16,6 +16,7 @@
 <script module lang="ts">
 	import {
 		buschel,
+		halme,
 		kind,
 		giebelhaus,
 		hoeheBei,
@@ -301,6 +302,8 @@
 	)
 		.map(([x, y, h]) => buschel(x, y, h))
 		.join('');
+	/* Feine Halme über die ganze Wiese. */
+	const HALME = halme(VORNE, { zahl: 330, tief: 70, hoehe: 6, saat: 73 });
 
 	/*
 	 * Mehr Detail (Block 2, 13.12.): Dachziegel, Fensterkreuze, Türen, Gärten,
@@ -677,6 +680,7 @@
 			<!-- Wiese vorn mit Weg, Laternen, Zaun -->
 			<path class="vorne" d={vorne.flaeche} />
 			<path class="kante" d={vorne.kante} />
+			<path class="gras halme" d={HALME} />
 			{#if !f.leuchten}
 				<path d={BLUMEN_A} fill="#ffffff" opacity="0.85" />
 				<path d={BLUMEN_B} fill="#f3d36b" opacity="0.9" />
@@ -912,6 +916,10 @@
 	.gras {
 		stroke: var(--k-gras);
 		stroke-width: 1.8;
+	}
+	.halme {
+		stroke-width: 1;
+		opacity: 0.4;
 	}
 	/* Abends und nachts leuchten Fenster und Laternen warm. */
 	.warm {

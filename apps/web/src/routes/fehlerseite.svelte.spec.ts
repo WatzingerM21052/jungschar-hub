@@ -4,8 +4,8 @@ import { render } from 'vitest-browser-svelte';
 import Fehler from './+error.svelte';
 
 /*
- * Eigene Fehlerseite (User 28.11.): Wegweiser statt „404 Not Found“, ein
- * Weg zurück zur Startseite.
+ * Eigene Fehlerseite (User 28.11.): Wegweiser statt „404 Not Found“, seine
+ * Schilder sind die Wege weiter.
  */
 const zustand = vi.hoisted(() => ({ status: 404 }));
 vi.mock('$app/state', () => ({
@@ -26,7 +26,8 @@ describe('Fehlerseite', () => {
 			.toBeVisible();
 		await expect.element(page.getByText('Diese Seite gibt es nicht.')).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Zur Startseite' })).toBeVisible();
-		expect(document.querySelector('.leer-szene .vogel')).not.toBeNull();
+		await expect.element(page.getByRole('link', { name: 'Kalender' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Ideenkiste' })).toBeVisible();
 		expect(document.body.textContent).not.toContain('Not Found');
 	});
 

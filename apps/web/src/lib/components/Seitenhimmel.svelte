@@ -44,10 +44,40 @@
 		[330, 260],
 		[760, 300]
 	];
-	/* Weiche Wolkenbänke für den Tag. */
-	const wolke = (x: number, y: number, b: number) =>
-		`M${x} ${y}c${b * 0.1} ${-b * 0.22} ${b * 0.34} ${-b * 0.26} ${b * 0.46} ${-b * 0.1}c${b * 0.1} ${-b * 0.2} ${b * 0.38} ${-b * 0.22} ${b * 0.48} ${-b * 0.02}c${b * 0.12} ${-b * 0.02} ${b * 0.2} ${b * 0.06} ${b * 0.2} ${b * 0.12}Z`;
-	const WOLKEN = [wolke(140, 210, 260), wolke(980, 120, 320), wolke(1160, 330, 200)].join('');
+	/* Haufenwolken für den Tag: Rand aus weichen Ballen, flacher Boden, darunter ein zarter Schatten. */
+	const r1 = (n: number) => n.toFixed(1);
+	const BALLEN = [
+		[0, 0],
+		[0.03, -0.09],
+		[0.13, -0.13],
+		[0.2, -0.24],
+		[0.34, -0.29],
+		[0.46, -0.2],
+		[0.56, -0.29],
+		[0.72, -0.27],
+		[0.82, -0.15],
+		[0.93, -0.12],
+		[1, 0]
+	];
+	const wolke = (x: number, y: number, b: number) => {
+		let d = `M${r1(x)} ${r1(y)}`;
+		for (let i = 1; i < BALLEN.length; i++) {
+			const [ax, ay] = BALLEN[i - 1];
+			const [bx, by] = BALLEN[i];
+			const q = Math.hypot(bx - ax, by - ay) * b * 0.56;
+			d += `A${r1(q)} ${r1(q)} 0 0 1 ${r1(x + bx * b)} ${r1(y + by * b)}`;
+		}
+		return `${d}Q${r1(x + b * 0.5)} ${r1(y + b * 0.035)} ${r1(x)} ${r1(y)}Z`;
+	};
+	const bauch = (x: number, y: number, b: number) =>
+		`M${r1(x + b * 0.02)} ${r1(y - b * 0.01)}q${r1(b * 0.12)} ${r1(-b * 0.07)} ${r1(b * 0.24)} ${r1(-b * 0.03)}q${r1(b * 0.12)} ${r1(-b * 0.08)} ${r1(b * 0.3)} ${r1(-b * 0.02)}q${r1(b * 0.14)} ${r1(-b * 0.06)} ${r1(b * 0.42)} ${r1(b * 0.05)}q${r1(-b * 0.48)} ${r1(b * 0.04)} ${r1(-b * 0.96)} 0Z`;
+	const STELLEN = [
+		[140, 210, 290],
+		[980, 120, 350],
+		[1160, 330, 220]
+	] as const;
+	const WOLKEN = STELLEN.map(([x, y, b]) => wolke(x, y, b)).join('');
+	const BAUCH = STELLEN.map(([x, y, b]) => bauch(x, y, b)).join('');
 </script>
 
 <script lang="ts">
@@ -77,6 +107,7 @@
 		</defs>
 		<g class="tag">
 			<path class="wolken" d={WOLKEN} />
+			<path class="bauch" d={BAUCH} />
 		</g>
 		<g class="nacht">
 			<path class="sterne" d={STERNE_A} />
@@ -134,6 +165,10 @@
 	:global(:root[data-tageszeit='abend']) .wolken {
 		fill: #fff6ef;
 		opacity: 0.85;
+	}
+	.bauch {
+		fill: var(--sh-oben);
+		opacity: 0.22;
 	}
 	.nacht {
 		opacity: 0;

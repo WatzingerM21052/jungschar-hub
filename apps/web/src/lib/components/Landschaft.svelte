@@ -44,8 +44,16 @@
 		jetzt,
 		theme,
 		szene,
-		horizont
-	}: { jetzt?: Date; theme?: ThemeId; szene?: string; horizont?: string } = $props();
+		horizont,
+		rand = false
+	}: {
+		jetzt?: Date;
+		theme?: ThemeId;
+		szene?: string;
+		horizont?: string;
+		/** Bäume, Zaun und Weg links und rechts der Mitte (Einloggen, breite Fenster). */
+		rand?: boolean;
+	} = $props();
 	const welt = $derived(theme ?? gewaehltesTheme());
 	const ebenen = $derived(ebenenFuer(welt));
 	const wiese = $derived(wieseFuer(welt));
@@ -144,7 +152,19 @@
 		</svg>
 		<span class="mond"></span>
 	{/if}
-	<div class="wiese"></div>
+	<div class="wiese">
+		<div class="gras" style:background-image="url('{asset('landschaft/wiese.svg')}')"></div>
+		{#if rand}
+			<div
+				class="rand links"
+				style:background-image="url('{asset('landschaft/rand-links.svg')}')"
+			></div>
+			<div
+				class="rand rechts"
+				style:background-image="url('{asset('landschaft/rand-rechts.svg')}')"
+			></div>
+		{/if}
+	</div>
 	{#each ebenen as e (e.id)}
 		<div
 			class={['ebene', e.id, e.anker]}
@@ -208,6 +228,35 @@
 			radial-gradient(70% 220px at 12% 22%, var(--wiese-licht), transparent 70%),
 			radial-gradient(60% 260px at 92% 62%, var(--wiese-licht), transparent 70%),
 			linear-gradient(var(--wiese-oben) 0, var(--wiese-mitte) 55%, var(--wiese-unten) 100%);
+	}
+	/* Gras, Blumen und Steine auf der freien Wiese, damit sie nicht leer wirkt (23.12.). */
+	.gras {
+		position: absolute;
+		inset: 40px 0 0;
+		background-size: 960px 640px;
+		mask-image: linear-gradient(transparent, #000 120px);
+	}
+	.rand {
+		display: none;
+		position: absolute;
+		top: 30px;
+		width: calc(50% - 240px);
+		height: 620px;
+		background-repeat: no-repeat;
+		background-size: 520px 620px;
+	}
+	.rand.links {
+		left: 0;
+		background-position: right top;
+	}
+	.rand.rechts {
+		right: 0;
+		background-position: left top;
+	}
+	@media (min-width: 1100px) {
+		.rand {
+			display: block;
+		}
 	}
 	/* Ton der Tageszeit ab den Hügeln abwärts, oben weich eingeblendet. */
 	.ton {

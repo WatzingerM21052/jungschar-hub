@@ -189,42 +189,122 @@ export function laubsaum(
 	return `${d}L${z(x)} ${z(hoeheBei(p, x) + tiefe)}Z`;
 }
 
-/** Kreis als Pfad-Stück (für zusammengesetzte Kronen). */
-const kreis = (x: number, y: number, r: number) =>
-	`M${z(x - r)} ${z(y)}a${z(r)} ${z(r)} 0 1 0 ${z(2 * r)} 0a${z(r)} ${z(r)} 0 1 0 ${z(-2 * r)} 0Z`;
+/**
+ * Belaubte Krone als Pfad-Stück: ein Kreis, dessen Rand aus kleinen Bögen
+ * besteht. Kleine Kronen bekommen weniger Bögen, sonst flimmert der Rand.
+ */
+function laubkreis(x: number, y: number, r: number, saat = 0): string {
+	const n = Math.max(7, Math.min(15, Math.round(5 + r * 0.55)));
+	const zf = zufall(Math.round(x * 13 + y * 7 + saat));
+	const dreh = zf() * 6.283;
+	const punkte = Array.from({ length: n }, (_, i): Punkt => {
+		const w = dreh + ((i + (zf() - 0.5) * 0.35) / n) * 2 * Math.PI;
+		const q = r * (0.9 + zf() * 0.08);
+		return [x + Math.cos(w) * q, y + Math.sin(w) * q];
+	});
+	let d = `M${z(punkte[0][0])} ${z(punkte[0][1])}`;
+	for (let i = 1; i <= n; i++) {
+		const [ax, ay] = punkte[i - 1];
+		const [bx, by] = punkte[i % n];
+		const bogen = Math.hypot(bx - ax, by - ay) * 0.58;
+		d += `A${z(bogen)} ${z(bogen)} 0 0 1 ${z(bx)} ${z(by)}`;
+	}
+	return `${d}Z`;
+}
+
+/** Einzelne Blattbüschel (kleine Bögen) in einer Krone, für Licht und Schatten. */
+function blattwerk(x: number, y: number, r: number, saat: number): string {
+	const zf = zufall(Math.round(x * 11 + y * 5 + saat));
+	const n = Math.min(9, Math.round(r / 2.2));
+	let d = '';
+	for (let i = 0; i < n; i++) {
+		const w = zf() * 6.283;
+		const q = Math.sqrt(zf()) * r;
+		const g = r * (0.1 + zf() * 0.09);
+		d += `M${z(x + Math.cos(w) * q - g)} ${z(y + Math.sin(w) * q)}a${z(g)} ${z(g)} 0 0 1 ${z(2 * g)} 0q${z(-g)} ${z(-g * 0.7)} ${z(-2 * g)} 0Z`;
+	}
+	return d;
+}
 
 /**
- * Laubbaum (Obstbaum): Krone aus drei Kreisen, eine Lichtseite (oben rechts,
- * die Sonne steht meist rechts) und ein Stamm. `x`, `y` = Fuß des Stamms.
+ * Laubbaum (Obstbaum): belaubte Krone aus drei Ballen, eine Lichtseite (oben
+ * rechts, die Sonne steht meist rechts) mit Blattbüscheln und ein Stamm mit
+ * Wurzelansatz und Ästen. `x`, `y` = Fuß des Stamms.
  */
 export function laubbaum(x: number, y: number, r: number) {
 	const k = y - r * 1.55;
 	return {
-		stamm: `M${z(x - r * 0.12)} ${z(y)}L${z(x - r * 0.08)} ${z(k)}H${z(x + r * 0.08)}L${z(x + r * 0.12)} ${z(y)}Z`,
+		stamm:
+			`M${z(x - r * 0.2)} ${z(y)}Q${z(x - r * 0.09)} ${z(y - r * 0.12)} ${z(x - r * 0.08)} ${z(k)}H${z(x + r * 0.08)}Q${z(x + r * 0.09)} ${z(y - r * 0.12)} ${z(x + r * 0.2)} ${z(y)}Z` +
+			`M${z(x - r * 0.04)} ${z(y - r * 0.6)}L${z(x - r * 0.42)} ${z(k + r * 0.3)}L${z(x - r * 0.34)} ${z(k + r * 0.26)}L${z(x + r * 0.04)} ${z(y - r * 0.72)}Z`,
 		krone:
-			kreis(x, k - r * 0.2, r * 0.78) +
-			kreis(x - r * 0.48, k + r * 0.18, r * 0.62) +
-			kreis(x + r * 0.5, k + r * 0.14, r * 0.66),
+			laubkreis(x, k - r * 0.2, r * 0.78, 1) +
+			laubkreis(x - r * 0.48, k + r * 0.18, r * 0.62, 2) +
+			laubkreis(x + r * 0.5, k + r * 0.14, r * 0.66, 3),
 		licht:
-			kreis(x + r * 0.22, k - r * 0.42, r * 0.46) + kreis(x + r * 0.62, k - r * 0.02, r * 0.36),
-		schatten: kreis(x - r * 0.42, k + r * 0.42, r * 0.42)
+			laubkreis(x + r * 0.22, k - r * 0.42, r * 0.44, 4) +
+			laubkreis(x + r * 0.62, k - r * 0.02, r * 0.34, 5) +
+			blattwerk(x - r * 0.38, k - r * 0.06, r * 0.4, 6),
+		schatten:
+			laubkreis(x - r * 0.42, k + r * 0.42, r * 0.4, 7) +
+			blattwerk(x + r * 0.42, k + r * 0.44, r * 0.32, 8)
 	};
 }
 
-/** Einzelne Tanne: zwei Stockwerke, rechte Hälfte im Licht. `x`, `y` = Fuß. */
+/**
+ * Einzelne Tanne: vier Stockwerke mit hängenden Astspitzen, rechte Hälfte im
+ * Licht. `x`, `y` = Fuß.
+ */
 export function tanne(x: number, y: number, h: number) {
 	const b = h * 0.42;
 	const s1 = y - h * 0.12;
+	const oben = y - h;
+	const stufen = 4;
+	/** Außenkante einer Seite von der Spitze bis zum untersten Ast. */
+	const seite = (r: 1 | -1) => {
+		let d = '';
+		for (let i = 1; i <= stufen; i++) {
+			const t = i / stufen;
+			const yy = oben + (s1 - oben) * t;
+			const weit = (b / 2) * (0.3 + 0.7 * t);
+			d += `L${z(x + r * weit)} ${z(yy)}`;
+			if (i < stufen) d += `L${z(x + r * weit * 0.5)} ${z(yy - h * 0.035)}`;
+		}
+		return d;
+	};
+	const rueck = (d: string) =>
+		d
+			.split('L')
+			.filter(Boolean)
+			.reverse()
+			.map((q) => `L${q}`)
+			.join('');
 	return {
-		dunkel: `M${z(x - b / 2)} ${z(s1)}L${z(x)} ${z(y - h)}L${z(x + b / 2)} ${z(s1)}Z`,
-		hell: `M${z(x)} ${z(y - h)}L${z(x + b / 2)} ${z(s1)}L${z(x + b * 0.06)} ${z(s1)}Z`,
-		stamm: `M${z(x - h * 0.025)} ${z(y)}V${z(s1 - 1)}h${z(h * 0.05)}V${z(y)}Z`
+		dunkel: `M${z(x)} ${z(oben)}${seite(1)}L${z(x + b * 0.2)} ${z(s1 - h * 0.03)}L${z(x)} ${z(s1 + h * 0.015)}L${z(x - b * 0.2)} ${z(s1 - h * 0.03)}${rueck(seite(-1))}Z`,
+		hell: `M${z(x)} ${z(oben)}${seite(1)}L${z(x + b * 0.2)} ${z(s1 - h * 0.03)}L${z(x + b * 0.05)} ${z(s1)}L${z(x + b * 0.12)} ${z(s1 - h * 0.25)}L${z(x + b * 0.02)} ${z(s1 - h * 0.3)}L${z(x + b * 0.07)} ${z(s1 - h * 0.52)}Z`,
+		stamm: `M${z(x - h * 0.03)} ${z(y)}V${z(s1 - 1)}h${z(h * 0.06)}V${z(y)}Z`
 	};
 }
 
 /** Grasbüschel: drei kurze Halme. */
 export const buschel = (x: number, y: number, h: number) =>
 	`M${z(x - h * 0.4)} ${z(y)}l${z(h * 0.15)} ${z(-h * 0.8)}M${z(x)} ${z(y)}l${z(h * 0.05)} ${z(-h)}M${z(x + h * 0.4)} ${z(y)}l${z(-h * 0.12)} ${z(-h * 0.75)}`;
+
+/** Viele einzelne Halme im Streifen unter einem Kamm, als ein Pfad. */
+export function halme(
+	p: readonly Punkt[],
+	{ zahl, tief, hoehe, saat }: { zahl: number; tief: number; hoehe: number; saat: number }
+): string {
+	const zf = zufall(saat);
+	const von = p[0][0];
+	const breit = p[p.length - 1][0] - von;
+	return Array.from({ length: zahl }, () => {
+		const x = von + zf() * breit;
+		const y = hoeheBei(p, x) + 3 + zf() * tief;
+		const h = hoehe * (0.6 + zf() * 0.7);
+		return `M${z(x)} ${z(y)}q${z(h * 0.05)} ${z(-h * 0.6)} ${z((zf() - 0.35) * h * 0.7)} ${z(-h)}`;
+	}).join('');
+}
 
 /**
  * Giebelhaus mit dem Giebel zum Betrachter: Wand mit Lichtseite rechts,

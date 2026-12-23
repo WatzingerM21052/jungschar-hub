@@ -25,6 +25,7 @@
 <script module lang="ts">
 	import {
 		buschel,
+		halme,
 		kammFlaeche,
 		kind,
 		sitzkind,
@@ -91,6 +92,8 @@
 		klappe: `M${x} ${y - h * 0.62}L${x + b * 0.14} ${y}L${x + b * 0.26} ${y}Z`,
 		schnuere: `M${x - b / 2 + 4} ${y - 4}L${x - b / 2 - 14} ${y + 4}M${x + b / 2 - 4} ${y - 4}L${x + b / 2 + 14} ${y + 4}M${x} ${y - h}L${x - b * 0.62} ${y + 2}`,
 		stange: `M${x} ${y - h}v${-h * 0.3}`,
+		naht: `M${x + b * 0.13} ${y - h * 0.74}L${x + b * 0.2} ${y}M${x + b * 0.27} ${y - h * 0.46}L${x + b * 0.35} ${y}M${x - b * 0.13} ${y - h * 0.74}L${x - b * 0.24} ${y}`,
+		saum: `M${x - b / 2 + 2} ${y - 2.5}H${x - b * 0.14}M${x + b * 0.27} ${y - 2.5}H${x + b / 2 - 2}`,
 		fahne: `M${x} ${y - h * 1.3}l${h * 0.28} ${h * 0.08}l${-h * 0.28} ${h * 0.08}Z`
 	});
 	const ZELT = zelt(744, 252, 116, 64);
@@ -137,6 +140,9 @@
 	)
 		.map(([x, y, h]) => buschel(x, y, h))
 		.join('');
+	/* Feine Halme auf beiden Wiesen, dazu Maserung und Moos an Holz und Steinen. */
+	const HALME_MITTE = halme(MITTE, { zahl: 130, tief: 14, hoehe: 4, saat: 71 });
+	const HALME_VORNE = halme(VORNE, { zahl: 190, tief: 14, hoehe: 5.5, saat: 72 });
 
 	/* Lichterkette an der Wimpelleine (Abend, Nacht). */
 	const LICHTER = Array.from({ length: 9 }, (_, i) => {
@@ -212,6 +218,7 @@
 		<!-- mittlerer Hügel -->
 		<path class="mitte" d={mitte.flaeche} />
 		<path class="kante" d={mitte.kante} />
+		<path class="halme" d={HALME_MITTE} />
 
 		<!-- Drachen am Himmel, die Schnur führt zur Wiese -->
 		{#if !f.leuchten}
@@ -261,12 +268,15 @@
 		<path class="stange" d="M610 254v-44" />
 		<path class="schild" d="M598 214h26l7 5-7 5h-26zM622 228h-24l-7 5 7 5h24z" />
 		<path class="schild-kante" d="M598 214h26l7 5M622 228h-24l-7 5" />
+		<path class="naht" d="M601 217.500h9M603 221h17M612 217h10M600 231.500h12M598 235h20" />
 
 		<!-- Zelte -->
 		{#each [ZELT, ZELT_KLEIN] as z, i (i)}
 			<path class="schnur" d={z.schnuere} />
 			<path class={i ? 'zelt2' : 'zelt'} d={z.licht} />
 			<path class={i ? 'zelt2-schatten' : 'zelt-schatten'} d={z.schatten} />
+			<path class="naht" d={z.naht} />
+			<path class="naht gestrichelt" d={z.saum} />
 			<path class="zelt-tuer" d={z.tuer} />
 			<path class="zelt-klappe" d={z.klappe} />
 			<path class="stange" d={z.stange} />
@@ -298,6 +308,10 @@
 			<path class="flamme blass" d="M856 252c-8-6-4-12 0-18 4 6 8 11 0 18Z" />
 		{/if}
 		<path class="stein" d={STEINE} />
+		<path
+			class="steinlicht"
+			d="M831 256q3-2 6 0M841.500 259q3-2 5 0M853 260q3-2 6 0M865.500 258q3-2 5 0"
+		/>
 		{#if !f.leuchten}
 			<circle class="ball" cx="900" cy="262" r="7" />
 			<path class="ball-naht" d="M893 262h14M900 255v14" />
@@ -323,6 +337,7 @@
 		<!-- Wiese vorn mit Weg -->
 		<path class="vorne" d={vorne.flaeche} />
 		<path class="kante" d={vorne.kante} />
+		<path class="halme" d={HALME_VORNE} />
 		<path class="weg" d="M584 300c16-20 28-32 26-44h16c8 14-2 28-8 44Z" />
 		<path class="gras" d={GRAS} />
 
@@ -605,6 +620,31 @@
 	.gras {
 		stroke: var(--l-gras);
 		stroke-width: 2;
+	}
+	.halme {
+		fill: none;
+		stroke: var(--l-baum);
+		stroke-width: 0.8;
+		stroke-linecap: round;
+		opacity: 0.45;
+	}
+	/* Nähte, Maserung und Lichtkanten als Schatten bzw. Schimmer: passt zu jeder Tageszeit. */
+	.naht {
+		fill: none;
+		stroke: #2b2116;
+		stroke-width: 0.7;
+		stroke-linecap: round;
+		opacity: 0.22;
+	}
+	.gestrichelt {
+		stroke-dasharray: 2 1.6;
+	}
+	.steinlicht {
+		fill: none;
+		stroke: #fff;
+		stroke-width: 1;
+		stroke-linecap: round;
+		opacity: 0.35;
 	}
 	@media print {
 		.kulisse {
