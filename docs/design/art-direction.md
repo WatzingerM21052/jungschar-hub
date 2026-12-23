@@ -124,14 +124,16 @@ Die Serie wird nicht von Hand gezeichnet, sondern mit zwei kleinen Skripten erze
 | Szenen je Tageszeit (6.12.): 4–6 je Welt und Tageszeit, auch im Wald | `static/landschaft/<welt>/szene-<zeit>-<id>.svg`, Leuchtendes in `…-licht.svg` | `tools/bildwelt/landschaft-szenen.mjs` (Figuren in `landschaft-figuren.mjs`), schreibt auch `lib/landschaft/szenen-liste.ts` | `Landschaft.svelte`, Auswahl `lib/landschaft/szenenwahl.ts` |
 | Fußzeilen-Kulisse je Theme (6.12.): Wald behält die Wiesenkulisse, sonst Ausschnitt der Welt mit derselben Szene | dieselben Dateien wie Welten und Szenen | – | `WeltKulisse.svelte` in `Fusszeile.svelte`, Szene über `aktuelleSzene` |
 | Hell/Dunkel (7.12., #41): dunkle Palette je Theme in Nachtfarben, im Dunkeln immer die Nachtfassung der Welten und Szenen, Papier gedämpft hell (`.hell-bleiben`), Leitungs-Dorf abgedunkelt | – | – | `dunkel.css` aus `tools/darstellung/dunkel.mjs`, Schalter in den Einstellungen |
-| Aktions-Titelbilder (3:2): Herbstausflug, Sternsingen, Jungscharlager, Ersatzbild | `static/bilder/aktionen/` | `node tools/bildwelt/bilder.mjs` | Aktionskarten und Aktionsdetail |
+| Aktions-Titelbilder (3:2): Herbstausflug, Sternsingen, Jungscharlager, Ersatzbild (neu gezeichnet 23.12.) | `static/bilder/aktionen/` | `node tools/bildwelt/titelbilder.mjs` | Aktionskarten und Aktionsdetail |
 | Album-Cover (16:10): Erntedank, Jungschar-Start, Lager, Ersatzbild | `static/bilder/alben/` | ebenso | Galerie |
-| Vignetten (D2, 160 × 160): Zelt, Wegweiser, Lagerfeuer, Leuchter, Weihrauchfass, Altarglocke, Vortragekreuz, Gewand, Kalenderblatt, Kirche, Lichtung | `static/bilder/vignetten/` | ebenso | `Leer.svelte` (Eigenschaft `bild`), `Buehne.svelte`, Musterseite |
+| Vignetten (D2, 160 × 160): Zelt, Wegweiser, Lagerfeuer, Leuchter, Weihrauchfass, Altarglocke, Vortragekreuz, Gewand, Kalenderblatt, Kirche, Lichtung | `static/bilder/vignetten/` | `node tools/bildwelt/bilder.mjs` | `Leer.svelte` (Eigenschaft `bild`), `Buehne.svelte`, Musterseite |
 | Szene „Kirchweg“ (D2), breit und schmal | `static/bilder/szenen/` | ebenso | noch nicht eingesetzt (D3/D4) |
-| Abzeichen: sechs Aufnäher des Katalogs und der freie Platz | `static/bilder/abzeichen/` | ebenso | `AbenteuerPass.svelte` |
-| Fundstücke: Flasche, Kappe, Schuh, Jacke, Federpennal, Fundkiste | `static/bilder/fundstuecke/` | ebenso | Fundbüro (Feld `bild` am Fundstück) |
+| Abzeichen: sechs Aufnäher des Katalogs und der freie Platz | `static/bilder/abzeichen/` | `titelbilder.mjs`, der freie Platz `bilder.mjs` | `AbenteuerPass.svelte` |
+| Fundstücke: Flasche, Kappe, Schuh, Jacke, Federpennal, Fundkiste | `static/bilder/fundstuecke/` | Schuh `titelbilder.mjs`, die übrigen sind eigene Dateien ohne Skript | Fundbüro (Feld `bild` am Fundstück) |
 
 - **Zuordnung:** `apps/web/src/lib/bilder.ts`. Unbekannte Inhalte bekommen das Ersatzbild ihrer Familie. Kommt später ein echtes, freigegebenes Foto, füllt es dieselbe Fläche.
+- **Titelbilder (23.12.):** werden auf der Detailseite bis 3:1 beschnitten, Wichtiges gehört bei 1200 × 800 zwischen y 230 und 575.
+- **Verkleinern:** `npm run build` lässt am Ende SVGO über alle SVGs im Build laufen (`tools/bildwelt/verkleinern.mjs`). Die Dateien im Repo bleiben, wie die Skripte sie schreiben.
 - **Neues Bild:** im Skript einen Block ergänzen (Bausteine `landschaft()`, `zelt()`, `wegweiser()`, `feuer()`, `fichte()`, `laubbaum()`), Skript laufen lassen, in `lib/bilder.ts` eintragen. Der Test `lib/bilder.spec.ts` prüft, dass jede Datei da ist und keine Schrift, kein eingebettetes Bild und keine fremde Adresse enthält.
 - **Welten und Szenen (6.12.):**
   - Das Lagerbild jeder Welt hat keine Menschen. Figuren kommen aus der Szene, die als eigene Ebene mit denselben Maßen über dem Lagerplatz liegt. Das Feuer steht in allen Welten an derselben Stelle (M − 22, y 246), darum passen die Feuer-Szenen überall.

@@ -55,7 +55,7 @@
 			{#each tage as t (t.tag)}
 				<button
 					type="button"
-					class={{ heute: t.tag === heute, voll: t.zahl > 0 }}
+					class={['streifen-tag', { heute: t.tag === heute, voll: t.zahl > 0 }]}
 					disabled={t.zahl === 0}
 					aria-pressed={gewaehlt === t.tag}
 					aria-label="{t.lang}: {t.zahl === 0

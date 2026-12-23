@@ -11,7 +11,12 @@ export default defineConfig({
 	// aus dem Speicher und die Tests beeinflussten einander.
 	use: { baseURL: 'http://127.0.0.1:4173', serviceWorkers: 'block' },
 	testMatch: '**/*.e2e.{ts,js}',
-	expect: { timeout: 10_000 },
+	expect: {
+		timeout: 10_000,
+		// Bildvergleich (bildvergleich.e2e.ts): kleine Unterschiede beim Kantenglätten sind egal.
+		toHaveScreenshot: { maxDiffPixelRatio: 0.002 }
+	},
+	snapshotPathTemplate: 'bildvergleich/{projectName}/{arg}{ext}',
 	retries: process.env.CI ? 2 : 0,
 	// Lokal nur ein Browser gleichzeitig: Mehrere parallele Chromium-Instanzen
 	// brachten Seitenaufrufe bei wenig freiem Arbeitsspeicher zum Hängen.
