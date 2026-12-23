@@ -266,4 +266,15 @@
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 3px;
 	}
+	/* Handy: Alles samt Fußzeile passt ohne Scrollen auf den Schirm. */
+	@media (max-width: 959px) {
+		.fehler {
+			gap: var(--abstand-4);
+			min-height: 0;
+			padding-bottom: 72px;
+		}
+		.wegweiser {
+			padding-bottom: 56px;
+		}
+	}
 </style>
