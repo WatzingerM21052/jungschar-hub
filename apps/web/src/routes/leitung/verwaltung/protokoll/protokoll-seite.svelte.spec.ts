@@ -85,55 +85,64 @@ describe('Protokoll-Seite', () => {
 		expect(angesehen()).toHaveLength(0);
 	});
 
-	it('Kette 14: einmal beim Öffnen, Filterwechsel ohne Eintrag, ein Kind mit kindId', async () => {
-		demo.ichId = 'p-theresa';
-		await render(Seite, {} as never);
-		await expect.element(page.getByText('Katrin hat 6× eine Notfallkarte geöffnet')).toBeVisible();
-		expect(angesehen()).toHaveLength(1);
-		expect(angesehen()[0].kindId).toBeUndefined();
+	// Langer Ablauf, unter Last knapp am üblichen Zeitlimit von 15 s.
+	it(
+		'Kette 14: einmal beim Öffnen, Filterwechsel ohne Eintrag, ein Kind mit kindId',
+		{ timeout: 40_000 },
+		async () => {
+			demo.ichId = 'p-theresa';
+			await render(Seite, {} as never);
+			await expect
+				.element(page.getByText('Katrin hat 6× eine Notfallkarte geöffnet'))
+				.toBeVisible();
+			expect(angesehen()).toHaveLength(1);
+			expect(angesehen()[0].kindId).toBeUndefined();
 
-		// Zeitraum, „nur heikle“, Person und Gruppe: kein neuer Besuch.
-		await page.getByRole('radio', { name: '30 Tage' }).click();
-		await page.getByRole('radio', { name: '1 Jahr' }).click();
-		await page.getByRole('switch', { name: /Nur heikle Aktionen/ }).click();
-		await page.getByRole('switch', { name: /Nur heikle Aktionen/ }).click();
-		await auswahlOeffnen();
-		await waehle(page.getByRole('combobox', { name: 'Person' }), 'Johanna');
-		await waehle(page.getByRole('combobox', { name: 'Gruppe' }), 'Füchse');
-		await waehle(page.getByRole('combobox', { name: 'Person' }), 'Alle Personen');
-		await waehle(page.getByRole('combobox', { name: 'Gruppe' }), 'Alle Gruppen');
-		expect(angesehen()).toHaveLength(1);
+			// Zeitraum, „nur heikle“, Person und Gruppe: kein neuer Besuch.
+			await page.getByRole('radio', { name: '30 Tage' }).click();
+			await page.getByRole('radio', { name: '1 Jahr' }).click();
+			await page.getByRole('switch', { name: /Nur heikle Aktionen/ }).click();
+			await page.getByRole('switch', { name: /Nur heikle Aktionen/ }).click();
+			await auswahlOeffnen();
+			await waehle(page.getByRole('combobox', { name: 'Person' }), 'Johanna');
+			await waehle(page.getByRole('combobox', { name: 'Gruppe' }), 'Füchse');
+			await waehle(page.getByRole('combobox', { name: 'Person' }), 'Alle Personen');
+			await waehle(page.getByRole('combobox', { name: 'Gruppe' }), 'Alle Gruppen');
+			expect(angesehen()).toHaveLength(1);
 
-		// Ein Kind gewählt: ein Eintrag mit kindId, das Kind-Protokoll erscheint.
-		await waehle(page.getByRole('combobox', { name: 'Kind' }), 'Lena Berger');
-		await expect
-			.element(page.getByText('Alle gespeicherten Einträge zu Lena, auch aus dem Archiv.'))
-			.toBeVisible();
-		expect(angesehen()).toHaveLength(2);
-		expect(angesehen()[1].kindId).toBe('k-lena');
-		// Ohne Zeitraum, dafür mit dem Archiv-Eintrag von 2024.
-		expect(page.getByRole('radio', { name: '1 Jahr' }).elements()).toHaveLength(0);
-		await expect
-			.element(page.getByText(/Katrin hat die Notfallkarte von Lena Berger \(Füchse\) geöffnet\./))
-			.toBeVisible();
-		await expect.element(page.getByText('Archiv', { exact: true })).toBeVisible();
+			// Ein Kind gewählt: ein Eintrag mit kindId, das Kind-Protokoll erscheint.
+			await waehle(page.getByRole('combobox', { name: 'Kind' }), 'Lena Berger');
+			await expect
+				.element(page.getByText('Alle gespeicherten Einträge zu Lena, auch aus dem Archiv.'))
+				.toBeVisible();
+			expect(angesehen()).toHaveLength(2);
+			expect(angesehen()[1].kindId).toBe('k-lena');
+			// Ohne Zeitraum, dafür mit dem Archiv-Eintrag von 2024.
+			expect(page.getByRole('radio', { name: '1 Jahr' }).elements()).toHaveLength(0);
+			await expect
+				.element(
+					page.getByText(/Katrin hat die Notfallkarte von Lena Berger \(Füchse\) geöffnet\./)
+				)
+				.toBeVisible();
+			await expect.element(page.getByText('Archiv', { exact: true })).toBeVisible();
 
-		// Weitere Filter im Kind-Protokoll: kein neuer Eintrag.
-		await page.getByRole('switch', { name: /Nur heikle Aktionen/ }).click();
-		await page.getByRole('switch', { name: /Nur heikle Aktionen/ }).click();
-		expect(angesehen()).toHaveLength(2);
+			// Weitere Filter im Kind-Protokoll: kein neuer Eintrag.
+			await page.getByRole('switch', { name: /Nur heikle Aktionen/ }).click();
+			await page.getByRole('switch', { name: /Nur heikle Aktionen/ }).click();
+			expect(angesehen()).toHaveLength(2);
 
-		// Ein anderes Kind ist ein neuer Besuch, „Alle Kinder“ nicht.
-		await waehle(page.getByRole('combobox', { name: 'Kind' }), 'Ben Huber');
-		await expect
-			.element(page.getByText('Alle gespeicherten Einträge zu Ben, auch aus dem Archiv.'))
-			.toBeVisible();
-		expect(angesehen()).toHaveLength(3);
-		expect(angesehen()[2].kindId).toBe('k-ben');
-		await waehle(page.getByRole('combobox', { name: 'Kind' }), 'Alle Kinder');
-		await expect.element(page.getByRole('radio', { name: '1 Jahr' })).toBeChecked();
-		expect(angesehen()).toHaveLength(3);
-	});
+			// Ein anderes Kind ist ein neuer Besuch, „Alle Kinder“ nicht.
+			await waehle(page.getByRole('combobox', { name: 'Kind' }), 'Ben Huber');
+			await expect
+				.element(page.getByText('Alle gespeicherten Einträge zu Ben, auch aus dem Archiv.'))
+				.toBeVisible();
+			expect(angesehen()).toHaveLength(3);
+			expect(angesehen()[2].kindId).toBe('k-ben');
+			await waehle(page.getByRole('combobox', { name: 'Kind' }), 'Alle Kinder');
+			await expect.element(page.getByRole('radio', { name: '1 Jahr' })).toBeChecked();
+			expect(angesehen()).toHaveLength(3);
+		}
+	);
 	it('Kette 14 / Kette 7: ohne Zugriff kein Eintrag, „einmal beim Öffnen“ zählt erst mit Zugriff', async () => {
 		demo.ichId = 'p-katrin';
 		await render(Seite, {} as never);

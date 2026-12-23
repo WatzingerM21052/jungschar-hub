@@ -136,12 +136,24 @@ describe('Demo-Zustand: Leitung', () => {
 		]);
 	});
 
-	it('vergibt Abzeichen nur einmal pro Kind', () => {
-		expect(abzeichenVergeben('rallye', ['k-lena', 'k-clara'], '2026-10-18')).toBe(1);
+	it('vergibt Abzeichen einmal je Erlebnis: am selben Tag nicht doppelt, sonst schon', () => {
+		const rallye = () => demo.abzeichen['k-lena'].filter((a) => a.id === 'rallye');
+		const [erste] = rallye();
+		expect(abzeichenVergeben('rallye', ['k-lena', 'k-clara'], erste.datum)).toBe(1);
 		expect(demo.abzeichen['k-clara']).toEqual([
-			{ id: 'rallye', datum: '2026-10-18', von: demo.ichId }
+			{ id: 'rallye', datum: erste.datum, von: demo.ichId }
 		]);
-		expect(demo.abzeichen['k-lena'].filter((a) => a.id === 'rallye')).toHaveLength(1);
+		expect(rallye()).toHaveLength(1);
+		// Zwei weitere im selben Jungscharjahr.
+		expect(abzeichenVergeben('rallye', ['k-lena'], '2026-10-18')).toBe(1);
+		expect(abzeichenVergeben('rallye', ['k-lena'], '2026-10-25')).toBe(1);
+		expect(rallye()).toHaveLength(3);
+		// Abnehmen trifft nur die eine Vergabe, ohne Datum die neueste.
+		expect(abzeichenEntfernen('k-lena', 'rallye', '2026-10-18')).toBe(true);
+		expect(rallye().map((a) => a.datum)).toEqual([erste.datum, '2026-10-25']);
+		expect(abzeichenEntfernen('k-lena', 'rallye', '2026-10-18')).toBe(false);
+		expect(abzeichenEntfernen('k-lena', 'rallye')).toBe(true);
+		expect(rallye()).toEqual([erste]);
 	});
 
 	it('Abzeichen-Katalog: anlegen, ändern, löschen; Kinder behalten gelöschte (User 30.11.)', () => {
@@ -321,7 +333,7 @@ describe('Demo-Zustand: Leitung', () => {
 	});
 
 	it('protokolliert vergebene und entfernte Abzeichen je Kind', () => {
-		abzeichenVergeben('rallye', ['k-lena', 'k-clara'], '2026-10-18');
+		abzeichenVergeben('rallye', ['k-lena', 'k-clara'], '2026-09-26');
 		abzeichenEntfernen('k-lena', 'rallye');
 		expect(demo.protokoll.map((e) => [e.aktion, e.kindId, e.abzeichenId])).toEqual([
 			['abzeichen-vergeben', 'k-clara', 'rallye'],

@@ -71,7 +71,7 @@
 	];
 	const monat = (iso: string) => `${MONATE[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 
-	let entfernen = $state<AbzeichenArt | null>(null);
+	let entfernen = $state<{ art: AbzeichenArt; datum: string } | null>(null);
 	let entfernenOffen = $state(false);
 </script>
 
@@ -127,7 +127,7 @@
 						</span>
 						<span class="anlass">{a.art.wofuer}</span>
 					</div>
-					{#if entfernbar && abzeichenEntfernbar(kind.id, a.art.id)}
+					{#if entfernbar && abzeichenEntfernbar(kind.id, a.art.id, a.datum)}
 						<MehrMenue
 							bezeichnung={ohneTrennung(a.art.titel)}
 							eintraege={[
@@ -135,7 +135,7 @@
 									text: 'Abzeichen entfernen',
 									gefahr: true,
 									aktion: () => {
-										entfernen = a.art;
+										entfernen = { art: a.art, datum: a.datum };
 										entfernenOffen = true;
 									}
 								}
@@ -163,12 +163,12 @@
 		gefaehrlich
 		onbestaetigen={() => {
 			if (!entfernen) return;
-			abzeichenEntfernen(kind.id, entfernen.id);
-			melden(`„${ohneTrennung(entfernen.titel)}“ ist bei ${kind.vorname} entfernt.`);
+			abzeichenEntfernen(kind.id, entfernen.art.id, entfernen.datum);
+			melden(`„${ohneTrennung(entfernen.art.titel)}“ ist bei ${kind.vorname} entfernt.`);
 		}}
 	>
-		<strong>{ohneTrennung(entfernen.titel)}</strong> verschwindet aus dem Abenteuer-Pass von {kind.vorname}.
-		Die Familie sieht es danach nicht mehr.
+		<strong>{ohneTrennung(entfernen.art.titel)}</strong> vom {datumText(entfernen.datum)} verschwindet
+		aus dem Abenteuer-Pass von {kind.vorname}. Die Familie sieht es danach nicht mehr.
 	</Bestaetigung>
 {/if}
 

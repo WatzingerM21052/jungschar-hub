@@ -68,7 +68,12 @@ describe('Abzeichen: Katalog', () => {
 		await expect
 			.element(page.getByText(/^3 von 9 Kindern haben es · zuletzt am 26\.09\.2026$/))
 			.toBeVisible();
-		await expect.element(page.getByRole('checkbox', { name: /^Lena/ })).toBeDisabled();
+		// Gesperrt nur für den Tag, an dem sie es schon hat (User 23.12.: mehrere Lager).
+		const lena = page.getByRole('checkbox', { name: /^Lena/ });
+		await expect.element(lena).toHaveAccessibleName(/zuletzt 26\.09\.2026/);
+		await expect.element(lena).toBeEnabled();
+		await page.getByLabelText('Vergeben am').fill('2026-09-26');
+		await expect.element(lena).toBeDisabled();
 	});
 
 	it('Filter „Noch nie vergeben“ zeigt nur, was in der Gruppe noch niemand hat', async () => {
@@ -111,6 +116,21 @@ describe('Abzeichen: vergeben', () => {
 		expect(demo.abzeichen[annaK.id].some((a) => a.id === 'martinsfest')).toBe(false);
 	});
 
+	it('zum zweiten Mal vergeben: kommt dazu, Rückgängig lässt das erste stehen', async () => {
+		const rallye = () => demo.abzeichen['k-lena'].filter((a) => a.id === 'rallye');
+		const [erste] = rallye().map((a) => a.datum);
+		zeigen();
+		await kachel('Rallye').click();
+		await page.getByRole('checkbox', { name: /^Lena/ }).click();
+		await page.getByRole('button', { name: 'An 1 Kind vergeben' }).click();
+		await page.getByRole('button', { name: 'Ja, vergeben' }).click();
+		await expect.poll(() => rallye().map((a) => a.datum)).toEqual([erste, HEUTE]);
+		// Gezählt werden Kinder, nicht Vergaben.
+		await expect.element(page.getByText(/^3 von 9 Kindern haben es/)).toBeVisible();
+		meldungen.liste.at(-1)!.rueckgaengig!();
+		expect(rallye().map((a) => a.datum)).toEqual([erste]);
+	});
+
 	it('Datum in der Zukunft geht nicht', async () => {
 		zeigen();
 		await kachel(/^Martins/).click();
@@ -119,7 +139,7 @@ describe('Abzeichen: vergeben', () => {
 		await expect.element(page.getByRole('button', { name: 'An 1 Kind vergeben' })).toBeDisabled();
 	});
 
-	it('Schnellauswahl: wer zuletzt da war, ohne die, die es schon haben', async () => {
+	it('Schnellauswahl: wer zuletzt da war, ohne die, die es für heute schon haben', async () => {
 		zeigen();
 		await kachel('Rallye').click();
 		const knopf = page.getByRole('button', { name: /^Wer am .* da war$/ });
@@ -127,8 +147,8 @@ describe('Abzeichen: vergeben', () => {
 		const stunde = demo.termine
 			.filter((t) => t.gruppe === 'fuechse' && t.id in demo.anwesenheit && t.start <= HEUTE)
 			.sort((a, b) => b.start.localeCompare(a.start))[0];
-		const erwartet = demo.anwesenheit[stunde.id].filter(
-			(id) => !demo.abzeichen[id]?.some((a) => a.id === 'rallye')
+		const erwartet = demo.anwesenheit[stunde.id].filter((id) =>
+			demo.kinder.find((k) => k.id === id)?.gruppen.includes('fuechse')
 		).length;
 		await expect
 			.element(page.getByRole('button', { name: new RegExp(`^An ${erwartet} Kind`) }))
@@ -199,6 +219,18 @@ describe('Abzeichen: Sammeltafel', () => {
 		await feld('Clara: Rallye').click();
 		expect(hat(clara.id, rallye.id)).toBe(false);
 		expect(meldungen.liste.at(-1)?.text).toContain('zurückgenommen');
+	});
+
+	it('frühere Vergaben bleiben und werden gezählt', async () => {
+		designSetzen('abzeichen', 'tafel');
+		zeigen();
+		const rallye = () => demo.abzeichen['k-lena'].filter((a) => a.id === 'rallye').length;
+		await feld('Lena: Rallye, schon 1-mal').click();
+		await expect.element(feld('Lena: Rallye, schon 1-mal')).toHaveAttribute('aria-pressed', 'true');
+		expect(rallye()).toBe(2);
+		expect(feld('Lena: Rallye, schon 1-mal').element().textContent?.trim()).toBe('2');
+		await feld('Lena: Rallye, schon 1-mal').click();
+		expect(rallye()).toBe(1);
 	});
 
 	it('jede Größe passt: höchstens 8 Abzeichen und 60 Kinder auf einmal', async () => {

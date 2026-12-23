@@ -405,8 +405,9 @@ export function demoZuruecksetzen(): void {
 const ohneDoppelte = (liste: string[]) => liste.filter((x, i) => liste.indexOf(x) === i);
 
 /**
- * Ein Abzeichen an mehrere Kinder vergeben. Wer es schon hat, bekommt es nicht
- * doppelt. In der Leitungsansicht nur an Kinder, bei denen die Person am
+ * Ein Abzeichen an mehrere Kinder vergeben, einmal je Erlebnis: Am selben Tag
+ * bekommt es niemand doppelt, an einem anderen schon (User 23.12.: mehrere
+ * Lager, auch im selben Jahr). In der Leitungsansicht nur an Kinder, bei denen die Person am
  * `datum` im Team mithelfen darf (`teamDarfKind`, Paket 5c: eigene Gruppen,
  * eine laufende Einteilung oder Verwaltung); andere und unbekannte Kinder
  * werden übersprungen (Extra-Welle nach dem Gesamt-Review). Gibt zurück, wie
@@ -422,7 +423,7 @@ export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: 
 		// Erst zuweisen, dann lesen: `??=` gäbe das rohe Array zurück, nicht den reaktiven Proxy.
 		if (!demo.abzeichen[kind]) demo.abzeichen[kind] = [];
 		const liste = demo.abzeichen[kind];
-		if (!liste.some((a) => a.id === abzeichenId)) {
+		if (!hatAbzeichenAm(kind, abzeichenId, datum)) {
 			liste.push({ id: abzeichenId, datum, von: demo.ichId });
 			neu++;
 			protokollieren('abzeichen-vergeben', { kindId: kind, abzeichenId });
@@ -1480,6 +1481,18 @@ export function abzeichenArtLoeschen(id: string): (() => void) | null {
 	};
 }
 
+/** Hat das Kind dieses Abzeichen schon für diesen Tag? */
+export const hatAbzeichenAm = (kindId: string, abzeichenId: string, datum: string): boolean =>
+	demo.abzeichen[kindId]?.some(
+		(a) => a.id === abzeichenId && a.datum.slice(0, 10) === datum.slice(0, 10)
+	) ?? false;
+
+/** Die Vergabe von diesem Tag, ohne Datum die neueste. */
+const vergabeVon = (kindId: string, abzeichenId: string, datum?: string) =>
+	(demo.abzeichen[kindId] ?? [])
+		.filter((a) => a.id === abzeichenId && (!datum || a.datum === datum))
+		.toSorted((a, b) => b.datum.localeCompare(a.datum))[0];
+
 /** Wie viele Kinder ein Abzeichen haben (für die Rückfrage beim Löschen). */
 export const abzeichenTraeger = (id: string) =>
 	Object.values(demo.abzeichen).filter((liste) => liste.some((a) => a.id === id)).length;
@@ -1490,19 +1503,24 @@ export const abzeichenTraeger = (id: string) =>
  * Vergaben, wenn ihre Einteilung am Vergabetag galt (Wunsch 25.10.: alles,
  * was man hinzufügt, muss man auch wieder entfernen können).
  */
-export function abzeichenEntfernbar(kindId: string, abzeichenId: string): boolean {
+export function abzeichenEntfernbar(kindId: string, abzeichenId: string, datum?: string): boolean {
 	if (glRechtFehlt('abzeichen')) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
-	const eintrag = demo.abzeichen[kindId]?.find((a) => a.id === abzeichenId);
+	const eintrag = vergabeVon(kindId, abzeichenId, datum);
 	if (!kind || !eintrag) return false;
 	if (leitungDarfKindSchreiben(kind)) return true;
 	return eintrag.von === demo.ichId && leitungDarfMithelfen(kind, eintrag.datum);
 }
 
-/** Leitung: Abzeichen wieder entfernen (Rechte siehe `abzeichenEntfernbar`). Gibt zurück, ob es geklappt hat. */
-export function abzeichenEntfernen(kindId: string, abzeichenId: string): boolean {
-	if (!abzeichenEntfernbar(kindId, abzeichenId)) return false;
-	demo.abzeichen[kindId] = demo.abzeichen[kindId].filter((a) => a.id !== abzeichenId);
+/**
+ * Leitung: eine Vergabe wieder entfernen, die vom `datum`, sonst die neueste
+ * (Rechte siehe `abzeichenEntfernbar`). Gleiche Abzeichen von anderen Tagen
+ * bleiben. Gibt zurück, ob es geklappt hat.
+ */
+export function abzeichenEntfernen(kindId: string, abzeichenId: string, datum?: string): boolean {
+	if (!abzeichenEntfernbar(kindId, abzeichenId, datum)) return false;
+	const eintrag = vergabeVon(kindId, abzeichenId, datum);
+	demo.abzeichen[kindId] = demo.abzeichen[kindId].filter((a) => a !== eintrag);
 	protokollieren('abzeichen-entfernt', { kindId, abzeichenId });
 	return true;
 }

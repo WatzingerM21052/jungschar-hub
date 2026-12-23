@@ -41,13 +41,7 @@
 		).length
 	);
 	const abzeichen = $derived(
-		kinder.reduce(
-			(summe, k) =>
-				summe +
-				demo.abzeichenKatalog.filter((a) => demo.abzeichen[k.id]?.some((x) => x.id === a.id))
-					.length,
-			0
-		)
+		kinder.reduce((summe, k) => summe + (demo.abzeichen[k.id]?.length ?? 0), 0)
 	);
 	const vorschau = $derived({
 		kinder: mehrzahl(kinder.length, 'Kind', 'Kinder'),

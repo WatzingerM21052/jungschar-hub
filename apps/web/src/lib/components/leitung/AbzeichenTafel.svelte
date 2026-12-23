@@ -3,7 +3,12 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import MarkenKreis from '#lib/components/MarkenKreis.svelte';
 	import type { AbzeichenArt } from '#lib/demo/gruppen.ts';
-	import { abzeichenEntfernen, abzeichenVergeben, demo } from '#lib/demo/zustand.svelte.ts';
+	import {
+		abzeichenEntfernen,
+		abzeichenVergeben,
+		demo,
+		hatAbzeichenAm
+	} from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { Kind } from '#lib/verwaltung/modell.ts';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -11,8 +16,9 @@
 	/*
 	 * Abzeichen als Sammeltafel (Entwurf „Runde 2“, User 6.12. wählbar):
 	 * Kinder × Abzeichen auf einen Blick. Ein Tipp auf ein Feld vergibt das
-	 * Abzeichen mit heutigem Datum oder nimmt es zurück, beides sofort und mit
-	 * Rückgängig (leicht umkehrbar, wie die Anwesenheit). Zuletzt vergebene
+	 * Abzeichen mit heutigem Datum oder nimmt das heutige zurück, beides sofort
+	 * und mit Rückgängig (leicht umkehrbar, wie die Anwesenheit). Frühere
+	 * bleiben und werden gezählt („3“); abnehmen lassen sie sich im Stammblatt. Zuletzt vergebene
 	 * Abzeichen stehen vorne. Jede Größe passt: höchstens 8 Abzeichen (Handy 3)
 	 * und 60 Kinder auf einmal, der Rest wird geblättert.
 	 */
@@ -35,8 +41,8 @@
 	const spaltenProSeite = $derived(breit.current ? 8 : 3);
 	const ohneTrennung = (t: string) => t.replaceAll('­', '');
 
-	const vergabe = (k: Kind, a: AbzeichenArt) =>
-		(demo.abzeichen[k.id] ?? []).find((v) => v.id === a.id);
+	const oft = (k: Kind, a: AbzeichenArt) =>
+		(demo.abzeichen[k.id] ?? []).filter((v) => v.id === a.id).length;
 
 	// Zuletzt vergeben (in diesen Kindern) zuerst, sonst A–Z wie im Katalog.
 	const spaltenAlle = $derived.by(() => {
@@ -61,26 +67,24 @@
 	const kindJetzt = $derived(Math.min(kindSeite, kindSeiten - 1));
 	const zeilen = $derived(kinder.slice(kindJetzt * SEITE, (kindJetzt + 1) * SEITE));
 
-	const anzahl = (a: AbzeichenArt) => kinder.filter((k) => vergabe(k, a)).length;
+	const anzahl = (a: AbzeichenArt) => kinder.filter((k) => oft(k, a) > 0).length;
 	const summe = (k: Kind) => (demo.abzeichen[k.id] ?? []).length;
 
 	function umschalten(k: Kind, a: AbzeichenArt) {
 		const titel = ohneTrennung(a.titel);
-		const vorher = vergabe(k, a);
-		if (vorher) {
-			const datum = vorher.datum;
-			if (!abzeichenEntfernen(k.id, a.id)) {
+		if (hatAbzeichenAm(k.id, a.id, heute)) {
+			if (!abzeichenEntfernen(k.id, a.id, heute)) {
 				melden(
 					`„${titel}“ hat jemand anderes vergeben. Zurücknehmen kann es die Gruppenleitung von ${name(k)}.`
 				);
 				return;
 			}
 			melden(`„${titel}“ bei ${name(k)} zurückgenommen.`, {
-				rueckgaengig: () => abzeichenVergeben(a.id, [k.id], datum)
+				rueckgaengig: () => abzeichenVergeben(a.id, [k.id], heute)
 			});
 		} else if (abzeichenVergeben(a.id, [k.id], heute) > 0) {
 			melden(`„${titel}“ an ${name(k)} vergeben.`, {
-				rueckgaengig: () => abzeichenEntfernen(k.id, a.id)
+				rueckgaengig: () => abzeichenEntfernen(k.id, a.id, heute)
 			});
 		}
 	}
@@ -88,7 +92,8 @@
 
 <section class="tafel" aria-label="Sammeltafel">
 	<p class="hinweis">
-		Tippen auf ein Feld vergibt das Abzeichen mit heutigem Datum oder nimmt es zurück.
+		Tippen auf ein Feld vergibt das Abzeichen mit heutigem Datum, noch einmal tippen nimmt es
+		zurück. Frühere bleiben; abnehmen kannst du sie im Stammblatt.
 	</p>
 	<div class="rahmen">
 		<table>
@@ -118,17 +123,21 @@
 							{#if summe(k)}<span class="summe" title="Abzeichen insgesamt">{summe(k)}</span>{/if}
 						</th>
 						{#each spalten as a (a.id)}
-							{@const hat = !!vergabe(k, a)}
+							{@const n = oft(k, a)}
+							{@const heuteSchon = hatAbzeichenAm(k.id, a.id, heute)}
 							<td>
 								<button
 									type="button"
 									class="feld"
-									class:hat
-									aria-pressed={hat}
-									aria-label="{name(k)}: {ohneTrennung(a.titel)}"
+									class:hat={n > 0}
+									class:heute={heuteSchon}
+									aria-pressed={heuteSchon}
+									aria-label="{name(k)}: {ohneTrennung(a.titel)}{n > (heuteSchon ? 1 : 0)
+										? `, schon ${n - (heuteSchon ? 1 : 0)}-mal`
+										: ''}"
 									onclick={() => umschalten(k, a)}
 								>
-									{#if hat}<Icon name="check" groesse={16} />{/if}
+									{#if n > 1}{n}{:else if n}<Icon name="check" groesse={16} />{/if}
 								</button>
 							</td>
 						{/each}
@@ -272,6 +281,14 @@
 	.feld.hat {
 		border: 2px solid var(--akzent-dunkel);
 		background: var(--akzent);
+		font-size: var(--text-klein);
+		font-weight: 700;
+	}
+	/* Heute vergeben: Ring, noch einmal tippen nimmt genau dieses zurück. */
+	.feld.heute {
+		box-shadow:
+			0 0 0 2px var(--flaeche),
+			0 0 0 4px var(--akzent-dunkel);
 	}
 	@media (max-width: 599px) {
 		.kind-name {

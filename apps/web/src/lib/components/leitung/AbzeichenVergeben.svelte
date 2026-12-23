@@ -26,7 +26,8 @@
 		abzeichenTraeger,
 		abzeichenVergeben,
 		demo,
-		glRechtFehlt
+		glRechtFehlt,
+		hatAbzeichenAm
 	} from '#lib/demo/zustand.svelte.ts';
 	import { feiern } from '#lib/feier.svelte.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
@@ -99,13 +100,16 @@
 	const stand = $derived.by(() => {
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur für die Rechnung, kein Zustand
 		const m = new Map<string, Stand>();
-		for (const k of kinder)
-			for (const v of demo.abzeichen[k.id] ?? []) {
+		for (const k of kinder) {
+			const vergaben = demo.abzeichen[k.id] ?? [];
+			for (const v of vergaben) {
 				const s = m.get(v.id) ?? { haben: 0, zuletzt: '' };
-				s.haben++;
 				if (v.datum > s.zuletzt) s.zuletzt = v.datum;
 				m.set(v.id, s);
 			}
+			// Kinder zählen, nicht Vergaben: Dasselbe Abzeichen gibt es öfter.
+			for (const id of new Set(vergaben.map((v) => v.id))) m.get(id)!.haben++;
+		}
 		return m;
 	});
 	const diesesJahr = (a: AbzeichenArt) => (stand.get(a.id)?.zuletzt ?? '') >= beginn;
@@ -203,8 +207,19 @@
 		artNachId.get(gewaehltId) ?? (mitBlatt ? undefined : (gezeigt[0]?.art ?? katalog[0]))
 	);
 	const blattOffen = $derived(mitBlatt && artNachId.has(gewaehltId));
+	/*
+	 * Einmal je Erlebnis (User 23.12.): gesperrt ist nur, wer es für den
+	 * gewählten Tag schon hat. Frühere Vergaben stehen als Hinweis dabei.
+	 */
+	let datum = $state(heute);
+	const datumGueltig = $derived(/^\d{4}-\d{2}-\d{2}$/.test(datum) && datum <= heute);
 	const hatSchon = (kindId: string) =>
-		!!abzeichen && (demo.abzeichen[kindId]?.some((a) => a.id === abzeichen.id) ?? false);
+		!!abzeichen && datumGueltig && hatAbzeichenAm(kindId, abzeichen.id, datum);
+	const zuletztAm = (kindId: string) =>
+		(demo.abzeichen[kindId] ?? []).reduce(
+			(d, a) => (a.id === abzeichen?.id && a.datum > d ? a.datum : d),
+			''
+		);
 
 	// Auswahl der Kinder; wechselt das Abzeichen oder die Gruppe, beginnt sie neu.
 	let auswahl = $derived.by(() => {
@@ -212,7 +227,9 @@
 		void (aktion ? aktion.termin.id : gruppe!.id);
 		return [] as string[];
 	});
-	const ohne = $derived(kinder.filter((k) => !hatSchon(k.id)));
+	// Wer nach einem Wechsel des Datums doch schon eines hat, zählt nicht mit.
+	const bekommen = $derived(auswahl.filter((id) => !hatSchon(id)));
+	const ohne = $derived(kinder.filter((k) => !zuletztAm(k.id)));
 
 	/*
 	 * Schnellauswahl aus einer Gruppenstunde: die letzte als Knopf, ältere
@@ -264,22 +281,20 @@
 		kinderSichtbar.slice(kindSeiteJetzt * SEITE, (kindSeiteJetzt + 1) * SEITE)
 	);
 
-	let datum = $state(heute);
-	const datumGueltig = $derived(/^\d{4}-\d{2}-\d{2}$/.test(datum) && datum <= heute);
-
 	let fragen = $state(false);
-	const gewaehlteNamen = $derived(kinder.filter((k) => auswahl.includes(k.id)).map(name));
+	const gewaehlteNamen = $derived(kinder.filter((k) => bekommen.includes(k.id)).map(name));
 	function vergeben() {
 		if (!abzeichen || !datumGueltig) return;
 		const id = abzeichen.id;
 		const titel = ohneTrennung(abzeichen.titel);
-		const vorher = auswahl.filter((k) => !hatSchon(k));
-		const neu = abzeichenVergeben(id, auswahl, datum);
-		const bekommen = vorher.filter((k) => demo.abzeichen[k]?.some((a) => a.id === id));
+		const am = datum;
+		const vorher = [...bekommen];
+		const neu = abzeichenVergeben(id, vorher, am);
+		const vergebenAn = vorher.filter((k) => hatAbzeichenAm(k, id, am));
 		auswahl = [];
 		melden(`„${titel}“ an ${neu} ${neu === 1 ? 'Kind' : 'Kinder'} vergeben.`, {
 			// Gleich danach umkehrbar; jedes Abnehmen landet wie im Stammblatt im Protokoll.
-			rueckgaengig: neu ? () => bekommen.forEach((k) => abzeichenEntfernen(k, id)) : undefined
+			rueckgaengig: neu ? () => vergebenAn.forEach((k) => abzeichenEntfernen(k, id, am)) : undefined
 		});
 		if (neu > 0) feiern();
 	}
@@ -448,6 +463,7 @@
 				<div class="kinder">
 					{#each kinderGezeigt as kind (kind.id)}
 						{@const schon = hatSchon(kind.id)}
+						{@const frueher = zuletztAm(kind.id)}
 						{@const da = !schon && warDa.has(kind.id)}
 						<label class="kind" class:gewaehlt={auswahl.includes(kind.id)} class:schon>
 							<input type="checkbox" value={kind.id} bind:group={auswahl} disabled={schon} />
@@ -456,6 +472,9 @@
 								{#if schon}<span class="notiz"><span class="unsichtbar">, </span>hat es schon</span
 									>{:else if da}<span class="notiz da"
 										><span class="unsichtbar">, </span>war dabei</span
+									>{/if}
+								{#if !schon && frueher}<span class="notiz"
+										><span class="unsichtbar">, </span>zuletzt {datumText(frueher)}</span
 									>{/if}
 							</span>
 						</label>
@@ -493,18 +512,18 @@
 			<input type="date" bind:value={datum} max={heute} required />
 		</label>
 		<p class="zusammenfassung" aria-live="polite">
-			{auswahl.length
-				? `${auswahl.length} ${auswahl.length === 1 ? 'Kind bekommt' : 'Kinder bekommen'} „${titel}“.`
+			{bekommen.length
+				? `${bekommen.length} ${bekommen.length === 1 ? 'Kind bekommt' : 'Kinder bekommen'} „${titel}“.`
 				: 'Kinder antippen oder oben schnell auswählen.'}
 		</p>
 		<Knopf
 			variante="haupt"
-			disabled={auswahl.length === 0 || !datumGueltig}
+			disabled={bekommen.length === 0 || !datumGueltig}
 			onclick={() => (fragen = true)}
 		>
-			{auswahl.length === 0
+			{bekommen.length === 0
 				? 'Erst Kinder auswählen'
-				: `An ${auswahl.length} ${auswahl.length === 1 ? 'Kind' : 'Kinder'} vergeben`}
+				: `An ${bekommen.length} ${bekommen.length === 1 ? 'Kind' : 'Kinder'} vergeben`}
 		</Knopf>
 	</div>
 {/snippet}
@@ -518,7 +537,7 @@
 			<Erklaerung
 				titel="Abzeichen vergeben"
 				label="So geht's"
-				text="Abzeichen gibt es für Erlebnisse, nicht für Leistung. Gib sie allen, die dabei waren. Die Familien sehen sie im Abenteuer-Pass."
+				text="Abzeichen gibt es für Erlebnisse, nicht für Leistung. Gib sie allen, die dabei waren, bei jedem Erlebnis neu. Die Familien sehen sie im Abenteuer-Pass."
 			/>
 			{#if pflegbar}
 				<Knopf onclick={neuesAbzeichen}><Icon name="plus" groesse={18} /> Neues Abzeichen</Knopf>
@@ -671,8 +690,8 @@
 	onbestaetigen={vergeben}
 >
 	„{ohneTrennung(abzeichen?.titel ?? '')}“ am {datumGueltig ? datumText(datum) : ''} für
-	{auswahl.length}
-	{auswahl.length === 1 ? 'Kind' : 'Kinder'}:
+	{bekommen.length}
+	{bekommen.length === 1 ? 'Kind' : 'Kinder'}:
 	{gewaehlteNamen.slice(0, NAMEN_IM_DIALOG).join(', ')}{gewaehlteNamen.length > NAMEN_IM_DIALOG
 		? ` und ${gewaehlteNamen.length - NAMEN_IM_DIALOG} weitere`
 		: ''}. Die Familien sehen es danach im Abenteuer-Pass.
