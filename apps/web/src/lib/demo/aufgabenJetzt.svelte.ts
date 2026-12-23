@@ -139,7 +139,12 @@ export function leitungsEinzelAufgaben(heute: string): EinzelAufgabe[] {
 		});
 
 	if (darf('anwesenheit'))
-		for (const t of anwesenheitOffen(demo.termine, demo.anwesenheit, eigeneIds, heute))
+		for (const t of anwesenheitOffen(
+			demo.termine.filter(istGruppenstunde),
+			demo.anwesenheit,
+			eigeneIds,
+			heute
+		))
 			liste.push({
 				id: `anwesenheit:${t.id}`,
 				art: 'anwesenheit',
@@ -157,7 +162,6 @@ export function leitungsEinzelAufgaben(heute: string): EinzelAufgabe[] {
 					t.start.slice(0, 10) >= heute &&
 					t.start.slice(0, 10) < ende &&
 					!t.programm &&
-					!demo.abgesagt.includes(t.id) &&
 					istGruppenstunde(t)
 			)
 			.sort((a, b) => a.start.localeCompare(b.start));

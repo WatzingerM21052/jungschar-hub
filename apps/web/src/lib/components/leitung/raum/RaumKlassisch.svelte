@@ -14,6 +14,7 @@
 	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
 	import { kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
+	import { istGruppenstunde } from '#lib/demo/wochenplan.svelte.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, mehrzahl } from '#lib/format.ts';
 	import {
@@ -85,7 +86,7 @@
 	);
 	const offenSichtbar = $derived(
 		anwesenheitOffen(
-			demo.termine,
+			demo.termine.filter(istGruppenstunde),
 			demo.anwesenheit,
 			gruppenListe.map((g) => g.id),
 			heute

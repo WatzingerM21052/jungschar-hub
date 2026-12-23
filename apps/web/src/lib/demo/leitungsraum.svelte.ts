@@ -129,6 +129,8 @@ export type GruppenStand = {
 	naechste: KalenderTermin | null;
 	/** Letzte Stunde ohne eingetragene Anwesenheit, wenn die jüngste offen ist. */
 	letzteOffen: KalenderTermin | null;
+	/** Alle vergangenen Stunden ohne eingetragene Anwesenheit (wie die Aufgaben). */
+	offeneListen: number;
 	/** Gab es überhaupt schon eine Stunde? */
 	hatVergangene: boolean;
 	anwesenheit: Anwesenheit | null;
@@ -139,9 +141,7 @@ export function gruppenStaende(heute: string): GruppenStand[] {
 	return sichtbareGruppen()
 		.map((gruppe): GruppenStand => {
 			const stunden = demo.termine
-				.filter(
-					(t) => t.gruppe === gruppe.id && istGruppenstunde(t) && !demo.abgesagt.includes(t.id)
-				)
+				.filter((t) => t.gruppe === gruppe.id && istGruppenstunde(t))
 				.sort((a, b) => a.start.localeCompare(b.start));
 			const vergangen = stunden.filter((t) => t.start.slice(0, 10) < heute);
 			const letzte = vergangen.at(-1);
@@ -150,6 +150,7 @@ export function gruppenStaende(heute: string): GruppenStand[] {
 				kinder: kinderDerGruppe(gruppe.id).length,
 				naechste: stunden.find((t) => t.start.slice(0, 10) >= heute) ?? null,
 				letzteOffen: letzte && !(letzte.id in demo.anwesenheit) ? letzte : null,
+				offeneListen: vergangen.filter((t) => !(t.id in demo.anwesenheit)).length,
 				hatVergangene: vergangen.length > 0,
 				anwesenheit: anwesenheitVierWochen([gruppe.id], heute)
 			};

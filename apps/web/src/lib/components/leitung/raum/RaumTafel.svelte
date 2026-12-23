@@ -176,8 +176,12 @@
 							</td>
 							<td data-titel="Wer war da?">
 								<StatusMarke
-									art={s.letzteOffen ? 'offen' : s.hatVergangene ? 'gut' : 'leer'}
-									text={s.letzteOffen ? 'offen' : s.hatVergangene ? 'erledigt' : '–'}
+									art={s.offeneListen ? 'offen' : s.hatVergangene ? 'gut' : 'leer'}
+									text={s.offeneListen
+										? `${zaehler(s.offeneListen)} offen`
+										: s.hatVergangene
+											? 'erledigt'
+											: '–'}
 								/>
 							</td>
 							<td data-titel="Anwesenheit"

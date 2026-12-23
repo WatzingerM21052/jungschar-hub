@@ -20,7 +20,7 @@
 		lagerStaende
 	} from '#lib/demo/leitungsraum.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
-	import { programmVon } from '#lib/demo/wochenplan.svelte.ts';
+	import { istGruppenstunde, programmVon } from '#lib/demo/wochenplan.svelte.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import type { IconName } from '#lib/icons.ts';
@@ -72,7 +72,9 @@
 	const info = $derived.by(() => {
 		if (!stand) return null;
 		const letzte = demo.termine
-			.filter((t) => t.gruppe === stand.gruppe.id && t.start.slice(0, 10) < heute)
+			.filter(
+				(t) => t.gruppe === stand.gruppe.id && t.start.slice(0, 10) < heute && istGruppenstunde(t)
+			)
 			.map((t) => t.start)
 			.sort()
 			.at(-1);

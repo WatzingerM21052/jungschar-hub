@@ -64,6 +64,18 @@ describe('Listen je Rolle', () => {
 		expect(aufgabe()).toBe(false);
 	});
 
+	it('Stand-Tafel und Aufgaben zählen dieselben offenen Listen, Abgesagtes fehlt in beiden', () => {
+		anmelden('leitung');
+		const tafel = () => gruppenStaende(heute)[0].offeneListen;
+		const offen = () => leitungsEinzelAufgaben(heute).filter((a) => a.art === 'anwesenheit');
+		const vorher = offen().length;
+		expect(vorher).toBeGreaterThan(0);
+		expect(tafel()).toBe(vorher);
+		demo.abgesagt.push(offen()[0].id.replace('anwesenheit:', ''));
+		expect(offen()).toHaveLength(vorher - 1);
+		expect(tafel()).toBe(vorher - 1);
+	});
+
 	it('reine Minis-Verantwortliche: nur Pfarr- und Minis-Termine, kein Lager', () => {
 		anmelden('minis');
 		const gruppen = new Set(kommendeTermine('2026-10-13').map((t) => t.gruppe));

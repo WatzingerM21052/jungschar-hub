@@ -68,4 +68,8 @@
 		color: var(--akzent);
 		text-underline-offset: 3px;
 	}
+	/* Ohne Fläche steht der Link auf Himmel und Bergen: Textfarbe statt Akzent. */
+	.frei a {
+		color: var(--text);
+	}
 </style>

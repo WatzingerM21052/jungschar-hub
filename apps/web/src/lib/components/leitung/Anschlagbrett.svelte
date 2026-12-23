@@ -119,7 +119,8 @@
 		min-height: 44px;
 		font-size: var(--text-mittel);
 		font-weight: 700;
-		color: var(--akzent);
+		/* Steht direkt auf Himmel und Bergen: Textfarbe statt Akzent. */
+		color: var(--text);
 		text-underline-offset: 3px;
 	}
 	/* Holzrahmen um die Korkfläche. */
