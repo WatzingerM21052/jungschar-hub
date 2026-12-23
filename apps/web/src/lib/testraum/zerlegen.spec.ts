@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { TESTFAMILIE_ID, testfamilieKinder } from '../demo/testfamilie';
 import { demo } from '../demo/zustand.svelte';
 import { NUR_GERAET, REGELN } from './sammlungen';
 import { pakete } from './verbindung';
@@ -18,6 +19,13 @@ describe('Sammlungen', () => {
 			.map((m) => m[1])
 			.filter((n) => n !== '_info');
 		expect(api.sort()).toEqual(Object.keys(REGELN).sort());
+	});
+
+	it('die Testfamilie (bleibt am Gerät) teilt keine Kennung mit den Testdaten', () => {
+		// 23.12.: Theo und Moritz gab es doppelt, darum fehlten zwei Kinder am Server.
+		const familie = [TESTFAMILIE_ID, ...testfamilieKinder.map((k) => k.id)];
+		const da = new Set([...demo.kinder, ...demo.konten].map((x) => x.id));
+		expect(familie.filter((id) => da.has(id))).toEqual([]);
 	});
 
 	it.each(Object.keys(REGELN))('%s: Testdaten überstehen Zerlegen und Zusammensetzen', (s) => {

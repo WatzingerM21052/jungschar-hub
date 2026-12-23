@@ -96,7 +96,7 @@ const roh: Roh[] = [
 		abzeichen: []
 	},
 	{
-		id: 'k-theo',
+		id: 'k-theo-s',
 		vorname: 'Theo',
 		geburtsdatum: '2018-06-12',
 		gruppe: 'wichtel',
@@ -143,7 +143,7 @@ const roh: Roh[] = [
 		)
 	},
 	{
-		id: 'k-moritz',
+		id: 'k-moritz-s',
 		vorname: 'Moritz',
 		geburtsdatum: '2013-10-03',
 		gruppe: 'adler',
