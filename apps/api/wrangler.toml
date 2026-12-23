@@ -1,12 +1,23 @@
 name = "jungschar-hub-api"
 main = "src/index.ts"
 compatibility_date = "2026-10-01"
+# Fest ans Konto der Jungschar gebunden, damit nie etwas in einem anderen Konto landet.
+account_id = "12e17d8eb5858e4a3ab795be0c07663f"
 
 # WICHTIG (Entscheidung 0001): D1-Datenbanken und R2-Buckets IMMER mit EU-Jurisdiktion anlegen:
 #   npx wrangler d1 create jungschar-hub --jurisdiction=eu
 #   npx wrangler r2 bucket create jungschar-hub-dateien --jurisdiction=eu
 # Die Jurisdiktion lässt sich nachträglich nicht mehr ändern.
 
+[[d1_databases]]
+binding = "DB"
+database_name = "jungschar-hub"
+database_id = "30c7b024-37df-452d-bd7e-05c1e080b6a8"
+migrations_dir = "migrations"
+
 [vars]
-# Erlaubte Herkunft des Frontends (CORS). Lokal: Vite-Dev-Server.
-ALLOWED_ORIGIN = "http://localhost:5173"
+# Erlaubte Herkunft des Frontends (CORS), mehrere mit Komma. Lokal steht sie in .dev.vars.
+ALLOWED_ORIGIN = "https://watzingerm21052.github.io"
+
+# Geheimnis, nie hier eintragen: TESTCODE (mindestens 16 Zeichen) öffnet den Testraum.
+#   npx wrangler secret put TESTCODE
