@@ -8,6 +8,7 @@
 // Blickrichtung nach vorn, 180 = gerade nach oben.
 
 const r1 = (n) => Math.round(n * 10) / 10;
+const r2 = (n) => Math.round(n * 100) / 100;
 
 export const HAUT = ['#f3cfac', '#e4b48e', '#c9926a', '#8d5a3b'];
 export const HAAR = {
@@ -112,7 +113,19 @@ export function figur(x, y, s, r, p, k, dazu = {}) {
 		`<path d="M${P(pk[0])}L${P(pk[1])}L${P(pk[2])}" fill="none" stroke="${farbe}" stroke-width="${r1(breite * s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 	const schuh = (F, farbe) => {
 		const v = plus(F, [0.55 * r, -0.15]);
-		return `<ellipse cx="${r1(x + v[0] * s)}" cy="${r1(y + v[1] * s)}" rx="${r1(1.05 * s)}" ry="${r1(0.55 * s)}" fill="${farbe}"/>`;
+		return `<ellipse cx="${r1(x + v[0] * s)}" cy="${r1(y + v[1] * s)}" rx="${r1(1.05 * s)}" ry="${r1(0.55 * s)}" fill="${farbe}"/>` +
+			// Sohle und Lichtkante
+			`<path d="M${r1(x + (v[0] - 0.8) * s)} ${r1(y + (v[1] + 0.42) * s)}h${r1(1.6 * s)}" stroke="#b9ab94" stroke-width="${r2(0.22 * s)}" stroke-linecap="round"/><path d="M${r1(x + (v[0] + 0.1 * r - 0.3) * s)} ${r1(y + (v[1] - 0.25) * s)}h${r1(0.6 * s)}" stroke="#7d6c5a" stroke-width="${r2(0.18 * s)}" stroke-linecap="round"/>`;
+	};
+	/** Falten und Licht auf einem Glied: feine Linie neben der Mitte, Bund am Ende. */
+	const naht = (pk, farbe, breite) => {
+		const m = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+		const v = -breite * 0.24;
+		const q = (a) => P([a[0] + v, a[1]]);
+		return (
+			`<path d="M${q(m(pk[0], pk[1], 0.25))}L${q(pk[1])}L${q(m(pk[1], pk[2], 0.7))}" fill="none" stroke="${ton(farbe, 1.22)}" stroke-width="${r2(breite * 0.2 * s)}" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>` +
+			`<path d="M${P(m(pk[1], pk[2], 0.86))}L${P(m(pk[1], pk[2], 0.98))}" stroke="${ton(farbe, 0.68)}" stroke-width="${r1(breite * s)}"/>`
+		);
 	};
 	const hand = (q) => `<circle cx="${r1(x + q[0] * s)}" cy="${r1(y + q[1] * s)}" r="${r1(0.82 * s)}" fill="${k.haut}"/>`;
 
@@ -139,6 +152,14 @@ export function figur(x, y, s, r, p, k, dazu = {}) {
 	const kante = rechtsV
 		? `<path d="M${P(plus(hh, mal(quer, 0.4)))}L${P(plus(sh, mal(quer, 0.35)))}" stroke="${jackeH}" stroke-width="${r1(0.5 * s)}" stroke-linecap="round" opacity=".7"/>`
 		: `<path d="M${P(plus(hv, mal(quer, -0.4)))}L${P(plus(sv, mal(quer, -0.35)))}" stroke="${jackeH}" stroke-width="${r1(0.5 * s)}" stroke-linecap="round" opacity=".7"/>`;
+
+	// Jacke: Saum, Tasche, Reißverschluss auf der Brust, eine Falte.
+	const J = (q, o) => P(plus(plus(H, mal(quer, q)), mal(oben, o)));
+	const jackenDetail =
+		`<path d="M${J(-2.75, 0.1 - unten)}L${J(2.75, 0.1 - unten)}" stroke="${ton(jacke, 0.66)}" stroke-width="${r2(0.34 * s)}" opacity=".8"/>` +
+		`<path d="M${J(1.75, 0.3)}L${J(1.55, L.rumpf - 1)}" stroke="${ton(jacke, 0.62)}" stroke-width="${r2(0.2 * s)}" stroke-linecap="round" opacity=".8"/>` +
+		`<path d="M${J(-0.9, 1.5)}L${J(0.7, 1.7)}" stroke="${ton(jacke, 0.62)}" stroke-width="${r2(0.24 * s)}" stroke-linecap="round" opacity=".7"/>` +
+		`<path d="M${J(-1.5, 3.9)}L${J(-0.7, 2.7)}" stroke="${ton(jacke, 0.72)}" stroke-width="${r2(0.22 * s)}" stroke-linecap="round" opacity=".6"/>`;
 
 	let ruecken = '';
 	if (k.rucksack) {
@@ -189,10 +210,16 @@ export function figur(x, y, s, r, p, k, dazu = {}) {
 		kopfDeko = `<path d="M-2.85 0Q-2.9 -3.1 0 -3.15Q2.9 -3.1 2.85 0Z" fill="${k.muetze}"/><path d="M-2.95 -0.1h5.9v1.0h-5.9z" fill="${ton(k.muetze, 0.8)}"/><circle cx="0" cy="-3.3" r="0.8" fill="${ton(k.muetze, 1.3)}"/>`;
 	if (k.kappe)
 		kopfDeko = `<path d="M-2.7 -0.1Q-2.7 -2.95 0 -2.95Q2.6 -2.9 2.75 -0.3Z" fill="${k.kappe}"/><path d="M1.6 -0.55h2.6q0.4 0.45 -0.2 0.75h-2.6z" fill="${ton(k.kappe, 0.75)}"/>`;
-	const auge = `<circle cx="1.45" cy="-0.15" r="0.3" fill="#2f2722"/>`;
+	const auge =
+		`<circle cx="1.45" cy="-0.15" r="0.3" fill="#2f2722"/><circle cx="1.54" cy="-0.25" r="0.09" fill="#fff"/><path d="M1.05 -0.75q0.45 -0.25 0.85 -0.05" fill="none" stroke="${ton(haarFarbe, 0.8)}" stroke-width="0.2" stroke-linecap="round"/>` +
+		`<circle cx="1.0" cy="0.8" r="0.5" fill="#d9674f" opacity=".28"/><path d="M2.5 -0.1q0.5 0.35 0.05 0.6" fill="${k.haut}" stroke="${ton(k.haut, 0.78)}" stroke-width="0.16"/>` +
+		`<ellipse cx="-0.75" cy="0.35" rx="0.42" ry="0.58" fill="${ton(k.haut, 0.9)}"/><path d="M-0.85 0.1q0.35 0.2 0.05 0.5" fill="none" stroke="${ton(k.haut, 0.68)}" stroke-width="0.14"/>`;
+	// Strähnen im Haar, nur wo Haar liegt
+	const straehnen = `<path d="M-2.3 -0.35Q-1.5 -2.1 0.3 -2.2M-1.75 -0.1Q-1.1 -1.3 0.5 -1.65" fill="none" stroke="${ton(haarFarbe, 1.32)}" stroke-width="0.2" stroke-linecap="round" opacity=".75"/>`;
+	const mutzenDeko = k.muetze ? `<path d="M-1.9 -0.4V-1.9M-0.9 -0.4V-2.7M0.2 -0.4V-2.9M1.3 -0.4V-2.5" stroke="${ton(k.muetze, 0.78)}" stroke-width="0.2" stroke-linecap="round"/>` : k.kappe ? `<path d="M0 -2.9V-0.6M-1.3 -2.5Q-1.7 -1.5 -1.6 -0.4" fill="none" stroke="${ton(k.kappe, 0.76)}" stroke-width="0.18"/>` : '';
 	const kopf =
 		`<circle cx="${r1(kx)}" cy="${r1(ky)}" r="${r1(kr)}" fill="${k.haut}"/>` +
-		g(haar + auge + kopfDeko + `<path d="M1.3 1.25q0.6 0.25 1.1 -0.05" fill="none" stroke="${ton(k.haut, 0.7)}" stroke-width="0.22" stroke-linecap="round"/>`);
+		g(haar + straehnen + auge + kopfDeko + mutzenDeko + `<path d="M1.3 1.25q0.6 0.25 1.1 -0.05" fill="none" stroke="${ton(k.haut, 0.7)}" stroke-width="0.22" stroke-linecap="round"/>`);
 	let tuch = '';
 	if (k.tuch) {
 		const t1 = plus(S, mal(quer, 1.5));
@@ -211,14 +238,17 @@ export function figur(x, y, s, r, p, k, dazu = {}) {
 		schuh(bein[1][2], SCHUH) +
 		ruecken +
 		glied(bein[0], hose, 1.75) +
+		naht(bein[0], hose, 1.75) +
 		schuh(bein[0][2], SCHUH) +
 		rumpf +
 		schatten +
 		kante +
+		jackenDetail +
 		tuch +
 		kopf +
 		(dazu.vorKoerper ? dazu.vorKoerper(handV, s, r) : '') +
 		glied(arm[0], jacke, 1.45) +
+		naht(arm[0], jacke, 1.45) +
 		hand(arm[0][2]) +
 		(dazu.vorne ? dazu.vorne(handV, s, r) : '');
 	return { svg, hand: [handV, handH], kopf: [kx, ky], schulter: ab(S), huefte: ab(H) };

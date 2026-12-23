@@ -15,6 +15,16 @@ import {
 	linie,
 	punkte,
 	flaeche,
+	wiesenflaeche,
+	flanken,
+	material,
+	lagerfeuer,
+	sitzstamm,
+	blume,
+	grasKante,
+	erdstein,
+	erdfein,
+	mische,
 	kante,
 	fichte,
 	ausgabe,
@@ -74,7 +84,7 @@ import {
 
 	// Schnee: helles Band oberhalb der Schneegrenze, auf die Gipfel geschnitten.
 	const schnee =
-		`<g clip-path="url(#alpform)"><path d="${punkte((x) => 38 + wel(3, 9, 0.7, x) + wel(2, 23, 1.4, x), 8)}L${B} 0L0 0Z" fill="#e6eff2"/></g>` +
+		`<g clip-path="url(#alpform)"><path d="${punkte((x) => 32 + wel(3, 9, 0.7, x) + 7 * Math.abs(Math.sin((Math.PI * 67 * x) / B)) + 4 * Math.abs(Math.sin((Math.PI * 109 * x) / B)), 4)}L${B} 0L0 0Z" fill="#f1f7f9"/>${flanken(alpen, h, '#8fabb8', 0.34, 6, 5, 46)}${flanken((x) => alpen(x) + 14 + 5 * Math.sin(x * 0.09), h, '#8fabb8', 0.2, 8, 4, 22)}</g>` +
 		`<path d="${punkte(alpen, 6)}" fill="none" stroke="#a7c0c9" stroke-width="1.3" opacity=".9"/>`;
 
 	// Waldsaum als feine Zacken auf dem hinteren Kamm, Lücken für Wiesenhänge.
@@ -121,10 +131,10 @@ import {
 		flaeche(alpen, h, 'url(#alp)') +
 		schnee +
 		flaeche(hinten, h, 'url(#a)') +
-		kante(hinten, '#e2f0ef', 2, 0.8) +
+		kante(hinten, '#e2f0ef', 2, 0.8, 'fern') +
 		`<path d="${zacken}" fill="#8dbdbc"/>` +
 		flaeche(vorn, h, 'url(#b)') +
-		kante(vorn, '#c6e2e1', 2, 0.9) +
+		kante(vorn, '#c6e2e1', 2, 0.9, 'fern') +
 		dorf(1210);
 	writeFileSync(join(ziel, 'ebene-huegel.svg'), svg(h, inhalt, defs));
 }
@@ -189,9 +199,9 @@ import {
 	const inhalt =
 		hinten +
 		flaeche(kamm, h, 'url(#k)') +
-		kante(kamm, '#a3cbc3', 2, 0.85) +
+		kante(kamm, '#a3cbc3', 2, 0.85, 'mittel') +
 		flaeche(hang, h, 'url(#h)') +
-		kante(hang, '#b7d8b4', 2, 0.9) +
+		kante(hang, '#b7d8b4', 2, 0.9, 'mittel') +
 		vorn +
 		flaeche(wiese, h, 'url(#w)') +
 		kante(wiese, '#dcebc9', 2.2, 0.9);
@@ -258,6 +268,10 @@ import {
 		`<path d="M${zx + 22} ${zy - 72}L${zx + 72} ${zy - 3}M${zx + 46} ${zy - 69}L${zx + 94} ${zy - 4}" stroke="#c7b182" stroke-width="1.4"/>` +
 		`<path d="M${zx - 50} ${zy}L${zx} ${zy - 76}L${zx + 50} ${zy}Z" fill="#f3ead6"/>` +
 		`<path d="M${zx - 50} ${zy}L${zx} ${zy - 76}L${zx - 6} ${zy - 66}L${zx - 42} ${zy}Z" fill="#fbf6ea"/>` +
+		material(`M${zx} ${zy - 76}L${zx + 70} ${zy - 66}L${zx + 112} ${zy - 5}L${zx + 50} ${zy}Z`, 'stoff') +
+		material(`M${zx - 50} ${zy}L${zx} ${zy - 76}L${zx + 50} ${zy}Z`, 'stoff', 0.7) +
+		`<path d="M${zx + 50} ${zy}L${zx + 112} ${zy - 5}L${zx + 107} ${zy - 13}L${zx + 45} ${zy - 8}Z" fill="#7a6236" opacity=".2"/><path d="M${zx - 50} ${zy}L${zx - 45} ${zy - 8}L${zx + 45} ${zy - 8}L${zx + 50} ${zy}Z" fill="#7a6236" opacity=".14"/>` +
+		`<path d="M${zx + 1} ${zy - 74}L${zx + 49} ${zy - 1}" stroke="#fffaf0" stroke-width="1.6" opacity=".8"/><path d="M${zx} ${zy - 72}V${zy - 50}" stroke="#c7b182" stroke-width="1" stroke-dasharray="2 2"/>` +
 		`<path d="M${zx - 17} ${zy}L${zx} ${zy - 48}L${zx + 17} ${zy}Z" fill="#0b4a50"/>` +
 		`<path d="M${zx - 8} ${zy}L${zx} ${zy - 24}L${zx + 8} ${zy}Z" fill="#164f4e"/>` +
 		`<path d="M${zx} ${zy - 48}L${zx + 17} ${zy}L${zx + 29} ${zy}L${zx + 5} ${zy - 50}Z" fill="#e3d2ae"/>` +
@@ -273,6 +287,8 @@ import {
 		`<ellipse cx="${kx + 26}" cy="${ky + 2}" rx="52" ry="5" fill="#5f9458" opacity=".45"/>` +
 		`<path d="M${kx} ${ky - 40}L${kx + 38} ${ky - 35}L${kx + 60} ${ky - 3}L${kx + 26} ${ky}Z" fill="#c9b07c"/>` +
 		`<path d="M${kx - 26} ${ky}L${kx} ${ky - 40}L${kx + 26} ${ky}Z" fill="#e9d9b4"/>` +
+		material(`M${kx} ${ky - 40}L${kx + 38} ${ky - 35}L${kx + 60} ${ky - 3}L${kx + 26} ${ky}L${kx - 26} ${ky}Z`, 'stoff', 0.8) +
+		`<path d="M${kx} ${ky - 40}L${kx + 26} ${ky}" stroke="#fff6dd" stroke-width="1.2" opacity=".8"/><path d="M${kx} ${ky - 40}l-32 42M${kx + 38} ${ky - 35}l32 37" stroke="#b9a072" stroke-width="1" opacity=".8"/>` +
 		`<path d="M${kx - 8} ${ky}L${kx} ${ky - 22}L${kx + 8} ${ky}Z" fill="#164f4e"/>`;
 
 	// Wegweiser mit Lichtkante auf den Brettern.
@@ -283,7 +299,9 @@ import {
 		`<rect x="${wx - 3.5}" y="${wy - 78}" width="7" height="79" rx="2" fill="#7f5f33"/>` +
 		`<rect x="${wx - 3.5}" y="${wy - 78}" width="2.5" height="79" rx="1" fill="#9a7744"/>` +
 		`<path d="M${wx - 6} ${wy - 74}h40l10 8.5l-10 8.5h-40z" fill="#cdb07a"/><path d="M${wx - 6} ${wy - 74}h40l3 2.5h-43z" fill="#e3cc98"/>` +
-		`<path d="M${wx + 6} ${wy - 50}h-36l-10 8l10 8h36z" fill="#b8975c"/><path d="M${wx + 6} ${wy - 50}h-36l-3 2.4h39z" fill="#cdb07a"/>`;
+		`<path d="M${wx + 6} ${wy - 50}h-36l-10 8l10 8h36z" fill="#b8975c"/><path d="M${wx + 6} ${wy - 50}h-36l-3 2.4h39z" fill="#cdb07a"/>` +
+		material(`M${wx - 6} ${wy - 74}h40l10 8.5l-10 8.5h-40zM${wx + 6} ${wy - 50}h-36l-10 8l10 8h36z`, 'holz') +
+		`<path d="M${wx} ${wy - 65.5}h0M${wx} ${wy - 42}h0" stroke="#5a4322" stroke-width="2.4" stroke-linecap="round"/><path d="M${wx - 7} ${wy + 1}q2-5 4-1q2-7 4 0q3-6 6 1z" fill="#5f9458"/>`;
 
 	// Wimpelkette vom Wegweiser zum Zeltmast, hängt leicht durch.
 	const A = [wx, wy - 76];
@@ -306,31 +324,8 @@ import {
 	// Lagerfeuer im Steinring, Steine mit Lichtseite.
 	const fx = M - 22;
 	const fy = 246;
-	let steine = '';
-	for (let i = 0; i < 9; i++) {
-		const w = (i / 9) * Math.PI * 2;
-		const sx = fx + Math.cos(w) * 24;
-		const sy = fy + Math.sin(w) * 8;
-		const rx = 6 + (i % 3);
-		const ry = 4 + (i % 2);
-		steine += `<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${rx}" ry="${ry}" fill="#b8975c"/><ellipse cx="${r1(sx - 1.2)}" cy="${r1(sy - 1.2)}" rx="${r1(rx * 0.7)}" ry="${r1(ry * 0.6)}" fill="#e3d2ae"/>`;
-	}
-	const feuer =
-		`<circle cx="${fx}" cy="${fy - 14}" r="70" fill="url(#glut)"/>` +
-		steine +
-		`<path d="M${fx - 19} ${fy - 2}l34 -9M${fx + 19} ${fy - 2}l-34 -9M${fx - 4} ${fy + 2}l8 -14" stroke="#6e5226" stroke-width="5.5" stroke-linecap="round"/>` +
-		`<path d="M${fx} ${fy - 44}c13 12 15 22 9 31c-4 6 -14 6 -18 0c-6 -9 -2 -17 4 -22c1 5 3 7 5 7c2 -5 2 -10 0 -16z" fill="#fdc638"/>` +
-		`<path d="M${fx + 1} ${fy - 26}c6 6 6 11 3 14c-2 3 -7 3 -9 0c-2 -4 0 -8 6 -14z" fill="#d9952f"/>` +
-		`<path d="M${fx + 2} ${fy - 50}c-8 -12 7 -18 1 -32c-3 -8 4 -13 3 -20" fill="none" stroke="#f3f7f6" stroke-width="3" stroke-linecap="round" opacity=".6"/>`;
-
-	// Sitzstamm neben dem Feuer: Rinde, Schnittfläche mit Jahresringen.
-	const sx = fx - 78;
-	const sy = fy + 6;
-	const stamm =
-		`<ellipse cx="${sx + 18}" cy="${sy + 7}" rx="34" ry="4" fill="#5f9458" opacity=".45"/>` +
-		`<rect x="${sx - 14}" y="${sy - 10}" width="50" height="16" rx="7" fill="#7f5f33"/>` +
-		`<rect x="${sx - 14}" y="${sy - 10}" width="50" height="5" rx="2.5" fill="#9a7744"/>` +
-		`<ellipse cx="${sx + 36}" cy="${sy - 2}" rx="5" ry="8" fill="#e3cc98"/><ellipse cx="${sx + 36}" cy="${sy - 2}" rx="2.4" ry="4" fill="none" stroke="#b8975c" stroke-width="1"/>`;
+	const feuer = lagerfeuer(fx, fy, 1, ['#a8926a', '#e3d2ae']);
+	const stamm = sitzstamm(fx - 78, fy + 6);
 
 	// Blumen auf der Wiese, nur in Platznähe, sparsam.
 	let blumen = '';
@@ -339,17 +334,11 @@ import {
 		const y = 196 + z() * 70;
 		if (Math.abs(x - fx) < 44 && Math.abs(y - fy) < 20) continue;
 		const f = z() < 0.5 ? '#fbf6ea' : z() < 0.6 ? '#fdc638' : '#e7a0a0';
-		blumen += `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(1.6 + z() * 1.3)}" fill="${f}"/>`;
+		blumen += blume(x, y, 1.5 + z() * 1.2, f);
 	}
 
-	let gras = '';
-	for (let x = 14; x < B; x += 22 + z() * 46) {
-		const y = vorn(x) + 3;
-		const g = 7 + z() * 8;
-		gras += `M${r1(x - g * 0.5)} ${r1(y)}q${r1(g * 0.1)} ${r1(-g * 0.8)} ${r1(-g * 0.3)} ${r1(-g)}M${r1(x)} ${r1(y)}v${r1(-g * 1.25)}M${r1(x + g * 0.5)} ${r1(y)}q${r1(-g * 0.1)} ${r1(-g * 0.8)} ${r1(g * 0.35)} ${r1(-g)}`;
-	}
 	const inhalt =
-		flaeche(wiese, h, 'url(#w)') +
+		wiesenflaeche(wiese, h, 'url(#w)') +
 		wald +
 		weg +
 		blumen +
@@ -361,7 +350,7 @@ import {
 		feuer +
 		flaeche(vorn, h, 'url(#v)') +
 		kante(vorn, '#9cc68c', 2, 0.9) +
-		`<path d="${gras}" fill="none" stroke="#5f9458" stroke-width="2" stroke-linecap="round"/>`;
+		grasKante(vorn, z, '#5f9458');
 	writeFileSync(join(ziel, 'ebene-lager.svg'), svg(h, inhalt, defs));
 }
 
@@ -396,7 +385,7 @@ import {
 				: tief < 0.75
 					? ['#b8975c', '#cdb07a']
 					: ['#8a6a3b', '#a17d49'];
-		steine += `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(rx * 0.62)}" fill="${f[0]}"/><ellipse cx="${r1(x - rx * 0.2)}" cy="${r1(y - rx * 0.2)}" rx="${r1(rx * 0.6)}" ry="${r1(rx * 0.32)}" fill="${f[1]}"/>`;
+		steine += erdstein(x, y, rx, f);
 	}
 	let wurzeln = '';
 	for (let x = 60; x < B - 60; x += 150 + z() * 260) {
@@ -412,6 +401,7 @@ import {
 		`<path d="${pfadBand(narbe, s1)}" fill="#a17d49"/>` +
 		`<path d="${pfadBand(() => 0, narbe)}" fill="#5f9458"/>` +
 		`<path d="${punkte((x) => narbe(x) + 0.6)}" fill="none" stroke="#7f5f33" stroke-width="1.4" opacity=".6"/>` +
+		erdfein(h, narbe, [s1, s2, s3], '#5f9458') +
 		steine +
 		`<path d="${wurzeln}" fill="none" stroke="#cdb07a" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
 	writeFileSync(join(ziel, 'ebene-boden.svg'), svg(h, inhalt));

@@ -15,6 +15,20 @@ import {
 	linie,
 	punkte,
 	flaeche,
+	wiesenflaeche,
+	flanken,
+	material,
+	traufe,
+	laerche,
+	fels,
+	lagerfeuer,
+	sitzstamm,
+	blume,
+	grasKante,
+	erdstein,
+	erdfein,
+	wasserfein,
+	mische,
 	kante,
 	fichte,
 	ausgabe,
@@ -31,92 +45,7 @@ const FY = 246;
 
 /* ── Gemeinsame Bausteine ── */
 
-/** Schattenflanken: rechts von jedem Gipfel ein dunkler Streifen, Breite nach Steilheit. */
-function flanken(f, h, farbe, deck, d = 10, k = 2.6, max = 60) {
-	let oben = `M0 ${r1(f(0))}`;
-	let unten = '';
-	for (let x = 4; x <= B; x += 4) oben += `L${x} ${r1(f(x))}`;
-	for (let x = B; x >= 0; x -= 4) {
-		const s = Math.min(max, Math.max(0, (f(x) - f(x - d)) * k));
-		unten += `L${x} ${r1(Math.min(h, f(x) + s))}`;
-	}
-	return `<path d="${oben}${unten}Z" fill="${farbe}" opacity="${deck}"/>`;
-}
-
-/** Lärche: schlanker Kegel in Gelbgrün, weiche Stufen. */
-function laerche(x, y, h, dunkel, hell) {
-	const w = h * 0.3;
-	let l = '';
-	let r = '';
-	for (const [f, b] of [
-		[1, 0.45],
-		[0.72, 0.75],
-		[0.45, 1]
-	]) {
-		const top = y - h * f;
-		const bot = y - h * (f - 0.4);
-		const hw = w * b;
-		l += `M${r1(x)} ${r1(top)}Q${r1(x - hw * 0.7)} ${r1(bot - h * 0.12)} ${r1(x - hw)} ${r1(bot)}L${r1(x + hw * 0.1)} ${r1(bot + h * 0.02)}Z`;
-		r += `M${r1(x)} ${r1(top)}L${r1(x + hw * 0.1)} ${r1(bot + h * 0.02)}L${r1(x + hw)} ${r1(bot)}Q${r1(x + hw * 0.7)} ${r1(bot - h * 0.12)} ${r1(x)} ${r1(top)}Z`;
-	}
-	const stamm = `M${r1(x - h * 0.025)} ${r1(y - h * 0.08)}h${r1(h * 0.05)}v${r1(h * 0.09)}h${r1(-h * 0.05)}z`;
-	return `<path d="${r}${stamm}" fill="${dunkel}"/><path d="${l}" fill="${hell}"/>`;
-}
-
-/** Fels: Brocken mit Lichtseite oben links. */
-function fels(x, y, s, [dunkel, mittel, hell]) {
-	return (
-		`<path d="M${r1(x - 14 * s)} ${r1(y)}l${r1(4 * s)} ${r1(-10 * s)}l${r1(9 * s)} ${r1(-5 * s)}l${r1(11 * s)} ${r1(2 * s)}l${r1(6 * s)} ${r1(8 * s)}l${r1(2 * s)} ${r1(5 * s)}z" fill="${dunkel}"/>` +
-		`<path d="M${r1(x - 14 * s)} ${r1(y)}l${r1(4 * s)} ${r1(-10 * s)}l${r1(9 * s)} ${r1(-5 * s)}l${r1(4 * s)} ${r1(6 * s)}l${r1(-6 * s)} ${r1(9 * s)}z" fill="${mittel}"/>` +
-		`<path d="M${r1(x - 10 * s)} ${r1(y - 10 * s)}l${r1(9 * s)} ${r1(-5 * s)}l${r1(3 * s)} ${r1(3 * s)}l${r1(-9 * s)} ${r1(4 * s)}z" fill="${hell}"/>`
-	);
-}
-
-/** Feuer im Steinring an der Glüh-Stelle (wie im Wald, Farben wählbar). */
-function feuer(gross = 1, stein = ['#8f8a80', '#c9c3b6']) {
-	const fx = FX;
-	const fy = FY;
-	let steine = '';
-	for (let i = 0; i < 9; i++) {
-		const w = (i / 9) * Math.PI * 2;
-		const sx = fx + Math.cos(w) * 24 * gross;
-		const sy = fy + Math.sin(w) * 8 * gross;
-		const rx = 6 + (i % 3);
-		const ry = 4 + (i % 2);
-		steine += `<ellipse cx="${r1(sx)}" cy="${r1(sy)}" rx="${rx}" ry="${ry}" fill="${stein[0]}"/><ellipse cx="${r1(sx - 1.2)}" cy="${r1(sy - 1.2)}" rx="${r1(rx * 0.7)}" ry="${r1(ry * 0.6)}" fill="${stein[1]}"/>`;
-	}
-	const g = gross;
-	return (
-		`<circle cx="${fx}" cy="${fy - 14}" r="${70 * g}" fill="url(#glut)"/>` +
-		steine +
-		`<path d="M${r1(fx - 19 * g)} ${fy - 2}l${r1(34 * g)} ${r1(-9 * g)}M${r1(fx + 19 * g)} ${fy - 2}l${r1(-34 * g)} ${r1(-9 * g)}M${fx - 4} ${fy + 2}l8 ${r1(-14 * g)}" stroke="#6e5226" stroke-width="5.5" stroke-linecap="round"/>` +
-		`<g transform="translate(${fx} ${fy}) scale(${g}) translate(${-fx} ${-fy})">` +
-		`<path d="M${fx} ${fy - 44}c13 12 15 22 9 31c-4 6 -14 6 -18 0c-6 -9 -2 -17 4 -22c1 5 3 7 5 7c2 -5 2 -10 0 -16z" fill="#fdc638"/>` +
-		`<path d="M${fx + 1} ${fy - 26}c6 6 6 11 3 14c-2 3 -7 3 -9 0c-2 -4 0 -8 6 -14z" fill="#d9952f"/>` +
-		`<path d="M${fx + 2} ${fy - 50}c-8 -12 7 -18 1 -32c-3 -8 4 -13 3 -20" fill="none" stroke="#f3f7f6" stroke-width="3" stroke-linecap="round" opacity=".6"/></g>`
-	);
-}
-
-/** Sitzstamm mit Jahresringen. */
-function sitzstamm(sx, sy, l = 50) {
-	return (
-		`<ellipse cx="${sx + l * 0.36}" cy="${sy + 7}" rx="${l * 0.68}" ry="4" fill="#000" opacity=".12"/>` +
-		`<rect x="${sx - 14}" y="${sy - 10}" width="${l}" height="16" rx="7" fill="#7f5f33"/>` +
-		`<rect x="${sx - 14}" y="${sy - 10}" width="${l}" height="5" rx="2.5" fill="#9a7744"/>` +
-		`<ellipse cx="${sx + l - 14}" cy="${sy - 2}" rx="5" ry="8" fill="#e3cc98"/><ellipse cx="${sx + l - 14}" cy="${sy - 2}" rx="2.4" ry="4" fill="none" stroke="#b8975c" stroke-width="1"/>`
-	);
-}
-
-/** Grasbüschel entlang einer Kante. */
-function grasKante(f, z, farbe) {
-	let d = '';
-	for (let x = 14; x < B; x += 22 + z() * 46) {
-		const y = f(x) + 3;
-		const g = 7 + z() * 8;
-		d += `M${r1(x - g * 0.5)} ${r1(y)}q${r1(g * 0.1)} ${r1(-g * 0.8)} ${r1(-g * 0.3)} ${r1(-g)}M${r1(x)} ${r1(y)}v${r1(-g * 1.25)}M${r1(x + g * 0.5)} ${r1(y)}q${r1(-g * 0.1)} ${r1(-g * 0.8)} ${r1(g * 0.35)} ${r1(-g)}`;
-	}
-	return `<path d="${d}" fill="none" stroke="${farbe}" stroke-width="2" stroke-linecap="round"/>`;
-}
+const feuer = (gross = 1, stein) => lagerfeuer(FX, FY, gross, stein);
 
 /** Blumen in einem Feld um die Mitte. */
 function blumen(z, n, breite, yVon, yBis, farben) {
@@ -125,7 +54,7 @@ function blumen(z, n, breite, yVon, yBis, farben) {
 		const x = M - breite / 2 + z() * breite;
 		const y = yVon + z() * (yBis - yVon);
 		if (Math.abs(x - FX) < 44 && Math.abs(y - FY) < 20) continue;
-		s += `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(1.6 + z() * 1.3)}" fill="${farben[Math.floor(z() * farben.length)]}"/>`;
+		s += blume(x, y, 1.5 + z() * 1.2, farben[Math.floor(z() * farben.length)]);
 	}
 	return s;
 }
@@ -210,7 +139,7 @@ function boden(p, saat = 90) {
 		const y = 34 + tief * 74;
 		const rx = 5 + z() * (p.steinGroesse ?? 11);
 		const f = tief < 0.4 ? p.stein[0] : tief < 0.75 ? p.stein[1] : p.stein[2];
-		steine += `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(rx * 0.62)}" fill="${f[0]}"/><ellipse cx="${r1(x - rx * 0.2)}" cy="${r1(y - rx * 0.2)}" rx="${r1(rx * 0.6)}" ry="${r1(rx * 0.32)}" fill="${f[1]}"/>`;
+		steine += erdstein(x, y, rx, f);
 	}
 	let wurzeln = '';
 	for (let x = 60; x < B - 60; x += 150 + z() * 260) {
@@ -228,6 +157,7 @@ function boden(p, saat = 90) {
 			`<path d="${pfadBand(narbe, s1)}" fill="${e3}"/>` +
 			`<path d="${pfadBand(() => 0, narbe)}" fill="${p.narbe}"/>` +
 			`<path d="${punkte((x) => narbe(x) + 0.6)}" fill="none" stroke="${p.narbeKante}" stroke-width="1.4" opacity=".6"/>` +
+			erdfein(h, narbe, [s1, s2, s3], p.narbe) +
 			steine +
 			`<path d="${wurzeln}" fill="none" stroke="${p.wurzel}" stroke-width="2" stroke-linecap="round" opacity=".7"/>`
 	);
@@ -281,19 +211,24 @@ const alm = {
 			verlauf('alm', '#a6cf8f', '#b4d79b') +
 			`<clipPath id="gform"><path d="M0 ${h}L${punkte(gipfel, 4).slice(1)}L${B} ${h}Z"/></clipPath>` +
 			`<clipPath id="fform"><path d="M0 ${h}L${punkte(fern, 6).slice(1)}L${B} ${h}Z"/></clipPath>`;
-		const schneeLinie = (x) => 52 + wel(4, 13, 0.4, x) + wel(3, 29, 1.7, x);
+		const schneeLinie = (x) => 44 + wel(4, 13, 0.4, x) + 11 * Math.abs(Math.sin((Math.PI * 611 * x) / B)) + 6 * Math.abs(Math.sin((Math.PI * 109 * x) / B));
 		// Felsgrate: dunkle Linien von den Spitzen schräg nach unten (Schattenseite)
 		let grate = '';
 		for (const p of spitzen) {
 			if (p.y > 62) continue;
+			for (let k = 0; k < 4; k++)
+				grate += `M${r1(p.x + 8 + k * 15)} ${r1(gipfel(p.x + 8 + k * 15) + 12)}l${r1(3 + k * 2)} ${r1(14 + p.s * 8)}l-3 ${r1(9 + k * 3)}M${r1(p.x - 14 - k * 14)} ${r1(gipfel(p.x - 14 - k * 14) + 16)}l-4 ${r1(12 + k * 2)}`;
 			grate += `M${r1(p.x + 2)} ${r1(p.y + 6)}l${r1(14 + p.s * 10)} ${r1(30 + p.s * 18)}M${r1(p.x - 6)} ${r1(p.y + 14)}l${r1(-8)} ${r1(26)}`;
 		}
 		const schnee =
 			`<g clip-path="url(#gform)">` +
 			flanken(gipfel, h, '#4f6886', 0.5, 6, 3, 90) +
-			`<path d="${punkte(schneeLinie, 8)}L${B} 0L0 0Z" fill="#f4f8fb"/>` +
+			`<path d="${punkte(schneeLinie, 4)}L${B} 0L0 0Z" fill="#f8fbfd"/>` +
+			flanken(gipfel, h, '#6f8bab', 0.3, 6, 3, 70) +
+			flanken((x) => gipfel(x) + 20 + 6 * Math.sin(x * 0.11), h, '#46607f', 0.2, 7, 3.2, 26) +
+			flanken((x) => gipfel(x) + 46 + 7 * Math.sin(x * 0.08 + 2), h, '#dfeaf5', 0.16, -7, 3, 24) +
 			flanken((x) => Math.min(gipfel(x), schneeLinie(x)), h, '#b8c8da', 0.0, 6, 0, 0) +
-			`<path d="${grate}" stroke="#55708f" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></g>` +
+			`<path d="${grate}" fill="none" stroke="#4d6888" stroke-width="1.2" stroke-linecap="round" opacity=".55"/></g>` +
 			`<path d="${punkte(gipfel, 4)}" fill="none" stroke="#ffffff" stroke-width="1.4" opacity=".8"/>`;
 		// Gipfelkreuz auf dem Hauptgipfel
 		let gx = M;
@@ -329,9 +264,9 @@ const alm = {
 			kreuz +
 			`<path d="${zacken}" fill="#4f7f6c"/>` +
 			flaeche(vor, h, 'url(#vor)') +
-			kante(vor, '#a9cdb3', 2, 0.85) +
+			kante(vor, '#a9cdb3', 2, 0.85, 'fern') +
 			flaeche(alm, h, 'url(#alm)') +
-			kante(alm, '#d3e9bf', 2, 0.9) +
+			kante(alm, '#d3e9bf', 2, 0.9, 'fern') +
 			huetten +
 			kuehe;
 		return svg(h, inhalt, defs);
@@ -408,9 +343,9 @@ const alm = {
 			ausgabe(reihe) +
 			laerchen +
 			flaeche(kamm, h, 'url(#k)') +
-			kante(kamm, '#9ec6b4', 2, 0.85) +
+			kante(kamm, '#9ec6b4', 2, 0.85, 'mittel') +
 			flaeche(hang, h, 'url(#h)') +
-			kante(hang, '#c6e3b4', 2, 0.9) +
+			kante(hang, '#c6e3b4', 2, 0.9, 'mittel') +
 			`<path d="${zaun}" stroke="#8a6a44" stroke-width="2" stroke-linecap="round" opacity=".85"/>` +
 			`<path d="${pfosten}" stroke="#6e5232" stroke-width="2.6" stroke-linecap="round"/>` +
 			felsen +
@@ -477,31 +412,38 @@ const alm = {
 		const huette =
 			`<ellipse cx="${hx + bw / 2 + 10}" cy="${hy + 4}" rx="${bw * 0.72}" ry="9" fill="#5f8f50" opacity=".5"/>` +
 			// Sockel
-			`<path d="M${hx - 4} ${hy}v-30h${bw + 8}v30z" fill="#9a958c"/>` +
+			`<path d="M${hx - 4} ${hy}v-30h${bw + 8}v30z" fill="#aaa496"/>` +
+			material(`M${hx - 4} ${hy}v-30h${bw + 8}v30z`, 'stein') +
 			`<path d="M${hx - 4} ${hy - 30}h${bw + 8}v5h${-bw - 8}z" fill="#c4bfb4"/>` +
-			`<path d="M${hx + 10} ${hy - 12}h22M${hx + 50} ${hy - 20}h30M${hx + 98} ${hy - 10}h26M${hx + 20} ${hy - 22}h14M${hx + 120} ${hy - 22}h18" stroke="#7d786f" stroke-width="1.4"/>` +
 			// Holzwand
 			`<path d="M${hx} ${hy - 30}v${-wh}h${bw}v${wh}z" fill="url(#holz)"/>` +
-			`<path d="${bretter}" stroke="#6a4626" stroke-width="1.2" opacity=".7"/>` +
+			material(`M${hx} ${hy - 30}v${-wh}h${bw}v${wh}z`, 'holz') +
+			`<path d="${bretter}" stroke="#4f3218" stroke-width="1.2" opacity=".7"/><path d="${bretter}" transform="translate(0 1.4)" stroke="#d39a5e" stroke-width=".8" opacity=".55"/>` +
+			`<path d="M${hx + bw - 7} ${hy - 30}v${-wh}h7v${wh}z" fill="#2e1b0a" opacity=".25"/>` +
 			`<path d="M${hx} ${hy - 30}v${-wh}h6v${wh}z" fill="#b07d4a" opacity=".6"/>` +
 			// Giebelwand
 			`<path d="M${hx + 18} ${hy - 30 - wh}L${hx + bw / 2} ${hy - 30 - wh - 34}L${hx + bw - 18} ${hy - 30 - wh}Z" fill="#8a5c33"/>` +
+			material(`M${hx + 18} ${hy - 30 - wh}L${hx + bw / 2} ${hy - 30 - wh - 34}L${hx + bw - 18} ${hy - 30 - wh}Z`, 'holzsenk') +
+			traufe(hx, hy - 30 - wh, bw, 11) +
+			`<path d="M${hx + bw / 2 - 5} ${hy - 30 - wh - 9}h10v9h-10z" fill="#3f2a17"/><path d="M${hx + bw / 2 - 5} ${hy - 30 - wh - 4.5}h10M${hx + bw / 2} ${hy - 30 - wh - 9}v9" stroke="#c99b62" stroke-width="1"/>` +
 			// Dach (breit, Schindeln)
 			`<path d="M${hx - 26} ${hy - wh - 26}L${hx + bw / 2} ${hy - wh - 74}L${hx + bw + 26} ${hy - wh - 26}L${hx + bw + 18} ${hy - wh - 20}L${hx + bw / 2} ${hy - wh - 62}L${hx - 18} ${hy - wh - 20}Z" fill="#5a4636"/>` +
 			`<path d="M${hx - 26} ${hy - wh - 26}L${hx + bw / 2} ${hy - wh - 74}L${hx + bw / 2} ${hy - wh - 68}L${hx - 20} ${hy - wh - 23}Z" fill="#7a6250"/>` +
+			material(`M${hx - 26} ${hy - wh - 26}L${hx + bw / 2} ${hy - wh - 74}L${hx + bw + 26} ${hy - wh - 26}L${hx + bw + 18} ${hy - wh - 20}L${hx + bw / 2} ${hy - wh - 62}L${hx - 18} ${hy - wh - 20}Z`, 'schindel') +
+			[0.2, 0.45, 0.7].map((q) => `<ellipse cx="${r1(hx - 24 + (bw / 2 + 24) * q)}" cy="${r1(hy - wh - 28 - 48 * q)}" rx="4" ry="2.4" fill="#a8a294"/><ellipse cx="${r1(hx + bw + 24 - (bw / 2 + 24) * q)}" cy="${r1(hy - wh - 28 - 48 * q)}" rx="4" ry="2.4" fill="#8d877a"/>`).join('') +
 			`<path d="M${hx + bw / 2 - 20} ${hy - wh - 50}L${hx + bw / 2} ${hy - wh - 64}M${hx + bw / 2 + 20} ${hy - wh - 50}L${hx + bw / 2} ${hy - wh - 64}" stroke="#4a382a" stroke-width="1.2"/>` +
 			`<path d="M${hx - 18} ${hy - wh - 20}h${bw + 36}" stroke="#3f3024" stroke-width="2.2"/>` +
 			// Kamin mit Rauch
 			`<path d="M${hx + bw - 46} ${hy - wh - 44}v-20h12v12z" fill="#9a958c"/><path d="M${hx + bw - 47} ${hy - wh - 66}h14v4h-14z" fill="#6f6a62"/>` +
 			`<path d="M${hx + bw - 40} ${hy - wh - 70}c-8 -10 6 -16 0 -28c-4 -8 4 -12 2 -20" fill="none" stroke="#f3f7f6" stroke-width="3" stroke-linecap="round" opacity=".55"/>` +
 			// Tür
-			`<path d="M${hx + 96} ${hy - 30}v-40h24v40z" fill="#5a3b20"/><path d="M${hx + 96} ${hy - 70}h24v4h-24z" fill="#3f2a17"/><circle cx="${hx + 115}" cy="${hy - 50}" r="1.6" fill="#e0c27a"/>` +
+			`<path d="M${hx + 96} ${hy - 30}v-40h24v40z" fill="#5a3b20"/><path d="M${hx + 104} ${hy - 66}v36M${hx + 112} ${hy - 66}v36" stroke="#3f2a17" stroke-width="1"/><path d="M${hx + 94} ${hy - 30}h28v3h-28z" fill="#c4bfb4"/><path d="M${hx + 96} ${hy - 70}h24v4h-24z" fill="#3f2a17"/><circle cx="${hx + 115}" cy="${hy - 50}" r="1.6" fill="#e0c27a"/>` +
 			// Fenster mit Läden und Geranien
 			[hx + 22, hx + 58]
 				.map(
 					(fx) =>
-						`<rect x="${fx}" y="${hy - 72}" width="22" height="20" fill="#f6efd8"/><path d="M${fx + 11} ${hy - 72}v20M${fx} ${hy - 62}h22" stroke="#7d5330" stroke-width="1.6"/>` +
-						`<rect x="${fx - 9}" y="${hy - 73}" width="8" height="22" fill="#2f6a4e"/><rect x="${fx + 23}" y="${hy - 73}" width="8" height="22" fill="#2f6a4e"/>` +
+						`<rect x="${fx}" y="${hy - 72}" width="22" height="20" fill="#cfe0e2"/><path d="M${fx} ${hy - 72}h22v3h-22z" fill="#1a1208" opacity=".22"/><path d="M${fx + 2} ${hy - 54}l7-15M${fx + 14} ${hy - 55}l5-11" stroke="#fff" stroke-width="2" opacity=".6"/><path d="M${fx + 11} ${hy - 72}v20M${fx} ${hy - 62}h22" stroke="#7d5330" stroke-width="1.6"/>` +
+						`<rect x="${fx - 9}" y="${hy - 73}" width="8" height="22" fill="#2f6a4e"/><rect x="${fx + 23}" y="${hy - 73}" width="8" height="22" fill="#2f6a4e"/><path d="M${fx - 8} ${hy - 69}h6m-6 5h6m-6 5h6m-6 5h6M${fx + 24} ${hy - 69}h6m-6 5h6m-6 5h6m-6 5h6" stroke="#8fc0a0" stroke-width=".9" opacity=".7"/>` +
 						`<rect x="${fx - 3}" y="${hy - 52}" width="28" height="6" fill="#7d5330"/>` +
 						`<path d="M${fx - 2} ${hy - 52}a3 3 0 0 1 5 -3a3 3 0 0 1 5 0a3 3 0 0 1 5 -1a3 3 0 0 1 6 1a3 3 0 0 1 5 3z" fill="#2f7a3e"/>` +
 						[0, 6, 12, 18, 24]
@@ -523,7 +465,9 @@ const alm = {
 			`<path d="M${bx + 8} ${by - 14}h44v3h-44z" fill="#6fa8c8"/>` +
 			`<path d="M${bx + 52} ${by - 18}v-30" stroke="#6a4626" stroke-width="5" stroke-linecap="round"/>` +
 			`<path d="M${bx + 52} ${by - 40}h-14" stroke="#8f8a80" stroke-width="2.4" stroke-linecap="round"/>` +
-			`<path d="M${bx + 38} ${by - 40}q-2 10 -1 22" fill="none" stroke="#9cc9e0" stroke-width="2" stroke-linecap="round" opacity=".9"/>`;
+			`<path d="M${bx + 38} ${by - 40}q-2 10 -1 22" fill="none" stroke="#9cc9e0" stroke-width="2" stroke-linecap="round" opacity=".9"/>` +
+			material(`M${bx} ${by}l4 -18h52l4 18z`, 'holz') +
+			`<path d="M${bx + 2} ${by - 6}h56" stroke="#4f3218" stroke-width="1.6"/><path d="M${bx + 32} ${by - 13}q5-1.6 10 0M${bx + 12} ${by - 12.5}h9" stroke="#e8f6fb" stroke-width="1.2" fill="none"/>`;
 		// Gelber Wanderwegweiser mit rot-weiß-roter Marke
 		const wx = M - 168;
 		const wy = 216;
@@ -550,13 +494,15 @@ const alm = {
 			`<path d="M${kx + 34} ${ky - 2}c2 3 6 3 8 0" stroke="#e8b0a0" stroke-width="3" stroke-linecap="round" fill="none"/>` +
 			`<path d="M${kx + 30} ${ky - 22}l-4 -6M${kx + 38} ${ky - 20}l4 -6" stroke="#e8dcc0" stroke-width="2" stroke-linecap="round"/>` +
 			`<circle cx="${kx + 28}" cy="${ky - 8}" r="3.2" fill="#d9b23a"/>` +
-			`<path d="M${kx - 32} ${ky - 18}q-8 4 -6 16" stroke="#8a5a36" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+			`<path d="M${kx - 32} ${ky - 18}q-8 4 -6 16" stroke="#8a5a36" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+			`<path d="M${kx - 30} ${ky - 14}c0 6 4 8 14 8h28c12 0 18-2 20-8c0 9-6 11-32 11s-30-2-30-11z" fill="#8f7a62" opacity=".28"/><circle cx="${kx + 37}" cy="${ky - 13}" r="1.3" fill="#2a1a10"/><path d="M${kx + 28} ${ky - 21}q-6-1-7 3q5 2 7-3z" fill="#7a4c2c"/><path d="M${kx + 25} ${ky - 10}h6" stroke="#6a3a1c" stroke-width="1.6"/>` +
+			`<path d="M${kx - 26} ${ky}h0M${kx - 18} ${ky}h0M${kx + 14} ${ky}h0M${kx + 22} ${ky}h0" stroke="#2e2018" stroke-width="4.6" stroke-linecap="round"/>`;
 		const felsen =
 			fels(M + 250, 238, 1.3, ['#8b919a', '#a9aeb5', '#d3d6da']) +
 			fels(M - 330, 252, 1, ['#8b919a', '#a9aeb5', '#d3d6da']) +
 			fels(M + 470, 214, 0.9, ['#8b919a', '#a9aeb5', '#d3d6da']);
 		const inhalt =
-			flaeche(wiese, h, 'url(#w)') +
+			wiesenflaeche(wiese, h, 'url(#w)') +
 			wald +
 			weg +
 			blumen(z, 46, 900, 196, 268, [
@@ -671,9 +617,9 @@ const zelt = {
 		const inhalt =
 			flaeche(fern, h, 'url(#a)') +
 			zackenAuf(fern, 6, 6, 12, '#94b89f') +
-			kante(fern, '#d6e6d8', 1.6, 0.8) +
+			kante(fern, '#d6e6d8', 1.6, 0.8, 'fern') +
 			see +
-			`<path d="${glitzer}" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity=".75"/>` +
+			wasserfein((x) => ufer(x) - 26 * Math.sin((Math.PI * (x - seeVon)) / (seeBis - seeVon)) + 6, () => 160, seeVon + 90, seeBis - 90, z, 1.1, '#4f7f5c') +
 			steg +
 			boot +
 			`<g>${zackenAuf(mitte, 5, 9, 18, '#4f7f5c')}</g>` +
@@ -682,7 +628,8 @@ const zelt = {
 				(x) => (x > seeVon && x < seeBis ? Math.max(mitte(x), ufer(x) + 30) : mitte(x)),
 				'#a9cbb0',
 				2,
-				0.8
+				0.8,
+				'fern'
 			) +
 			`<path d="M${seeVon} ${r1(ufer(seeVon))}C${seeVon + 120} 128 ${seeBis - 120} 128 ${seeBis} ${r1(ufer(seeBis))}" fill="none" stroke="#e3f0f2" stroke-width="1.6" opacity=".8"/>`;
 		return svg(h, inhalt, defs);
@@ -739,9 +686,9 @@ const zelt = {
 		const inhalt =
 			ausgabe(reihe) +
 			flaeche(kamm, h, 'url(#k)') +
-			kante(kamm, '#94c09c', 2, 0.85) +
+			kante(kamm, '#94c09c', 2, 0.85, 'mittel') +
 			flaeche(hang, h, 'url(#h)') +
-			kante(hang, '#b2d6a6', 2, 0.9) +
+			kante(hang, '#b2d6a6', 2, 0.9, 'mittel') +
 			ausgabe(reihe2) +
 			birken +
 			flaeche(wiese, h, 'url(#w)') +
@@ -790,6 +737,8 @@ const zelt = {
 			`<path d="M${jx - 86} ${jy - 46}l86 -40v46l-86 40z" fill="#3c3933"/>` +
 			`<path d="M${jx - 86} ${jy - 46}l86 -40l86 40" fill="none" stroke="#56524a" stroke-width="2"/>` +
 			`<path d="M${jx - 58} ${jy}v-58M${jx - 29} ${jy}v-72M${jx + 29} ${jy}v-72M${jx + 58} ${jy}v-58" stroke="#1d1b18" stroke-width="1.4" opacity=".7"/>` +
+			material(`M${jx - 86} ${jy}v-46l86 -40l86 40v46z`, 'stoff') +
+			`<path d="M${jx - 86} ${jy}v-9h172v9z" fill="#000" opacity=".28"/><path d="M${jx - 86} ${jy - 46}L${jx + 86} ${jy - 46}" stroke="#6a655a" stroke-width="1.2" opacity=".8"/><path d="M${jx - 80} ${jy - 41}h52M${jx + 28} ${jy - 41}h54" stroke="#c9bf9e" stroke-width="1.6" stroke-dasharray="1 5" stroke-linecap="round" opacity=".7"/>` +
 			`<path d="M${jx - 18} ${jy}v-38h36v38z" fill="#c0501a"/><path d="M${jx - 18} ${jy - 38}l18 12l18 -12" fill="none" stroke="#8a3410" stroke-width="2"/>` +
 			`<path d="M${jx - 6} ${jy - 86}h12l-2 -8h-8z" fill="#56524a"/>` +
 			`<path d="M${jx} ${jy - 96}c-6 -10 6 -14 0 -26c-3 -8 4 -12 2 -18" fill="none" stroke="#f3f7f6" stroke-width="3" stroke-linecap="round" opacity=".5"/>` +
@@ -799,6 +748,8 @@ const zelt = {
 			`<ellipse cx="${x + 18 * s}" cy="${y + 2}" rx="${46 * s}" ry="${5 * s}" fill="#4f7f48" opacity=".45"/>` +
 			`<path d="M${x} ${y - 46 * s}L${x + 34 * s} ${y - 42 * s}L${x + 54 * s} ${y - 3 * s}L${x + 22 * s} ${y}Z" fill="${dunkel}"/>` +
 			`<path d="M${x - 28 * s} ${y}L${x} ${y - 46 * s}L${x + 28 * s} ${y}Z" fill="${hell}"/>` +
+			material(`M${x - 28 * s} ${y}L${x} ${y - 46 * s}L${x + 34 * s} ${y - 42 * s}L${x + 54 * s} ${y - 3 * s}L${x + 28 * s} ${y}Z`, 'stoff') +
+			`<path d="M${x - 28 * s} ${y}l${3 * s} ${-5 * s}h${50 * s}l${3 * s} ${5 * s}z" fill="#3a2410" opacity=".16"/><path d="M${x} ${y - 46 * s}L${x + 28 * s} ${y}" stroke="#fff" stroke-width="1.2" opacity=".55"/>` +
 			`<path d="M${x - 9 * s} ${y}L${x} ${y - 26 * s}L${x + 9 * s} ${y}Z" fill="${tuer}"/>` +
 			`<path d="M${x} ${y - 46 * s}l${-40 * s} ${48 * s}M${x + 34 * s} ${y - 42 * s}l${36 * s} ${44 * s}" stroke="#8a7a5a" stroke-width="1" opacity=".7"/>`;
 		const zelte =
@@ -835,7 +786,7 @@ const zelt = {
 		const sitze =
 			sitzstamm(FX - 92, FY + 4, 54) +
 			sitzstamm(FX + 44, FY + 8, 50) +
-			`<rect x="${FX - 30}" y="${FY - 34}" width="60" height="12" rx="6" fill="#7f5f33" opacity=".95"/><rect x="${FX - 30}" y="${FY - 34}" width="60" height="4" rx="2" fill="#9a7744"/>`;
+			`<rect x="${FX - 30}" y="${FY - 34}" width="60" height="12" rx="6" fill="#7f5f33"/><rect x="${FX - 30}" y="${FY - 34}" width="60" height="4" rx="2" fill="#9a7744"/>`;
 		// Wimpelkette von der Jurte zum Fahnenmast
 		const A = [fmx, 132];
 		const E = [jx - 4, jy - 84];
@@ -858,10 +809,10 @@ const zelt = {
 			for (let i = 0; i < 4 - r; i++) {
 				const x = jx + 104 + i * 11 + r * 5.5;
 				const y = jy - 5 - r * 9;
-				holz += `<circle cx="${x}" cy="${y}" r="5" fill="#9a7744"/><circle cx="${x}" cy="${y}" r="2.4" fill="#e3cc98"/>`;
+				holz += `<circle cx="${x}" cy="${y}" r="5" fill="#6e5226"/><circle cx="${x}" cy="${y}" r="4" fill="#dcc08a"/><circle cx="${x}" cy="${y}" r="2.3" fill="none" stroke="#a8854c" stroke-width=".8"/><circle cx="${x}" cy="${y}" r=".8" fill="#a8854c"/>`;
 			}
 		const inhalt =
-			flaeche(wiese, h, 'url(#w)') +
+			wiesenflaeche(wiese, h, 'url(#w)') +
 			wald +
 			platz +
 			blumen(z, 22, 1000, 196, 268, ['#fdfdf8', '#f2c14e', '#e7a0a0']) +
@@ -990,13 +941,13 @@ const hofkirchen = {
 		const inhalt =
 			flaeche(fern, h, 'url(#a)') +
 			fernFelder +
-			kante(fern, '#e3ecdf', 1.6, 0.8) +
+			kante(fern, '#e3ecdf', 1.6, 0.8, 'fern') +
 			turm(560, fern) +
 			turm(1780, fern) +
 			flaeche(vorn, h, 'url(#b)') +
 			felder +
 			`<path d="${waelder}" fill="#6f9a72"/>` +
-			kante(vorn, '#cfe2c2', 2, 0.9);
+			kante(vorn, '#cfe2c2', 2, 0.9, 'fern');
 		return svg(h, inhalt, defs);
 	},
 
@@ -1071,11 +1022,11 @@ const hofkirchen = {
 		const inhalt =
 			ausgabe(reihe) +
 			flaeche(kamm, h, 'url(#k)') +
-			kante(kamm, '#b6d4ae', 2, 0.85) +
+			kante(kamm, '#b6d4ae', 2, 0.85, 'mittel') +
 			vierkant(420, 1) +
 			vierkant(1640, 0.85) +
 			flaeche(hang, h, 'url(#h)') +
-			kante(hang, '#d2e6c0', 2, 0.9) +
+			kante(hang, '#d2e6c0', 2, 0.9, 'mittel') +
 			baeume +
 			flaeche(wiese, h, 'url(#w)') +
 			kante(wiese, '#e6f1d6', 2.2, 0.9);
@@ -1111,18 +1062,25 @@ const hofkirchen = {
 			`<path d="M${kx + sl - 40} ${ky}v${-sh}h40v${sh}z" fill="#e2d9c4"/>` +
 			`<path d="M${kx - 8} ${ky - sh}l${22} ${-34}h${sl - 28}l${22} ${34}z" fill="#9c3a2c"/>` +
 			`<path d="M${kx - 8} ${ky - sh}l22 -34h${(sl - 28) * 0.55}l-6 34z" fill="#b8473a"/>` +
-			`<path d="M${kx - 8} ${ky - sh}h${sl + 16}" stroke="#7d2a20" stroke-width="2"/>` +
+			material(`M${kx - 8} ${ky - sh}l22 -34h${sl - 28}l22 34z`, 'ziegel') +
+			`<path d="M${kx + 14} ${ky - sh - 34}h${sl - 28}" stroke="#e08a6c" stroke-width="1.8" stroke-linecap="round"/><path d="M${kx - 8} ${ky - sh}h${sl + 16}" stroke="#7d2a20" stroke-width="2"/>` +
+			material(`M${kx} ${ky}v${-sh}h${sl}v${sh}z`, 'putz') +
+			traufe(kx, ky - sh + 1, sl, 8) +
+			`<path d="M${kx} ${ky}v-7h${sl}v7z" fill="#b9ad95"/><path d="M${kx} ${ky - 7}h${sl}" stroke="#fffaf0" stroke-width="1"/>` +
 			// Rundbogenfenster
 			[30, 70, 110, 146]
 				.map(
 					(d) =>
-						`<path d="M${kx + d} ${ky - 14}v-24a7 7 0 0 1 14 0v24z" fill="#6f8aa0"/><path d="M${kx + d + 7} ${ky - 45}v31" stroke="#f6f1e6" stroke-width="1"/>`
+						`<path d="M${kx + d} ${ky - 14}v-24a7 7 0 0 1 14 0v24z" fill="#6f8aa0"/><path d="M${kx + d + 7} ${ky - 45}v31" stroke="#f6f1e6" stroke-width="1"/><path d="M${kx + d} ${ky - 22}h14M${kx + d} ${ky - 31}h14" stroke="#dfe8ec" stroke-width=".7" opacity=".8"/><path d="M${kx + d - 1.2} ${ky - 13}v-25a8.2 8.2 0 0 1 16.4 0v25" fill="none" stroke="#fffaf0" stroke-width="1.8"/><path d="M${kx + d - 2.5} ${ky - 13}h19v2.4h-19z" fill="#cfc4ac"/><path d="M${kx + d + 2} ${ky - 18}l3.5-11" stroke="#fff" stroke-width="1.4" opacity=".5"/>`
 				)
 				.join('') +
 			// Turm
 			`<path d="M${kx - 48} ${ky}v-118h48v118z" fill="url(#mauer)"/>` +
 			`<path d="M${kx - 14} ${ky}v-118h14v118z" fill="#e2d9c4"/>` +
 			`<path d="M${kx - 52} ${ky - 118}h56v6h-56z" fill="#d8ceb7"/>` +
+			material(`M${kx - 48} ${ky}v-118h48v118z`, 'putz') +
+			[0, 1, 2, 3, 4, 5, 6, 7, 8].map((q) => `<path d="M${kx - 48} ${ky - 12 - q * 12}h${q % 2 ? 8 : 5}v6h${q % 2 ? -8 : -5}zM${kx} ${ky - 12 - q * 12}h${q % 2 ? -8 : -5}v6h${q % 2 ? 8 : 5}z" fill="#cbbf a4"/>`.replace(' a4', 'a4')).join('') +
+			`<path d="M${kx - 49} ${ky - 62}h50v3h-50z" fill="#d8ceb7"/><path d="M${kx - 48} ${ky - 59}h48v3h-48z" fill="#1a1208" opacity=".1"/><path d="M${kx - 48} ${ky - 112}h48v5h-48z" fill="#1a1208" opacity=".14"/><path d="M${kx - 49} ${ky}v-7h50v7z" fill="#b9ad95"/>` +
 			// Uhr
 			`<circle cx="${kx - 24}" cy="${ky - 96}" r="10" fill="#1f4a2a"/><circle cx="${kx - 24}" cy="${ky - 96}" r="8" fill="none" stroke="#e8c33a" stroke-width="1.2"/><path d="M${kx - 24} ${ky - 96}v-6M${kx - 24} ${ky - 96}l4 2" stroke="#e8c33a" stroke-width="1.6" stroke-linecap="round"/>` +
 			// Schallfenster
@@ -1130,6 +1088,8 @@ const hofkirchen = {
 			// Spitzhelm mit Kreuz
 			`<path d="M${kx - 52} ${ky - 118}L${kx - 24} ${ky - 196}L${kx + 4} ${ky - 118}z" fill="#2f5f45"/>` +
 			`<path d="M${kx - 52} ${ky - 118}L${kx - 24} ${ky - 196}L${kx - 26} ${ky - 118}z" fill="#3f7a58"/>` +
+			material(`M${kx - 52} ${ky - 118}L${kx - 24} ${ky - 196}L${kx + 4} ${ky - 118}z`, 'schindel') +
+			`<circle cx="${kx - 24}" cy="${ky - 197}" r="2.6" fill="#e0bb4e"/>` +
 			`<path d="M${kx - 24} ${ky - 196}v-14M${kx - 29} ${ky - 205}h10" stroke="#c9a23a" stroke-width="2" stroke-linecap="round"/>` +
 			// Portal
 			`<path d="M${kx - 34} ${ky}v-26a10 10 0 0 1 20 0v26z" fill="#6e4a2a"/><path d="M${kx - 24} ${ky - 36}v36" stroke="#5a3b20" stroke-width="1.2"/>` +
@@ -1139,6 +1099,10 @@ const hofkirchen = {
 		const pfarrheim =
 			`<path d="M${px} ${ky + 6}v-42h96v42z" fill="#f2ead8"/><path d="M${px + 60} ${ky + 6}v-42h36v42z" fill="#ddd3bd"/>` +
 			`<path d="M${px - 8} ${ky - 36}l20 -22h72l20 22z" fill="#b8473a"/>` +
+			material(`M${px - 8} ${ky - 36}l20 -22h72l20 22z`, 'ziegel') +
+			material(`M${px} ${ky + 6}v-42h96v42z`, 'putz') +
+			traufe(px, ky - 36, 96, 7) +
+			`<path d="M${px + 10} ${ky - 28}h16v16h-16zM${px + 32} ${ky - 28}h16v16h-16z" fill="#fffaf0"/>` +
 			`<rect x="${px + 12}" y="${ky - 26}" width="12" height="12" fill="#6f8aa0"/><rect x="${px + 34}" y="${ky - 26}" width="12" height="12" fill="#6f8aa0"/>` +
 			`<path d="M${px + 66} ${ky + 6}v-22h16v22z" fill="#6e4a2a"/>` +
 			// Jungschar-Fahne am Pfarrheim
@@ -1148,7 +1112,7 @@ const hofkirchen = {
 		let spirale = '';
 		for (let y = 228; y > 70; y -= 16) spirale += `M${mx - 4} ${y}l8 -8`;
 		const maibaum =
-			`<path d="M${mx} 232V70" stroke="#e8dcc0" stroke-width="7" stroke-linecap="round"/>` +
+			`<path d="M${mx} 232V70" stroke="#e8dcc0" stroke-width="7" stroke-linecap="round"/><path d="M${mx + 2.2} 230V72" stroke="#a8946a" stroke-width="2" opacity=".5"/>` +
 			`<path d="${spirale}" stroke="#2f6a4e" stroke-width="2.4"/>` +
 			fichte(mx, 76, 40, '#2f6a3e', '#45874f') +
 			`<ellipse cx="${mx}" cy="96" rx="22" ry="6" fill="none" stroke="#3f8a4a" stroke-width="5"/>` +
@@ -1184,7 +1148,7 @@ const hofkirchen = {
 		const bank = (x, y) =>
 			`<path d="M${x} ${y}h60M${x + 4} ${y}v8M${x + 56} ${y}v8" stroke="#8a6a44" stroke-width="3" stroke-linecap="round"/><path d="M${x - 4} ${y + 10}h68" stroke="#7d5330" stroke-width="2.4" stroke-linecap="round"/>`;
 		const inhalt =
-			flaeche(wiese, h, 'url(#w)') +
+			wiesenflaeche(wiese, h, 'url(#w)') +
 			rand +
 			weg +
 			blumen(z, 30, 960, 200, 268, ['#fbf6ea', '#e8c33a', '#e7a0a0', '#c8102e']) +
@@ -1303,9 +1267,9 @@ const klar = {
 		}
 		const inhalt =
 			flaeche(fern, h, 'url(#a)') +
-			kante(fern, '#e4eff0', 1.6, 0.8) +
+			kante(fern, '#e4eff0', 1.6, 0.8, 'fern') +
 			flaeche(ufer, h, 'url(#b)') +
-			kante(ufer, '#c3dcdc', 1.6, 0.8) +
+			kante(ufer, '#c3dcdc', 1.6, 0.8, 'fern') +
 			orte;
 		return svg(h, inhalt, defs);
 	},
@@ -1378,7 +1342,7 @@ const klar = {
 			flaeche(ufer, h, 'url(#k)') +
 			saum +
 			see +
-			`<path d="${glitzer}" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>` +
+			wasserfein(seeOben, nah, 0, B, z, 1.7) +
 			insel(1240) +
 			boote +
 			bojen +
@@ -1419,6 +1383,8 @@ const klar = {
 			schatten(hx + bw / 2 + 14, hy + 5, bw * 0.7, 9, '#4f8a4c', 0.45) +
 			`<path d="M${hx} ${hy}v${-bh}h${bw}v${bh}z" fill="url(#holz)"/>` +
 			`<path d="${latten}" stroke="#a9825a" stroke-width="1" opacity=".55"/>` +
+			material(`M${hx} ${hy}v${-bh}h${bw}v${bh}z`, 'holzsenk') +
+			traufe(hx, hy - bh, bw, 9) +
 			`<path d="M${hx + bw - 46} ${hy}v${-bh}h46v${bh}z" fill="#000" opacity=".08"/>` +
 			`<path d="M${hx - 10} ${hy - bh - 9}h${bw + 20}v9h${-bw - 20}z" fill="#2e4446"/><path d="M${hx - 10} ${hy - bh - 9}h${bw + 20}v3h${-bw - 20}z" fill="#4a6466"/>` +
 			// Solarpaneele
@@ -1427,6 +1393,7 @@ const klar = {
 			`<path d="M${hx + 14} ${hy - 22}v-34h104v34z" fill="url(#glas)"/>` +
 			`<path d="M${hx + 40} ${hy - 56}v34M${hx + 66} ${hy - 56}v34M${hx + 92} ${hy - 56}v34" stroke="#2e4446" stroke-width="2"/>` +
 			`<path d="M${hx + 20} ${hy - 26}l18 -26M${hx + 48} ${hy - 26}l14 -22M${hx + 98} ${hy - 30}l12 -18" stroke="#ffffff" stroke-width="2.4" opacity=".55"/>` +
+			`<path d="M${hx + 14} ${hy - 56}h104v5h-104z" fill="#12302f" opacity=".22"/><path d="M${hx + 16} ${hy - 22}v-7q6-6 11 0q5-5 9 0q7-7 12 0q6-4 10 0q8-6 14 0q6-5 11 0q7-6 12 0q6-4 9 0q6-4 12 1v6z" fill="#3f857a" opacity=".45"/><path d="M${hx + 12} ${hy - 22}h108v3h-108z" fill="#8a6a44"/>` +
 			// Tür
 			`<path d="M${hx + 136} ${hy}v-46h24v46z" fill="#2e4446"/><path d="M${hx + 140} ${hy - 42}h16v18h-16z" fill="url(#glas)"/>` +
 			// Terrasse
@@ -1453,7 +1420,7 @@ const klar = {
 			`<path d="M${M + 282} 250q54 -12 108 0q-54 10 -108 0z" fill="#fdc638"/><path d="M${M + 316} 248q20 -4 40 0q-20 4 -40 0z" fill="#2e4446"/>` +
 			`<path d="M${M + 296} 258l84 -14" stroke="#55707a" stroke-width="2.2" stroke-linecap="round"/><path d="M${M + 292} 260l-6 2l2 -6zM${M + 384} 243l6 -2l-2 6z" fill="#007883" stroke="#007883" stroke-width="4" stroke-linejoin="round"/>`;
 		const inhalt =
-			flaeche(wiese, h, 'url(#w)') +
+			wiesenflaeche(wiese, h, 'url(#w)') +
 			rand +
 			blumen(z, 26, 900, 196, 268, ['#ffffff', '#fdc638', '#9fd3d8']) +
 			haengematte +
@@ -1535,7 +1502,7 @@ const bento = {
 			flaeche(k1, h, 'url(#a)') +
 			zacken(k2, 5, 12, 24, '#43706c') +
 			flaeche(k2, h, 'url(#b)') +
-			kante(k2, '#8fb5b0', 1.6, 0.6) +
+			kante(k2, '#8fb5b0', 1.6, 0.6, 'fern') +
 			zacken(k3, 6, 16, 30, '#284f4c') +
 			flaeche(k3, h, 'url(#c)');
 		return svg(h, inhalt, defs);
@@ -1578,7 +1545,7 @@ const bento = {
 			ausgabe(reihe) +
 			flaeche(kamm, h, 'url(#k)') +
 			flaeche(hang, h, 'url(#h)') +
-			kante(hang, '#7fb08a', 2, 0.7) +
+			kante(hang, '#7fb08a', 2, 0.7, 'mittel') +
 			ausgabe(reihe2) +
 			flaeche(wiese, h, 'url(#w)') +
 			kante(wiese, '#c3dfae', 2.2, 0.8) +
@@ -1606,21 +1573,27 @@ const bento = {
 		// Große Eiche mit Baumhaus
 		const ex = M + 110;
 		const ey = 236;
-		const krone = laubbaum(ex, ey - 36, 176, '#1f4a3a', '#2f6048', '#5f9a6a', z);
+		const krone = laubbaum(ex, ey - 36, 176, '#1f4a3a', '#2f6048', '#5f9a6a', z, false);
 		const stamm =
 			`<path d="M${ex - 18} ${ey}c4 -40 2 -90 6 -140h24c4 50 2 100 6 140z" fill="url(#rinde)"/>` +
 			`<path d="M${ex - 18} ${ey}c-10 2 -18 4 -24 6M${ex + 18} ${ey}c10 2 18 4 26 7" stroke="#5e4329" stroke-width="6" stroke-linecap="round" fill="none"/>` +
-			`<path d="M${ex - 6} ${ey - 30}c2 -20 0 -40 2 -60M${ex + 6} ${ey - 50}c-2 -16 0 -30 -2 -44" stroke="#4a3420" stroke-width="1.4" fill="none" opacity=".6"/>`;
+			`<path d="M${ex - 6} ${ey - 30}c2 -20 0 -40 2 -60M${ex + 6} ${ey - 50}c-2 -16 0 -30 -2 -44" stroke="#4a3420" stroke-width="1.4" fill="none" opacity=".6"/>` +
+			material(`M${ex - 18} ${ey}c4 -40 2 -90 6 -140h24c4 50 2 100 6 140z`, 'holzsenk') +
+			`<path d="M${ex + 6} ${ey}c2-40 0-90 2-140h4c4 50 2 100 6 140z" fill="#2a1a0c" opacity=".3"/><path d="M${ex - 14} ${ey - 4}c3-40 2-84 5-126" stroke="#b08a5c" stroke-width="2.2" fill="none" opacity=".55"/><path d="M${ex - 22} ${ey + 5}q4-7 9-4q3-6 7-1q-6 6-16 5zM${ex + 10} ${ey + 4}q4-6 8-2q4-4 7 2z" fill="#5f8f4c"/>`;
 		// Plattform und Hütte im Baum
 		const py = ey - 122;
 		let bretter = '';
 		for (let x = ex - 56; x < ex + 50; x += 12) bretter += `M${x} ${py - 44}v40`;
 		const baumhaus =
 			`<path d="M${ex - 72} ${py}h144v8h-144z" fill="#8a6440"/><path d="M${ex - 72} ${py}h144v3h-144z" fill="#b48a58"/>` +
+			material(`M${ex - 72} ${py}h144v8h-144z`, 'holz') +
 			`<path d="M${ex - 60} ${py + 8}l20 26M${ex + 60} ${py + 8}l-20 26" stroke="#6e4e30" stroke-width="5" stroke-linecap="round"/>` +
 			`<path d="M${ex - 56} ${py}v-44h106v44z" fill="url(#brett)"/>` +
-			`<path d="${bretter}" stroke="#8a6440" stroke-width="1.2" opacity=".7"/>` +
+			material(`M${ex - 56} ${py}v-44h106v44z`, 'holzsenk') +
+			`<path d="${bretter}" stroke="#7a5430" stroke-width="1.2" opacity=".8"/><path d="${bretter}" transform="translate(1.3 0)" stroke="#f0cf98" stroke-width=".8" opacity=".5"/>` +
+			`<path d="M${ex - 56} ${py - 44}h106v9h-106z" fill="#1a1208" opacity=".25"/><path d="M${ex - 42} ${py - 36}h26v22h-26z" fill="#8a6440"/>` +
 			`<path d="M${ex - 66} ${py - 42}l62 -34l62 34l-6 4l-56 -30l-56 30z" fill="#3a2a1e"/><path d="M${ex - 66} ${py - 42}l62 -34l0 6l-56 31z" fill="#5a4230"/>` +
+			material(`M${ex - 66} ${py - 42}l62 -34l62 34l-6 4l-56 -30l-56 30z`, 'schindel') +
 			`<rect x="${ex - 40}" y="${py - 34}" width="22" height="18" fill="#2a1f16"/><path d="M${ex - 29} ${py - 34}v18M${ex - 40} ${py - 25}h22" stroke="#a8814f" stroke-width="1.6"/>` +
 			`<path d="M${ex + 14} ${py}v-30h22v30z" fill="#2a1f16"/>` +
 			// Geländer
@@ -1649,7 +1622,7 @@ const bento = {
 		const laterne = (x, y) =>
 			`<path d="M${x} ${y - 8}v6" stroke="#3a2a1e" stroke-width="1.2"/><path d="M${x - 4} ${y - 2}h8v10h-8z" fill="#7d7356"/><path d="M${x - 5} ${y - 3}h10v2h-10zM${x - 5} ${y + 8}h10v2h-10z" fill="#3a2a1e"/>`;
 		const inhalt =
-			flaeche(wiese, h, 'url(#w)') +
+			wiesenflaeche(wiese, h, 'url(#w)') +
 			rand +
 			haltFichte +
 			schatten(ex + 40, ey + 4, 130, 10, '#3f6f48', 0.45) +
@@ -1744,12 +1717,12 @@ const kirchenjahr = {
 			}
 		const inhalt =
 			flaeche(fern, h, 'url(#a)') +
-			kante(fern, '#e6ede3', 1.6, 0.8) +
+			kante(fern, '#e6ede3', 1.6, 0.8, 'fern') +
 			wallfahrt +
 			flaeche(vorn, h, 'url(#b)') +
 			felder +
 			`<path d="${allee}" fill="#6f9a6a"/>` +
-			kante(vorn, '#cfe2c4', 2, 0.85);
+			kante(vorn, '#cfe2c4', 2, 0.85, 'fern');
 		return svg(h, inhalt, defs);
 	},
 
@@ -1797,9 +1770,9 @@ const kirchenjahr = {
 		const inhalt =
 			ausgabe(reihe) +
 			flaeche(kamm, h, 'url(#k)') +
-			kante(kamm, '#b6d4ae', 2, 0.85) +
+			kante(kamm, '#b6d4ae', 2, 0.85, 'mittel') +
 			flaeche(hang, h, 'url(#h)') +
-			kante(hang, '#d2e6c0', 2, 0.9) +
+			kante(hang, '#d2e6c0', 2, 0.9, 'mittel') +
 			`<path d="${weg}" fill="none" stroke="#e6dcc2" stroke-width="5" stroke-linecap="round"/>` +
 			bildstoecke +
 			linden +
@@ -1836,6 +1809,10 @@ const kirchenjahr = {
 			`<path d="M${kx + kb - 26} ${ky}v${-kh}h26v${kh}z" fill="#e6dfcf"/>` +
 			// Giebel und Dach
 			`<path d="M${kx - 8} ${ky - kh}l${kb / 2 + 8} -40l${kb / 2 + 8} 40z" fill="#7d4a3a"/><path d="M${kx - 8} ${ky - kh}l${kb / 2 + 8} -40v6l${-kb / 2 + 2} 34z" fill="#9a5c48"/>` +
+			material(`M${kx - 8} ${ky - kh}l${kb / 2 + 8} -40l${kb / 2 + 8} 40z`, 'ziegel') +
+			material(`M${kx} ${ky}v${-kh}h${kb}v${kh}z`, 'putz') +
+			traufe(kx, ky - kh, kb, 7) +
+			`<path d="M${kx} ${ky}v-6h${kb}v6z" fill="#b9ad95"/><path d="M${kx + 8.5} ${ky - 21}v-19a6.5 6.5 0 0 1 13 0v19zM${kx + 74.5} ${ky - 21}v-19a6.5 6.5 0 0 1 13 0v19z" fill="#fffdf6"/>` +
 			// Dachreiter mit Glocke
 			`<path d="M${kx + kb / 2 - 9} ${ky - kh - 36}v-24h18v24z" fill="#fbf8f1"/><path d="M${kx + kb / 2 - 5} ${ky - kh - 40}v-14a5 5 0 0 1 10 0v14z" fill="#3f4a4a"/>` +
 			`<path d="M${kx + kb / 2 - 4} ${ky - kh - 42}q4 -10 8 0z" fill="#c9a23a"/>` +
@@ -1844,22 +1821,22 @@ const kirchenjahr = {
 			`<circle cx="${kx + kb / 2}" cy="${ky - kh - 14}" r="7" fill="#5b6f8a"/><path d="M${kx + kb / 2 - 7} ${ky - kh - 14}h14M${kx + kb / 2} ${ky - kh - 21}v14" stroke="#fbf8f1" stroke-width="1.2"/>` +
 			`<path d="M${kx + 36} ${ky}v-30a12 12 0 0 1 24 0v30z" fill="#6e4a2a"/>` +
 			`<path d="M${kx + 30} ${ky - 40}l18 -10l18 10z" fill="#7d4a3a"/>` +
-			`<path d="M${kx + 10} ${ky - 22}v-18a5 5 0 0 1 10 0v18zM${kx + 76} ${ky - 22}v-18a5 5 0 0 1 10 0v18z" fill="#5b6f8a"/>` +
+			`<path d="M${kx + 10} ${ky - 22}v-18a5 5 0 0 1 10 0v18zM${kx + 76} ${ky - 22}v-18a5 5 0 0 1 10 0v18z" fill="#5b6f8a"/><path d="M${kx + 15} ${ky - 45}v23M${kx + 10} ${ky - 32}h10M${kx + 81} ${ky - 45}v23M${kx + 76} ${ky - 32}h10" stroke="#dfe6ee" stroke-width=".9"/><path d="M${kx + 48} ${ky - 42}v42M${kx + 42} ${ky - 38}v38M${kx + 54} ${ky - 38}v38" stroke="#4a3018" stroke-width="1"/><circle cx="${kx + 51}" cy="${ky - 18}" r="1.2" fill="#e0bb4e"/><path d="M${kx + 32} ${ky}h32v3h-32z" fill="#cfc4ac"/>` +
 			// Bank neben der Kapelle
 			`<path d="M${kx + kb + 12} ${ky - 4}h40M${kx + kb + 16} ${ky - 4}v8M${kx + kb + 48} ${ky - 4}v8M${kx + kb + 12} ${ky - 14}h40" stroke="#7d5330" stroke-width="3" stroke-linecap="round"/>`;
 		// Feldkreuz mit Dach links
 		const fkx = M - 210;
 		const feldkreuz =
 			schatten(fkx + 8, 226, 22, 4, '#5f8f50', 0.45) +
-			`<path d="M${fkx} 226v-96M${fkx - 18} 160h36" stroke="#6e4a2a" stroke-width="5" stroke-linecap="round"/>` +
+			`<path d="M${fkx} 226v-96M${fkx - 18} 160h36" stroke="#6e4a2a" stroke-width="5" stroke-linecap="round"/><path d="M${fkx - 1.4} 224v-92M${fkx - 17} 158.6h34" stroke="#a87c4e" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>` +
 			`<path d="M${fkx - 14} 132l14 -12l14 12" fill="none" stroke="#5a3b20" stroke-width="4" stroke-linecap="round"/>` +
 			`<path d="M${fkx} 168v-4M${fkx - 2} 166h4" stroke="#c9a23a" stroke-width="3"/>` +
 			// Blumen am Kreuz
 			`<circle cx="${fkx - 6}" cy="222" r="3" fill="#c8102e"/><circle cx="${fkx + 4}" cy="220" r="3" fill="#ffffff"/><circle cx="${fkx + 10}" cy="223" r="3" fill="#e8c33a"/>`;
 		// Linde über der Bank
-		const linde = laubbaum(M + 270, 220, 140, '#3f6f3e', '#55894f', '#8fbf73', z) + `<path d="M${M + 270} 222v-60" stroke="#6e5232" stroke-width="9" stroke-linecap="round"/>`;
+		const linde = laubbaum(M + 270, 222, 142, '#3f6f3e', '#55894f', '#8fbf73', z);
 		const inhalt =
-			flaeche(wiese, h, 'url(#w)') +
+			wiesenflaeche(wiese, h, 'url(#w)') +
 			rand +
 			blumen(z, 30, 940, 198, 268, ['#fbf6ea', '#e8c33a', '#b49ad6', '#c8102e']) +
 			feldkreuz +
@@ -1959,11 +1936,11 @@ const abenteuer = {
 		}
 		const inhalt =
 			flaeche(fern, h, 'url(#a)') +
-			kante(fern, '#ece6cc', 1.6, 0.8) +
+			kante(fern, '#ece6cc', 1.6, 0.8, 'fern') +
 			`<path d="${waelder}" fill="#6f7f5c"/>` +
 			flaeche(vorn, h, 'url(#b)') +
 			`<path d="${schraffur}" stroke="#7f8a62" stroke-width="1" opacity=".55"/>` +
-			kante(vorn, '#c9cfa6', 2, 0.85) +
+			kante(vorn, '#c9cfa6', 2, 0.85, 'fern') +
 			ruine;
 		return svg(h, inhalt, defs);
 	},
@@ -2023,9 +2000,9 @@ const abenteuer = {
 		const inhalt =
 			ausgabe(reihe) +
 			flaeche(kamm, h, 'url(#k)') +
-			kante(kamm, '#a3b48c', 2, 0.8) +
+			kante(kamm, '#a3b48c', 2, 0.8, 'mittel') +
 			flaeche(hang, h, 'url(#h)') +
-			kante(hang, '#c9d4a6', 2, 0.85) +
+			kante(hang, '#c9d4a6', 2, 0.85, 'mittel') +
 			baeume +
 			hoehle(820) +
 			hoehle(2010) +
@@ -2065,7 +2042,9 @@ const abenteuer = {
 			`<path d="M${mx} ${my}v-80l14 -8v-10h12v10l16 4v-14h12v18l20 -4v-8h12v12l18 4v8l22 -10v20l14 2v60z" fill="#c9bf9e"/>` +
 			`<path d="M${mx + 128} ${my}v-58l22 -10v20l14 2v46z" fill="#ada384"/>` +
 			`<path d="M${mx + 44} ${my}v-36a22 22 0 0 1 44 0v36z" fill="#3f3a2e"/>` +
-			`<path d="${steine}" stroke="#a39978" stroke-width="1.2" opacity=".7"/>` +
+			material(`M${mx} ${my}v-80l14 -8v-10h12v10l16 4v-14h12v18l20 -4v-8h12v12l18 4v8l22 -10v20l14 2v60z`, 'stein') +
+			`<path d="M${mx + 44} ${my}v-36a22 22 0 0 1 44 0v36z" fill="#3f3a2e"/><path d="M${mx + 41} ${my}v-36a25 25 0 0 1 50 0v36" fill="none" stroke="#ded4b4" stroke-width="6" stroke-dasharray="9 1.4"/><path d="M${mx + 44} ${my}v-36a22 22 0 0 1 44 0v36" fill="none" stroke="#6f664e" stroke-width="1.2"/><path d="M${mx + 47} ${my}v-34a19 19 0 0 1 12-17v51z" fill="#57503f"/>` +
+			`<path d="M${mx} ${my - 80}l14-8M${mx + 26} ${my - 88}l16 4M${mx + 54} ${my - 80}l20-4M${mx + 86} ${my - 80}l18 4" stroke="#f2ead0" stroke-width="1.8" stroke-linecap="round"/><path d="M${mx - 3} ${my + 1}q6-7 11-3q5-6 10 0q6-4 9 3zM${mx + 118} ${my + 1}q5-6 10-2q6-6 11 0q6-4 8 2z" fill="#6f8a48"/>` +
 			`<path d="M${mx + 6} ${my - 30}c10 -10 20 -6 26 -16M${mx + 120} ${my - 20}c8 -14 20 -8 24 -24" fill="none" stroke="#5f7a3a" stroke-width="3" stroke-linecap="round"/>` +
 			[mx + 30, mx + 102]
 				.map(
@@ -2081,7 +2060,7 @@ const abenteuer = {
 		const schatz =
 			`<path d="M${sx - 34} ${sy + 12}l20 -8M${sx - 34} ${sy + 4}l20 8" stroke="#b4521d" stroke-width="4" stroke-linecap="round"/>` +
 			schatten(sx + 8, sy + 2, 32, 4, '#6f7f52', 0.5) +
-			`<path d="M${sx - 16} ${sy}v-20h44v20z" fill="#8a4a1e"/><path d="M${sx - 16} ${sy - 20}h44v4h-44zM${sx - 16} ${sy - 6}h44v3h-44z" fill="#e9b949"/>` +
+			`<path d="M${sx - 16} ${sy}v-20h44v20z" fill="#8a4a1e"/>${material(`M${sx - 16} ${sy}v-20h44v20zM${sx - 16} ${sy - 20}l4 -16h36l4 16z`, 'holz')}<path d="M${sx - 16} ${sy - 20}h44v4h-44zM${sx - 16} ${sy - 6}h44v3h-44z" fill="#e9b949"/>` +
 			`<path d="M${sx - 16} ${sy - 20}l4 -16h36l4 16z" fill="#a85a26"/><path d="M${sx - 12} ${sy - 36}h36v3h-36z" fill="#e9b949"/>` +
 			muenzen +
 			`<rect x="${sx + 3}" y="${sy - 14}" width="6" height="7" fill="#e9b949"/>` +
@@ -2094,7 +2073,7 @@ const abenteuer = {
 			`<path d="M${M - 456} 176h52v34h-52z" fill="#f2ead6"/><path d="M${M - 456} 176h52v34h-52z" fill="none" stroke="#8a6a44" stroke-width="2"/>` +
 			`<path d="M${M - 448} 200c6 -10 12 2 18 -6s10 -4 16 -10" fill="none" stroke="#b4521d" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M${M - 416} 182l6 6M${M - 410} 182l-6 6" stroke="#b4521d" stroke-width="2"/>`;
 		const inhalt =
-			flaeche(wiese, h, 'url(#w)') +
+			wiesenflaeche(wiese, h, 'url(#w)') +
 			rand +
 			blumen(z, 20, 900, 200, 268, ['#f2ead6', '#e9b949', '#d98a5a']) +
 			mauer +
@@ -2179,13 +2158,13 @@ const wiese = {
 		}
 		const inhalt =
 			flaeche(fern, h, 'url(#a)') +
-			kante(fern, '#eaf5e2', 1.6, 0.8) +
+			kante(fern, '#eaf5e2', 1.6, 0.8, 'fern') +
 			ballon(520, 60, 1.2, '#d63d72', '#ffd23f') +
 			ballon(1780, 40, 0.8, '#7a4bc0', '#ffb020') +
 			flaeche(vorn, h, 'url(#b)') +
 			streifen +
 			hoefe +
-			kante(vorn, '#d6efc6', 2, 0.9);
+			kante(vorn, '#d6efc6', 2, 0.9, 'fern');
 		return svg(h, inhalt, defs);
 	},
 
@@ -2232,9 +2211,9 @@ const wiese = {
 		const inhalt =
 			baeume +
 			flaeche(kamm, h, 'url(#k)') +
-			kante(kamm, '#c2e6b4', 2, 0.85) +
+			kante(kamm, '#c2e6b4', 2, 0.85, 'mittel') +
 			flaeche(hang, h, 'url(#h)') +
-			kante(hang, '#e0f2cc', 2, 0.9) +
+			kante(hang, '#e0f2cc', 2, 0.9, 'mittel') +
 			sonnen +
 			flaeche(wiese, h, 'url(#w)') +
 			kante(wiese, '#eef8de', 2.2, 0.9);
@@ -2262,7 +2241,9 @@ const wiese = {
 		const baum =
 			schatten(bx + 40, by + 4, 120, 9, '#7fb860', 0.45) +
 			`<path d="M${bx - 14} ${by}c4 -40 2 -80 6 -120h18c4 40 2 80 6 120z" fill="#8a5a36"/>` +
-			laubbaum(bx, by - 70, 170, '#2f8a4e', '#48a85e', '#8fd47e', z) +
+			material(`M${bx - 14} ${by}c4 -40 2 -80 6 -120h18c4 40 2 80 6 120z`, 'holzsenk') +
+			`<path d="M${bx + 5} ${by}c2-40 0-80 2-120h3c4 40 2 80 6 120z" fill="#2a1a0c" opacity=".26"/>` +
+			laubbaum(bx, by - 62, 158, '#2f8a4e', '#48a85e', '#8fd47e', z, false) +
 			`<path d="M${bx + 6} ${by - 104}h76" stroke="#7a4a2a" stroke-width="8" stroke-linecap="round"/>` +
 			`<path d="M${bx + 52} ${by - 104}V${by - 30}M${bx + 72} ${by - 104}V${by - 30}" stroke="#f2e6d0" stroke-width="1.6"/>` +
 			`<path d="M${bx + 46} ${by - 30}h32v5h-32z" fill="#d63d72"/>`;
@@ -2280,7 +2261,7 @@ const wiese = {
 			tulpen += `<path d="M${r1(x)} ${r1(y)}v-8" stroke="#4f9a3a" stroke-width="1.4"/><path d="M${r1(x - 3)} ${r1(y - 8)}v-4l1.5 2l1.5 -3l1.5 3l1.5 -2v4a3 3 0 0 1 -6 0z" fill="${f}"/>`;
 		}
 		const inhalt =
-			flaeche(wiese, h, 'url(#w)') +
+			wiesenflaeche(wiese, h, 'url(#w)') +
 			rand +
 			blumen(z, 40, 1040, 196, 268, ['#ffffff', '#ffd23f', '#f6b6cf', '#c9a8ef']) +
 			pfosten +
