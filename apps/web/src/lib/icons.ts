@@ -26,6 +26,12 @@ const kalender: IconTeil[] = [
 ];
 
 export const icons = {
+	cloud: ['M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'],
+	'cloud-off': [
+		'm2 2 20 20',
+		'M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193',
+		'M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07'
+	],
 	/* Navigation (Namen bleiben, damit `lib/navigation.ts` unverändert passt) */
 	start: [
 		// Lucide „house“

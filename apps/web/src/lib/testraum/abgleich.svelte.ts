@@ -1,0 +1,338 @@
+/* eslint-disable svelte/prefer-svelte-reactivity -- Buchhaltung des Abgleichs, die Oberfläche liest nur `server` */
+import { untrack } from 'svelte';
+import { melden } from '../meldung.svelte';
+import { TESTFAMILIE_ID, testfamilieAbzeichen } from '../demo/testfamilie';
+import { demo } from '../demo/zustand.svelte';
+import { REGELN } from './sammlungen';
+import {
+	API,
+	codeLesen,
+	codeMerken,
+	holen,
+	leeren,
+	pakete,
+	senden,
+	ServerFehler,
+	type Aenderung,
+	type Zeile
+} from './verbindung';
+import { positionen, zerlegen, zusammensetzen, type Eintrag } from './zerlegen';
+
+/*
+ * Abgleich mit dem Testraum am Server (Entscheidung 0005).
+ *
+ * `demo` bleibt der Zustand der App, alle Aktionen ändern ihn wie bisher
+ * sofort. Dieses Modul merkt sich je Datensatz die Fassung des Servers,
+ * vergleicht nach jeder Änderung und schickt nur die Unterschiede. Ohne Code
+ * passiert nichts davon: Dann gilt wie bisher alles nur bis zum Neuladen.
+ */
+export type Status =
+	/** Kein Code auf diesem Gerät. */
+	| 'aus'
+	| 'gespeichert'
+	| 'speichert'
+	/** Änderungen warten, die Verbindung fehlt gerade. */
+	| 'wartet'
+	/** Beim Start nicht erreichbar: Es laufen nur die Testdaten dieses Geräts. */
+	| 'nicht-geladen'
+	/** Der Code stimmt nicht (mehr). */
+	| 'code-falsch'
+	/** Der Server nimmt eine Änderung nicht an (z. B. zu groß). */
+	| 'nicht-angenommen';
+
+export const server = $state<{ status: Status }>({ status: 'aus' });
+export const hatServer = API !== '';
+
+type Fassung = { j: string | null; pos: number; stand: number };
+type Bekannt = Map<string, Fassung>;
+
+const INFO = '_info';
+const NAMEN = Object.keys(REGELN);
+const zustand = demo as unknown as Record<string, unknown>;
+
+let code = '';
+let epoche = 1;
+let stand = 0;
+let bekannt = new Map<string, Bekannt>();
+const geaendert = new Set<string>();
+let laeuft: Promise<void> | null = null;
+let uhr: ReturnType<typeof setTimeout> | undefined;
+let fehlversuche = 0;
+
+const vonSammlung = (s: string): Bekannt => {
+	let b = bekannt.get(s);
+	if (!b) bekannt.set(s, (b = new Map()));
+	return b;
+};
+
+/** Die große Testfamilie (10 000 Einträge) legt jedes Gerät selbst an. */
+const nurHier = (s: string, id: string) =>
+	(s === 'konten' && id === TESTFAMILIE_ID) ||
+	((s === 'kinder' || s === 'abzeichen') && id in testfamilieAbzeichen);
+
+const lokal = (s: string): Eintrag[] => zerlegen(s, zustand[s]).filter((e) => !nurHier(s, e.id));
+
+/** Was sich in einer Sammlung gegenüber dem Server unterscheidet. */
+function unterschiede(s: string): Aenderung[] {
+	const b = vonSammlung(s);
+	const da = lokal(s);
+	const lebt = (id: string) => {
+		const f = b.get(id);
+		return f && f.j !== null ? f : undefined;
+	};
+	const pos = REGELN[s].form === 'liste' ? positionen(da.map((e) => lebt(e.id)?.pos)) : null;
+	const liste: Aenderung[] = [];
+	const ids = new Set<string>();
+	da.forEach((e, i) => {
+		ids.add(e.id);
+		const f = b.get(e.id);
+		const p = pos?.[i] ?? 0;
+		if (f?.j !== e.j || f.pos !== p)
+			liste.push({ s, id: e.id, pos: p, j: e.j, basis: f?.stand ?? 0 });
+	});
+	for (const [id, f] of b)
+		if (f.j !== null && !ids.has(id)) liste.push({ s, id, pos: f.pos, j: null, basis: f.stand });
+	return liste;
+}
+
+/** Setzt eine Sammlung in `demo` auf die bekannte Fassung des Servers. */
+function einsetzen(s: string): void {
+	const eintraege = [...vonSammlung(s)]
+		.filter(([, f]) => f.j !== null)
+		// Gleiche Position (zwei Geräte hängen gleichzeitig an): überall dieselbe Reihenfolge.
+		.sort(([x, a], [y, b]) => a.pos - b.pos || (x < y ? -1 : 1))
+		.map(([id, f]) => ({ id, j: f.j! }));
+	untrack(() => {
+		const hier = zerlegen(s, zustand[s]).filter((e) => nurHier(s, e.id));
+		zustand[s] = zusammensetzen(s, [...eintraege, ...hier], zustand[s]);
+	});
+}
+
+/**
+ * Übernimmt Zeilen vom Server. Eigene, noch nicht gespeicherte Änderungen an
+ * anderen Datensätzen derselben Sammlung bleiben erhalten. Gibt zurück, ob
+ * dabei eine eigene Änderung einer fremden gewichen ist.
+ */
+function uebernehmen(zeilen: readonly Zeile[]): boolean {
+	const je = new Map<string, Zeile[]>();
+	for (const z of zeilen) if (REGELN[z[0]]) je.set(z[0], [...(je.get(z[0]) ?? []), z]);
+	let verdraengt = false;
+	for (const [s, neue] of je) {
+		const b = vonSammlung(s);
+		const offen = untrack(() => unterschiede(s));
+		let anders = false;
+		for (const [, id, pos, st, weg, wert] of neue) {
+			const f = b.get(id);
+			if (f && f.stand >= st) continue;
+			const j = weg ? null : JSON.stringify(wert);
+			if (offen.some((a) => a.id === id && a.j !== j)) verdraengt = true;
+			if (f?.j !== j || f.pos !== pos) anders = true;
+			b.set(id, { j, pos, stand: st });
+		}
+		if (!anders) continue;
+		// Eigene offene Änderungen kurz als Fassung einsetzen, danach gilt wieder die des Servers.
+		const ersetzt = new Set(neue.map((z) => z[1]));
+		const vorher = new Map(b);
+		for (const a of offen)
+			if (!ersetzt.has(a.id)) b.set(a.id, { j: a.j, pos: a.pos, stand: a.basis });
+		einsetzen(s);
+		bekannt.set(s, vorher);
+	}
+	return verdraengt;
+}
+
+function bestaetigen(paket: Aenderung[], neu: number, abgelehnt: readonly Zeile[]): void {
+	const nein = new Set(abgelehnt.map((z) => `${z[0]}\n${z[1]}`));
+	for (const a of paket)
+		if (!nein.has(`${a.s}\n${a.id}`))
+			vonSammlung(a.s).set(a.id, { j: a.j, pos: a.pos, stand: neu });
+	if (uebernehmen(abgelehnt))
+		melden(
+			'Das hat gerade jemand anderes geändert. Du siehst jetzt die neueste Fassung, deine Änderung daran wurde nicht gespeichert.'
+		);
+}
+
+let laedtNeu = false;
+/** Neu laden ohne Rückfrage wegen offener Änderungen. */
+function neuLaden(): void {
+	laedtNeu = true;
+	location.reload();
+}
+
+function gescheitert(e: unknown): void {
+	const grund = e instanceof ServerFehler ? e.grund : 'server';
+	if (grund === 'zurueckgesetzt') return neuLaden();
+	if (grund === 'code' || grund === 'abgelehnt') {
+		server.status = grund === 'code' ? 'code-falsch' : 'nicht-angenommen';
+		return;
+	}
+	server.status = 'wartet';
+	planen(Math.min(60_000, 3_000 * 2 ** fehlversuche++));
+}
+
+async function speichern(eilig: boolean): Promise<void> {
+	try {
+		while (geaendert.size) {
+			const namen = [...geaendert];
+			geaendert.clear();
+			const alle = untrack(() => namen.flatMap(unterschiede));
+			if (!alle.length) break;
+			server.status = 'speichert';
+			let offen = [...pakete(alle)];
+			try {
+				while (offen.length) {
+					const antwort = await senden(code, epoche, offen[0], eilig);
+					bestaetigen(offen[0], antwort.stand, antwort.abgelehnt);
+					offen = offen.slice(1);
+				}
+			} catch (e) {
+				for (const n of namen) geaendert.add(n);
+				throw e;
+			}
+		}
+		fehlversuche = 0;
+		server.status = 'gespeichert';
+	} catch (e) {
+		gescheitert(e);
+	}
+}
+
+/** Schickt offene Änderungen, immer nur eine Übertragung gleichzeitig. */
+export function jetztSpeichern(eilig = false): Promise<void> {
+	clearTimeout(uhr);
+	if (server.status === 'code-falsch') return Promise.resolve();
+	laeuft ??= speichern(eilig).finally(() => (laeuft = null));
+	return laeuft;
+}
+
+function planen(ms: number): void {
+	clearTimeout(uhr);
+	uhr = setTimeout(() => void jetztSpeichern(), ms);
+}
+
+/** Holt, was andere Geräte inzwischen geändert haben. */
+async function nachsehen(): Promise<void> {
+	if (server.status === 'wartet') return void jetztSpeichern();
+	if (server.status !== 'gespeichert' || laeuft || document.hidden) return;
+	try {
+		const neu = await holen(code, stand);
+		if (neu.epoche !== epoche) return neuLaden();
+		stand = neu.stand;
+		if (uebernehmen(neu.saetze))
+			melden('Das hat gerade jemand anderes geändert. Du siehst jetzt die neueste Fassung.');
+	} catch (e) {
+		// Beim bloßen Nachsehen ist nichts verloren: Nur ein falscher Code zählt.
+		if (e instanceof ServerFehler && e.grund === 'code') server.status = 'code-falsch';
+	}
+}
+
+const NACHSEHEN_MS = 45_000;
+const SAMMELN_MS = 500;
+
+function beobachten(): void {
+	$effect.root(() => {
+		for (const s of NAMEN) {
+			$effect(() => {
+				// Liest die ganze Sammlung und läuft darum bei jeder Änderung darin.
+				lokal(s);
+				geaendert.add(s);
+				if (untrack(() => server.status) !== 'wartet') planen(SAMMELN_MS);
+			});
+		}
+	});
+	document.addEventListener('visibilitychange', () => {
+		if (document.hidden) {
+			if (geaendert.size) void jetztSpeichern(true);
+		} else void nachsehen();
+	});
+	addEventListener('online', () => void nachsehen());
+	addEventListener('beforeunload', (e) => {
+		if (!laedtNeu && (geaendert.size || laeuft)) e.preventDefault();
+	});
+	setInterval(() => void nachsehen(), NACHSEHEN_MS);
+}
+
+/** Lädt alle Datensätze. Fehlt etwas (neuer Raum, abgebrochenes Füllen), ergänzt es die Testdaten. */
+async function laden(): Promise<void> {
+	const alles = await holen(code, 0);
+	epoche = alles.epoche;
+	stand = alles.stand;
+	bekannt = new Map();
+	for (const [s, id, pos, st, weg, wert] of alles.saetze)
+		vonSammlung(s).set(id, { j: weg ? null : JSON.stringify(wert), pos, stand: st });
+
+	const gefuellt = vonSammlung(INFO).has('gefuellt');
+	// Eine Sammlung ganz ohne Datensätze ist neu in der App: Dann gelten die Startdaten.
+	const da = NAMEN.filter((s) => vonSammlung(s).size > 0);
+	if (gefuellt) {
+		for (const s of da) einsetzen(s);
+		const neue = NAMEN.filter((s) => !da.includes(s)).flatMap(unterschiede);
+		for (const p of pakete(neue)) {
+			const a = await senden(code, epoche, p);
+			bestaetigen(p, a.stand, a.abgelehnt);
+		}
+		return;
+	}
+	const fehlt = NAMEN.flatMap(unterschiede).filter((a) => a.basis === 0);
+	fehlt.push({ s: INFO, id: 'gefuellt', pos: 0, j: 'true', basis: 0 });
+	for (const p of pakete(fehlt)) {
+		const a = await senden(code, epoche, p);
+		bestaetigen(p, a.stand, a.abgelehnt);
+	}
+	for (const s of NAMEN) einsetzen(s);
+}
+
+let gestartet: Promise<void> | null = null;
+
+/** Einmal beim Start der App, vor der ersten Seite. Ohne Code sofort fertig. */
+export function serverStarten(): Promise<void> {
+	gestartet ??= (async () => {
+		const gemerkt = hatServer ? codeLesen() : null;
+		if (!gemerkt) return;
+		code = gemerkt;
+		try {
+			await laden();
+			server.status = 'gespeichert';
+			beobachten();
+		} catch (e) {
+			// Nie mit Startdaten weiterschreiben: Erst ein neuer Versuch verbindet wieder.
+			server.status =
+				e instanceof ServerFehler && e.grund === 'code' ? 'code-falsch' : 'nicht-geladen';
+		}
+	})();
+	return gestartet;
+}
+
+export type VerbindenErgebnis = 'ok' | 'code' | 'netz' | 'speicher';
+
+/** Prüft den Code und merkt ihn auf diesem Gerät. Danach lädt die Seite neu. */
+export async function verbinden(eingabe: string): Promise<VerbindenErgebnis> {
+	const neu = eingabe.trim();
+	try {
+		await holen(neu, Number.MAX_SAFE_INTEGER);
+	} catch (e) {
+		return e instanceof ServerFehler && e.grund === 'code' ? 'code' : 'netz';
+	}
+	if (!codeMerken(neu)) return 'speicher';
+	neuLaden();
+	return 'ok';
+}
+
+/** Vergisst den Code. Die Daten am Server bleiben. */
+export async function trennen(): Promise<void> {
+	if (geaendert.size) await jetztSpeichern();
+	codeMerken(null);
+	neuLaden();
+}
+
+/** Setzt den Testraum für alle Geräte auf die Testdaten zurück. */
+export async function testraumZuruecksetzen(): Promise<boolean> {
+	try {
+		await laeuft;
+		await leeren(code);
+	} catch {
+		return false;
+	}
+	neuLaden();
+	return true;
+}

@@ -5,6 +5,7 @@
 	import ProfilMenue from './ProfilMenue.svelte';
 	import { pwa } from '#lib/pwa/zustand.svelte.ts';
 	import OfflineMarke from './OfflineMarke.svelte';
+	import ServerMarke from './ServerMarke.svelte';
 	import TestdatenHinweis from './TestdatenHinweis.svelte';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -51,6 +52,7 @@
 		{/if}
 		<TestdatenHinweis />
 		<OfflineMarke />
+		<ServerMarke />
 	</div>
 	<Glocke fuer={pc ? 'pc' : 'handy'} />
 	<ProfilMenue fuer={pc ? 'pc' : 'handy'} />

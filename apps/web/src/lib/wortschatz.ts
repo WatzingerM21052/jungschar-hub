@@ -178,6 +178,26 @@ export const wortschatz = {
 		erklaerung:
 			'Das ist eine Testversion: Alle Namen, Kinder und Termine sind erfunden. Was du änderst, gilt nur, bis du die Seite neu lädst. Es werden keine Mails verschickt und keine Dateien gespeichert.'
 	},
+	testdatenServer: {
+		name: 'Testdaten',
+		erklaerung:
+			'Das ist eine Testversion mit erfundenen Daten, gib bitte keine echten Namen ein. Was du änderst, bleibt am Server gespeichert, und alle Geräte mit demselben Code sehen es. Fotos und Dateien werden nicht gespeichert, Mails nicht verschickt.'
+	},
+	serverWartet: {
+		name: 'Noch nicht gespeichert',
+		erklaerung:
+			'Der Server ist gerade nicht erreichbar. Deine letzten Änderungen warten auf diesem Gerät und werden gespeichert, sobald die Verbindung wieder da ist. Lass die App bis dahin offen.'
+	},
+	serverNichtVerbunden: {
+		name: 'Nicht verbunden',
+		erklaerung:
+			'Der Server war beim Öffnen nicht erreichbar oder der Code stimmt nicht mehr. Du siehst die Testdaten dieses Geräts, Änderungen werden nicht gespeichert. Lade die Seite neu oder prüfe den Code in den Einstellungen.'
+	},
+	serverNichtAngenommen: {
+		name: 'Nicht gespeichert',
+		erklaerung:
+			'Der Server hat deine letzte Änderung nicht angenommen, zum Beispiel weil ein Text zu lang ist. Sie gilt nur, bis du die Seite neu lädst.'
+	},
 	offline: {
 		name: 'Offline',
 		erklaerung:

@@ -3,6 +3,7 @@ import { resolve } from '$app/paths';
 import { redirect } from '@sveltejs/kit';
 import { istFrei } from '#lib/demo/freieSeiten.ts';
 import { sitzung, sitzungWiederherstellen } from '#lib/demo/sitzung.svelte.ts';
+import { serverStarten } from '#lib/testraum/abgleich.svelte.ts';
 import type { LayoutLoad } from './$types';
 
 // Reine Client-App: alles wird vorab als statische Dateien gebaut (GitHub Pages).
@@ -10,7 +11,7 @@ export const prerender = true;
 export const ssr = false;
 
 // Testversion (Paket 1b): Ohne Login geht es zur Login-Seite.
-export const load: LayoutLoad = ({ url, route }) => {
+export const load: LayoutLoad = async ({ url, route }) => {
 	if (!browser) return;
 	// `url.pathname` muss gelesen werden, BEVOR wir bei bestehender Anmeldung
 	// früh zurückkehren: SvelteKit merkt sich eine Abhängigkeit von `url` nur,
@@ -18,7 +19,10 @@ export const load: LayoutLoad = ({ url, route }) => {
 	// clientseitiger Navigation (z. B. Browser-Zurück) nicht erneut aus. Ohne
 	// das würde der Wächter nach „Ausloggen” bei Browser-Zurück nicht greifen.
 	void url.pathname;
+	const { id } = route;
+	// Testraum am Server (Entscheidung 0005): erst die gespeicherten Daten, dann die erste Seite.
+	await serverStarten();
 	if (sitzung.angemeldet || sitzungWiederherstellen()) return;
-	if (istFrei(route.id)) return;
+	if (istFrei(id)) return;
 	redirect(307, resolve('/einloggen'));
 };

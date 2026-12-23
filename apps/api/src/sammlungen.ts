@@ -1,6 +1,6 @@
 /**
  * Sammlungen, die der Testraum speichert. Die gleiche Liste steht im Frontend
- * (`apps/web/src/lib/server/sammlungen.ts`), ein Test dort vergleicht beide.
+ * (`apps/web/src/lib/testraum/sammlungen.ts`), ein Test dort vergleicht beide.
  */
 export const SAMMLUNGEN = [
 	'_info',

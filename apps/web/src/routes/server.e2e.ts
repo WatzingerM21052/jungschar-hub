@@ -1,0 +1,217 @@
+import { readFileSync } from 'node:fs';
+import type { D1Database } from '@cloudflare/workers-types';
+import { expect, test as basis, type BrowserContext, type Page } from '@playwright/test';
+import { getPlatformProxy } from 'wrangler';
+import api, { type Env } from '../../../api/src/index';
+import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
+
+/*
+ * Testraum am Server (Entscheidung 0005): mehrere Geräte gegen die echte API
+ * mit einer echten D1-Datenbank im Speicher. Die Adresse http://api.test
+ * (playwright.config.ts) beantwortet dieser Test selbst, nichts geht ins Netz.
+ */
+const CODE = 'e2e-code-nur-fuer-tests';
+const HERKUNFT = 'http://127.0.0.1:4173';
+
+type Geraet = { page: Page; netz: (an: boolean) => void };
+type Welt = { db: D1Database; geraet: (minute: number) => Promise<Geraet> };
+
+const test = basis.extend<{ welt: Welt }>({
+	welt: async ({ browser, contextOptions }, nutzen) => {
+		const p = await getPlatformProxy<{ DB: D1Database }>({
+			configPath: '../api/wrangler.toml',
+			persist: false
+		});
+		const db = p.env.DB;
+		const sql = readFileSync('../api/migrations/0001_testraum.sql', 'utf-8').replace(
+			/^--.*$/gm,
+			''
+		);
+		await db.batch(
+			sql
+				.split(';')
+				.map((x) => x.trim())
+				.filter(Boolean)
+				.map((x) => db.prepare(x))
+		);
+		const env: Env = { ALLOWED_ORIGIN: HERKUNFT, DB: db, TESTCODE: CODE };
+		const offen: BrowserContext[] = [];
+		await nutzen({
+			db,
+			geraet: async (minute) => {
+				const kontext = await browser.newContext({ ...contextOptions, baseURL: HERKUNFT });
+				offen.push(kontext);
+				let an = true;
+				await kontext.route('http://api.test/**', async (route) => {
+					if (!an) return route.abort('internetdisconnected');
+					const r = route.request();
+					const antwort = await api.request(
+						r.url(),
+						{ method: r.method(), headers: await r.allHeaders(), body: r.postData() ?? undefined },
+						env
+					);
+					await route.fulfill({
+						status: antwort.status,
+						headers: Object.fromEntries(antwort.headers),
+						body: await antwort.text()
+					});
+				});
+				const page = await kontext.newPage();
+				await page.clock.setFixedTime(new Date(2026, 11, 12, 10, minute));
+				await page.addInitScript(
+					([k]) => sessionStorage.setItem(k, JSON.stringify('leitung')),
+					[ANMELDUNG_SCHLUESSEL]
+				);
+				return { page, netz: (x) => (an = x) };
+			}
+		});
+		for (const k of offen) await k.close();
+		await p.dispose();
+	}
+});
+
+async function verbinden(page: Page, code = CODE) {
+	await page.goto('/einstellungen');
+	await page.getByLabel('Test-Code').fill(code);
+	await page.getByRole('button', { name: 'Verbinden' }).click();
+}
+async function verbunden(page: Page) {
+	await expect(page.getByText('Verbunden', { exact: true })).toBeVisible({ timeout: 20_000 });
+}
+const zahl = async (db: D1Database, text: string) =>
+	(await db
+		.prepare("SELECT count(*) AS n FROM saetze WHERE geloescht = 0 AND json LIKE '%' || ?1 || '%'")
+		.bind(text)
+		.first<{ n: number }>())!.n;
+
+async function spielAnlegen(page: Page, name: string) {
+	await page.goto('/spiele');
+	await page.getByRole('button', { name: 'Spiel anlegen' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Name').fill(name);
+	await dialog.getByLabel('So geht’s').fill('Alle stehen im Kreis und zwinkern einander zu.');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.getByRole('link', { name })).toBeVisible();
+}
+async function umbenennen(page: Page, alt: string, neu: string) {
+	await page.getByRole('button', { name: `Weitere Aktionen: ${alt}` }).click();
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await page.getByRole('dialog').getByLabel('Name').fill(neu);
+	await page.getByRole('button', { name: 'Speichern' }).click();
+}
+const spiel = (page: Page, name: string) => page.getByRole('link', { name });
+
+test('Ohne Code fragt die App nie beim Server an', async ({ welt }) => {
+	const { page } = await welt.geraet(0);
+	const anfragen: string[] = [];
+	page.on('request', (r) => {
+		if (r.url().startsWith('http://api.test')) anfragen.push(r.url());
+	});
+	await spielAnlegen(page, 'Quietschkreis');
+	await page.waitForTimeout(1500);
+	expect(anfragen).toEqual([]);
+	await page.reload();
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(spiel(page, 'Quietschkreis')).toHaveCount(0);
+});
+
+test('Ein falscher Code verbindet nicht', async ({ welt }) => {
+	const { page } = await welt.geraet(0);
+	await verbinden(page, 'geraten');
+	await expect(page.getByText('Dieser Code stimmt nicht.')).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem('jungschar-hub:testcode'))).toBeNull();
+});
+
+test('Zwei Geräte: anlegen, ändern, löschen, Rückgängig und Zurücksetzen', async ({ welt }) => {
+	test.setTimeout(150_000);
+	const { db } = welt;
+	const a = await welt.geraet(0);
+	const b = await welt.geraet(1);
+	await verbinden(a.page);
+	await verbunden(a.page);
+	expect(await zahl(db, '')).toBeGreaterThan(600);
+
+	await spielAnlegen(a.page, 'Quietschkreis');
+	await expect.poll(() => zahl(db, 'Quietschkreis')).toBeGreaterThan(0);
+	// Übersteht das Neuladen und erscheint am zweiten Gerät.
+	await a.page.reload();
+	await expect(spiel(a.page, 'Quietschkreis')).toBeVisible();
+	await verbinden(b.page);
+	await verbunden(b.page);
+	await b.page.goto('/spiele');
+	await expect(spiel(b.page, 'Quietschkreis')).toBeVisible();
+
+	// Beide ändern denselben Eintrag: Die erste Fassung bleibt, das zweite Gerät erfährt es.
+	await umbenennen(a.page, 'Quietschkreis', 'Murmelkette');
+	await expect.poll(() => zahl(db, 'Murmelkette')).toBeGreaterThan(0);
+	await umbenennen(b.page, 'Quietschkreis', 'Wackelturm');
+	await expect(b.page.getByText('Das hat gerade jemand anderes geändert.')).toBeVisible();
+	await expect(spiel(b.page, 'Murmelkette')).toBeVisible();
+	await expect(spiel(b.page, 'Wackelturm')).toHaveCount(0);
+
+	// Löschen und Rückgängig kommen beide an.
+	await b.page.getByRole('button', { name: 'Weitere Aktionen: Murmelkette' }).click();
+	await b.page.getByRole('button', { name: 'Spiel löschen' }).click();
+	await b.page.getByRole('button', { name: 'Ja, löschen' }).click();
+	const tot = () =>
+		db
+			.prepare("SELECT count(*) AS n FROM saetze WHERE sammlung = 'spiele' AND geloescht = 1")
+			.first<{ n: number }>()
+			.then((x) => x!.n);
+	await expect.poll(tot).toBe(1);
+	await b.page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
+	await expect.poll(tot).toBe(0);
+
+	// Zurücksetzen gilt für beide.
+	await a.page.goto('/einstellungen');
+	await a.page.getByRole('button', { name: 'Testdaten zurücksetzen' }).click();
+	await a.page.getByRole('dialog').getByRole('button', { name: 'Zurücksetzen' }).click();
+	await expect.poll(() => zahl(db, 'Murmelkette')).toBe(0);
+	await verbunden(a.page);
+	await expect.poll(() => zahl(db, '')).toBeGreaterThan(600);
+	await b.page.reload();
+	await expect(b.page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(spiel(b.page, 'Murmelkette')).toHaveCount(0);
+});
+
+test('Ohne Verbindung wartet die Änderung sichtbar und kommt danach an', async ({ welt }) => {
+	const a = await welt.geraet(0);
+	await verbinden(a.page);
+	await verbunden(a.page);
+	await a.page.goto('/spiele');
+	await expect(a.page.getByRole('button', { name: 'Spiel anlegen' })).toBeVisible();
+	a.netz(false);
+	await a.page.getByRole('button', { name: 'Spiel anlegen' }).click();
+	const dialog = a.page.getByRole('dialog');
+	await dialog.getByLabel('Name').fill('Quietschkreis');
+	await dialog.getByLabel('So geht’s').fill('Alle stehen im Kreis und zwinkern einander zu.');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	const marke = a.page.getByRole('button', { name: /^Noch nicht gespeichert/ });
+	await expect(marke).toBeVisible();
+	expect(await zahl(welt.db, 'Quietschkreis')).toBe(0);
+	a.netz(true);
+	await expect.poll(() => zahl(welt.db, 'Quietschkreis'), { timeout: 20_000 }).toBeGreaterThan(0);
+	await expect(marke).toHaveCount(0);
+});
+
+test('Server beim Öffnen weg: App läuft, sagt es und überschreibt später nichts', async ({
+	welt
+}) => {
+	const a = await welt.geraet(0);
+	await verbinden(a.page);
+	await verbunden(a.page);
+	const vorher = await zahl(welt.db, '');
+	a.netz(false);
+	await a.page.goto('/spiele');
+	await expect(a.page.getByRole('button', { name: /^Nicht verbunden/ })).toBeVisible();
+	a.netz(true);
+	await a.page.getByRole('button', { name: 'Spiel anlegen' }).click();
+	const dialog = a.page.getByRole('dialog');
+	await dialog.getByLabel('Name').fill('Nur hier');
+	await dialog.getByLabel('So geht’s').fill('Bleibt auf diesem Gerät.');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(spiel(a.page, 'Nur hier')).toBeVisible();
+	await a.page.waitForTimeout(1500);
+	expect(await zahl(welt.db, 'Nur hier')).toBe(0);
+	expect(await zahl(welt.db, '')).toBe(vorher);
+});
