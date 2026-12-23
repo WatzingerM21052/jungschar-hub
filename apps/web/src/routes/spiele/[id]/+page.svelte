@@ -8,6 +8,9 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
+	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
+	import SpielDruck from '#lib/components/druck/SpielDruck.svelte';
+	import { druckWahl } from '#lib/druckwahl.svelte.ts';
 	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
 	import SchrittAnsicht from '#lib/components/spiele/SchrittAnsicht.svelte';
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
@@ -51,6 +54,7 @@
 		!!spiel && spiel.material.length > 0 && spiel.material.every((m) => abgehakt.includes(m))
 	);
 	let schrittweise = $state(false);
+	let druckenOffen = $state(false);
 	const aehnlich = $derived(spiel ? aehnlicheSpiele(spiel, demo.spiele) : []);
 	/* Ausbau 13.12.: Gruppenstunden, in denen das Spiel vorkommt. */
 	const kommtVor = $derived(spiel ? gruppenstundenMitSpiel(demo.gruppenstunden, spiel.id) : []);
@@ -107,7 +111,7 @@
 						class="druck-knopf"
 						aria-label="Spiel drucken"
 						title="Drucken"
-						onclick={() => window.print()}><Icon name="printer" groesse={18} /></button
+						onclick={() => (druckenOffen = true)}><Icon name="printer" groesse={18} /></button
 					>
 				</span>
 				{#if demo.rolle === 'leitung'}
@@ -118,11 +122,11 @@
 			</span>
 		</div>
 		<div class="held-innen">
-			<div class="held-glas druck">
+			<div class="held-glas">
 				{#if klassikerListe.length}
 					<ul class="klassiker-liste" aria-label="Klassiker">
 						{#each klassikerListe as k (k.ort)}
-							<li class="klassiker"><Icon name="star" groesse={13} />{klassikerText(k)}</li>
+							<li class="klassiker"><Icon name="star" groesse={14} />{klassikerText(k)}</li>
 						{/each}
 					</ul>
 				{/if}
@@ -134,7 +138,7 @@
 	</header>
 
 	<!-- Kompakt nebeneinander (User 30.11.): links Material und Regeln, rechts der Ablauf. -->
-	<div class="teile druck">
+	<div class="teile">
 		<div class="spalte links">
 			{#if spiel.achtung?.length}
 				<section class="teil achtung-teil" aria-labelledby="achtung">
@@ -241,6 +245,9 @@
 		</section>
 	{/if}
 
+	<DruckDialog bind:offen={druckenOffen} />
+	<SpielDruck {spiel} bunt={druckWahl.farbe === 'bunt'} />
+
 	{#key spiel.id}
 		<SchrittAnsicht {spiel} schritte={ablauf} bind:offen={schrittweise} />
 	{/key}
@@ -279,13 +286,9 @@
 	.held-bild {
 		position: absolute;
 		inset: 0;
-	}
-	/* Unten weich in den Seitengrund, damit die Karten darunter „aus dem Bild“ kommen. */
-	.held-bild::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(to bottom, transparent 55%, var(--hintergrund));
+		/* Unten weich in den Seitengrund, damit die Karten darunter „aus dem Bild“ kommen. Als
+		   Maske, weil der Himmel dahinter keine feste Farbe hat (sonst harte Kante). */
+		mask-image: linear-gradient(to bottom, #000 55%, transparent);
 	}
 	.held-leiste {
 		position: relative;
@@ -367,13 +370,21 @@
 		color: var(--auf-hinweis);
 	}
 	@media (max-width: 559px) {
+		/* Das Bild sitzt oben als Streifen, die Glastafel beginnt darunter: So sieht man
+		   die Szene samt Jungscharheim auch am Handy (User 23.12.). */
 		.held {
-			min-height: 320px;
+			min-height: 0;
+		}
+		.held-bild {
+			bottom: auto;
+			height: 230px;
+			mask-image: linear-gradient(to bottom, #000 66%, transparent);
 		}
 		.held-glas {
 			padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
 		}
 		.held-innen {
+			margin-top: 86px;
 			margin-bottom: 48px;
 		}
 	}
@@ -523,69 +534,6 @@
 	.stunde small {
 		color: var(--text-leise);
 		font-size: var(--text-klein);
-	}
-	/* Drucken: nur Titel, Eckdaten und die Karten, schwarz auf weiß. */
-	@media print {
-		@page {
-			size: A4 portrait;
-			margin: 16mm;
-		}
-		:global(body:has(.teile.druck) *:not(:has(.druck)):not(.druck):not(.druck *)) {
-			display: none !important;
-		}
-		:global(body:has(.teile.druck) *:has(.druck)) {
-			display: block !important;
-			position: static !important;
-			margin: 0 !important;
-			padding: 0 !important;
-			min-height: 0 !important;
-			max-width: none !important;
-			background: none !important;
-			box-shadow: none !important;
-		}
-		.held-glas {
-			background: none;
-			backdrop-filter: none;
-			box-shadow: none;
-			padding: 0 0 8mm;
-		}
-		/* Die Bildschirm-Regeln stehen weiter unten, darum hier mit Vorrang. */
-		.teile {
-			margin: 0 !important;
-			display: flex !important;
-			flex-direction: column;
-			align-items: stretch !important;
-		}
-		/* Auch im Dunkelmodus schwarz auf weiß drucken, leere Kästchen zum Abhaken. */
-		.druck,
-		.druck :global(*) {
-			color-scheme: light;
-			color: #000 !important;
-			background: #fff !important;
-		}
-		.held-glas {
-			border: 0 !important;
-		}
-		.material input {
-			appearance: none;
-			width: 14px;
-			height: 14px;
-			border: 1.5px solid #000;
-			border-radius: 3px;
-		}
-		/* Wie am Handy: Ablauf gleich nach dem Material (Reihenfolge über `order`). */
-		.spalte {
-			display: contents !important;
-		}
-		.teil {
-			box-shadow: none;
-			border: 1px solid #999;
-			margin: 0 0 4mm;
-			break-inside: avoid;
-		}
-		.schrittweise {
-			display: none;
-		}
 	}
 	/* Die Karten ragen ins Bild hinein. */
 	.teile {

@@ -22,8 +22,14 @@
 	 */
 	let {
 		spiel,
-		breit = false
-	}: { spiel: Pick<Spiel, 'id' | 'ort' | 'abends' | 'motiv'>; breit?: boolean } = $props();
+		breit = false,
+		tag = false
+	}: {
+		spiel: Pick<Spiel, 'id' | 'ort' | 'abends' | 'motiv'>;
+		breit?: boolean;
+		/** Immer die helle Fassung, auch im Dunkelmodus (Papier). */
+		tag?: boolean;
+	} = $props();
 
 	/* Je Merkmal ein eigener, gut gemischter Wert (FNV-1a + Endmischung), sonst gleichen sich ähnliche IDs. */
 	function wert(text: string): number {
@@ -33,7 +39,7 @@
 		x = Math.imul(x ^ (x >>> 13), 3266489909);
 		return (x ^ (x >>> 16)) >>> 0;
 	}
-	const nacht = $derived(dunkel());
+	const nacht = $derived(!tag && dunkel());
 	/** Tagfarbe oder ihre Nachtfassung (drinnen heller, dort brennt Licht). */
 	const f = (farbe: string, drinnen?: number) =>
 		nacht ? (drinnen ? nachtTon(farbe, 0.5, 0.15, 0.5) : nachtTon(farbe)) : farbe;
@@ -62,7 +68,8 @@
 	const fensterX = $derived(30 + v(1, 5) * 34);
 	const ding = $derived(spiel.motiv ? MOTIVE.indexOf(spiel.motiv) : v(3, 4));
 	const wimpelZahl = $derived(Math.ceil((R - L) / 28) + 1);
-	const sonneX = $derived(40 + v(1, 6) * 40);
+	/* Beim Jungscharheim bleibt die Sonne links vom Dach. */
+	const sonneX = $derived(40 + v(1, 6) * (spiel.ort === 'beides' ? 24 : 40));
 	const baeume = $derived(
 		Array.from({ length: (breit ? 6 : 2) + v(2, 3) }, (_, i) => ({
 			x: breit ? -150 + i * 86 + v(i + 3, 5) * 10 : 170 + i * 38 + v(i + 3, 4) * 8,
@@ -226,10 +233,35 @@
 		{/each}
 		<path d={kette(104, 9, 80)} fill={f('#8fbf98')} />
 		{#if spiel.ort === 'beides'}
-			<!-- Drinnen und draußen: rechts die Hauswand mit offener Tür. -->
-			<rect x="250" y="20" width="400" height="300" fill={f('#f1e7d2')} />
-			<rect x="268" y="62" width="34" height="58" rx="3" fill={f('#d2b27b')} />
-			<rect x="272" y="66" width="26" height="54" fill={f('#fbf5e6')} />
+			<!-- Drinnen und draußen: das Jungscharheim ganz im Bild, die Tür steht offen (H-GRA-01). -->
+			<g transform="translate({breit ? -18 : 0} 0)">
+				<path d="M250 113 q-6 14 -26 24 t-34 60 h62 q-8 -40 10 -58 t8 -26z" fill={f('#e6d3a4')} />
+				<rect x="276" y="38" width="9" height="20" fill={f('#a8765a')} />
+				<rect x="274.5" y="36" width="12" height="4" rx="1" fill={f('#8f5f47')} />
+				<path d="M212 70 h88 v44 h-88z" fill={f('#f6ecd6')} />
+				<path d="M212 70 h88 v5 h-88z" fill={f('#dccba6')} />
+				<path d="M204 73 L220 44 H292 L308 73z" fill={f('#b5573f')} />
+				<path d="M209.5 63 H302.5 M215 53 H297" stroke={f('#9c4733')} stroke-width="1.2" />
+				<path d="M203 73 H309" stroke={f('#8d3f2d')} stroke-width="3" stroke-linecap="round" />
+				<rect x="212" y="110" width="88" height="5" fill={f('#c9b48a')} />
+				<!-- Tür mit Licht, Flügel nach außen offen -->
+				<rect x="247" y="82" width="22" height="33" rx="2" fill={f('#8a6a3c')} />
+				<rect x="249.5" y="84.5" width="17" height="30.5" fill={nacht ? '#ffd27a' : '#fff3cf'} />
+				<path d="M247 83 l-9 3.5 v31 l9 -2.500z" fill={f('#3b7a3f')} />
+				<circle cx="240.5" cy="102" r="1" fill={f('#fdc638')} />
+				<rect x="244" y="114.5" width="28" height="3" rx="1" fill={f('#b9a98a')} />
+				{#each [219, 278] as x (x)}
+					<rect {x} y="83" width="15" height="15" rx="1.5" fill={f('#fffaf0')} />
+					<rect x={x + 1.5} y="84.5" width="12" height="12" fill={nacht ? '#ffd27a' : '#bfdfe8'} />
+					<path
+						d="M{x + 7.5} 84.5 v12 M{x + 1.5} 90.5 h12"
+						stroke={f('#fffaf0')}
+						stroke-width="1.4"
+					/>
+					<rect x={x - 1} y="98" width="17" height="2.5" rx="1" fill={f('#a17d49')} />
+				{/each}
+				<path d="M283 114 a7 6 0 0 1 13 -3 a6 5 0 0 1 9 4z" fill={f('#5f9a6a')} />
+			</g>
 		{:else if v(5, 2)}
 			<g transform="translate(40 96)">
 				<rect width="22" height="14" rx="2" fill={f('#a17d49')} />

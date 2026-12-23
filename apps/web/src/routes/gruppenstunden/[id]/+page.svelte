@@ -9,6 +9,9 @@
 	import GruppenstundeMenue from '#lib/components/gruppenstunden/GruppenstundeMenue.svelte';
 	import Einplanen from '#lib/components/gruppenstunden/Einplanen.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
+	import StundeDruck from '#lib/components/druck/StundeDruck.svelte';
+	import { druckWahl } from '#lib/druckwahl.svelte.ts';
 	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
 	import { geplantAn } from '#lib/demo/wochenplan.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
@@ -49,6 +52,8 @@
 	/* Block C: Einplanen auf einen Termin, sichtbar nur für die Leitung. */
 	let einplanenOffen = $state(false);
 	const geplant = $derived(leitung && g ? geplantAn('gruppenstunde', g.id) : []);
+	let druckenOffen = $state(false);
+	const mitAnleitung = $derived(!!g?.phasen.some((p) => p.ritual || p.spiele?.length));
 	let abgehakt = $state<string[]>([]);
 	$effect.pre(() => {
 		void data.id;
@@ -72,7 +77,7 @@
 		text="Vielleicht wurde sie gelöscht. In der Sammlung findest du alle anderen."
 	/>
 {:else}
-	<header class="kopf druck" data-art={g.art}>
+	<header class="kopf" data-art={g.art}>
 		<div class="kopf-zeile">
 			<span class="band">
 				<Icon name={ART_ICON[g.art]} groesse={16} />
@@ -85,7 +90,7 @@
 					class="rund"
 					aria-label="Gruppenstunde drucken"
 					title="Drucken"
-					onclick={() => window.print()}><Icon name="printer" groesse={18} /></button
+					onclick={() => (druckenOffen = true)}><Icon name="printer" groesse={18} /></button
 				>
 				{#if leitung}
 					<Knopf
@@ -137,7 +142,7 @@
 		<Einplanen bind:offen={einplanenOffen} art="gruppenstunde" id={g.id} titel={g.titel} />
 	{/if}
 
-	<div class="teile druck">
+	<div class="teile">
 		<div class="spalte links">
 			{#if achtung.length}
 				<section class="teil achtung-teil" aria-labelledby="gs-achtung">
@@ -206,6 +211,14 @@
 			</section>
 		</div>
 	</div>
+
+	<DruckDialog bind:offen={druckenOffen} umfang={mitAnleitung} />
+	<StundeDruck
+		stunde={g}
+		spiele={demo.spiele}
+		umfang={druckWahl.stunde}
+		bunt={druckWahl.farbe === 'bunt'}
+	/>
 {/if}
 
 <style>
@@ -514,68 +527,6 @@
 		}
 		.zeit {
 			padding-left: calc(var(--abstand-4) + 2px);
-		}
-	}
-	/* Drucken: Stundenplan auf Papier, schwarz auf weiß. */
-	@media print {
-		@page {
-			size: A4 portrait;
-			margin: 14mm;
-		}
-		:global(body:has(.teile.druck) *:not(:has(.druck)):not(.druck):not(.druck *)) {
-			display: none !important;
-		}
-		:global(body:has(.teile.druck) *:has(.druck)) {
-			display: block !important;
-			position: static !important;
-			margin: 0 !important;
-			padding: 0 !important;
-			min-height: 0 !important;
-			max-width: none !important;
-			background: none !important;
-			box-shadow: none !important;
-		}
-		.druck,
-		.druck :global(*) {
-			color-scheme: light;
-			color: #000 !important;
-			background: #fff !important;
-		}
-		.kopf {
-			box-shadow: none;
-			border: 0;
-			padding: 0 0 6mm;
-		}
-		.werkzeuge,
-		.spiele :global(.eckdaten) {
-			display: none !important;
-		}
-		.teile {
-			display: flex !important;
-			flex-direction: column;
-			align-items: stretch !important;
-		}
-		.spalte {
-			display: contents !important;
-		}
-		.teil {
-			box-shadow: none;
-			border: 1px solid #999;
-			margin: 0 0 4mm;
-			break-inside: avoid;
-		}
-		.ablauf-teil {
-			break-inside: auto;
-		}
-		.phasen > li {
-			break-inside: avoid;
-		}
-		.material input {
-			appearance: none;
-			width: 14px;
-			height: 14px;
-			border: 1.5px solid #000;
-			border-radius: 3px;
 		}
 	}
 </style>
