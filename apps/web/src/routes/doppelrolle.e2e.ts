@@ -5,6 +5,7 @@ import {
 	amHandy,
 	angemeldetAls,
 	expect,
+	filterAufklappen,
 	hauptnavigation,
 	kontoWechseln,
 	test,
@@ -127,6 +128,7 @@ test('Kalender: „Meine Kinder“ zeigt nur Termine der Füchse (Kette 5)', asy
 	// „Alle“: auch Minis (bis 13.12. für jeden Stichtag vorhanden).
 	await expect(page.locator('.tage li.zeile.gruppe-minis').first()).toBeVisible();
 
+	await filterAufklappen(page);
 	await waehle(von, 'Meine Kinder');
 	await expect(page.locator('.tage li.zeile.gruppe-minis')).toHaveCount(0);
 	await expect(page.locator('.tage li.zeile.gruppe-fuechse').first()).toBeVisible();

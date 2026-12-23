@@ -1,9 +1,10 @@
-import { expect, test, ueberProfilMenue, waehle } from '../lib/e2e-hilfen';
+import { expect, filterAufklappen, test, ueberProfilMenue, waehle } from '../lib/e2e-hilfen';
 
 test('Kalender: Liste filtern und Monatsansicht mit Tagesauswahl', async ({ page }) => {
 	await page.goto('/kalender');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
 	// Eltern filtern nach Kind: Lena ist nur bei den Füchsen, also kein Gottesdienst.
+	await filterAufklappen(page);
 	await waehle(page.getByLabel('Ansicht für'), 'Lena · Füchse');
 	await expect(page.getByText('Gruppenstunde Füchse').first()).toBeVisible();
 	await expect(page.getByText('Pfarrgottesdienst')).toHaveCount(0);
@@ -127,6 +128,7 @@ test('Spielesammlung: Suche und Filter', async ({ page }) => {
 				.textContent()
 		)?.match(/\d+/)?.[0]
 	);
+	await filterAufklappen(page);
 	await page.getByRole('spinbutton', { name: 'Dauer bis' }).fill('15');
 	// Seit der großen Sammlung (User 30.11.): weniger als alle, aber mehr als eines.
 	await expect(async () => {

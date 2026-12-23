@@ -108,6 +108,7 @@ describe('Design „Karteikarten“ (User 6.12.)', () => {
 describe('Spielesammlung: Klassiker je Ort (12.12.)', () => {
 	it('Filter „Hofkirchner Klassiker“ zeigt nur Klassiker, mit Band', async () => {
 		await render(Seite);
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
 		await waehle(page.getByRole('combobox', { name: 'Klassiker' }), 'Hofkirchner Klassiker');
 		await expect
 			.poll(() => document.querySelector('.anzahl')?.textContent?.trim())

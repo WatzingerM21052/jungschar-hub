@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FilterLade from '#lib/components/FilterLade.svelte';
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { aktionArchiv, aktionBeginn, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
@@ -126,42 +127,46 @@
 />
 
 <div class="werkzeuge">
-	<label class="suche">
-		<Icon name="search" groesse={18} />
-		<span class="unsichtbar">Aktionen durchsuchen</span>
-		<input
-			type="search"
-			placeholder="Aktion suchen …"
-			bind:value={suche}
-			oninput={() => (seite = 0)}
-		/>
-	</label>
-	<div class="auswahl">
-		<span aria-hidden="true">Zeigen</span>
-		<Klappwahl
-			aria-label="Zeigen"
-			wert={filter}
-			an={filter !== filterOptionen[0]}
-			optionen={filterOptionen.map((f) => ({ wert: f, text: FILTER_TEXT[f] }))}
-			onwahl={(w) => {
-				filter = w as typeof filter;
-				seite = 0;
-			}}
-		/>
-	</div>
-	<div class="auswahl">
-		<span aria-hidden="true">Sortieren</span>
-		<Klappwahl
-			aria-label="Sortieren"
-			wert={sortierung}
-			icon="arrow-up-down"
-			optionen={Object.entries(SORTIERUNG_TEXT).map(([id, text]) => ({ wert: id, text }))}
-			onwahl={(w) => {
-				sortierung = w as typeof sortierung;
-				seite = 0;
-			}}
-		/>
-	</div>
+	<FilterLade aktiv={filter !== filterOptionen[0] ? 1 : 0}>
+		{#snippet kopf()}
+			<label class="suche">
+				<Icon name="search" groesse={18} />
+				<span class="unsichtbar">Aktionen durchsuchen</span>
+				<input
+					type="search"
+					placeholder="Aktion suchen …"
+					bind:value={suche}
+					oninput={() => (seite = 0)}
+				/>
+			</label>
+		{/snippet}
+		<div class="auswahl wahl">
+			<span aria-hidden="true">Zeigen</span>
+			<Klappwahl
+				aria-label="Zeigen"
+				wert={filter}
+				an={filter !== filterOptionen[0]}
+				optionen={filterOptionen.map((f) => ({ wert: f, text: FILTER_TEXT[f] }))}
+				onwahl={(w) => {
+					filter = w as typeof filter;
+					seite = 0;
+				}}
+			/>
+		</div>
+		<div class="auswahl wahl">
+			<span aria-hidden="true">Sortieren</span>
+			<Klappwahl
+				aria-label="Sortieren"
+				wert={sortierung}
+				icon="arrow-up-down"
+				optionen={Object.entries(SORTIERUNG_TEXT).map(([id, text]) => ({ wert: id, text }))}
+				onwahl={(w) => {
+					sortierung = w as typeof sortierung;
+					seite = 0;
+				}}
+			/>
+		</div>
+	</FilterLade>
 </div>
 {#if gefiltert && treffer.length}
 	<p class="anzahl" role="status">

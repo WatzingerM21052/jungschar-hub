@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
+	import FilterLade from '#lib/components/FilterLade.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -148,6 +149,10 @@
 
 	const PRO_SEITE = 24;
 	let seite = $state(0);
+	/** Zahl am Filterknopf (Handy); die Suche sieht man ja. */
+	const aktiveFilter = $derived(
+		[art !== 'alle', wann !== 'alle', ort !== 'alle', alter, leitende].filter(Boolean).length
+	);
 	const seiteJetzt = $derived(
 		Math.min(seite, Math.max(0, Math.ceil(treffer.length / PRO_SEITE) - 1))
 	);
@@ -191,99 +196,107 @@
 {/if}
 
 <div class="filter">
-	<label class="suche">
-		<Icon name="search" groesse={18} />
-		<span class="unsichtbar">Spielgeschichten durchsuchen</span>
-		<input type="search" placeholder="Geschichte, Thema oder Rolle suchen …" bind:value={suche} />
-	</label>
-	<div class="auswahl">
-		<div class="wahl">
-			<span aria-hidden="true">Art</span>
-			<Klappwahl
-				aria-label="Art"
-				wert={art}
-				an={art !== 'alle'}
-				optionen={[
-					{ wert: 'alle', text: 'Alles' },
-					...Object.entries(SG_ART_TEXT).map(([wert, text]) => ({ wert, text }))
+	<FilterLade aktiv={aktiveFilter}>
+		{#snippet kopf()}
+			<label class="suche">
+				<Icon name="search" groesse={18} />
+				<span class="unsichtbar">Spielgeschichten durchsuchen</span>
+				<input
+					type="search"
+					placeholder="Geschichte, Thema oder Rolle suchen …"
+					bind:value={suche}
+				/>
+			</label>
+		{/snippet}
+		<div class="auswahl">
+			<div class="wahl">
+				<span aria-hidden="true">Art</span>
+				<Klappwahl
+					aria-label="Art"
+					wert={art}
+					an={art !== 'alle'}
+					optionen={[
+						{ wert: 'alle', text: 'Alles' },
+						...Object.entries(SG_ART_TEXT).map(([wert, text]) => ({ wert, text }))
+					]}
+					onwahl={(w) => (art = w as typeof art)}
+				/>
+			</div>
+			<div class="wahl">
+				<span aria-hidden="true">Wann</span>
+				<Klappwahl
+					aria-label="Wann im Jahr"
+					wert={wann}
+					icon="calendar-days"
+					an={wann !== 'alle'}
+					optionen={wannOptionen}
+					listeMinBreite={280}
+					onwahl={(w) => (wann = w)}
+				/>
+			</div>
+			<div class="wahl">
+				<span aria-hidden="true">Wo</span>
+				<Klappwahl
+					aria-label="Wo"
+					wert={ort}
+					an={ort !== 'alle'}
+					optionen={[
+						{ wert: 'alle', text: 'Egal' },
+						{ wert: 'drinnen', text: ORT_TEXT.drinnen },
+						{ wert: 'draussen', text: ORT_TEXT.draussen }
+					]}
+					onwahl={(w) => (ort = w as typeof ort)}
+				/>
+			</div>
+			<label class="zahl">
+				<span>Alter</span>
+				<input
+					type="number"
+					inputmode="numeric"
+					min="3"
+					max="99"
+					placeholder="egal"
+					bind:value={alter}
+				/>
+			</label>
+			<label class="zahl">
+				<span>Leitende</span>
+				<input
+					type="number"
+					inputmode="numeric"
+					min="1"
+					max="30"
+					placeholder="egal"
+					title="So viele Leitende habt ihr: zeigt nur, was damit geht"
+					bind:value={leitende}
+				/>
+			</label>
+			<MehrMenue
+				filter
+				bezeichnung="Sortieren"
+				text={sortText}
+				icon="arrow-up-down"
+				eintraege={[]}
+				abschnitte={[
+					{
+						abschnitt: 'Sortieren nach',
+						wahl: SORTIERUNG.map((x) => ({
+							text: x.text,
+							gewaehlt: x.wert === sortierung,
+							aktion: () => (sortierung = x.wert)
+						}))
+					},
+					{
+						abschnitt: 'Reihenfolge',
+						wahl: [
+							{ text: sortAktiv.auf, gewaehlt: !absteigend, aktion: () => (absteigend = false) },
+							{ text: sortAktiv.ab, gewaehlt: absteigend, aktion: () => (absteigend = true) }
+						]
+					}
 				]}
-				onwahl={(w) => (art = w as typeof art)}
 			/>
 		</div>
-		<div class="wahl">
-			<span aria-hidden="true">Wann</span>
-			<Klappwahl
-				aria-label="Wann im Jahr"
-				wert={wann}
-				icon="calendar-days"
-				an={wann !== 'alle'}
-				optionen={wannOptionen}
-				listeMinBreite={280}
-				onwahl={(w) => (wann = w)}
-			/>
-		</div>
-		<div class="wahl">
-			<span aria-hidden="true">Wo</span>
-			<Klappwahl
-				aria-label="Wo"
-				wert={ort}
-				an={ort !== 'alle'}
-				optionen={[
-					{ wert: 'alle', text: 'Egal' },
-					{ wert: 'drinnen', text: ORT_TEXT.drinnen },
-					{ wert: 'draussen', text: ORT_TEXT.draussen }
-				]}
-				onwahl={(w) => (ort = w as typeof ort)}
-			/>
-		</div>
-		<label class="zahl">
-			<span>Alter</span>
-			<input
-				type="number"
-				inputmode="numeric"
-				min="3"
-				max="99"
-				placeholder="egal"
-				bind:value={alter}
-			/>
-		</label>
-		<label class="zahl">
-			<span>Leitende</span>
-			<input
-				type="number"
-				inputmode="numeric"
-				min="1"
-				max="30"
-				placeholder="egal"
-				title="So viele Leitende habt ihr: zeigt nur, was damit geht"
-				bind:value={leitende}
-			/>
-		</label>
-		<MehrMenue
-			filter
-			bezeichnung="Sortieren"
-			text={sortText}
-			icon="arrow-up-down"
-			eintraege={[]}
-			abschnitte={[
-				{
-					abschnitt: 'Sortieren nach',
-					wahl: SORTIERUNG.map((x) => ({
-						text: x.text,
-						gewaehlt: x.wert === sortierung,
-						aktion: () => (sortierung = x.wert)
-					}))
-				},
-				{
-					abschnitt: 'Reihenfolge',
-					wahl: [
-						{ text: sortAktiv.auf, gewaehlt: !absteigend, aktion: () => (absteigend = false) },
-						{ text: sortAktiv.ab, gewaehlt: absteigend, aktion: () => (absteigend = true) }
-					]
-				}
-			]}
-		/>
-	</div>
+	</FilterLade>
 </div>
 
 <div class="anzahl-zeile">

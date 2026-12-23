@@ -32,6 +32,7 @@ Die App setzt keine Cookies. Im `localStorage` liegen nur selbst gewählte Einst
 | ------------------------------ | --------------------------------------------------- |
 | `jh.theme`, `jh.modus`         | Theme und Hell/Dunkel                               |
 | `jh.design.<bereich>`          | gewählte Darstellung je Bereich (Designs-Werkstatt) |
+| `jh.filter-zu`                | Filter am PC zum Aufklappen                         |
 | `jh.leiste`                    | Seitenleiste am PC eingeklappt oder offen           |
 | `jh.pass.ansicht`              | Ansicht des Abenteuer-Passes                        |
 | `jh.spiele.gemerkt`            | gemerkte Spiele                                     |

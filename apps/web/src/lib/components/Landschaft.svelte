@@ -121,7 +121,8 @@
 			g: i % 5 === 0 ? 2 : 1.2,
 			v: (i % 7) * 0.6
 		};
-	});
+		// Links oben stehen Datum und Gruß: Dort sähe ein Stern wie ein Punkt in der Schrift aus.
+	}).filter((s) => +s.x > 60 || +s.y > 116);
 </script>
 
 <div
@@ -202,7 +203,7 @@
 	/* Wiese ab der Unterkante des Waldrands bis zum Boden, mit zwei Lichtflecken. */
 	.wiese {
 		position: absolute;
-		inset: calc(var(--wiese-ab-handy) + var(--horizont, 0px) - 2px) 0 0;
+		inset: calc(var(--wiese-ab-handy) + var(--horizont, 0px) - 26px) 0 0;
 		background:
 			radial-gradient(70% 220px at 12% 22%, var(--wiese-licht), transparent 70%),
 			radial-gradient(60% 260px at 92% 62%, var(--wiese-licht), transparent 70%),
@@ -224,9 +225,14 @@
 		z-index: 5;
 		background: radial-gradient(60% 520px at 86% 60px, rgb(170 196 255 / 0.2), transparent 75%);
 	}
-	/* Wolken: abends gedämpft, nachts kaum noch zu sehen. */
+	/* Der Waldrand läuft unten in die Wiese aus, sonst bleibt je nach Welt eine Kante (23.12.). */
+	.wald .bild {
+		mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
+	}
+	/* Wolken: abends in der Dämmerung (heller Gruß davor), nachts kaum noch zu sehen. */
 	[data-tageszeit='abend'] .wolken {
-		opacity: 0.7;
+		opacity: 0.6;
+		filter: brightness(0.66) sepia(0.25) hue-rotate(200deg) saturate(1.7);
 	}
 	[data-tageszeit='nacht'] .wolken {
 		opacity: 0.18;
@@ -311,7 +317,7 @@
 	}
 	@media (min-width: 960px) {
 		.wiese {
-			inset: calc(var(--wiese-ab) + var(--horizont, 0px) - 2px) 0 0;
+			inset: calc(var(--wiese-ab) + var(--horizont, 0px) - 26px) 0 0;
 		}
 		.ebene {
 			height: var(--hoehe);

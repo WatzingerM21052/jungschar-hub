@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import { alsLeitung, expect, test } from '../lib/e2e-hilfen';
+import { alsLeitung, expect, filterAufklappen, test } from '../lib/e2e-hilfen';
 
 /*
  * Block E2b (19.12.): Rezeptsammlung im fertigen Build. Das PDF entsteht im
@@ -74,6 +74,7 @@ test('Rezeptseite und Sammlung direkt aufrufbar (vorab gebaut), Kochmodus', asyn
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fleischlos');
 	await expect(page.getByRole('link', { name: /Gemüsecurry/ })).toBeVisible();
 	await page.goto('/leitung/rezepte?ernaehrung=vegan');
+	await filterAufklappen(page);
 	await expect(page.getByRole('button', { name: 'Vegan' })).toHaveAttribute('aria-pressed', 'true');
 });
 
