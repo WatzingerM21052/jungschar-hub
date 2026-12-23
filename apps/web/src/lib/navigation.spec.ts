@@ -565,6 +565,8 @@ describe('nurMinisErlaubt (Review Block 4 W2): feste Liste für Minis-Verantwort
 		expect(nurMinisErlaubt('/leitung')).toBe(true);
 		expect(nurMinisErlaubt('/leitung/minis')).toBe(true);
 		expect(nurMinisErlaubt('/leitung/minis/verlauf/[kind]')).toBe(true);
+		expect(nurMinisErlaubt('/leitung/aufgaben')).toBe(true);
+		expect(nurMinisErlaubt('/leitung/werkzeuge')).toBe(true);
 	});
 	it('alles andere nicht, auch keine erfundene Unterseite unter /leitung/minis', () => {
 		for (const r of [

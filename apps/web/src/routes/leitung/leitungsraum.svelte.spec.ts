@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Leitungsraum from './+page.svelte';
@@ -20,9 +21,13 @@ const woche = () => page.getByRole('region', { name: 'Die nächsten 7 Tage' });
 describe('Leitungsraum: Die nächsten 7 Tage je Rolle', () => {
 	beforeEach(async () => {
 		demoZuruecksetzen();
+		designSetzen('leitungsraum', 'klassisch');
 		await page.viewport(1440, 900);
 	});
-	afterEach(() => page.viewport(414, 896));
+	afterEach(async () => {
+		designsZuruecksetzen();
+		await page.viewport(414, 896);
+	});
 
 	it('Markus (nur Minis): keine Gruppenstunden der Füchse oder Wichtel', async () => {
 		anmelden('minis');

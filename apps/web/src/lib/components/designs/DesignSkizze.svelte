@@ -42,7 +42,235 @@
 	aria-hidden="true"
 	focusable="false"
 >
-	{#if schluessel === 'neuigkeiten:zeitleiste'}
+	{#if schluessel === 'leitungsraum:uebersicht'}
+		<rect class="grund" width="320" height="200" />
+		{@render zeile(16, 14, 70, true, 8)}
+		<rect class="karte" x="150" y="10" width="154" height="16" rx="8" />
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="16" y="36" width="182" height="70" rx="8" />
+			<rect class="akzent" x="24" y="46" width="80" height="22" rx="6" />
+			<rect class="akzent" x="110" y="46" width="80" height="22" rx="6" />
+			{@render zeile(24, 78, 60)}
+			{@render zeile(110, 78, 60)}
+			{@render zeile(24, 92, 46)}
+			{@render zeile(110, 92, 50)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="16" y="114" width="182" height="74" rx="8" />
+			{@render zeile(46, 124, 90, true)}
+			{@render zeile(46, 133, 60)}
+			<circle class="punkt-neu" cx="32" cy="130" r="6" />
+			{@render zeile(46, 144, 90, true)}
+			{@render zeile(46, 153, 60)}
+			<circle class="punkt-neu" cx="32" cy="150" r="6" />
+			{@render zeile(46, 164, 90, true)}
+			{@render zeile(46, 173, 60)}
+			<circle class="punkt-neu" cx="32" cy="170" r="6" />
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="208" y="36" width="46" height="33" rx="8" />
+			{@render zeile(215, 44, 20)}
+			{@render zeile(215, 54, 28, true)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="208" y="73" width="46" height="33" rx="8" />
+			{@render zeile(215, 81, 20)}
+			{@render zeile(215, 91, 28, true)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="258" y="36" width="46" height="33" rx="8" />
+			{@render zeile(265, 44, 20)}
+			{@render zeile(265, 54, 28, true)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="258" y="73" width="46" height="33" rx="8" />
+			{@render zeile(265, 81, 20)}
+			{@render zeile(265, 91, 28, true)}
+		</g>
+		<g class="auf" style="--i:3">
+			<rect class="karte" x="208" y="114" width="96" height="74" rx="8" />
+			<rect class="papier" x="215" y="130" width="24" height="34" rx="2" />
+			<rect class="papier" x="244" y="124" width="24" height="34" rx="2" />
+			<rect class="papier" x="273" y="132" width="24" height="34" rx="2" />
+		</g>
+	{:else if schluessel === 'leitungsraum:stunde'}
+		<rect class="grund" width="320" height="200" />
+		{@render zeile(16, 14, 70, true, 8)}
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="16" y="34" width="186" height="154" rx="8" />
+			{@render motiv('ls1', 16, 34, 186, 52, 8)}
+			<rect class="papier" x="26" y="70" width="34" height="38" rx="5" />
+			<rect class="akzent" x="26" y="70" width="34" height="11" rx="5" />
+			{@render zeile(70, 94, 90, true)}
+			<rect class="akzent" x="26" y="118" width="37" height="30" rx="6" />
+			<rect class="akzent" x="69" y="118" width="37" height="30" rx="6" />
+			<rect class="akzent" x="112" y="118" width="37" height="30" rx="6" />
+			<rect class="akzent" x="155" y="118" width="37" height="30" rx="6" />
+			{@render zeile(26, 160, 70)}
+			{@render zeile(26, 172, 110)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="212" y="34" width="92" height="84" rx="8" />
+			{@render zeile(222, 46, 60, true)}
+			{@render zeile(222, 64, 60)}
+			{@render zeile(222, 82, 60)}
+			{@render zeile(222, 100, 60)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="212" y="126" width="92" height="62" rx="8" />
+			{@render zeile(222, 138, 50, true)}
+			{@render zeile(222, 152, 64)}
+			{@render zeile(222, 166, 42)}
+		</g>
+	{:else if schluessel === 'leitungsraum:tafel'}
+		<rect class="grund" width="320" height="200" />
+		{@render zeile(16, 14, 70, true, 8)}
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="16" y="34" width="92" height="22" rx="8" />
+			{@render zeile(26, 43, 50, true)}
+		</g>
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="114" y="34" width="92" height="22" rx="8" />
+			{@render zeile(124, 43, 50, true)}
+		</g>
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="212" y="34" width="92" height="22" rx="8" />
+			{@render zeile(222, 43, 50, true)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="16" y="64" width="288" height="78" rx="8" />
+			<circle class="punkt-neu" cx="32" cy="80" r="7" />
+			{@render zeile(46, 78, 50, true)}
+			{@render zeile(120, 78, 44)}
+			<rect class="akzent" x="186" y="74" width="40" height="12" rx="6" />
+			<rect class="akzent" x="240" y="74" width="40" height="12" rx="6" />
+			<circle class="punkt-neu" cx="32" cy="103" r="7" />
+			{@render zeile(46, 101, 50, true)}
+			{@render zeile(120, 101, 44)}
+			<rect class="akzent" x="186" y="97" width="40" height="12" rx="6" />
+			<rect class="akzent" x="240" y="97" width="40" height="12" rx="6" />
+			<circle class="punkt-neu" cx="32" cy="126" r="7" />
+			{@render zeile(46, 124, 50, true)}
+			{@render zeile(120, 124, 44)}
+			<rect class="akzent" x="186" y="120" width="40" height="12" rx="6" />
+			<rect class="akzent" x="240" y="120" width="40" height="12" rx="6" />
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="16" y="150" width="69" height="38" rx="8" />
+			{@render zeile(24, 160, 36, true)}
+			{@render zeile(24, 173, 46)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="89" y="150" width="69" height="38" rx="8" />
+			{@render zeile(97, 160, 36, true)}
+			{@render zeile(97, 173, 46)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="162" y="150" width="69" height="38" rx="8" />
+			{@render zeile(170, 160, 36, true)}
+			{@render zeile(170, 173, 46)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="235" y="150" width="69" height="38" rx="8" />
+			{@render zeile(243, 160, 36, true)}
+			{@render zeile(243, 173, 46)}
+		</g>
+	{:else if schluessel === 'leitungsraum:woche'}
+		<rect class="grund" width="320" height="200" />
+		{@render zeile(16, 14, 70, true, 8)}
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="16.0" y="34" width="38" height="74" rx="8" />
+			{@render zeile(23.0, 44, 14, true)}
+		</g>
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="57.5" y="34" width="38" height="74" rx="8" />
+			{@render zeile(64.5, 44, 14, true)}
+			<rect class="akzent" x="62.5" y="60" width="28" height="22" rx="4" />
+		</g>
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="99.0" y="34" width="38" height="74" rx="8" />
+			{@render zeile(106.0, 44, 14, true)}
+		</g>
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="140.5" y="34" width="38" height="74" rx="8" />
+			{@render zeile(147.5, 44, 14, true)}
+			<rect class="akzent" x="145.5" y="60" width="28" height="22" rx="4" />
+		</g>
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="182.0" y="34" width="38" height="74" rx="8" />
+			{@render zeile(189.0, 44, 14, true)}
+			<rect class="akzent" x="187.0" y="60" width="28" height="22" rx="4" />
+		</g>
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="223.5" y="34" width="38" height="74" rx="8" />
+			{@render zeile(230.5, 44, 14, true)}
+		</g>
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="265.0" y="34" width="38" height="74" rx="8" />
+			{@render zeile(272.0, 44, 14, true)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="16" y="116" width="182" height="72" rx="8" />
+			{@render zeile(28, 128, 70, true)}
+			{@render zeile(28, 144, 130)}
+			{@render zeile(28, 158, 110)}
+			{@render zeile(28, 172, 120)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="208" y="116" width="96" height="72" rx="8" />
+			{@render zeile(220, 128, 50, true)}
+			{@render zeile(220, 144, 66)}
+			{@render zeile(220, 158, 56)}
+		</g>
+	{:else if schluessel === 'leitungsraum:klassisch'}
+		<rect class="grund" width="320" height="200" />
+		{@render zeile(16, 14, 70, true, 8)}
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="16" y="34" width="104" height="50" rx="8" />
+			{@render zeile(28, 46, 30, true)}
+			{@render zeile(28, 60, 70)}
+			{@render zeile(28, 70, 54)}
+		</g>
+		<g class="auf" style="--i:0">
+			<rect class="karte" x="126" y="34" width="72" height="50" rx="8" />
+			{@render zeile(136, 46, 40, true)}
+			{@render zeile(136, 60, 46)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="16" y="92" width="89" height="44" rx="8" />
+			<circle class="punkt-neu" cx="32" cy="108" r="7" />
+			{@render zeile(46, 104, 44, true)}
+			{@render zeile(46, 114, 34)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="109" y="92" width="89" height="44" rx="8" />
+			<circle class="punkt-neu" cx="125" cy="108" r="7" />
+			{@render zeile(139, 104, 44, true)}
+			{@render zeile(139, 114, 34)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="16" y="142" width="89" height="44" rx="8" />
+			<circle class="punkt-neu" cx="32" cy="158" r="7" />
+			{@render zeile(46, 154, 44, true)}
+			{@render zeile(46, 164, 34)}
+		</g>
+		<g class="auf" style="--i:1">
+			<rect class="karte" x="109" y="142" width="89" height="44" rx="8" />
+			<circle class="punkt-neu" cx="125" cy="158" r="7" />
+			{@render zeile(139, 154, 44, true)}
+			{@render zeile(139, 164, 34)}
+		</g>
+		<g class="auf" style="--i:2">
+			<rect class="karte" x="208" y="34" width="96" height="154" rx="8" />
+			{@render zeile(220, 46, 64, true)}
+			{@render zeile(220, 66, 64)}
+			{@render zeile(220, 86, 64)}
+			{@render zeile(220, 106, 64, true)}
+			{@render zeile(220, 126, 64)}
+			{@render zeile(220, 146, 64)}
+			{@render zeile(220, 166, 64, true)}
+		</g>
+	{:else if schluessel === 'neuigkeiten:zeitleiste'}
 		<rect class="grund" width="320" height="200" />
 		{@render zeile(44, 14, 46, false, 6)}
 		<rect class="linie" x="27" y="26" width="2" height="168" rx="1" />

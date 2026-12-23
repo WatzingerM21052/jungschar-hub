@@ -13,7 +13,7 @@
 	 * Raum im Pfarrheim, und dort hängt ein Brett. Die drei neuesten
 	 * Neuigkeiten hängen als echte Dinge daran: eine Info als Zettel mit
 	 * Reißnagel in der Gruppenfarbe, eine Aktion als kleines Plakat mit
-	 * Klebestreifen, ein Album als Sofortbild. „Alles am Brett“ führt zur
+	 * Klebestreifen, ein Album als Sofortbild, ein Elternbrief als Briefbogen. „Alles am Brett“ führt zur
 	 * ganzen Liste (`/neuigkeiten`), wo die Leitung auch die Infos an ihre
 	 * Gruppen samt Archiv findet. Die Zettel sind leicht schräg aufgehängt;
 	 * beim Hover ändert sich nur der Schatten, nichts springt.
@@ -59,6 +59,11 @@
 									<span class="fuss"
 										>{info ? `von ${info.von} · ` : ''}{relativeZeit(n.zeit, jetzt)}</span
 									>
+								{:else if n.art === 'brief'}
+									<span class="reissnagel" aria-hidden="true" style:--nagel="#2d6f9e"></span>
+									<span class="etikett">Brief</span>
+									<strong class="titel">{n.titel}</strong>
+									<span class="fuss">{n.unter.replace(/^Elternbrief /, '')}</span>
 								{:else if n.art === 'aktion'}
 									<span class="streifen links" aria-hidden="true"></span>
 									<span class="streifen rechts" aria-hidden="true"></span>
@@ -114,7 +119,8 @@
 		min-height: 44px;
 		font-size: var(--text-mittel);
 		font-weight: 700;
-		color: var(--akzent);
+		/* Steht direkt auf Himmel und Bergen: Textfarbe statt Akzent. */
+		color: var(--text);
 		text-underline-offset: 3px;
 	}
 	/* Holzrahmen um die Korkfläche. */
@@ -236,6 +242,10 @@
 				color-mix(in srgb, var(--hinweis) 10%, var(--papier))
 			);
 	}
+	/* Elternbrief: Briefpapier mit farbigem Streifen oben. */
+	.zettel.brief {
+		background: linear-gradient(var(--farbe-petrol-500) 0 5px, transparent 5px), var(--papier);
+	}
 	/* Reißnagel: Kopf in der Gruppenfarbe mit Glanzpunkt und Schatten auf dem Papier. */
 	.reissnagel {
 		position: absolute;
@@ -317,6 +327,13 @@
 	 * Schmales Brett (Handy): alle drei Zettel in einer Reihe statt zwei
 	 * Spalten mit Loch rechts unten; kleinere Schrift, Fußzeile nur bei der Info.
 	 */
+	/* Breit (Tablet): Die drei Zettel verteilen sich, statt links zu kleben. */
+	@container (min-width: 560px) {
+		.zettel-liste {
+			grid-template-columns: repeat(3, minmax(0, 200px));
+			justify-content: space-evenly;
+		}
+	}
 	@container (max-width: 440px) {
 		.zettel-liste {
 			grid-template-columns: repeat(3, minmax(0, 1fr));

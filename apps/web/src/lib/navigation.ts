@@ -349,7 +349,10 @@ export function eintragAktiv(e: NavEintrag, pfad: string): boolean {
 const NUR_MINIS_ROUTEN: readonly string[] = [
 	'/leitung',
 	'/leitung/minis',
-	'/leitung/minis/verlauf/[kind]'
+	'/leitung/minis/verlauf/[kind]',
+	// H9: zeigen nur, was die Person darf (`leitungsEinzelAufgaben`, `werkzeuge`).
+	'/leitung/aufgaben',
+	'/leitung/werkzeuge'
 ];
 
 export const nurMinisErlaubt = (routeId: string | null): boolean =>

@@ -83,9 +83,7 @@ describe('Hinweis oben im Leitungsraum', () => {
 		expect(hinweis.element().textContent?.replace(/\s+/g, ' ')).toMatch(
 			/Theresa und Veronika haben beantragt, dass Veronika zusätzlich Admin wird\. Wenn du nicht widersprichst, passiert das am \d{2}\.\d{2}\.\d{4}\./
 		);
-		await expect
-			.element(page.getByRole('link', { name: /Antrag auf Admin-Übergabe läuft/ }))
-			.toBeVisible();
+		await expect.element(page.getByRole('link', { name: /Admin-Übergabe ansehen/ })).toBeVisible();
 
 		await hinweis.getByRole('button', { name: 'Widersprechen' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Dem Antrag widersprechen?' });

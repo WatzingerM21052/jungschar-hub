@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { fade } from 'svelte/transition';
 	import DruckStil from '#lib/components/DruckStil.svelte';
@@ -48,6 +48,12 @@
 		{ id: 'dienste', label: 'Dienste' },
 		{ id: 'kassa', label: 'Kassa' }
 	];
+	// Direkt in einen Bereich (Suche im Leitungsraum): ?bereich=packliste
+	onMount(() => {
+		const wahl = new URLSearchParams(location.search).get('bereich');
+		const r = REITER.find((x) => x.id === wahl);
+		if (r) reiter = r.id;
+	});
 
 	let druck = $state<'einkauf' | 'packliste' | 'dienste' | 'kassa'>('einkauf');
 	async function druckStarten(was: typeof druck) {
