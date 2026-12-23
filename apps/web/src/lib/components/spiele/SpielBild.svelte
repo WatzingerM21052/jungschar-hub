@@ -72,9 +72,28 @@
 		.join('');
 	const WIMPEL = ['#b8312f', '#fdc638', '#019aaa', '#3b7a3f'];
 	const WAENDE = ['#f1e7d2', '#e3eef0', '#f3e4dc', '#e8efe0'];
+	const TEPPICH = ['#8fb0b8', '#c98f74', '#9fb98a'];
+	/* Bretterfugen der Wandtäfelung. */
+	const TAEFELUNG = Array.from({ length: 82 }, (_, i) => `M${-480 + i * 16} 78v23`).join('');
 	const MOTIVE = ['ball', 'zeichnen', 'karten', 'sessel'] as const;
 	const wand = $derived(WAENDE[v(6, 4)]);
 	const fensterX = $derived(30 + v(1, 5) * 34);
+	/* Einrichtung weicht dem Fenster aus: Regal und Zeichnungen auf der freien Seite. */
+	const fensterLinks = $derived(fensterX < 116);
+	const regale = $derived(
+		breit ? [fensterX + 126] : fensterLinks ? [fensterX + 84 + (fensterX < 60 ? 30 : 0)] : [18]
+	);
+	const zeichnungen = $derived(
+		breit
+			? [fensterX + 206, fensterX + 230, fensterX + 336, fensterX + 360]
+			: fensterLinks
+				? [fensterX + 162 + (fensterX < 60 ? 30 : 0), 288].filter(
+						(x, i, l) => x < 300 && (!i || x - l[0] > 20)
+					)
+				: [94, 262, 286].filter((x) => x + 20 < fensterX || x > fensterX + 70)
+	);
+	const pflanzeX = $derived(breit ? fensterX + 236 : fensterLinks ? 14 : 22);
+	const garderobeX = $derived(fensterX - 94);
 	const ding = $derived(spiel.motiv ? MOTIVE.indexOf(spiel.motiv) : v(3, 4));
 	const wimpelZahl = $derived(Math.ceil((R - L) / 28) + 1);
 	/* Beim Jungscharheim bleibt die Sonne links vom Dach. */
@@ -190,6 +209,28 @@
 		<path d="M-480 116h1300M-480 128h1300M-480 142h1300M-480 158h1300" stroke={f('#c19f68', 1)} />
 		<path d={fein.stoesse} stroke={f('#b38f58', 1)} stroke-width=".8" />
 		<path d={fein.fasern} fill="none" stroke={f('#a9834a', 1)} stroke-width=".5" opacity=".55" />
+		<!-- Eingerichteter Gruppenraum (23.12.): Täfelung, Regal, Zeichnungen, Garderobe, Teppich, Pflanze -->
+		<rect x="-480" y="76" width="1300" height="26" fill={f('#c9a873', 1)} opacity=".55" />
+		<path d={TAEFELUNG} stroke={f('#a9834a', 1)} stroke-width=".6" opacity=".5" />
+		<path d="M-480 76h1300" stroke={f('#fff', 1)} stroke-width="2" opacity=".75" />
+		<ellipse
+			cx="220"
+			cy={breit ? 128 : 124}
+			rx={breit ? 128 : 84}
+			ry={breit ? 15 : 11}
+			fill={f(TEPPICH[v(7, 3)], 1)}
+		/>
+		<ellipse
+			cx="220"
+			cy={breit ? 128 : 124}
+			rx={breit ? 118 : 76}
+			ry={breit ? 12.4 : 8.8}
+			fill="none"
+			stroke={f('#fff6da', 1)}
+			stroke-width="1.6"
+			stroke-dasharray="5 3"
+			opacity=".8"
+		/>
 		<!-- Licht vom Fenster am Boden, Sesselleiste an der Wand -->
 		<path
 			d="M{fensterX - 4} 140l14 -32h50l22 32z"
@@ -243,6 +284,98 @@
 				stroke-width="2.2"
 				stroke-linecap="round"
 			/>
+		{/if}
+		{#each regale as x, i (i)}
+			<!-- Wandregal mit Büchern, Spielschachteln und Zeichnungen daneben -->
+			<g transform="translate({x} 0)">
+				<path d="M2 61h64l-4 5h-56z" fill="#3a2508" opacity=".16" />
+				<path d="M4 45h4v13H4zM19 42h5v16h-5zM54 47h4v11h-4z" fill={f('#b8312f', 1)} />
+				<path d="M8.5 42.5h4.5v15.5H8.5zM24.5 45h4v13h-4z" fill={f('#3f7f8c', 1)} />
+				<path d="M13.5 44.5h5v13.5h-5zM58.5 45l4 .8-2.5 12.4-4-.8z" fill={f('#dca62a', 1)} />
+				<path d="M32 51h19v7H32z" fill={f('#3b7a3f', 1)} />
+				<path d="M34 45h15v6H34z" fill={f('#d9785f', 1)} />
+				<path
+					d="M35.5 48h12M34 54.5h15M5 48h2M20 46h3M9.5 46h2.5M14.5 48h3"
+					stroke="#fff"
+					stroke-width=".9"
+					opacity=".65"
+				/>
+				<rect y="58" width="67" height="3.4" rx="1" fill={f('#a17d49', 1)} />
+				<path d="M.5 58.7h66" stroke={f('#dcc08c', 1)} stroke-width=".8" />
+				<path d="M9 61.4v5M58 61.4v5" stroke={f('#6b4f28', 1)} stroke-width="1.6" />
+			</g>
+		{/each}
+		{#each zeichnungen as x, i (i)}
+			<g transform="translate({x} {i % 2 ? 43 : 40}) rotate({i % 2 ? 3 : -3})">
+				<rect x=".8" y="1.2" width="17" height="21" fill="#3a2508" opacity=".16" />
+				<rect width="17" height="21" fill={f('#fffdf6', 1)} />
+				{#if i % 2}
+					<path d="M2 17q4-5 7 0t6-1v3H2z" fill={f('#7fae72', 1)} />
+					<circle cx="12.5" cy="6" r="2.4" fill={f('#fdc638', 1)} />
+					<path d="M4 14.5v-5l3-2.5 3 2.5v5z" fill={f('#d9785f', 1)} />
+				{:else}
+					<path
+						d="M3 13a5.5 5.5 0 0 1 11 0"
+						fill="none"
+						stroke={f('#b8312f', 1)}
+						stroke-width="1.4"
+					/>
+					<path
+						d="M4.6 13a3.9 3.9 0 0 1 7.8 0"
+						fill="none"
+						stroke={f('#fdc638', 1)}
+						stroke-width="1.4"
+					/>
+					<path
+						d="M6.2 13a2.3 2.3 0 0 1 4.6 0"
+						fill="none"
+						stroke={f('#3f7f8c', 1)}
+						stroke-width="1.4"
+					/>
+				{/if}
+				<path d="M5.5-1.5h6v3h-6z" fill={f('#e9d9a6', 1)} opacity=".9" />
+			</g>
+		{/each}
+		<!-- Topfpflanze am Boden -->
+		<g transform="translate({pflanzeX} 112)">
+			<ellipse cx="1" cy=".5" rx="13" ry="2" fill="#3a2508" opacity=".22" />
+			<path
+				d="M0-13C-3-24-12-28-15-24C-14-17-7-13 0-13C-2-30-5-37 0-42C6-36 3-25 0-13C4-25 13-29 16-24C14-17 7-13 0-13"
+				fill={f('#4c8b57', 1)}
+			/>
+			<path
+				d="M0-13Q-6-20-13-23M0-13V-38M0-13Q7-20 14-23"
+				fill="none"
+				stroke={f('#8fc07c', 1)}
+				stroke-width=".8"
+			/>
+			<path d="M-8-14H8L6 0H-6z" fill={f('#c1694a', 1)} />
+			<path d="M-9-15.5H9v4H-9z" fill={f('#d27f5f', 1)} />
+			<path d="M3-11.5H7.6L6 0H3z" fill="#3a1408" opacity=".18" />
+		</g>
+		{#if breit}
+			<!-- Garderobe mit Jacken und Rucksack -->
+			<g transform="translate({garderobeX} 46)">
+				<rect width="78" height="4" rx="1.5" fill={f('#a17d49', 1)} />
+				<path
+					d="M12 4v3M32 4v3M52 4v3M70 4v3"
+					stroke={f('#5f4524', 1)}
+					stroke-width="1.6"
+					stroke-linecap="round"
+				/>
+				<path d="M12 7l-7 5-2 25q9 3 18 0l-2-25z" fill={f('#dca62a', 1)} />
+				<path d="M12 8v29M5.5 27h5M13.5 27h5" stroke={f('#8a5a04', 1)} stroke-width=".8" />
+				<path d="M32 7l-6 5-2 21q8 3 16 0l-2-21z" fill={f('#3f7f8c', 1)} />
+				<path d="M32 8v26M27 14l-1 18M37 14l1 18" stroke={f('#1f4a54', 1)} stroke-width=".7" />
+				<path d="M45 14q7-8 14 0l2 17q-9 4-18 0z" fill={f('#b8453a', 1)} />
+				<path
+					d="M44.5 17q7.5 6 15 0M47 25h10"
+					fill="none"
+					stroke={f('#6d1712', 1)}
+					stroke-width="1"
+				/>
+				<path d="M70 7q-4 8-3 22 3 2 6 0 1-14-3-22z" fill={f('#7a5b9c', 1)} />
+			</g>
 		{/if}
 		<path d="M{L} 14 Q{(L + R) / 2} 30 {R} 14" stroke={f('#8a6a3c', 1)} fill="none" />
 		{#each { length: wimpelZahl }, i (i)}

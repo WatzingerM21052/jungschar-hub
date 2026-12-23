@@ -50,7 +50,7 @@
 
 <div class="rahmen">
 	<div class="buehne">
-		<Landschaft />
+		<Landschaft rand />
 		<main class="seite" id="inhalt">
 			<div class="karte">
 				<header>
