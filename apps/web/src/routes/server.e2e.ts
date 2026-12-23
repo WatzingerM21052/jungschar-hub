@@ -4,6 +4,7 @@ import { expect, test as basis, type BrowserContext, type Page } from '@playwrig
 import { getPlatformProxy } from 'wrangler';
 import api, { type Env } from '../../../api/src/index';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
+import { glocke } from '#lib/e2e-hilfen.ts';
 
 /*
  * Testraum am Server (Entscheidung 0005): mehrere Geräte gegen die echte API
@@ -203,7 +204,11 @@ test('Server beim Öffnen weg: App läuft, sagt es und überschreibt später nic
 	const vorher = await zahl(welt.db, '');
 	a.netz(false);
 	await a.page.goto('/spiele');
-	await expect(a.page.getByRole('button', { name: /^Nicht verbunden/ })).toBeVisible();
+	const marke = a.page.getByRole('button', { name: /^Nicht verbunden/ });
+	await expect(marke).toBeVisible();
+	// In der schmalen Kopfleiste liegt die Marke neben der Glocke, nicht darunter.
+	const [m, g] = [await marke.boundingBox(), await glocke(a.page).boundingBox()];
+	expect(m!.x + m!.width).toBeLessThanOrEqual(g!.x);
 	a.netz(true);
 	await a.page.getByRole('button', { name: 'Spiel anlegen' }).click();
 	const dialog = a.page.getByRole('dialog');

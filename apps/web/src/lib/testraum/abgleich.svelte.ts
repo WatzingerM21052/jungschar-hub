@@ -42,6 +42,9 @@ export type Status =
 
 export const server = $state<{ status: Status }>({ status: 'aus' });
 export const hatServer = API !== '';
+/** Änderungen kommen gerade nicht an: Die Kopfleiste zeigt eine Marke. */
+export const serverStoerung = (): boolean =>
+	!['aus', 'gespeichert', 'speichert'].includes(server.status);
 
 type Fassung = { j: string | null; pos: number; stand: number };
 type Bekannt = Map<string, Fassung>;
