@@ -229,7 +229,7 @@
 {:else if gruppe}
 	<SeitenKopf
 		titel="Gruppe {gruppe.name}"
-		untertitel="{gruppe.symbol ? `${gruppe.symbol} · ` : ''}{alterText(
+		untertitel="{gruppe.symbol ? `${gruppe.symbol} ` : ''}{alterText(
 			gruppe
 		)} · Leitung {leitungNamen(gruppe).join(' und ')}"
 	>
