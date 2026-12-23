@@ -21,8 +21,8 @@ function plusTage(tag: string, tage: number): string {
 	return lokalIso(new Date(new Date(`${tag}T12:00:00`).getTime() + tage * 86_400_000)).slice(0, 10);
 }
 
-/** Darf die angemeldete Person diesem Termin ein Programm geben? */
-export function planbar(t: KalenderTermin): boolean {
+/** Eine Gruppenstunde im Sinn des Wochenplans, unabhängig davon, wer sie planen darf. */
+export function istGruppenstunde(t: KalenderTermin): boolean {
 	return (
 		!t.gottesdienst &&
 		!t.feiertag &&
@@ -30,9 +30,13 @@ export function planbar(t: KalenderTermin): boolean {
 		!t.probe &&
 		!t.aktionId &&
 		demo.gruppen.some((g) => g.id === t.gruppe) &&
-		!demo.abgesagt.includes(t.id) &&
-		darfTerminPflegen(t)
+		!demo.abgesagt.includes(t.id)
 	);
+}
+
+/** Darf die angemeldete Person diesem Termin ein Programm geben? */
+export function planbar(t: KalenderTermin): boolean {
+	return istGruppenstunde(t) && darfTerminPflegen(t);
 }
 
 /** Kommende planbare Termine (ab heute, `PLAN_WOCHEN` voraus), früheste zuerst. */

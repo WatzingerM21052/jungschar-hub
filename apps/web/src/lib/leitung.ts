@@ -183,6 +183,8 @@ export function aufgaben(eingabe: {
 	volljaehrigOhneKonto?: number;
 	/** Paket 6: Protokoll-Einträge älter als 4 Jahre (nur der Admin bekommt hier mehr als 0). */
 	protokollLoeschbar?: number;
+	/** H9: kommende Gruppenstunden der eigenen Gruppen ohne Programm. */
+	programmFehlt?: number;
 	/** Paket 7: Ein Antrag auf Admin-Übergabe läuft (nur Admins bekommen hier `true`). */
 	uebergabeLaeuft?: boolean;
 	/** Paket 7: Ein Entwurf wartet auf meine Bestätigung (Verantwortliche außer der Antragstellerin). */
@@ -214,6 +216,17 @@ export function aufgaben(eingabe: {
 					: `Anwesenheit für ${offen} Gruppenstunden eintragen`,
 			kurz: offen === 1 ? 'Anwesenheit · 1 Stunde' : `Anwesenheit · ${offen} Stunden`,
 			pfad: '/leitung/gruppe'
+		});
+	const programmFehlt = eingabe.programmFehlt ?? 0;
+	if (programmFehlt > 0)
+		liste.push({
+			id: 'programm',
+			text:
+				programmFehlt === 1
+					? '1 Gruppenstunde hat noch kein Programm'
+					: `${programmFehlt} Gruppenstunden haben noch kein Programm`,
+			kurz: programmFehlt === 1 ? 'Programm fehlt' : `Programm fehlt · ${programmFehlt}`,
+			pfad: '/leitung/aufgaben?bereich=stunden'
 		});
 	const anmeldungen = eingabe.anmeldungenWartend ?? 0;
 	if (anmeldungen > 0)
@@ -420,6 +433,7 @@ export function aufgaben(eingabe: {
 	// Entscheidung 28.11.: Wie viele Sachen jede Zeile bündelt, für die große Zahl.
 	const anzahlen: Record<string, number> = {
 		anwesenheit: offen,
+		programm: programmFehlt,
 		anmeldungen,
 		wechsel,
 		vertretung: eingabe.wartend,

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	elternAufgabenDerLeitung,
+	leitungsEinzelAufgaben,
 	leitungsraumAufgaben,
 	startAufgaben
 } from './aufgabenJetzt.svelte';
+import { sachen } from '../leitung';
 import { minisErledigen } from './minisErledigen.svelte';
 import { anmelden } from './sitzung.svelte';
 import { demo, demoZuruecksetzen, infoGelesen } from './zustand.svelte';
@@ -132,5 +134,32 @@ describe('elternAufgabenDerLeitung (Review W1)', () => {
 	it('Leitung ohne Eltern-Konto: leer', () => {
 		anmelden('verantwortlich');
 		expect(elternAufgabenDerLeitung(heute)).toEqual([]);
+	});
+});
+
+describe('H9: Einzelliste und gebündelte Zeilen zählen gleich', () => {
+	const tage = ['2026-10-13', '2026-11-24', '2026-12-12'];
+	for (const rolle of ['leitung', 'minis', 'verantwortlich', 'admin'] as const)
+		for (const tag of tage)
+			it(`${rolle} am ${tag}`, () => {
+				demoZuruecksetzen();
+				anmelden(rolle);
+				demo.rolle = 'leitung';
+				const einzeln = leitungsEinzelAufgaben(tag);
+				expect(einzeln.length).toBe(sachen(leitungsraumAufgaben(tag)));
+				expect(new Set(einzeln.map((a) => a.id)).size).toBe(einzeln.length);
+				for (const a of einzeln) expect(a.unter, a.id).not.toMatch(/undefined|nicht mehr da/);
+			});
+
+	it('Gruppenstunde ohne Programm: nur eigene Gruppen, nur mit dem Recht „planen“', () => {
+		demoZuruecksetzen();
+		anmelden('leitung');
+		const arten = () => leitungsEinzelAufgaben(heute).map((a) => a.art);
+		expect(arten()).toContain('programm');
+		// Die Glocke fragt auch aus dem Familienbereich.
+		demo.rolle = 'eltern';
+		expect(arten()).toContain('programm');
+		demo.personen.find((p) => p.id === 'p-katrin')!.eingeschraenkt = ['planen'];
+		expect(arten()).not.toContain('programm');
 	});
 });
