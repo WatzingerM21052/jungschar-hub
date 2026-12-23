@@ -1,7 +1,8 @@
 import type { Component } from 'svelte';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { familie } from '#lib/demo/familie.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
@@ -30,6 +31,7 @@ function zeigen(Seite: Component) {
 
 describe('Kategorieübersichten (Rework P3)', () => {
 	beforeEach(() => demoZuruecksetzen());
+	afterEach(() => designsZuruecksetzen());
 
 	it('/entdecken als Eltern: Galerie, Ideenkiste, Fundbüro mit Zahl, dazu das Archiv', async () => {
 		anmelden('eltern');
@@ -106,6 +108,7 @@ describe('Kategorieübersichten (Rework P3)', () => {
 		/** Erste Zahl im Text der Verwaltungskarte, 0 bei „Keine offenen Anfragen“. */
 		const zahl = (text: string | null) =>
 			Number(/(\d+) (offene )?Anfrage/.exec(text ?? '')?.[1] ?? 0);
+		designSetzen('leitungsraum', 'klassisch');
 		zeigen(Leitungsraum);
 		const bereiche = page.getByRole('region', { name: 'Deine Bereiche' });
 		await expect.element(bereiche.getByRole('link', { name: /^Verwaltung/ })).toBeVisible();
