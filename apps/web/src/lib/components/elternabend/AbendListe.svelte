@@ -57,7 +57,9 @@
 				<a href={resolve('/leitung/elternabend/[id]', { id: a.id })}>{a.titel}</a>
 			</h3>
 			<p class="meta">
-				<span><Icon name="clock" groesse={14} />{a.beginn}{a.ende ? `–${a.ende}` : ''} Uhr</span>
+				<span
+					><Icon name="clock" groesse={14} />{a.beginn}{a.ende ? `–${a.ende}` : ''}&nbsp;Uhr</span
+				>
 				<span><Icon name="map-pin" groesse={14} />{a.ort}</span>
 			</p>
 			<p class="gruppen">

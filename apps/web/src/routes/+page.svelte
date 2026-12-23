@@ -176,7 +176,7 @@
 			: sichtbareAlben > 0
 				? mehrzahl(sichtbareAlben, 'Album', 'Alben')
 				: 'Fotos von Aktionen',
-		pass: abzeichen + ' Abzeichen gesammelt',
+		pass: mehrzahl(abzeichen, 'Abzeichen', 'Abzeichen') + ' gesammelt',
 		spiele: mehrzahl(demo.spiele.length, 'Spiel', 'Spiele')
 	});
 </script>

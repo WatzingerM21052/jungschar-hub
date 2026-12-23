@@ -6,6 +6,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import BriefBlatt from '#lib/components/briefe/BriefBlatt.svelte';
 	import {
 		briefAktion,
@@ -209,6 +210,7 @@
 	{/snippet}
 
 	{#if !sichtbar || !kontext}
+		<SeitenKopf titel="Elternbrief" />
 		<Leer
 			bild="wegweiser"
 			titel="Diesen Brief gibt es nicht"
@@ -247,7 +249,7 @@
 						>Doch nicht gelesen</Knopf
 					>
 				{:else}
-					<p>Alles gelesen? Dann tippt kurz auf „Gelesen“.</p>
+					<p>Alles gelesen? Dann tipp kurz auf „Gelesen“.</p>
 					<Knopf variante="haupt" onclick={alsGelesen}
 						><Icon name="check" groesse={18} /> Gelesen</Knopf
 					>

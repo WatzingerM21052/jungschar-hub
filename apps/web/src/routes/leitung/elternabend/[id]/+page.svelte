@@ -294,7 +294,7 @@
 			<p class="zeit-summe" class:ueberzogen={zeit.ueberzogen}>
 				<Icon name={zeit.ueberzogen ? 'triangle-alert' : 'clock'} groesse={16} />
 				{#if zeit.minuten}
-					{sichtbar.beginn}–{zeit.ende} Uhr, {dauerText(zeit.minuten)}
+					{sichtbar.beginn}–{zeit.ende}&nbsp;Uhr, {dauerText(zeit.minuten)}
 					{#if zeit.ueberzogen}
 						· länger als geplant (bis {sichtbar.ende} Uhr)
 					{/if}

@@ -145,7 +145,9 @@ export function demnaechst(e: {
 		if (!kommt(p.termin.start)) continue;
 		const [stand, ton]: [string, StatusTon] = p.abgesagt
 			? ['abgesagt', 'abgesagt']
-			: [p.kommen === 1 ? '1 kommt' : `${p.kommen} kommen`, 'gut'];
+			: p.kommen === 0
+				? ['noch niemand', 'alle']
+				: [p.kommen === 1 ? '1 kommt' : `${p.kommen} kommen`, 'gut'];
 		eintraege.push({
 			art: 'probe',
 			terminId: p.termin.id,

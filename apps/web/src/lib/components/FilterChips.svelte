@@ -4,13 +4,16 @@
 		optionen,
 		wert = $bindable(),
 		bezeichnung,
-		titelSichtbar = true
+		titelSichtbar = true,
+		umbrechen = false
 	}: {
 		optionen: { id: T; label: string }[];
 		wert: T;
 		bezeichnung: string;
 		/** Aus: Der Name bleibt für Vorleser, steht aber nicht sichtbar da (D5, kompakt am Handy). */
 		titelSichtbar?: boolean;
+		/** Wenige feste Punkte: in die nächste Zeile statt seitlich wischen. */
+		umbrechen?: boolean;
 	} = $props();
 
 	// Eigener Gruppenname, damit gleich benannte Filter sich nicht gegenseitig abwählen.
@@ -21,7 +24,12 @@
 <!-- Überschrift, damit klar ist, wonach gefiltert wird (sichtbar, außer wo die Chips für sich sprechen). -->
 <div class="filter">
 	<span class={['titel', { unsichtbar: !titelSichtbar }]} id="{name}-titel">{bezeichnung}</span>
-	<div {@attach randVerlauf} class="chips" role="radiogroup" aria-labelledby="{name}-titel">
+	<div
+		{@attach randVerlauf}
+		class={['chips', { umbrechen }]}
+		role="radiogroup"
+		aria-labelledby="{name}-titel"
+	>
 		{#each optionen as option (option.id)}
 			<label class:aktiv={wert === option.id}>
 				<input type="radio" {name} value={option.id} bind:group={wert} />
@@ -64,6 +72,9 @@
 		padding: 6px;
 		margin: -4px -4px 0;
 		scrollbar-width: none;
+	}
+	.chips.umbrechen {
+		flex-wrap: wrap;
 	}
 	label {
 		position: relative;
