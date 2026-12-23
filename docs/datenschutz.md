@@ -4,12 +4,12 @@ Alles zum Datenschutz an einer Stelle: welche Anbieter welche Daten bekommen, wa
 
 ## 1. Dienstleister und Empfänger (Plan)
 
-Stand 12.12.2026. Heute ist nur GitHub Pages in Betrieb; alles andere kommt mit dem Backend.
+Stand 23.12.2026. In Betrieb sind Cloudflare Workers (App und API) und D1 mit erfundenen Daten sowie GitHub Pages für die Weiterleitung; alles andere kommt mit dem Backend.
 
 | Anbieter                                     | Sitz   | Wofür                                                                                | Welche Daten                                           | Speicherort            | Status                 |
 | -------------------------------------------- | ------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------ | ---------------------- | ---------------------- |
-| GitHub Pages (GitHub, Inc.)                  | USA    | liefert die App aus (HTML, JavaScript, Bilder der Oberfläche)                        | IP-Adresse, technische Zugriffsdaten                   | weltweit (CDN)         | in Betrieb             |
-| Cloudflare Workers und D1 (Cloudflare, Inc.) | USA    | Server und Datenbank: Konten, Gruppen, Termine, Anmeldungen, Stammblätter, Protokoll | alle strukturierten Daten                              | EU (Jurisdiktion `eu`) | Testbetrieb seit 23.12.2026, nur erfundene Daten ([0005](entscheidungen/0005-testraum-am-server.md)); wer sich mit dem Test-Code verbindet, übermittelt technisch seine IP-Adresse |
+| GitHub Pages (GitHub, Inc.)                  | USA    | leitet von der alten Adresse zur App weiter                                          | IP-Adresse, technische Zugriffsdaten                   | weltweit (CDN)         | in Betrieb             |
+| Cloudflare Workers und D1 (Cloudflare, Inc.) | USA    | liefert die App aus ([0006](entscheidungen/0006-app-und-api-gemeinsam.md)); Server und Datenbank: Konten, Gruppen, Termine, Anmeldungen, Stammblätter, Protokoll | IP-Adresse und technische Zugriffsdaten; alle strukturierten Daten | App weltweit (CDN), Datenbank EU (Jurisdiktion `eu`) | App in Betrieb; Datenbank im Testbetrieb seit 23.12.2026, nur erfundene Daten ([0005](entscheidungen/0005-testraum-am-server.md)) |
 | Cloudflare R2 (Cloudflare, Inc.)             | USA    | Fotos, Videos, Anhänge                                                               | Dateien, nur über signierte Links                      | EU (Jurisdiktion `eu`) | geplant                |
 | Backblaze B2 (Backblaze, Inc.)               | USA    | Ausweichlösung für große Dateien                                                     | wie R2                                                 | EU (Region eu-central) | nur bei Bedarf         |
 | E-Mail-Versand                               | offen  | Einladungen, Passwort zurücksetzen, Hinweise                                         | E-Mail-Adresse, Inhalt der Nachricht                   | offen                  | Anbieter offen         |
@@ -74,7 +74,7 @@ Bei jeder neuen Funktion, die Fragen zu Datenschutz, Kinderschutz oder Recht auf
 | --- | ------------------------------------ | -------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------- |
 | G1  | Verantwortlicher                     | Pfarre als Verantwortliche, Betrieb ehrenamtlich                                       | Wer ist Verantwortlicher, wer Ansprechperson? | E2, E6            |
 | G2  | Rechtsgrundlage Gruppenzugehörigkeit | Vorname und Gruppe der Kinder                                                          | Art. 9 Abs. 2 lit. d oder Einwilligung?       | V2, E4            |
-| G3  | Hosting                              | GitHub Pages (nur Programmcode, keine Daten), Cloudflare mit EU-Jurisdiktion für Daten | Auftragsverarbeitung, Drittlandbezug ok?      | Entscheidung 0001 |
+| G3  | Hosting                              | Cloudflare für App und API, Daten mit EU-Jurisdiktion; GitHub Pages nur Weiterleitung | Auftragsverarbeitung, Drittlandbezug ok?      | Entscheidungen 0001, 0006 |
 | G4  | Speicherfristen allgemein            | Siehe einzelne Punkte                                                                  | Fristen bestätigen                            | E7                |
 
 ### Rechtsseiten (Mustertext, 13.12.2026)

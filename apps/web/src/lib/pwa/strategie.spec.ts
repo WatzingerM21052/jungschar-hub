@@ -52,6 +52,14 @@ describe('strategie', () => {
 		expect(strategie(anfrage({ url: 'keine adresse' }))).toBe('nichts');
 	});
 
+	it('fasst die API nie an, auch nicht als Seitenaufruf', () => {
+		const lokal = { basis: '', paket: new Set<string>() };
+		for (const istNavigation of [true, false])
+			expect(
+				strategie(anfrage({ ...lokal, url: `${herkunft}/api/testraum?seit=0`, istNavigation }))
+			).toBe('nichts');
+	});
+
 	it('ohne Basis (lokal) gilt die ganze Herkunft', () => {
 		const lokal = { basis: '', paket: new Set(['/_app/a.js']) };
 		expect(strategie(anfrage({ ...lokal, url: `${herkunft}/_app/a.js` }))).toBe('paket');

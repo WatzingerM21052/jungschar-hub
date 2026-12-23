@@ -42,10 +42,10 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			// Statische App für GitHub Pages: unbekannte Pfade landen auf 404.html,
+			// Statische App (Entscheidung 0006): unbekannte Pfade landen auf 404.html,
 			// das die App lädt und clientseitig routet.
 			adapter: adapter({ fallback: '404.html' }),
-			// Projektseite liegt unter /jungschar-hub; lokal ohne Präfix.
+			// Mit BASE_PATH ließe sich die App auch unter einem Unterpfad ausliefern.
 			// relative: false, damit Deep-Links über 404.html die Assets finden.
 			// Der Service Worker (P9e2) wird von Hand angemeldet (lib/pwa/zustand.svelte.ts),
 			// damit die App eine wartende neue Version kennt.

@@ -1,11 +1,14 @@
 /** Anfragen an den Testraum (Entscheidung 0005). Kennt weder Zustand noch Oberfläche. */
 
 /**
- * Adresse der API: beim Bauen über `VITE_API_URL`, mit `npm run dev` die lokale
- * (`npm run dev:api`). Leer: Diese Fassung der App hat keinen Server.
+ * Adresse der API: beim Bauen über `VITE_API_URL` (`/`: dieselbe Adresse wie die
+ * App), mit `npm run dev` die lokale (`npm run dev:api`).
  */
 const LOKAL = import.meta.env.MODE === 'development' ? 'http://localhost:8787' : '';
-export const API: string = (import.meta.env.VITE_API_URL || LOKAL).replace(/\/+$/, '');
+const ADRESSE: string = import.meta.env.VITE_API_URL || LOKAL;
+/** `false`: Diese Fassung der App hat keinen Server. */
+export const hatServer = ADRESSE !== '';
+const API = ADRESSE.replace(/\/+$/, '');
 
 const SCHLUESSEL = 'jungschar-hub:testcode';
 
