@@ -60,6 +60,11 @@ export async function direktAls(page: Page, ansicht: Ansicht, pfad: string) {
 }
 
 export const amHandy = (page: Page) => (page.viewportSize()?.width ?? 0) < 960;
+/** Am Handy starten die Filter der Listen zugeklappt (23.12.), am PC stehen sie offen da. */
+export async function filterAufklappen(page: Page) {
+	const knopf = page.getByRole('main').getByRole('button', { name: /^Filter( \d+ aktiv)?$/ });
+	if ((page.viewportSize()?.width ?? 0) < 720) await knopf.click();
+}
 export const hauptnavigation = (page: Page) =>
 	page.getByRole('navigation', { name: 'Hauptnavigation' }).locator('visible=true');
 

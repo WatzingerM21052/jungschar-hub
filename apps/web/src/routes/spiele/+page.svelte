@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { resolve } from '$app/paths';
+	import FilterLade from '#lib/components/FilterLade.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
+	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import GemerktFilter from '#lib/components/GemerktFilter.svelte';
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
@@ -45,6 +47,16 @@
 			)
 			.map((o) => ({ wert: o.ort, text: klassikerText(o) }))
 	]);
+	const gefiltert = $derived(
+		suche.trim() !== '' || ort !== 'alle' || klassiker !== '' || !!zahl(alter) || !!zahl(dauer)
+	);
+	function zuruecksetzen() {
+		suche = '';
+		ort = 'alle';
+		klassiker = '';
+		alter = null;
+		dauer = null;
+	}
 	const gemerktZahl = $derived(anzahlGemerkt());
 
 	/* Sortierung (User 30.11.): kompaktes Menü statt eines weiteren Auswahlfelds. */
@@ -88,6 +100,10 @@
 	 */
 	const SPIELE_PRO_SEITE = 24;
 	let seite = $state(0);
+	/** Zahl am Filterknopf (Handy); die Suche sieht man ja. */
+	const aktiveFilter = $derived(
+		[ort !== 'alle', klassiker !== '', zahl(alter), zahl(dauer)].filter(Boolean).length
+	);
 	const seiteJetzt = $derived(
 		Math.min(seite, Math.max(0, Math.ceil(treffer.length / SPIELE_PRO_SEITE) - 1))
 	);
@@ -158,92 +174,97 @@
 {#if leitung}<SpielFormular bind:offen={neuOffen} />{/if}
 
 <div class="filter">
-	<label class="suche">
-		<Icon name="search" groesse={18} />
-		<span class="unsichtbar">Spiele durchsuchen</span>
-		<input type="search" placeholder="Spiel suchen …" bind:value={suche} />
-	</label>
-	<!-- Rework P11 (Review B2): kompakte Felder in einer Zeile, die umbricht. Alter und Dauer frei (User 30.11.), dazu das Sortier-Menü. -->
-	<div class="auswahl">
-		<div class="wahl">
-			<span aria-hidden="true">Ort</span>
-			<Klappwahl
-				aria-label="Ort"
-				wert={ort}
-				icon="map-pin"
-				an={ort !== 'alle'}
-				optionen={[
-					{ wert: 'alle', text: 'Überall' },
-					{ wert: 'drinnen', text: 'Drinnen' },
-					{ wert: 'draussen', text: 'Draußen' }
+	<FilterLade aktiv={aktiveFilter}>
+		{#snippet kopf()}
+			<label class="suche">
+				<Icon name="search" groesse={18} />
+				<span class="unsichtbar">Spiele durchsuchen</span>
+				<input type="search" placeholder="Spiel suchen …" bind:value={suche} />
+			</label>
+		{/snippet}
+		<!-- Rework P11 (Review B2): kompakte Felder in einer Zeile, die umbricht. Alter und Dauer frei (User 30.11.), dazu das Sortier-Menü. -->
+		<div class="auswahl">
+			<div class="wahl">
+				<span aria-hidden="true">Ort</span>
+				<Klappwahl
+					aria-label="Ort"
+					wert={ort}
+					icon="map-pin"
+					an={ort !== 'alle'}
+					optionen={[
+						{ wert: 'alle', text: 'Überall' },
+						{ wert: 'drinnen', text: 'Drinnen' },
+						{ wert: 'draussen', text: 'Draußen' }
+					]}
+					onwahl={(w) => (ort = w as typeof ort)}
+				/>
+			</div>
+			<div class="wahl">
+				<span aria-hidden="true">Klassiker</span>
+				<Klappwahl
+					aria-label="Klassiker"
+					wert={klassiker}
+					icon="star"
+					an={klassiker !== ''}
+					optionen={klassikerWahl}
+					onwahl={(w) => (klassiker = w)}
+				/>
+			</div>
+			<label class="zahl">
+				<span>Alter</span>
+				<input
+					type="number"
+					inputmode="numeric"
+					min="3"
+					max="99"
+					placeholder="egal"
+					bind:value={alter}
+				/>
+			</label>
+			<label class="zahl">
+				<span>Dauer bis</span>
+				<input
+					type="number"
+					inputmode="numeric"
+					min="1"
+					max="240"
+					step="5"
+					placeholder="egal"
+					bind:value={dauer}
+				/>
+				<span class="einheit">Min</span>
+			</label>
+			<MehrMenue
+				filter
+				bezeichnung="Sortieren"
+				text={sortText}
+				icon="arrow-up-down"
+				eintraege={[]}
+				abschnitte={[
+					{
+						abschnitt: 'Sortieren nach',
+						wahl: SORTIERUNG.map((s) => ({
+							text: s.text,
+							gewaehlt: s.wert === sortierung,
+							aktion: () => (sortierung = s.wert)
+						}))
+					},
+					{
+						abschnitt: 'Reihenfolge',
+						wahl: [
+							{ text: sortAktiv.auf, gewaehlt: !absteigend, aktion: () => (absteigend = false) },
+							{ text: sortAktiv.ab, gewaehlt: absteigend, aktion: () => (absteigend = true) }
+						]
+					}
 				]}
-				onwahl={(w) => (ort = w as typeof ort)}
 			/>
 		</div>
-		<div class="wahl">
-			<span aria-hidden="true">Klassiker</span>
-			<Klappwahl
-				aria-label="Klassiker"
-				wert={klassiker}
-				icon="star"
-				an={klassiker !== ''}
-				optionen={klassikerWahl}
-				onwahl={(w) => (klassiker = w)}
-			/>
-		</div>
-		<label class="zahl">
-			<span>Alter</span>
-			<input
-				type="number"
-				inputmode="numeric"
-				min="3"
-				max="99"
-				placeholder="egal"
-				bind:value={alter}
-			/>
-		</label>
-		<label class="zahl">
-			<span>Dauer bis</span>
-			<input
-				type="number"
-				inputmode="numeric"
-				min="1"
-				max="240"
-				step="5"
-				placeholder="egal"
-				bind:value={dauer}
-			/>
-			<span class="einheit">Min</span>
-		</label>
-		<MehrMenue
-			filter
-			bezeichnung="Sortieren"
-			text={sortText}
-			icon="arrow-up-down"
-			eintraege={[]}
-			abschnitte={[
-				{
-					abschnitt: 'Sortieren nach',
-					wahl: SORTIERUNG.map((s) => ({
-						text: s.text,
-						gewaehlt: s.wert === sortierung,
-						aktion: () => (sortierung = s.wert)
-					}))
-				},
-				{
-					abschnitt: 'Reihenfolge',
-					wahl: [
-						{ text: sortAktiv.auf, gewaehlt: !absteigend, aktion: () => (absteigend = false) },
-						{ text: sortAktiv.ab, gewaehlt: absteigend, aktion: () => (absteigend = true) }
-					]
-				}
-			]}
-		/>
-	</div>
+	</FilterLade>
 </div>
 
 <div class="anzahl-zeile">
 	<p class="anzahl" role="status">{treffer.length} {treffer.length === 1 ? 'Spiel' : 'Spiele'}</p>
+	{#if gefiltert}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
 	<GemerktFilter bind:an={nurGemerkt} zahl={gemerktZahl} />
 	{#if treffer.length > 1}
 		<button type="button" class="ueberraschen" onclick={ueberraschen} aria-busy={rollt}>
@@ -388,6 +409,16 @@
 	.ueberraschen:focus-visible {
 		outline: 2px solid var(--akzent-text);
 		outline-offset: 2px;
+	}
+	/* Am Handy passen Zahl, „Gemerkt“ und „Überrasch mich“ in eine Zeile. */
+	@media (max-width: 719px) {
+		.anzahl-zeile {
+			gap: var(--abstand-2);
+		}
+		.anzahl-zeile :global(.gemerkt-filter),
+		.ueberraschen {
+			padding: 0 var(--abstand-3);
+		}
 	}
 	.wuerfel {
 		width: 20px;

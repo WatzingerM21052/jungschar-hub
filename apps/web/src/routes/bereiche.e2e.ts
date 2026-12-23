@@ -1,9 +1,10 @@
-import { expect, test, ueberProfilMenue, waehle } from '../lib/e2e-hilfen';
+import { expect, filterAufklappen, test, ueberProfilMenue, waehle } from '../lib/e2e-hilfen';
 
 test('Kalender: Liste filtern und Monatsansicht mit Tagesauswahl', async ({ page }) => {
 	await page.goto('/kalender');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kalender');
 	// Eltern filtern nach Kind: Lena ist nur bei den Füchsen, also kein Gottesdienst.
+	await filterAufklappen(page);
 	await waehle(page.getByLabel('Ansicht für'), 'Lena · Füchse');
 	await expect(page.getByText('Gruppenstunde Füchse').first()).toBeVisible();
 	await expect(page.getByText('Pfarrgottesdienst')).toHaveCount(0);

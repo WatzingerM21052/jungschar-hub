@@ -1,6 +1,7 @@
 import {
 	alsLeitung,
 	expect,
+	filterAufklappen,
 	kontoWechseln,
 	test,
 	ueberAktivitaeten,
@@ -11,6 +12,7 @@ test('Eltern: Jonas ist Fuchs und Mini, der Filter gilt für Kalender und Starts
 	page
 }) => {
 	await page.goto('/kalender');
+	await filterAufklappen(page);
 	await waehle(page.getByLabel('Ansicht für'), 'Jonas · Füchse + Minis');
 	const liste = page.getByRole('main');
 	await expect(liste.getByText('Pfarrgottesdienst').first()).toBeVisible();

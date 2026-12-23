@@ -49,6 +49,7 @@ describe('Rezeptsammlung (E2b/E2c)', () => {
 		await expect.poll(namen).toEqual(['Spaghetti Bolognese']);
 		await page.getByRole('button', { name: /Filter zurücksetzen/ }).click();
 		await expect.poll(() => namen().length).toBe(demo.rezepte.length);
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
 		await page.getByRole('button', { name: 'Vegan', exact: true }).click();
 		const vegan = demo.rezepte.filter((x) => x.vegan).map((x) => x.name);
 		await expect.poll(() => namen().length).toBe(vegan.length);
@@ -58,6 +59,7 @@ describe('Rezeptsammlung (E2b/E2c)', () => {
 	it('Mahlzeit-Chip zeigt die Zahl und filtert', async () => {
 		render(Seite);
 		const abend = demo.rezepte.filter((x) => x.mahlzeiten.includes('Abend')).length;
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
 		await page.getByRole('button', { name: `Abend ${abend}` }).click();
 		await expect.poll(() => namen().length).toBe(abend);
 		await expect

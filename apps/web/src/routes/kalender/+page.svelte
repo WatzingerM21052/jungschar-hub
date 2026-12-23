@@ -10,6 +10,7 @@
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
+	import FilterLade from '#lib/components/FilterLade.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -133,6 +134,7 @@
 	]);
 	// Fällt die gewählte Gruppe weg (anderes Kind gewählt), gilt wieder „Alle“.
 	const wirksam = $derived<Filter>(filterOptionen.some((o) => o.id === filter) ? filter : 'alle');
+	const mitFilter = $derived(demo.rolle === 'eltern' || filterOptionen.length > 2);
 
 	const gefiltert = $derived(
 		wirksam === 'alle'
@@ -338,6 +340,36 @@
 {/if}
 
 <div class="werkzeuge">
+	{#if mitFilter}
+		<FilterLade
+			aktiv={[demo.rolle === 'eltern' && demo.kind, wirksam !== 'alle'].filter(Boolean).length}
+			kopf={ansichtWahl}
+		>
+			{#if demo.rolle === 'eltern'}
+				<div class="wahl"><KindAuswahl /></div>
+			{/if}
+			{#if filterOptionen.length > 2}
+				<div class="von wahl">
+					<label for="k-von">Termine von</label>
+					<Klappwahl
+						id="k-von"
+						wert={wirksam}
+						icon="calendar-days"
+						optionen={filterOptionen.map((o) => ({ wert: o.id, text: o.label }))}
+						onwahl={(w) => {
+							filter = w as Filter;
+							gezeigt = TAGE_SCHRITT;
+						}}
+					/>
+				</div>
+			{/if}
+		</FilterLade>
+	{:else}
+		{@render ansichtWahl()}
+	{/if}
+</div>
+
+{#snippet ansichtWahl()}
 	<Umschalter
 		bezeichnung="Ansicht"
 		optionen={[
@@ -354,25 +386,7 @@
 			{/each}
 		</ul>
 	</Erklaerung>
-	{#if demo.rolle === 'eltern'}
-		<KindAuswahl />
-	{/if}
-	{#if filterOptionen.length > 2}
-		<div class="von">
-			<label for="k-von">Termine von</label>
-			<Klappwahl
-				id="k-von"
-				wert={wirksam}
-				icon="calendar-days"
-				optionen={filterOptionen.map((o) => ({ wert: o.id, text: o.label }))}
-				onwahl={(w) => {
-					filter = w as Filter;
-					gezeigt = TAGE_SCHRITT;
-				}}
-			/>
-		</div>
-	{/if}
-</div>
+{/snippet}
 
 {#if ansicht === 'liste'}
 	<div class="listen-bereich" class:mit-monat={breit && !druck.an}>

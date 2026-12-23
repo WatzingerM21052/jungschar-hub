@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { randVerlauf } from '#lib/randVerlauf.ts';
+	import FilterKnopf from '#lib/components/FilterKnopf.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Feld from '#lib/components/Feld.svelte';
@@ -45,24 +46,7 @@
 
 <div class="filter">
 	{#if !breit.current}
-		<button
-			type="button"
-			class="filter-knopf"
-			aria-expanded={aufgeklappt}
-			aria-controls="{uid}-auswahl"
-			onclick={() => (aufgeklappt = !aufgeklappt)}
-		>
-			<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"
-				><path
-					d="M3 5h14M6 10h8M8.5 15h3"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-				/></svg
-			>
-			Filter{#if aktive}<span class="zaehler">{aktive}</span>{/if}
-		</button>
+		<span><FilterKnopf bind:offen={aufgeklappt} aktiv={aktive} steuert="{uid}-auswahl" /></span>
 	{/if}
 
 	{#if auswahlZeigen}
@@ -147,36 +131,6 @@
 		padding: var(--abstand-4) var(--abstand-4) var(--abstand-1);
 		background: var(--flaeche);
 		border-radius: var(--radius-gross);
-	}
-	.filter-knopf {
-		align-self: flex-start;
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 44px;
-		padding: 0 var(--abstand-4);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-knopf);
-		background: var(--flaeche);
-		color: var(--text);
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
-	}
-	.filter-knopf[aria-expanded='true'] {
-		background: var(--akzent-hell);
-		border-color: var(--akzent-hell);
-	}
-	.zaehler {
-		display: inline-grid;
-		place-items: center;
-		min-width: 22px;
-		height: 22px;
-		padding: 0 var(--abstand-1);
-		border-radius: var(--radius-pille);
-		background: var(--akzent);
-		color: var(--akzent-text);
-		font-size: var(--text-etikett);
 	}
 	.auswahl {
 		display: grid;

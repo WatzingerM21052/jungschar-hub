@@ -7,6 +7,7 @@
 	import { fade } from 'svelte/transition';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
+	import FilterLade from '#lib/components/FilterLade.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import KuecheReiter from '#lib/components/KuecheReiter.svelte';
@@ -262,67 +263,71 @@
 
 <div class="filter">
 	<div class="zeile">
-		<label class="suche">
-			<Icon name="search" groesse={18} />
-			<span class="unsichtbar">Rezepte durchsuchen</span>
-			<input type="search" placeholder="Rezept oder Zutat suchen …" bind:value={suche} />
-		</label>
-		<div class="auswahl">
-			<Klappwahl
-				aria-label="Ohne Allergen"
-				wert={ohne}
-				icon="triangle-alert"
-				an={!!ohne}
-				listeMinBreite={220}
-				optionen={[
-					{ wert: '', text: 'Alle Allergene' },
-					...allergene.map((a) => ({ wert: a.id, text: `Ohne ${a.name}` }))
-				]}
-				onwahl={(w) => (ohne = w)}
-			/>
-			<Klappwahl
-				aria-label="Sortierung"
-				wert={sortierung}
-				icon="arrow-up-down"
-				optionen={[
-					{ wert: 'name', text: 'A bis Z' },
-					{ wert: 'neu', text: 'Zuletzt geändert' },
-					{ wert: 'geplant', text: 'Am öftesten geplant' }
-				]}
-				onwahl={(w) => (sortierung = w as typeof sortierung)}
-			/>
-		</div>
-	</div>
-	<div class="chips" role="group" aria-label="Mahlzeit und Ernährung">
-		<button
-			type="button"
-			class="filterchip"
-			aria-pressed={!mahlzeit}
-			onclick={() => (mahlzeit = '')}>Alle</button
-		>
-		{#each MAHLZEIT_ARTEN as m (m)}
-			<button
-				type="button"
-				class="filterchip"
-				aria-pressed={mahlzeit === m}
-				onclick={() => (mahlzeit = mahlzeit === m ? '' : m)}
-				>{m} <span class="zahl">{anzahlJe(m)}</span></button
-			>
-		{/each}
-		<span class="trenner" aria-hidden="true"></span>
-		<button
-			type="button"
-			class="filterchip gruen"
-			aria-pressed={ernaehrung === 'vegetarisch'}
-			onclick={() => (ernaehrung = ernaehrung === 'vegetarisch' ? '' : 'vegetarisch')}
-			>Vegetarisch</button
-		>
-		<button
-			type="button"
-			class="filterchip gruen"
-			aria-pressed={ernaehrung === 'vegan'}
-			onclick={() => (ernaehrung = ernaehrung === 'vegan' ? '' : 'vegan')}>Vegan</button
-		>
+		<FilterLade aktiv={[mahlzeit, ernaehrung, ohne].filter(Boolean).length} karte={false}>
+			{#snippet kopf()}
+				<label class="suche">
+					<Icon name="search" groesse={18} />
+					<span class="unsichtbar">Rezepte durchsuchen</span>
+					<input type="search" placeholder="Rezept oder Zutat suchen …" bind:value={suche} />
+				</label>
+			{/snippet}
+			<div class="auswahl">
+				<Klappwahl
+					aria-label="Ohne Allergen"
+					wert={ohne}
+					icon="triangle-alert"
+					an={!!ohne}
+					listeMinBreite={220}
+					optionen={[
+						{ wert: '', text: 'Alle Allergene' },
+						...allergene.map((a) => ({ wert: a.id, text: `Ohne ${a.name}` }))
+					]}
+					onwahl={(w) => (ohne = w)}
+				/>
+				<Klappwahl
+					aria-label="Sortierung"
+					wert={sortierung}
+					icon="arrow-up-down"
+					optionen={[
+						{ wert: 'name', text: 'A bis Z' },
+						{ wert: 'neu', text: 'Zuletzt geändert' },
+						{ wert: 'geplant', text: 'Am öftesten geplant' }
+					]}
+					onwahl={(w) => (sortierung = w as typeof sortierung)}
+				/>
+			</div>
+			<div class="chips" role="group" aria-label="Mahlzeit und Ernährung">
+				<button
+					type="button"
+					class="filterchip"
+					aria-pressed={!mahlzeit}
+					onclick={() => (mahlzeit = '')}>Alle</button
+				>
+				{#each MAHLZEIT_ARTEN as m (m)}
+					<button
+						type="button"
+						class="filterchip"
+						aria-pressed={mahlzeit === m}
+						onclick={() => (mahlzeit = mahlzeit === m ? '' : m)}
+						>{m} <span class="zahl">{anzahlJe(m)}</span></button
+					>
+				{/each}
+				<span class="trenner" aria-hidden="true"></span>
+				<button
+					type="button"
+					class="filterchip gruen"
+					aria-pressed={ernaehrung === 'vegetarisch'}
+					onclick={() => (ernaehrung = ernaehrung === 'vegetarisch' ? '' : 'vegetarisch')}
+					>Vegetarisch</button
+				>
+				<button
+					type="button"
+					class="filterchip gruen"
+					aria-pressed={ernaehrung === 'vegan'}
+					onclick={() => (ernaehrung = ernaehrung === 'vegan' ? '' : 'vegan')}>Vegan</button
+				>
+			</div>
+		</FilterLade>
 	</div>
 </div>
 
@@ -494,6 +499,7 @@
 		box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 20%, transparent);
 	}
 	.filter .chips {
+		flex: 1 1 100%;
 		padding-top: var(--abstand-3);
 		border-top: 1px solid var(--farbe-linie);
 	}
@@ -562,6 +568,12 @@
 	}
 	.zeile .suche {
 		flex: 1 1 280px;
+	}
+	/* Am Handy steht der Filterknopf daneben. */
+	@media (max-width: 719px) {
+		.zeile .suche {
+			flex-basis: 150px;
+		}
 	}
 	.chips {
 		display: flex;

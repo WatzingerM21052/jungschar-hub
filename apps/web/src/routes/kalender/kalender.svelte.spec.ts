@@ -174,6 +174,7 @@ describe('Kalender: Termine von und gekappte Liste', () => {
 
 	it('Eltern filtern nach Gruppe, die Auswahl nennt nur Gruppen ihrer Termine', async () => {
 		await render(Seite);
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
 		const feld = page.getByLabelText('Termine von');
 		await expect.element(feld).toBeVisible();
 		const liste = (await klappOptionen(feld)).map((o) => o.text);

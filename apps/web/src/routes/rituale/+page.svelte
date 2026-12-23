@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
+	import FilterLade from '#lib/components/FilterLade.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import IdeenReiter from '#lib/components/IdeenReiter.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
@@ -45,6 +46,8 @@
 
 	const PRO_SEITE = 24;
 	let seite = $state(0);
+	/** Zahl am Filterknopf (Handy); die Suche sieht man ja. */
+	const aktiveFilter = $derived([wann !== 'alle', art !== 'alle', alter].filter(Boolean).length);
 	const seiteJetzt = $derived(
 		Math.min(seite, Math.max(0, Math.ceil(treffer.length / PRO_SEITE) - 1))
 	);
@@ -67,52 +70,56 @@
 />
 
 <div class="filter">
-	<label class="suche">
-		<Icon name="search" groesse={18} />
-		<span class="unsichtbar">Rituale durchsuchen</span>
-		<input type="search" placeholder="Ritual suchen …" bind:value={suche} />
-	</label>
-	<div class="auswahl">
-		<div class="wahl">
-			<span aria-hidden="true">Wann</span>
-			<Klappwahl
-				aria-label="Wann in der Stunde"
-				wert={wann}
-				an={wann !== 'alle'}
-				optionen={[
-					{ wert: 'alle', text: 'Immer' },
-					{ wert: 'einstieg', text: 'Einstieg' },
-					{ wert: 'abschluss', text: 'Abschluss' }
-				]}
-				onwahl={(w) => (wann = w as typeof wann)}
-			/>
+	<FilterLade aktiv={aktiveFilter}>
+		{#snippet kopf()}
+			<label class="suche">
+				<Icon name="search" groesse={18} />
+				<span class="unsichtbar">Rituale durchsuchen</span>
+				<input type="search" placeholder="Ritual suchen …" bind:value={suche} />
+			</label>
+		{/snippet}
+		<div class="auswahl">
+			<div class="wahl">
+				<span aria-hidden="true">Wann</span>
+				<Klappwahl
+					aria-label="Wann in der Stunde"
+					wert={wann}
+					an={wann !== 'alle'}
+					optionen={[
+						{ wert: 'alle', text: 'Immer' },
+						{ wert: 'einstieg', text: 'Einstieg' },
+						{ wert: 'abschluss', text: 'Abschluss' }
+					]}
+					onwahl={(w) => (wann = w as typeof wann)}
+				/>
+			</div>
+			<div class="wahl">
+				<span aria-hidden="true">Art</span>
+				<Klappwahl
+					aria-label="Art"
+					wert={art}
+					an={art !== 'alle'}
+					optionen={[
+						{ wert: 'alle', text: 'Alles' },
+						{ wert: 'ritual', text: 'Rituale' },
+						{ wert: 'impuls', text: 'Impulse' }
+					]}
+					onwahl={(w) => (art = w as typeof art)}
+				/>
+			</div>
+			<label class="zahl">
+				<span>Alter</span>
+				<input
+					type="number"
+					inputmode="numeric"
+					min="3"
+					max="99"
+					placeholder="egal"
+					bind:value={alter}
+				/>
+			</label>
 		</div>
-		<div class="wahl">
-			<span aria-hidden="true">Art</span>
-			<Klappwahl
-				aria-label="Art"
-				wert={art}
-				an={art !== 'alle'}
-				optionen={[
-					{ wert: 'alle', text: 'Alles' },
-					{ wert: 'ritual', text: 'Rituale' },
-					{ wert: 'impuls', text: 'Impulse' }
-				]}
-				onwahl={(w) => (art = w as typeof art)}
-			/>
-		</div>
-		<label class="zahl">
-			<span>Alter</span>
-			<input
-				type="number"
-				inputmode="numeric"
-				min="3"
-				max="99"
-				placeholder="egal"
-				bind:value={alter}
-			/>
-		</label>
-	</div>
+	</FilterLade>
 </div>
 
 <div class="anzahl-zeile">

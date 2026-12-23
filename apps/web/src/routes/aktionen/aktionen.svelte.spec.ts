@@ -60,6 +60,7 @@ describe('Aktionen-Seite', () => {
 
 	it('Filter „Anmeldung beendet“ und kein „Angemeldet“ für die Leitung', async () => {
 		const { container } = await render(Seite);
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
 		const zeigen = page.getByRole('combobox', { name: 'Zeigen' });
 		const liste = (await klappOptionen(zeigen)).map((o) => o.text);
 		expect(liste).not.toContain('Angemeldet');
@@ -80,6 +81,7 @@ describe('Aktionen-Seite', () => {
 	it('Familien können nach eigenen Anmeldungen filtern', async () => {
 		anmelden('eltern');
 		await render(Seite);
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
 		const zeigen = page.getByRole('combobox', { name: 'Zeigen' });
 		const liste = (await klappOptionen(zeigen)).map((o) => o.text);
 		expect(liste).toContain('Angemeldet');

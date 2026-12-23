@@ -115,6 +115,7 @@ describe('Block D: Rituale', () => {
 		await render(Liste);
 		const alle = karten().length;
 		expect(alle).toBeGreaterThan(20);
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
 		await page.getByRole('combobox', { name: 'Art' }).click();
 		await page.getByRole('option', { name: 'Impulse' }).click();
 		await expect.poll(() => karten().length).toBeLessThan(alle);
