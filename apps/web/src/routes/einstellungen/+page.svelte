@@ -11,6 +11,7 @@
 	import ThemeVorschau from '#lib/components/designs/ThemeVorschau.svelte';
 	import ThemeWerkstatt from '#lib/components/designs/ThemeWerkstatt.svelte';
 	import { THEMES, theme, themeEintrag } from '#lib/darstellung/themes.svelte.ts';
+	import { filterZu, filterZuSetzen } from '#lib/darstellung/filterwahl.svelte.ts';
 	import { MODI, MODUS_NAME, modus, modusSetzen } from '#lib/darstellung/modus.svelte.ts';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -121,6 +122,14 @@
 					bind:wert={() => modus(), (m) => modusSetzen(m)}
 				/>
 			</div>
+			<div class="filterwahl">
+				<Schalter
+					id="filter-zu"
+					label="Filter zum Aufklappen"
+					beschreibung="Suche und Filter kompakt wie am Handy, zum Beispiel in der Ideenkiste"
+					bind:an={() => filterZu(), (an) => filterZuSetzen(an)}
+				/>
+			</div>
 		</div>
 		<ThemeWerkstatt bind:offen={themesOffen} />
 	</section>
@@ -226,6 +235,15 @@
 		grid-column: 1 / -1;
 		padding-top: var(--abstand-3);
 		border-top: 1px solid var(--farbe-linie);
+	}
+	.filterwahl {
+		grid-column: 1 / -1;
+	}
+	/* Am Handy klappen die Filter immer, dort gibt es nichts zu wählen. */
+	@media (max-width: 719px) {
+		.filterwahl {
+			display: none;
+		}
 	}
 	/* Design-Werkstatt: drei Skizzen wie ein aufgefächerter Stapel. */
 	.designs-karte {

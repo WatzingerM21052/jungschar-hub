@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { randVerlauf } from '#lib/randVerlauf.ts';
+	import { filterZu } from '#lib/darstellung/filterwahl.svelte.ts';
 	import FilterKnopf from '#lib/components/FilterKnopf.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -39,13 +40,15 @@
 
 	const uid = $props.id();
 	const breit = new MediaQuery('min-width: 720px');
+	/* Einstellung „Filter zum Aufklappen“ gilt auch hier. */
+	const klapp = $derived(!breit.current || filterZu());
 	let aufgeklappt = $state(false);
 	const aktive = $derived([personId, kindId, gruppeId].filter(Boolean).length);
-	const auswahlZeigen = $derived(breit.current || aufgeklappt);
+	const auswahlZeigen = $derived(!klapp || aufgeklappt);
 </script>
 
 <div class="filter">
-	{#if !breit.current}
+	{#if klapp}
 		<span><FilterKnopf bind:offen={aufgeklappt} aktiv={aktive} steuert="{uid}-auswahl" /></span>
 	{/if}
 
