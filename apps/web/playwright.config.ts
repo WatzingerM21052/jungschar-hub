@@ -6,8 +6,8 @@ export default defineConfig({
 	webServer: {
 		command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
 		url: 'http://127.0.0.1:4173',
-		// Erfundene Adresse: server.e2e.ts beantwortet sie selbst, sonst fragt niemand dort an.
-		env: { VITE_API_URL: 'http://api.test' }
+		// Dieselbe Adresse wie im Betrieb: `/api` beantwortet server.e2e.ts selbst, sonst fragt niemand an.
+		env: { VITE_API_URL: '/' }
 	},
 	// Der Service Worker (P9e2) ist nur in offline.e2e.ts erlaubt: Sonst käme die App
 	// aus dem Speicher und die Tests beeinflussten einander.

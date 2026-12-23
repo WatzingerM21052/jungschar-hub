@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import app, { type Env } from '../src/index';
+import { tabellenAnlegen } from './datenbank';
 
 /* Gegen eine echte D1-Datenbank im Speicher (Miniflare), nie gegen Cloudflare. */
 const CODE = 'nur-fuer-diese-tests-1234';
@@ -14,23 +13,23 @@ beforeAll(async () => {
 	const p = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
 	db = p.env.DB;
 	schliessen = p.dispose;
-	env = { ALLOWED_ORIGIN: 'http://localhost:5173, https://app.example', DB: db, TESTCODE: CODE };
-	const sql = readFileSync(
-		fileURLToPath(import.meta.resolve('../migrations/0001_testraum.sql')),
-		'utf-8'
-	)
-		.replace(/^--.*$/gm, '')
-		.split(';')
-		.map((x) => x.trim())
-		.filter(Boolean);
-	await db.batch(sql.map((x) => db.prepare(x)));
+	env = {
+		ALLOWED_ORIGIN: 'http://localhost:5173, https://app.example',
+		DB: db,
+		TESTCODE: CODE
+	};
+	await tabellenAnlegen(db);
 }, 60_000);
 afterAll(() => schliessen());
 beforeEach(async () => {
 	await db.batch([db.prepare('DELETE FROM saetze'), db.prepare('DELETE FROM raeume')]);
 });
 
-const kopf = { Authorization: `Bearer ${CODE}`, 'Content-Type': 'application/json' };
+const kopf = {
+	Authorization: `Bearer ${CODE}`,
+	'Content-Type': 'application/json',
+	Origin: 'http://localhost'
+};
 const holen = async (frage = '') =>
 	(await (await app.request(`/api/testraum${frage}`, { headers: kopf }, env)).json()) as {
 		stand: number;
@@ -41,7 +40,11 @@ const holen = async (frage = '') =>
 const senden = (aenderungen: unknown, epoche = 1) =>
 	app.request(
 		'/api/testraum',
-		{ method: 'POST', headers: kopf, body: JSON.stringify({ epoche, aenderungen }) },
+		{
+			method: 'POST',
+			headers: kopf,
+			body: JSON.stringify({ epoche, aenderungen })
+		},
 		env
 	);
 const satz = (id: string, wert: unknown, basis = 0, pos = 1) => ({
@@ -65,7 +68,19 @@ describe('Zutritt zum Testraum', () => {
 
 	it('auch Schreiben und Zurücksetzen brauchen den Code', async () => {
 		for (const pfad of ['/api/testraum', '/api/testraum/zuruecksetzen'])
-			expect((await app.request(pfad, { method: 'POST', body: '{}' }, env)).status).toBe(401);
+			expect(
+				(
+					await app.request(
+						pfad,
+						{
+							method: 'POST',
+							headers: { Origin: 'http://localhost' },
+							body: '{}'
+						},
+						env
+					)
+				).status
+			).toBe(401);
 	});
 
 	it('ohne oder mit zu kurzem Geheimnis bleibt alles zu', async () => {
@@ -86,13 +101,18 @@ describe('Zutritt zum Testraum', () => {
 
 describe('Lesen und Speichern', () => {
 	it('ein leerer Raum ist leer', async () => {
-		expect(await holen()).toEqual({ stand: 0, epoche: 1, voll: false, saetze: [] });
+		expect(await holen()).toEqual({
+			stand: 0,
+			epoche: 1,
+			voll: false,
+			saetze: []
+		});
 	});
 
 	it('speichert, ändert und löscht einen Datensatz', async () => {
-		expect((await senden([satz('t1', { titel: 'Probe „ä“ \' ; DROP' })])).status).toBe(200);
+		expect((await senden([satz('t1', { titel: "Probe „ä“ ' ; DROP" })])).status).toBe(200);
 		expect((await holen()).saetze).toEqual([
-			['termine', 't1', 1, 1, 0, { titel: 'Probe „ä“ \' ; DROP' }]
+			['termine', 't1', 1, 1, 0, { titel: "Probe „ä“ ' ; DROP" }]
 		]);
 		await senden([satz('t1', { titel: 'neu' }, 1, 2.5)]);
 		expect((await holen()).saetze).toEqual([['termine', 't1', 2.5, 2, 0, { titel: 'neu' }]]);

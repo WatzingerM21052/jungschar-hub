@@ -1,15 +1,15 @@
-import { readFileSync } from 'node:fs';
 import type { D1Database } from '@cloudflare/workers-types';
 import { expect, test as basis, type BrowserContext, type Page } from '@playwright/test';
 import { getPlatformProxy } from 'wrangler';
 import api, { type Env } from '../../../api/src/index';
+import { tabellenAnlegen } from '../../../api/test/datenbank';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
 import { glocke } from '#lib/e2e-hilfen.ts';
 
 /*
  * Testraum am Server (Entscheidung 0005): mehrere Geräte gegen die echte API
- * mit einer echten D1-Datenbank im Speicher. Die Adresse http://api.test
- * (playwright.config.ts) beantwortet dieser Test selbst, nichts geht ins Netz.
+ * mit einer echten D1-Datenbank im Speicher. `/api` liegt wie im
+ * Betrieb unter derselben Adresse, dieser Test beantwortet es selbst.
  */
 const CODE = 'e2e-code-nur-fuer-tests';
 const HERKUNFT = 'http://127.0.0.1:4173';
@@ -24,18 +24,13 @@ const test = basis.extend<{ welt: Welt }>({
 			persist: false
 		});
 		const db = p.env.DB;
-		const sql = readFileSync('../api/migrations/0001_testraum.sql', 'utf-8').replace(
-			/^--.*$/gm,
-			''
-		);
-		await db.batch(
-			sql
-				.split(';')
-				.map((x) => x.trim())
-				.filter(Boolean)
-				.map((x) => db.prepare(x))
-		);
-		const env: Env = { ALLOWED_ORIGIN: HERKUNFT, DB: db, TESTCODE: CODE };
+		await tabellenAnlegen(db);
+		const env: Env = {
+			ALLOWED_ORIGIN: '',
+			DB: db,
+			TESTCODE: CODE,
+			PFEFFER: btoa('nur-fuer-tests-32-zeichen-lang!!')
+		};
 		const offen: BrowserContext[] = [];
 		await nutzen({
 			db,
@@ -43,7 +38,7 @@ const test = basis.extend<{ welt: Welt }>({
 				const kontext = await browser.newContext({ ...contextOptions, baseURL: HERKUNFT });
 				offen.push(kontext);
 				let an = true;
-				await kontext.route('http://api.test/**', async (route) => {
+				await kontext.route(`${HERKUNFT}/api/**`, async (route) => {
 					if (!an) return route.abort('internetdisconnected');
 					const r = route.request();
 					const antwort = await api.request(
@@ -106,7 +101,7 @@ test('Ohne Code fragt die App nie beim Server an', async ({ welt }) => {
 	const { page } = await welt.geraet(0);
 	const anfragen: string[] = [];
 	page.on('request', (r) => {
-		if (r.url().startsWith('http://api.test')) anfragen.push(r.url());
+		if (r.url().includes('/api/')) anfragen.push(r.url());
 	});
 	await spielAnlegen(page, 'Quietschkreis');
 	await page.waitForTimeout(1500);
@@ -205,7 +200,7 @@ test('Lehnt der Server einen Datensatz ab, kommen alle anderen trotzdem an', asy
 	await verbinden(a.page);
 	await verbunden(a.page);
 	// Die API lehnt den einen Datensatz ab, wie sie es bei einem zu großen täte.
-	await a.page.context().route('http://api.test/**', async (route) => {
+	await a.page.context().route(`${HERKUNFT}/api/**`, async (route) => {
 		if (route.request().postData()?.includes('Zwirbelzack'))
 			return route.fulfill({
 				status: 400,
@@ -256,4 +251,72 @@ test('Server beim Öffnen weg: App läuft, sagt es und überschreibt später nic
 	await a.page.waitForTimeout(1500);
 	expect(await zahl(welt.db, 'Nur hier')).toBe(0);
 	expect(await zahl(welt.db, '')).toBe(vorher);
+});
+
+const EMAIL = 'testkonto@example.org';
+const PASSWORT = 'Grüne Wiese im Frühling';
+
+async function einloggen(page: Page, passwort = PASSWORT) {
+	await page.goto('/einloggen');
+	await page.getByLabel('E-Mail').fill(EMAIL);
+	await page.getByLabel('Passwort').fill(passwort);
+	await page.getByRole('button', { name: 'Einloggen', exact: true }).click();
+}
+
+test('Testkonto: anlegen, am zweiten Gerät einloggen, überall ausloggen', async ({ welt }) => {
+	test.setTimeout(150_000);
+	const a = await welt.geraet(0);
+	const b = await welt.geraet(1);
+	await verbinden(a.page);
+	await verbunden(a.page);
+	await a.page.getByLabel('E-Mail').fill(EMAIL);
+	await a.page.getByLabel('Neues Passwort').fill(PASSWORT);
+	await a.page.getByLabel('Passwort wiederholen').fill('etwas anderes');
+	await a.page.getByRole('button', { name: 'Testkonto anlegen' }).click();
+	await expect(a.page.getByText('Die beiden Passwörter sind nicht gleich.')).toBeVisible();
+	await a.page.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await a.page.getByRole('button', { name: 'Testkonto anlegen' }).click();
+	await expect(a.page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	// Der Test-Code bleibt nicht am Gerät liegen, und kein Skript sieht die Sitzung.
+	const offen = () => [localStorage.getItem('jungschar-hub:testcode'), document.cookie];
+	expect(await a.page.evaluate(offen)).toEqual([null, '']);
+	await spielAnlegen(a.page, 'Zwirbelzack');
+	await expect.poll(() => zahl(welt.db, 'Zwirbelzack')).toBeGreaterThan(0);
+
+	await einloggen(b.page, 'falsches Passwort');
+	await expect(b.page.getByText('E-Mail oder Passwort stimmt nicht.')).toBeVisible({
+		timeout: 20_000
+	});
+	// Umlaute in der anderen Schreibweise (macOS): dasselbe Passwort.
+	await einloggen(b.page, PASSWORT.normalize('NFD'));
+	await expect(b.page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	await b.page.goto('/spiele');
+	await expect(spiel(b.page, 'Zwirbelzack')).toBeVisible();
+
+	await b.page.goto('/einstellungen');
+	await b.page.getByRole('button', { name: 'Auf allen Geräten ausloggen' }).click();
+	await expect(b.page).toHaveURL(/einloggen/);
+	await expect(b.page.getByText('Oder ohne Konto ausprobieren:')).toBeVisible();
+	await b.page.goto('/spiele');
+	await expect(spiel(b.page, 'Zwirbelzack')).toHaveCount(0);
+
+	// Am ersten Gerät endet die Sitzung mitten in der Arbeit: Nichts geht verloren.
+	await a.page.getByRole('button', { name: 'Spiel anlegen' }).click();
+	const dialog = a.page.getByRole('dialog');
+	await dialog.getByLabel('Name').fill('Murmelkette');
+	await dialog.getByLabel('So geht’s').fill('Alle stehen im Kreis und zwinkern einander zu.');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(a.page.getByRole('button', { name: /^Nicht verbunden/ })).toBeVisible();
+	expect(await zahl(welt.db, 'Murmelkette')).toBe(0);
+	await a.page.evaluate(() => {
+		const l = Object.assign(document.createElement('a'), { href: '/einstellungen' });
+		document.body.append(l);
+		l.click();
+	});
+	await expect(a.page.getByText('Bitte neu einloggen')).toBeVisible();
+	await a.page.getByLabel('E-Mail').fill(EMAIL);
+	await a.page.getByLabel('Passwort').fill(PASSWORT);
+	await a.page.getByRole('button', { name: 'Einloggen', exact: true }).click();
+	await expect.poll(() => zahl(welt.db, 'Murmelkette'), { timeout: 30_000 }).toBeGreaterThan(0);
+	await verbunden(a.page);
 });

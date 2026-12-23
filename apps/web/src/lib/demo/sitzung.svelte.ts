@@ -5,10 +5,11 @@
 import { alleMeldungenSchliessen } from '../meldung.svelte';
 import { bereichBetreten } from './bereich.svelte';
 import { anmeldungLesen, anmeldungLoeschen, anmeldungSpeichern, type Speicher } from './anmeldung';
-import { konten, type Ansicht } from './konten';
+import { ansichten, konten, type Ansicht } from './konten';
 import { demo } from './zustand.svelte';
 import { dabeiSeit } from './gruppen';
 import { testfamilieEinsetzen } from './testfamilie';
+import { ansichtMerken, letzteAnsicht } from '../testraum/konto';
 
 export const sitzung = $state({ angemeldet: false });
 
@@ -49,6 +50,7 @@ export function anmelden(ansicht: Ansicht): void {
 	alleMeldungenSchliessen();
 	uebernehmen(ansicht);
 	anmeldungSpeichern(speicher(), ansicht);
+	ansichtMerken(ansicht);
 }
 
 export function abmelden(): void {
@@ -59,7 +61,11 @@ export function abmelden(): void {
 
 /** Nach dem Neuladen: gespeicherte Anmeldung übernehmen. */
 export function sitzungWiederherstellen(): boolean {
-	const ansicht = anmeldungLesen(speicher());
+	// Mit Konto gilt die letzte Ansicht auch in einem neuen Tab.
+	const letzte = letzteAnsicht();
+	const ansicht =
+		anmeldungLesen(speicher()) ??
+		(ansichten.includes(letzte as Ansicht) ? (letzte as Ansicht) : null);
 	if (ansicht) uebernehmen(ansicht);
 	return sitzung.angemeldet;
 }

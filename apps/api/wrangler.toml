@@ -27,5 +27,13 @@ migrations_dir = "migrations"
 # haben dieselbe Adresse, darum keine. Nur lokal nötig, dort steht sie in .dev.vars.
 ALLOWED_ORIGIN = ""
 
+# Grobe Bremse je Anschluss fürs Einloggen, die genaue Zählung macht die Datenbank (src/bremse.ts).
+[[ratelimits]]
+name = "BREMSE"
+namespace_id = "1001"
+simple = { limit = 40, period = 60 }
+
+# PFEFFER, 32 zufällige Bytes in Base64: Geht es verloren, gilt kein Passwort mehr (0007).
+#   npx wrangler secret put PFEFFER
 # Geheimnis, nie hier eintragen: TESTCODE (mindestens 16 Zeichen) öffnet den Testraum.
 #   npx wrangler secret put TESTCODE
