@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Spiel } from '#lib/demo/spiele.ts';
 	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
-	import { nachtTon } from '#lib/landschaft/kit.ts';
+	import { laubbaum, nachtTon, tanne, zufall } from '#lib/landschaft/kit.ts';
 
 	/*
 	 * Stimmungsbild je Spiel (Entwurfsrunde 30.11., Variante A): aus den Daten
@@ -61,6 +61,15 @@
 		return `${d} V400 H-480Z`;
 	}
 
+	/* Dachziegel des Jungscharheims: Reihen aus kleinen Bögen, versetzt. */
+	const ZIEGEL = [48.8, 53.6, 58.4, 63.2, 68]
+		.map((y, i) => {
+			const weit = ((y - 44) / 29) * 16;
+			const links = 220 - weit + (i % 2 ? 2 : 0);
+			const n = Math.floor((292 + weit - links) / 4.2);
+			return `M${links.toFixed(1)} ${y}${'q2.1 2.6 4.2 0'.repeat(n)}`;
+		})
+		.join('');
 	const WIMPEL = ['#b8312f', '#fdc638', '#019aaa', '#3b7a3f'];
 	const WAENDE = ['#f1e7d2', '#e3eef0', '#f3e4dc', '#e8efe0'];
 	const MOTIVE = ['ball', 'zeichnen', 'karten', 'sessel'] as const;
@@ -91,13 +100,104 @@
 		}))
 	);
 	const mondX = $derived(250 - v(1, 4) * 20);
+
+	/*
+	 * Feinzeichnung (23.12.): Halme, Ferne, Holzfasern als je EIN Pfad, damit
+	 * auch eine lange Liste mit vielen Karten leicht bleibt.
+	 */
+	const uid = $props.id();
+	const r1 = (n: number) => Math.round(n * 10) / 10;
+	const formen = $derived(
+		baeume.map((b) => {
+			if (b.laub) return { laub: true, ...laubbaum(b.x, 94 + b.r * 0.9, b.r) };
+			const t = tanne(b.x, 97, 28);
+			return { laub: false, stamm: t.stamm, krone: t.dunkel, licht: t.hell, schatten: '' };
+		})
+	);
+	const fein = $derived.by(() => {
+		const z = zufall(wert(`${spiel.id}:fein`));
+		const oben = breit ? 118 : 112;
+		const unten = breit ? 210 : 139;
+		const halme = Array.from({ length: breit ? 130 : 34 }, () => {
+			const x = L + z() * (R - L);
+			const y = oben + z() * (unten - oben);
+			const h = (breit ? 4 : 3) + z() * 3 + (y - oben) * 0.03;
+			return {
+				x,
+				y,
+				h,
+				d: `M${r1(x)} ${r1(y)}q0 ${r1(-h * 0.6)} ${r1((z() - 0.4) * h * 0.7)} ${r1(-h)}`
+			};
+		});
+		const blumen = Array.from({ length: breit ? 26 : 7 }, () => [
+			r1(L + z() * (R - L)),
+			r1(oben + 2 + z() * (unten - oben - 4))
+		]);
+		// Ferner Waldstreifen, steht auf der hinteren Hügelkette.
+		let wald = '';
+		for (let x = L; x < R; x += 5 + z() * 5) {
+			const h = 5 + z() * 6;
+			const q = (x + 480) / 80;
+			const t = q - Math.floor(q);
+			const hub = Math.floor(q) % 2 === 0 ? -14 : 8.4;
+			const y = 82 + 2 * t * (1 - t) * hub + 1.5;
+			if (z() < 0.72)
+				wald += `M${r1(x)} ${r1(y)}l${r1(h * 0.32)} ${r1(-h)} ${r1(h * 0.32)} ${r1(h)}z`;
+		}
+		// Dielen: Fasern und Stöße.
+		let fasern = '';
+		for (let i = 0; i < (breit ? 120 : 34); i++) {
+			const y = 108 + z() * (unten - 108);
+			fasern += `M${r1(L + z() * (R - L))} ${r1(y)}q${r1(6 + z() * 10)} ${r1(z() * 1.4 - 0.7)} ${r1(14 + z() * 26)} 0`;
+		}
+		let stoesse = '';
+		[106, 116, 128, 142, 158].forEach((y, i) => {
+			const h = [10, 12, 14, 16, 60][i];
+			for (let x = L + 20 + z() * 60; x < R; x += 90 + z() * 60) stoesse += `M${r1(x)} ${y}v${h}`;
+		});
+		return {
+			halme: halme.map((h) => h.d).join(''),
+			blumen: blumen.map(([x, y]) => `M${x} ${y}h0`).join(''),
+			wald,
+			fasern,
+			stoesse
+		};
+	});
+	/** Haufenwolke mit flachem Boden. */
+	const wolke = (x: number, y: number, b: number) =>
+		`M${x} ${y}a${b * 0.12} ${b * 0.12} 0 0 1 ${b * 0.13} ${-b * 0.13}a${b * 0.15} ${b * 0.15} 0 0 1 ${b * 0.27} ${-b * 0.08}a${b * 0.17} ${b * 0.17} 0 0 1 ${b * 0.32} ${b * 0.02}a${b * 0.13} ${b * 0.13} 0 0 1 ${b * 0.2} ${b * 0.19}z`;
+	const wolken = $derived(
+		breit
+			? [wolke(-150, 44, 62), wolke(-62, 14, 44), wolke(392, 34, 70)].join('')
+			: wolke(sonneX > 130 ? 24 : 196, 32, 46)
+	);
 </script>
 
 <svg class="spielbild" viewBox={ansicht} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+	<defs>
+		<linearGradient id="himmel-{uid}" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color={art === 'abends' ? '#1f2d50' : nacht ? '#101c3a' : '#c4e0ea'} />
+			<stop offset="1" stop-color={art === 'abends' ? '#5b7099' : nacht ? '#2a3d66' : '#f1f5ee'} />
+		</linearGradient>
+		<linearGradient id="hang-{uid}" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#fff" stop-opacity={nacht || art === 'abends' ? 0.06 : 0.28} />
+			<stop offset="1" stop-color="#1c3a28" stop-opacity=".16" />
+		</linearGradient>
+	</defs>
 	{#if art === 'drinnen'}
 		<rect x="-480" y="-100" width="1300" height="500" fill={f(wand, 1)} />
 		<rect x="-480" y="106" width="1300" height="300" fill={f('#d2b27b', 1)} />
 		<path d="M-480 116h1300M-480 128h1300M-480 142h1300M-480 158h1300" stroke={f('#c19f68', 1)} />
+		<path d={fein.stoesse} stroke={f('#b38f58', 1)} stroke-width=".8" />
+		<path d={fein.fasern} fill="none" stroke={f('#a9834a', 1)} stroke-width=".5" opacity=".55" />
+		<!-- Licht vom Fenster am Boden, Sesselleiste an der Wand -->
+		<path
+			d="M{fensterX - 4} 140l14 -32h50l22 32z"
+			fill={nacht ? '#8fa8d8' : '#fff6da'}
+			opacity={nacht ? 0.08 : 0.34}
+		/>
+		<rect x="-480" y="101" width="1300" height="5" fill={f('#e9e6df', 1)} />
+		<path d="M-480 101h1300M-480 106h1300" stroke={f('#c9b48a', 1)} stroke-width=".7" />
 		<rect x={fensterX} y="36" width="64" height="52" rx="4" fill={f('#fff', 1)} />
 		<rect x={fensterX + 5} y="41" width="54" height="42" fill={nacht ? '#1f3152' : '#cfe6ee'} />
 		<path d="M{fensterX + 5} 70 q14 -12 27 -2 t27 -4 V83 H{fensterX + 5}z" fill={f('#a9cfb1', 1)} />
@@ -105,6 +205,16 @@
 			d="M{fensterX + 32} 41 v42 M{fensterX + 5} 62 h54"
 			stroke={f('#fff', 1)}
 			stroke-width="3"
+		/>
+		<!-- Fensterbank, Griff und ein Lichtstreif im Glas -->
+		<rect x={fensterX - 3} y="87" width="70" height="3.5" rx="1" fill={f('#e6dcc4', 1)} />
+		<path d="M{fensterX - 3} 91h70" stroke={f('#b9a880', 1)} stroke-width=".7" />
+		<path d="M{fensterX + 9} 58l9 -14h5l-12 19z" fill="#fff" opacity={nacht ? 0.08 : 0.45} />
+		<path
+			d="M{fensterX + 34.5} 63v5"
+			stroke={f('#b9a880', 1)}
+			stroke-width="1.2"
+			stroke-linecap="round"
 		/>
 		{#if breit}
 			<!-- Zweites Fenster und eine Pinnwand, damit der breite Raum nicht leer wirkt. -->
@@ -115,10 +225,24 @@
 				stroke={f('#fff', 1)}
 				stroke-width="3"
 			/>
-			<rect x="-150" y="44" width="70" height="46" rx="3" fill={f('#c99d64', 1)} />
+			<rect x={fensterX + 257} y="87" width="70" height="3.5" rx="1" fill={f('#e6dcc4', 1)} />
+			<path d="M{fensterX + 269} 58l9 -14h5l-12 19z" fill="#fff" opacity={nacht ? 0.08 : 0.45} />
+			<rect x="-153" y="41" width="76" height="52" rx="3" fill={f('#8a6a3c', 1)} />
+			<rect x="-150" y="44" width="70" height="46" rx="2" fill={f('#c99d64', 1)} />
 			<rect x="-142" y="50" width="20" height="16" fill={f('#fff', 1)} />
 			<rect x="-116" y="54" width="18" height="22" fill={f('#fdc638', 1)} />
 			<rect x="-94" y="50" width="8" height="8" fill={f('#b8312f', 1)} />
+			<path
+				d="M-139 55h14M-139 58h10M-139 61h12M-113 61h12M-113 65h9"
+				stroke={f('#8a7a5c', 1)}
+				stroke-width=".9"
+			/>
+			<path
+				d="M-132 51.5h0M-107 55.5h0M-90 51.5h0"
+				stroke={f('#019aaa', 1)}
+				stroke-width="2.2"
+				stroke-linecap="round"
+			/>
 		{/if}
 		<path d="M{L} 14 Q{(L + R) / 2} 30 {R} 14" stroke={f('#8a6a3c', 1)} fill="none" />
 		{#each { length: wimpelZahl }, i (i)}
@@ -126,10 +250,34 @@
 				d="M{L + i * 28} {14 + (i % 2) * 2} l14 0 l-7 13z"
 				fill={f(WIMPEL[(i + v(2, 4)) % 4], 1)}
 			/>
+			<path
+				d="M{L + i * 28 + 7} {14 + (i % 2) * 2}h7l-7 13zM{L + i * 28} {14 +
+					(i % 2) * 2}h14v1.6h-13z"
+				fill="#2b1a0c"
+				opacity=".14"
+			/>
 		{/each}
 		{#if ding === 0}
-			<circle cx={230 - v(4, 4) * 20} cy="98" r="11" fill={f('#b8312f', 1)} />
-			<path d="M{219 - v(4, 4) * 20} 98 h22" stroke={f('#fff', 1)} stroke-width="3" />
+			<g transform="translate({230 - v(4, 4) * 20} 98)">
+				<ellipse cx="2" cy="11.5" rx="13" ry="2.4" fill="#3a2508" opacity=".28" />
+				<circle r="11" fill={f('#b8312f', 1)} />
+				<path d="M-11 0q11 5 22 0" fill="none" stroke={f('#fff', 1)} stroke-width="3" />
+				<path
+					d="M0 -11q-6 11 0 22M-8 -7.5q8 5 16 0"
+					fill="none"
+					stroke={f('#8c1f1c', 1)}
+					stroke-width=".8"
+				/>
+				<path d="M8 -7.5A11 11 0 0 1 -5 9.8A13 13 0 0 0 8 -7.5z" fill="#2b0f0c" opacity=".22" />
+				<path
+					d="M-7 -5q2 -3.5 5 -4"
+					fill="none"
+					stroke="#fff"
+					stroke-width="1.6"
+					stroke-linecap="round"
+					opacity=".7"
+				/>
+			</g>
 		{:else if ding === 1}
 			<rect
 				x="200"
@@ -146,6 +294,15 @@
 				stroke-width="2"
 				fill="none"
 			/>
+			<path d="M201.5 107h51" stroke={f('#c9b98c', 1)} stroke-width="1.4" />
+			<circle cx="246" cy="98" r="3.5" fill={f('#fdc638', 1)} />
+			<!-- Buntstift am Blatt -->
+			<g transform="translate(243 92) rotate(-38)">
+				<path d="M0 -1.8h20v3.6h-20z" fill={f('#b8312f', 1)} />
+				<path d="M0 -1.8h20v1.2h-20z" fill="#fff" opacity=".3" />
+				<path d="M0 -1.8l-5 1.8 5 1.8z" fill={f('#ecd0a0', 1)} />
+				<path d="M-3.4 -.6l-1.6 .6 1.6 .6z" fill={f('#8c1f1c', 1)} />
+			</g>
 		{:else if ding === 2}
 			<!-- Tisch mit Spielkarten -->
 			<rect x="190" y="84" width="74" height="6" rx="2" fill={f('#a17d49', 1)} />
@@ -181,6 +338,14 @@
 				transform="rotate(12 245 80)"
 			/>
 			<circle cx="229" cy="79" r="3" fill={f('#b8312f', 1)} />
+			<path
+				d="M225 72.5h0M233 86h0M210 75h0M248 75h0"
+				stroke={f('#b8312f', 1)}
+				stroke-width="1.8"
+				stroke-linecap="round"
+			/>
+			<path d="M192 85.5h70" stroke={f('#d2b27b', 1)} stroke-width=".9" />
+			<ellipse cx="227" cy="107" rx="36" ry="2.2" fill="#3a2508" opacity=".2" />
 		{:else}
 			<!-- Sesselkreis -->
 			<g fill={f('#a17d49', 1)}>
@@ -188,26 +353,85 @@
 					<rect {x} y="86" width="16" height="4" rx="2" />
 					<rect x={x + 2} y="90" width="2" height="16" />
 					<rect x={x + 12} y="90" width="2" height="16" />
+					<!-- Lehne mit Sprossen, Querstrebe und Lichtkante -->
+					<path
+						d="M{x + 1.5} 86V69.5a2 2 0 0 1 2 -2h9a2 2 0 0 1 2 2V86M{x + 2} 74h12M{x + 2} 79h12M{x +
+							3} 99h10"
+						fill="none"
+						stroke={f('#a17d49', 1)}
+						stroke-width="1.7"
+					/>
+					<path d="M{x + 1} 86.7h14" stroke={f('#d2b27b', 1)} stroke-width=".9" />
+					<ellipse cx={x + 8} cy="106.5" rx="10" ry="1.6" fill="#3a2508" opacity=".2" />
 				{/each}
 			</g>
 		{/if}
 	{:else if art === 'abends'}
-		<rect x="-480" y="-100" width="1300" height="500" fill="#2c3d63" />
-		<rect x="-480" y="62" width="1300" height="40" fill="#556f99" opacity="0.55" />
+		<rect
+			x="-480"
+			y={breit ? -40 : 0}
+			width="1300"
+			height={breit ? 170 : 110}
+			fill="url(#himmel-{uid})"
+		/>
 		{#each sterne as s, i (i)}
 			<circle cx={s.x} cy={s.y} r={s.r} fill="#fff" opacity="0.8" />
 		{/each}
-		<circle cx={mondX} cy="30" r="12" fill="#f3e6b8" />
-		<circle cx={mondX + 6} cy="26" r="11" fill="#2c3d63" />
+		<circle cx={mondX} cy="30" r="21" fill="#f3e6b8" opacity=".1" />
+		<path
+			d="M{mondX + 1.5} 18.1A12 12 0 1 0 {mondX + 11.3} 34.2A11 11 0 0 1 {mondX + 1.5} 18.1z"
+			fill="#f3e6b8"
+		/>
+		<path
+			d="M{mondX - 7} 30h0M{mondX - 4} 36h0"
+			stroke="#d9c88f"
+			stroke-width="2.4"
+			stroke-linecap="round"
+		/>
+		<path d={wolken} fill="#8fa3c8" opacity=".22" />
 		<path d={kette(96, 12, 0)} fill="#2f5546" />
+		{#each formen as b, i (i)}
+			<path d={b.stamm} fill="#1c2f2a" />
+			<path d={b.krone} fill="#21443a" />
+			<path d={b.licht} fill="#35604f" />
+		{/each}
 		<path d={kette(114, 8, 80)} fill="#24443a" />
+		<path d={kette(114, 8, 80)} fill="url(#hang-{uid})" />
+		<path
+			d={fein.halme}
+			fill="none"
+			stroke="#4f7d66"
+			stroke-width=".8"
+			stroke-linecap="round"
+			opacity=".6"
+		/>
+		<!-- Schnur, an der die Laternen hängen -->
+		<path
+			d="M{L - 10} 82{laternen.map((l) => `L${l.x} ${l.y - 13}`).join('')}L{R + 10} 80"
+			fill="none"
+			stroke="#1b2540"
+			stroke-width="1"
+		/>
 		{#each laternen as l, i (i)}
 			<circle class="schein" cx={l.x} cy={l.y} r="11" fill="#ffd07a" opacity="0.25" />
 			<rect x={l.x - 4} y={l.y - 5} width="8" height="10" rx="2" fill="#ffc861" />
 			<line x1={l.x} y1={l.y - 5} x2={l.x} y2={l.y - 13} stroke="#2b3550" />
+			<path
+				d="M{l.x - 4} {l.y - 4.5}h8M{l.x - 4} {l.y + 4.5}h8M{l.x - 1.5} {l.y - 4}v8M{l.x +
+					1.5} {l.y - 4}v8"
+				stroke="#a86a1c"
+				stroke-width=".8"
+			/>
+			<path d="M{l.x} {l.y + 3}q-1.8 -2.5 0 -5.5q1.8 3 0 5.5z" fill="#fff6d0" />
 		{/each}
 	{:else}
-		<rect x="-480" y="-100" width="1300" height="500" fill={nacht ? '#17264a' : '#dcecf1'} />
+		<rect
+			x="-480"
+			y={breit ? -40 : 0}
+			width="1300"
+			height={breit ? 160 : 110}
+			fill="url(#himmel-{uid})"
+		/>
 		{#if nacht}
 			{#each sterne as s, i (i)}
 				<circle cx={s.x} cy={s.y} r={s.r} fill="#fff" opacity="0.75" />
@@ -221,17 +445,49 @@
 			opacity={nacht ? 0.12 : 0.3}
 		/>
 		<circle cx={sonneX} cy="34" r={nacht ? 10 : 14} fill={nacht ? '#f3efe0' : '#f8dc8a'} />
+		{#if nacht}
+			<path
+				d="M{sonneX - 3} 31h0M{sonneX + 4} 36h0M{sonneX + 2} 29h0"
+				stroke="#d6cfb6"
+				stroke-width="2.6"
+				stroke-linecap="round"
+			/>
+		{:else}
+			<path d={wolken} fill="#fff" opacity=".9" />
+			<path
+				d="M{sonneX + 34} 26q2.5 -3 5 0q2.5 -3 5 0M{sonneX + 48} 32q2 -2.4 4 0q2 -2.4 4 0"
+				fill="none"
+				stroke="#6d8b96"
+				stroke-width="1"
+				stroke-linecap="round"
+			/>
+		{/if}
+		<path d={fein.wald} fill={f('#9cc3ac')} />
 		<path d={kette(82, 14, 0)} fill={f('#b9d6bf')} />
-		{#each baeume as b, i (i)}
+		<path d={kette(82, 14, 0)} fill="url(#hang-{uid})" />
+		{#each formen as b, i (i)}
+			<path d={b.stamm} fill={f('#6b5226')} />
 			{#if b.laub}
-				<rect x={b.x - 2} y="86" width="4" height={b.r + 6} fill={f('#6b5226')} />
-				<circle cx={b.x} cy={86 - b.r * 0.3} r={b.r} fill={f('#5f9a6a')} />
+				<path d={b.krone} fill={f('#5f9a6a')} />
+				<path d={b.schatten} fill={f('#4a8257')} />
+				<path d={b.licht} fill={f('#7db582')} />
 			{:else}
-				<path d="M{b.x} 72l8 13h-3.5l6 8.5h-21l6 -8.5h-3.5z" fill={f('#3f6f63')} />
-				<rect x={b.x - 1.2} y="93" width="2.4" height="4" fill={f('#6b5226')} />
+				<path d={b.krone} fill={f('#3f6f63')} />
+				<path d={b.licht} fill={f('#578a7a')} />
 			{/if}
 		{/each}
 		<path d={kette(104, 9, 80)} fill={f('#8fbf98')} />
+		<path d={kette(104, 9, 80)} fill="url(#hang-{uid})" />
+		<path
+			d={fein.halme}
+			fill="none"
+			stroke={f('#5f9a6a')}
+			stroke-width=".9"
+			stroke-linecap="round"
+			opacity=".7"
+		/>
+		<path d={fein.blumen} stroke={f('#fffdf4')} stroke-width="2.6" stroke-linecap="round" />
+		<path d={fein.blumen} stroke={f('#fdc638')} stroke-width="1" stroke-linecap="round" />
 		{#if spiel.ort === 'beides'}
 			<!-- Drinnen und draußen: das Jungscharheim ganz im Bild, die Tür steht offen (H-GRA-01). -->
 			<g transform="translate({breit ? -18 : 0} 0)">
@@ -241,13 +497,32 @@
 				<path d="M212 70 h88 v44 h-88z" fill={f('#f6ecd6')} />
 				<path d="M212 70 h88 v5 h-88z" fill={f('#dccba6')} />
 				<path d="M204 73 L220 44 H292 L308 73z" fill={f('#b5573f')} />
-				<path d="M209.5 63 H302.5 M215 53 H297" stroke={f('#9c4733')} stroke-width="1.2" />
+				<path d={ZIEGEL} fill="none" stroke={f('#8d3f2d')} stroke-width=".8" />
+				<path d="M221 45.2H291" stroke={f('#d98a6c')} stroke-width="1.4" stroke-linecap="round" />
+				<path
+					d="M276.5 42h8M280.5 40v2M278.5 42v2M282.5 42v2"
+					stroke={f('#7d4f3a')}
+					stroke-width=".6"
+				/>
 				<path d="M203 73 H309" stroke={f('#8d3f2d')} stroke-width="3" stroke-linecap="round" />
 				<rect x="212" y="110" width="88" height="5" fill={f('#c9b48a')} />
+				<!-- Putz und Steinsockel -->
+				<path
+					d="M240 79h4M271 80h3M240 105h3M272 104h3M294 79h3M215 80h3M296 105h2M216 106h3"
+					stroke={f('#dccba6')}
+					stroke-width=".9"
+					stroke-linecap="round"
+				/>
+				<path
+					d="M212 112.5h88M222 110v2.5M233 112.5v2.5M276 110v2.5M288 112.5v2.5M243 110v2.5"
+					stroke={f('#a8946a')}
+					stroke-width=".6"
+				/>
 				<!-- Tür mit Licht, Flügel nach außen offen -->
 				<rect x="247" y="82" width="22" height="33" rx="2" fill={f('#8a6a3c')} />
 				<rect x="249.5" y="84.5" width="17" height="30.5" fill={nacht ? '#ffd27a' : '#fff3cf'} />
-				<path d="M247 83 l-9 3.5 v31 l9 -2.500z" fill={f('#3b7a3f')} />
+				<path d="M247 83 l-9 3.5 v31 l9 -2.5z" fill={f('#3b7a3f')} />
+				<path d="M241 86.5v29.5M244 85.5v31" stroke={f('#2a5a2f')} stroke-width=".7" />
 				<circle cx="240.5" cy="102" r="1" fill={f('#fdc638')} />
 				<rect x="244" y="114.5" width="28" height="3" rx="1" fill={f('#b9a98a')} />
 				{#each [219, 278] as x (x)}
@@ -258,14 +533,43 @@
 						stroke={f('#fffaf0')}
 						stroke-width="1.4"
 					/>
+					<path d="M{x + 2.5} 89l3.5 -4h1.5l-5 5.8z" fill="#fff" opacity=".45" />
+					<!-- Blumenkisterl am Fenster -->
+					<path
+						d="M{x} 97.5q1.5 -2.6 3 0q1.5 -2.6 3 0q1.5 -2.6 3 0q1.5 -2.6 3 0q1.5 -2.6 3 0z"
+						fill={f('#5f9a6a')}
+					/>
+					<path
+						d="M{x + 2} 96.3h0M{x + 7.5} 95.9h0M{x + 13} 96.3h0"
+						stroke={f('#d9473f')}
+						stroke-width="2"
+						stroke-linecap="round"
+					/>
 					<rect x={x - 1} y="98" width="17" height="2.5" rx="1" fill={f('#a17d49')} />
 				{/each}
 				<path d="M283 114 a7 6 0 0 1 13 -3 a6 5 0 0 1 9 4z" fill={f('#5f9a6a')} />
+				<path
+					d="M286 111q2 -2.5 4 0M292 109q2 -2 4 0M298 112q2 -2 4 0"
+					fill="none"
+					stroke={f('#8fc592')}
+					stroke-width="1"
+					stroke-linecap="round"
+				/>
+				<!-- Steine am Weg -->
+				<path
+					d="M246 122h0M240 130h0M228 136h0M232 146h0M214 152h0M205 168h0M222 164h0"
+					stroke={f('#c2aa74')}
+					stroke-width="2.4"
+					stroke-linecap="round"
+				/>
 			</g>
 		{:else if v(5, 2)}
 			<g transform="translate(40 96)">
 				<rect width="22" height="14" rx="2" fill={f('#a17d49')} />
 				<rect width="22" height="4" fill={f('#fdc638')} />
+				<path d="M7 4.5v9M14.5 4.5v9" stroke={f('#7d5e33')} stroke-width=".9" />
+				<path d="M1 .8h20" stroke="#fff" stroke-width=".9" opacity=".5" />
+				<ellipse cx="11" cy="14.5" rx="13" ry="1.8" fill="#1c3a28" opacity=".22" />
 			</g>
 		{:else}
 			<path d="M60 112 l6 -14 l6 14" stroke={f('#8a6a3c')} stroke-width="2" fill="none" />
