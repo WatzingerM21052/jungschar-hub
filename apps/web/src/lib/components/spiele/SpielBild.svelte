@@ -22,8 +22,14 @@
 	 */
 	let {
 		spiel,
-		breit = false
-	}: { spiel: Pick<Spiel, 'id' | 'ort' | 'abends' | 'motiv'>; breit?: boolean } = $props();
+		breit = false,
+		tag = false
+	}: {
+		spiel: Pick<Spiel, 'id' | 'ort' | 'abends' | 'motiv'>;
+		breit?: boolean;
+		/** Immer die helle Fassung, auch im Dunkelmodus (Papier). */
+		tag?: boolean;
+	} = $props();
 
 	/* Je Merkmal ein eigener, gut gemischter Wert (FNV-1a + Endmischung), sonst gleichen sich ähnliche IDs. */
 	function wert(text: string): number {
@@ -33,7 +39,7 @@
 		x = Math.imul(x ^ (x >>> 13), 3266489909);
 		return (x ^ (x >>> 16)) >>> 0;
 	}
-	const nacht = $derived(dunkel());
+	const nacht = $derived(!tag && dunkel());
 	/** Tagfarbe oder ihre Nachtfassung (drinnen heller, dort brennt Licht). */
 	const f = (farbe: string, drinnen?: number) =>
 		nacht ? (drinnen ? nachtTon(farbe, 0.5, 0.15, 0.5) : nachtTon(farbe)) : farbe;

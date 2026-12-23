@@ -37,6 +37,7 @@ Die App setzt keine Cookies. Im `localStorage` liegen nur selbst gewählte Einst
 | `jh.spiele.gemerkt`            | gemerkte Spiele                                     |
 | `jh.ideen.gemerkt`             | gemerkte Gruppenstunden und Spielgeschichten        |
 | `jh.kirchenzeit`, `jh.szene.*` | Darstellung der Szenen                              |
+| `jh.druck`                     | Druckwahl: Farbe und Umfang                         |
 
 Die Test-Anmeldung steht im `sessionStorage` und verschwindet mit dem Tab. Mit dem Backend kommen ein Anmelde-Token und der Offline-Speicher für das Lager dazu; beide werden hier ergänzt.
 
