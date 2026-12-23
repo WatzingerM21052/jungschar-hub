@@ -381,13 +381,13 @@ describe('Meine Abwesenheiten', () => {
 		anmelden('eltern');
 		await render(Seite);
 		// P9f2b T0g: Chip in „Meine Minis“ öffnet den Dialog „Abwesenheiten von Jonas“ (mittel).
-		const zeile = page.getByRole('button', { name: 'Abwesenheiten von Jonas' });
+		const zeile = page.getByRole('button', { name: /^Abwesenheiten von Jonas/ });
 		expect(zeile.element().textContent).toBe('Abwesenheit eintragen');
 		await zeile.click();
 		const liste = dialog('Abwesenheiten von Jonas');
 		expect(liste.element().getAttribute('data-groesse')).toBe('mittel');
 		await expect.element(liste.getByText('Noch keine Abwesenheit eingetragen.')).toBeVisible();
-		await page.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+		await page.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).click();
 		const d = dialog('Abwesenheit eintragen');
 		await d.getByLabelText('Von').fill('2026-12-31');
 		await d.getByLabelText('Bis').fill('2027-01-02');
@@ -417,7 +417,7 @@ describe('Meine Abwesenheiten', () => {
 		await render(Seite);
 		await page.getByRole('button', { name: /^Abwesenheiten von Jonas/ }).click();
 		const eintragen = async () => {
-			await page.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+			await page.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).click();
 			const d = dialog('Abwesenheit eintragen');
 			await d.getByLabelText('Von').fill(tag);
 			await d.getByLabelText('Bis').fill(tag);
@@ -455,7 +455,7 @@ describe('Meine Abwesenheiten', () => {
 		anmelden('eltern');
 		await render(Seite);
 		await page.getByRole('button', { name: /^Abwesenheiten von Jonas/ }).click();
-		await page.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+		await page.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).click();
 		const d = dialog('Abwesenheit eintragen');
 		await d.getByLabelText('Von').fill('2027-02-01');
 		await d.getByLabelText('Bis').fill('2027-02-02');
@@ -468,7 +468,7 @@ describe('Meine Abwesenheiten', () => {
 		anmelden('eltern');
 		await render(Seite);
 		await page.getByRole('button', { name: /^Abwesenheiten von Jonas/ }).click();
-		await page.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+		await page.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).click();
 		const d = dialog('Abwesenheit eintragen');
 		await d.getByRole('button', { name: 'Eintragen' }).click();
 		await expect
@@ -498,7 +498,7 @@ describe('Meine Minis (P9f2b T0g)', () => {
 		expect(teil.element().textContent).toMatch(/\d+ Dienste?/);
 		expect(page.getByRole('region', { name: 'Mehr' }).elements()).toHaveLength(0);
 		await expect
-			.element(teil.getByRole('button', { name: 'Abwesenheiten von Jonas' }))
+			.element(teil.getByRole('button', { name: /^Abwesenheiten von Jonas/ }))
 			.toBeVisible();
 		await expect.element(teil.getByRole('link', { name: 'Verlauf von Jonas' })).toBeVisible();
 	});
@@ -507,7 +507,7 @@ describe('Meine Minis (P9f2b T0g)', () => {
 		anmelden('eltern');
 		await render(Seite);
 		await page.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
-		await page.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
+		await page.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).click();
 		await expect.element(dialog('Abwesenheit eintragen')).toBeVisible();
 		expect(page.getByRole('dialog', { name: 'Abwesenheiten von Jonas' }).elements()).toHaveLength(
 			0
@@ -517,7 +517,7 @@ describe('Meine Minis (P9f2b T0g)', () => {
 	it('Jugendliche: „Meine Abwesenheiten“, ohne Namen im Dialog', async () => {
 		anmelden('jugend');
 		await render(Seite);
-		await page.getByRole('button', { name: 'Meine Abwesenheiten' }).click();
+		await page.getByRole('button', { name: /^Meine Abwesenheiten/ }).click();
 		await expect.element(dialog('Meine Abwesenheiten')).toBeVisible();
 		await expect
 			.element(page.getByText('In diesen Zeiten wirst du nicht eingeteilt.', { exact: false }))
@@ -528,7 +528,7 @@ describe('Meine Minis (P9f2b T0g)', () => {
 		anmelden('eltern');
 		demo.zeitraeume = [{ id: 'z-1', miniId: 'k-jonas', von: '2027-02-01', bis: '2027-02-03' }];
 		await render(Seite);
-		const chip = page.getByRole('button', { name: 'Abwesenheiten von Jonas' });
+		const chip = page.getByRole('button', { name: /^Abwesenheiten von Jonas/ });
 		expect(chip.element().textContent).toBe('1 Abwesenheit');
 		await chip.click();
 		await page.getByRole('button', { name: /^Abwesenheit .* löschen$/ }).click();
@@ -633,13 +633,15 @@ describe('Abschied (P9f2b §3)', () => {
 		await expect.element(teil.getByRole('heading', { name: 'Jonas' })).toBeVisible();
 		await expect.element(teil.getByText('Ehemalige*r Mini · danke!')).toBeVisible();
 		expect(teil.getByRole('button', { name: /^Gewand von Jonas/ }).elements()).toHaveLength(0);
-		expect(teil.getByRole('button', { name: 'Abwesenheiten von Jonas' }).elements()).toHaveLength(
+		expect(teil.getByRole('button', { name: /^Abwesenheiten von Jonas/ }).elements()).toHaveLength(
 			0
 		);
 		await expect.element(teil.getByRole('link', { name: 'Verlauf von Jonas' })).toBeVisible();
 		await teil.getByRole('button', { name: 'Weitere Aktionen: Jonas' }).click();
 		expect(page.getByRole('button', { name: 'Hört auf' }).elements()).toHaveLength(0);
-		expect(page.getByRole('button', { name: 'Abwesenheit eintragen' }).elements()).toHaveLength(0);
+		expect(
+			page.getByRole('button', { name: 'Abwesenheit eintragen', exact: true }).elements()
+		).toHaveLength(0);
 		await expect.element(page.getByRole('button', { name: 'Urkunde drucken' })).toBeVisible();
 	});
 });
@@ -665,7 +667,7 @@ describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
 		const teil = page.getByRole('region', { name: 'Meine Minis' });
 		const chip = teil.getByRole('button', { name: /^Gewand von Jonas/ });
 		// K7: Größe bzw. Stand stehen auch im Namen des Chips.
-		expect(chip.element().getAttribute('aria-label')).toBe('Gewand von Jonas: 130');
+		expect(chip.element().getAttribute('aria-label')).toBe('Gewand von Jonas: Gewand 130');
 		expect(chip.element().textContent?.trim()).toBe('Gewand 130');
 		await chip.click();
 		const d = dialog('Gewand von Jonas');
@@ -677,7 +679,7 @@ describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
 		expect(m.rueckgaengig).toBeTypeOf('function');
 		await d.getByRole('button', { name: 'Fertig' }).click();
 		expect(chip.element().textContent?.trim()).toBe('Gewand · gemeldet');
-		expect(chip.element().getAttribute('aria-label')).toBe('Gewand von Jonas: gemeldet');
+		expect(chip.element().getAttribute('aria-label')).toBe('Gewand von Jonas: Gewand · gemeldet');
 		expect(demo.minisGewandMeldungen).toHaveLength(1);
 		m.rueckgaengig!();
 		expect(demo.minisGewandMeldungen).toHaveLength(0);
@@ -687,7 +689,7 @@ describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
 		anmelden('mitglied');
 		await render(Seite);
 		const teil = page.getByRole('region', { name: 'Mein Dienst' });
-		const chip = teil.getByRole('button', { name: 'Mein Gewand: 140' });
+		const chip = teil.getByRole('button', { name: 'Mein Gewand: Gewand 140' });
 		expect(chip.element().textContent?.trim()).toBe('Gewand 140');
 		await chip.click();
 		await expect.element(dialog('Dein Gewand')).toBeVisible();
@@ -696,7 +698,7 @@ describe('Gewand und „Vor dem Dienst“ (P9f2b Block 1)', () => {
 	it('Ohne Größe: „Gewand ?“', async () => {
 		anmelden('jugend');
 		await render(Seite);
-		const chip = page.getByRole('button', { name: 'Mein Gewand: nicht bekannt' });
+		const chip = page.getByRole('button', { name: 'Mein Gewand: Gewand ?' });
 		expect(chip.element().textContent?.trim()).toBe('Gewand ?');
 	});
 
@@ -1595,7 +1597,7 @@ describe('P9f2b Ferien-Abfrage in „Bitte antworten“ (§2.2)', () => {
 		await expect.element(zeile.getByText(`bis ${tagPunkt(frist)}`)).toBeVisible();
 		expect(document.getElementById('antwort-ferien')).not.toBeNull();
 		await expect
-			.element(page.getByRole('button', { name: 'Meine Abwesenheiten' }))
+			.element(page.getByRole('button', { name: /^Meine Abwesenheiten/ }))
 			.toHaveTextContent('Abwesenheit eintragen');
 		await zeile.getByRole('button', { name: 'Antworten' }).click();
 		const d = page.getByRole('dialog', { name: 'Bist du in den Ferien weg?' });
@@ -1611,7 +1613,7 @@ describe('P9f2b Ferien-Abfrage in „Bitte antworten“ (§2.2)', () => {
 		await expect.element(zeile.getByText('beantwortet')).toBeVisible();
 		await expect.element(zeile.getByText(`bis ${tagPunkt(frist)} änderbar`)).toBeVisible();
 		await expect
-			.element(page.getByRole('button', { name: 'Meine Abwesenheiten' }))
+			.element(page.getByRole('button', { name: /^Meine Abwesenheiten/ }))
 			.toHaveTextContent('1 Abwesenheit');
 		// „Ändern“: die Woche abwählen, „Fertig“ speichert, der Zeitraum ist weg.
 		await zeile.getByRole('button', { name: 'Ferienwochen ändern' }).click();
@@ -1620,7 +1622,7 @@ describe('P9f2b Ferien-Abfrage in „Bitte antworten“ (§2.2)', () => {
 		await d.getByRole('button', { name: 'Fertig' }).click();
 		expect(meldungen.liste.at(-1)?.text).toBe('Gespeichert. Danke!');
 		await expect
-			.element(page.getByRole('button', { name: 'Meine Abwesenheiten' }))
+			.element(page.getByRole('button', { name: /^Meine Abwesenheiten/ }))
 			.toHaveTextContent('Abwesenheit eintragen');
 	});
 
@@ -1637,11 +1639,11 @@ describe('P9f2b Ferien-Abfrage in „Bitte antworten“ (§2.2)', () => {
 		await expect.poll(() => meldungen.liste.at(-1)?.text).toBe('Gespeichert. Danke!');
 		const m = meldungen.liste.at(-1)!;
 		await expect
-			.element(page.getByRole('button', { name: 'Meine Abwesenheiten' }))
+			.element(page.getByRole('button', { name: /^Meine Abwesenheiten/ }))
 			.toHaveTextContent('1 Abwesenheit');
 		m.rueckgaengig!();
 		await expect
-			.element(page.getByRole('button', { name: 'Meine Abwesenheiten' }))
+			.element(page.getByRole('button', { name: /^Meine Abwesenheiten/ }))
 			.toHaveTextContent('Abwesenheit eintragen');
 	});
 

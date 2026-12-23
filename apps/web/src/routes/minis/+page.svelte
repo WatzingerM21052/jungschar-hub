@@ -691,13 +691,13 @@
 	function gewandChip(m: MeinMini): MiniChip {
 		const g = gewandVon(m.id);
 		const gemeldet = !!offeneGewandMeldung(m.id);
-		// Review K7: Größe bzw. Stand auch im Namen, nicht nur im sichtbaren Text.
-		const stand = gemeldet ? 'gemeldet' : g !== undefined ? String(g) : 'nicht bekannt';
+		const text = gemeldet ? 'Gewand · gemeldet' : g !== undefined ? `Gewand ${g}` : 'Gewand ?';
 		return {
 			id: 'gewand',
 			icon: 'shirt',
-			text: gemeldet ? 'Gewand · gemeldet' : g !== undefined ? `Gewand ${g}` : 'Gewand ?',
-			label: `${fuerKind ? `Gewand von ${m.name}` : 'Mein Gewand'}: ${stand}`,
+			text,
+			// Der sichtbare Text gehört wörtlich in den Namen (Sprachsteuerung, WCAG 2.5.3).
+			label: `${fuerKind ? `Gewand von ${m.name}` : 'Mein Gewand'}: ${text}`,
 			onclick: () => {
 				gewandKind = m.id;
 				gewandOffen = true;
@@ -731,15 +731,16 @@
 	function miniChips(m: MeinMini): MiniChip[] {
 		// P9f2b §3.3: Bei Ehemaligen bleibt nur der Blick zurück.
 		if (istEhemalig(m.id)) return [verlaufChip(m)];
+		const abwesend = m.kannNicht
+			? `${m.kannNicht} ${m.kannNicht === 1 ? 'Abwesenheit' : 'Abwesenheiten'}`
+			: 'Abwesenheit eintragen';
 		const chips: MiniChip[] = [
 			gewandChip(m),
 			{
 				id: 'kann-nicht',
 				icon: 'calendar-x',
-				text: m.kannNicht
-					? `${m.kannNicht} ${m.kannNicht === 1 ? 'Abwesenheit' : 'Abwesenheiten'}`
-					: 'Abwesenheit eintragen',
-				label: fuerKind ? `Abwesenheiten von ${m.name}` : 'Meine Abwesenheiten',
+				text: abwesend,
+				label: `${fuerKind ? `Abwesenheiten von ${m.name}` : 'Meine Abwesenheiten'}: ${abwesend}`,
 				onclick: () => {
 					zeitraeumeKind = m.id;
 					zeitraeumeOffen = true;
