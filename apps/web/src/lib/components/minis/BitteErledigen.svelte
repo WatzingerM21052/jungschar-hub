@@ -183,7 +183,7 @@
 	{:else}
 		<div class="karte sachen-karte">
 			<ul class="sachen" aria-label="Sachen zum Erledigen">
-				{#each sichtbareSachen as e (erledigenSchluessel(e))}
+				{#each sichtbareSachen as e, i (erledigenSchluessel(e))}
 					{#if e.art === 'abschied'}
 						<!-- P9f2b §3.2: gemeldeter Abschied, nach dem Nachfragen gedämpft. -->
 						{@const wer = name(e.miniId)}
@@ -301,7 +301,7 @@
 							>
 								{#snippet knoepfe()}
 									<Knopf
-										variante="haupt"
+										variante={i === 0 ? 'haupt' : 'neben'}
 										aria-label="Abhaken: Wer war da am {formatTag(g.start)}?"
 										onclick={() => onabhaken(g.id)}>Abhaken</Knopf
 									>

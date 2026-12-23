@@ -52,7 +52,7 @@
 					<img class="bild" src={asset(bilder[e.id])} alt="" width="320" height="200" />
 				{/if}
 				<span class="zeile">
-					<span class="icon"><Icon name={e.icon} groesse={26} /></span>
+					<span class="icon"><Icon name={e.icon} groesse={24} /></span>
 					<span class="text">
 						<strong>{e.label}</strong>
 						<span>{e.hinweis}</span>

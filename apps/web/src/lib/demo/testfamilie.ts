@@ -92,7 +92,7 @@ const roh: Roh[] = [
 		vorname: 'Valentina',
 		geburtsdatum: '2019-08-30',
 		gruppe: 'wichtel',
-		seit: '2026-11-07',
+		seit: '2026-09-19',
 		abzeichen: []
 	},
 	{

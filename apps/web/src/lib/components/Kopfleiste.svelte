@@ -38,7 +38,7 @@
 			aria-controls={aus ? undefined : 'hauptnavigation'}
 			onclick={leisteUmschalten}
 		>
-			<Icon name="panel-left" groesse={22} />
+			<Icon name="panel-left" groesse={24} />
 		</button>
 	{/if}
 	<div class="marke" class:offline={!pwa.online}>

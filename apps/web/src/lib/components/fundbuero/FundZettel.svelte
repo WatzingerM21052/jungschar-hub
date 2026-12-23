@@ -62,9 +62,9 @@
 						</span>
 						<span class="meta">
 							<span class="seit"
-								><Icon name="clock" groesse={13} />{liegtSeit(f.gefunden, heute)}</span
+								><Icon name="clock" groesse={14} />{liegtSeit(f.gefunden, heute)}</span
 							>
-							{#if f.wo}<span class="wo"><Icon name="map-pin" groesse={13} />{f.wo}</span>{/if}
+							{#if f.wo}<span class="wo"><Icon name="map-pin" groesse={14} />{f.wo}</span>{/if}
 						</span>
 						{#if gemeldet(f)}
 							<span class="gemeldet">

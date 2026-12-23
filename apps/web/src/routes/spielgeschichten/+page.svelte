@@ -321,11 +321,11 @@
 				</div>
 				<p class="kurz">{g.kurz}</p>
 				<ul class="eckdaten" aria-label="Eckdaten">
-					<li><Icon name="smile" groesse={15} />{g.alterVon}–{g.alterBis} J.</li>
-					<li><Icon name="clock" groesse={15} />{g.dauer} Min</li>
-					<li><Icon name="user" groesse={15} />ab {g.leitung} Leitende</li>
-					<li><Icon name="map-pin" groesse={15} />{ORT_TEXT[g.ort]}</li>
-					{#if g.abends}<li><Icon name="moon" groesse={15} />Nachts</li>{/if}
+					<li><Icon name="smile" groesse={16} />{g.alterVon}–{g.alterBis} J.</li>
+					<li><Icon name="clock" groesse={16} />{g.dauer} Min</li>
+					<li><Icon name="user" groesse={16} />ab {g.leitung} Leitende</li>
+					<li><Icon name="map-pin" groesse={16} />{ORT_TEXT[g.ort]}</li>
+					{#if g.abends}<li><Icon name="moon" groesse={16} />Nachts</li>{/if}
 				</ul>
 			</li>
 		{/each}

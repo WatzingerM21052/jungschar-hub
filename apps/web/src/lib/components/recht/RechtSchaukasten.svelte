@@ -31,7 +31,7 @@
 				<strong>{r.titel}</strong>
 				<span class="kurz">{r.kurz}</span>
 				<span class="lesen">
-					{#if s === seite}Hier bist du{:else}Lesen <Icon name="chevron-right" groesse={15} />{/if}
+					{#if s === seite}Hier bist du{:else}Lesen <Icon name="chevron-right" groesse={16} />{/if}
 				</span>
 			</a>
 		{/each}
@@ -41,7 +41,7 @@
 
 <article class="lesebogen" aria-label="{e.titel}, Text">
 	<header class="bogen-kopf">
-		<span class="zeichen" aria-hidden="true"><Icon name={e.icon} groesse={22} /></span>
+		<span class="zeichen" aria-hidden="true"><Icon name={e.icon} groesse={24} /></span>
 		<span class="bogen-titel">{e.titel}</span>
 	</header>
 	<RechtOffen {seite} />

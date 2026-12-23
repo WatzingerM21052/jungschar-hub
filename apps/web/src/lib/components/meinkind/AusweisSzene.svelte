@@ -13,6 +13,8 @@
 		$props();
 
 	const nacht = $derived(dunkel());
+	/** Nachts weiter links, sonst schaut der Mond hinter der Gruppen-Marke hervor (H-BER-08). */
+	const mondX = $derived(nacht ? 118 : 178);
 	/** Tagfarbe oder ihre Nachtfassung. */
 	const f = (farbe: string) => (nacht ? nachtTon(farbe, 0.45) : farbe);
 
@@ -66,8 +68,8 @@
 	</defs>
 	<rect width="240" height="300" fill="url(#{himmel})" />
 	{#if art === 'wald'}
-		<circle cx="178" cy="62" r="52" fill="url(#{schein})" />
-		<circle cx="178" cy="62" r={nacht ? 13 : 20} fill={nacht ? '#f3efe0' : '#fff4d6'} />
+		<circle cx={mondX} cy="62" r="52" fill="url(#{schein})" />
+		<circle cx={mondX} cy="62" r={nacht ? 13 : 20} fill={nacht ? '#f3efe0' : '#fff4d6'} />
 		{#if !nacht}
 			<path
 				d="M60 52q6-8 14-2q8-6 14 2h-28zM120 34q5-6 11-1q6-5 11 1h-22z"

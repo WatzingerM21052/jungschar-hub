@@ -48,7 +48,7 @@
 <div class="abschnitte">
 	<section class="abschnitt" aria-labelledby="e-benachrichtigungen">
 		<div class="worum">
-			<span class="medaillon" aria-hidden="true"><Icon name="bell" groesse={22} /></span>
+			<span class="medaillon" aria-hidden="true"><Icon name="bell" groesse={24} /></span>
 			<h2 id="e-benachrichtigungen">Benachrichtigungen</h2>
 			<p>Woran dich der Jungschar-Hub erinnern darf.</p>
 		</div>
@@ -87,7 +87,7 @@
 
 	<section class="abschnitt" aria-labelledby="e-app">
 		<div class="worum">
-			<span class="medaillon" aria-hidden="true"><Icon name="download" groesse={22} /></span>
+			<span class="medaillon" aria-hidden="true"><Icon name="download" groesse={24} /></span>
 			<h2 id="e-app">App installieren</h2>
 			<p>Den Jungschar-Hub auf den Startbildschirm legen.</p>
 		</div>
@@ -98,7 +98,7 @@
 
 	<section class="abschnitt" aria-labelledby="e-darstellung">
 		<div class="worum">
-			<span class="medaillon" aria-hidden="true"><Icon name="palette" groesse={22} /></span>
+			<span class="medaillon" aria-hidden="true"><Icon name="palette" groesse={24} /></span>
 			<h2 id="e-darstellung">Darstellung</h2>
 			<p>Das Farbkleid der ganzen App, hell oder dunkel. Gilt für dieses Gerät.</p>
 		</div>
@@ -127,7 +127,7 @@
 	<!-- Designs selbst gestalten (User 6.12.): die nicht gewählten Entwürfe als Wahl. -->
 	<section class="abschnitt" aria-labelledby="e-designs">
 		<div class="worum">
-			<span class="medaillon" aria-hidden="true"><Icon name="sparkles" groesse={22} /></span>
+			<span class="medaillon" aria-hidden="true"><Icon name="sparkles" groesse={24} /></span>
 			<h2 id="e-designs">Designs</h2>
 			<p>Wie einzelne Seiten aussehen. Gilt für dieses Gerät.</p>
 		</div>

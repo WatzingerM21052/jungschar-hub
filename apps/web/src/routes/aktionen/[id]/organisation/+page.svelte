@@ -72,6 +72,7 @@
 				bezeichnung="Drucken"
 				text="Drucken"
 				icon="printer"
+				symbolSchmal
 				eintraege={[
 					{ text: 'Einkaufsliste', aktion: () => druckStarten('einkauf') },
 					{ text: 'Packliste für die Kinder', aktion: () => druckStarten('packliste') },

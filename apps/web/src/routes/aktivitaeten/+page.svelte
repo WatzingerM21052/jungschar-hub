@@ -56,7 +56,7 @@
 				height="400"
 			/>
 			<span class="zeile">
-				<span class="icon"><Icon name="aktionen" groesse={26} /></span>
+				<span class="icon"><Icon name="aktionen" groesse={24} /></span>
 				<span class="text">
 					<strong>{wortschatz.aktionen.name}</strong>
 					<span>Ausflüge, Lager, Feste</span>
@@ -79,7 +79,7 @@
 		<a class="haupt" href={resolve('/minis')}>
 			<img class="bild" src={asset(szeneBild('kirchweg'))} alt="" width="1312" height="300" />
 			<span class="zeile">
-				<span class="icon"><Icon name="minis" groesse={26} /></span>
+				<span class="icon"><Icon name="minis" groesse={24} /></span>
 				<span class="text">
 					<strong>Minis</strong>
 					<span>Dienstwochen und wo Minis gebraucht werden</span>

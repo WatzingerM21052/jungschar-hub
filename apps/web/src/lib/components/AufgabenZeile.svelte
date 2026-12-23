@@ -121,7 +121,7 @@
 
 {#if aufgaben.length === 0}
 	<p class="zeile ruhig theme-karte">
-		<span class="symbol gut" aria-hidden="true"><Icon name="circle-check" groesse={22} /></span>
+		<span class="symbol gut" aria-hidden="true"><Icon name="circle-check" groesse={24} /></span>
 		<span class="text">
 			<span class="ueber">Aufgaben</span>
 			<strong>Alles erledigt</strong>
@@ -137,7 +137,7 @@
 		onclick={oeffnen}
 	>
 		<span class="symbol" aria-hidden="true">
-			<Icon name="list-checks" groesse={22} />
+			<Icon name="list-checks" groesse={24} />
 			{#if dringend}<span class="punkt am-symbol"></span>{/if}
 		</span>
 		<span class="text">

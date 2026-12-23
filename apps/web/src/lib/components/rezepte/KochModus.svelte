@@ -98,7 +98,7 @@
 			type="button"
 			class="rund"
 			aria-label="Kochmodus schließen"
-			onclick={() => (offen = false)}><Icon name="x" groesse={22} /></button
+			onclick={() => (offen = false)}><Icon name="x" groesse={24} /></button
 		>
 	</header>
 
@@ -149,7 +149,7 @@
 			>
 		{:else}
 			<button type="button" class="gross haupt" onclick={() => (offen = false)}
-				><Icon name="check" groesse={22} /> Fertig</button
+				><Icon name="check" groesse={24} /> Fertig</button
 			>
 		{/if}
 	</footer>

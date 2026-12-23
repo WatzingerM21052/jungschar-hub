@@ -20,7 +20,7 @@
 			style:--ton="var(--ton-{s})"
 			aria-current={s === aktuell ? 'page' : undefined}
 		>
-			<span class="zeichen" aria-hidden="true"><Icon name={e.icon} groesse={17} /></span>
+			<span class="zeichen" aria-hidden="true"><Icon name={e.icon} groesse={18} /></span>
 			<span class="text"
 				><strong>{e.titel.replace('Nutzungsbedingungen', 'Nutzungs­bedingungen')}</strong><span
 					>{e.kurz}</span

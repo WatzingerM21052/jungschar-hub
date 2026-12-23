@@ -59,7 +59,7 @@
 		<span class="titel">{titel}</span>
 		<span class="meta">
 			<span class="stand stand-{stand}"
-				><Icon name={STAND[stand].icon} groesse={13} /> {STAND[stand].text}</span
+				><Icon name={STAND[stand].icon} groesse={14} /> {STAND[stand].text}</span
 			>
 			<span class="an">
 				<span class="punkte" aria-hidden="true">

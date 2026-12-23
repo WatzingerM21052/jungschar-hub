@@ -217,7 +217,7 @@
 	<header class="kopf">
 		<div class="kopf-text">
 			<p class="ueber">
-				<Icon name={VORLAGEN[brief.vorlage].icon} groesse={15} />
+				<Icon name={VORLAGEN[brief.vorlage].icon} groesse={16} />
 				{VORLAGEN[brief.vorlage].name}
 				{#if kontext.aktion}· {kontext.aktion.titel}{:else if kontext.elternabend}· {kontext
 						.elternabend.titel}{/if}
@@ -225,11 +225,11 @@
 			<h1 class="betreff">{briefTitelText() || 'Ohne Betreff'}</h1>
 			<p class="stand">
 				{#if brief.verschickt}
-					<span class="marke verschickt"><Icon name="send" groesse={13} /> Verschickt</span>
+					<span class="marke verschickt"><Icon name="send" groesse={14} /> Verschickt</span>
 					am {zeit.format(new Date(brief.verschickt.zeit))} von {brief.verschickt.von},
 					{briefEmpfaengerText(brief)}
 				{:else}
-					<span class="marke entwurf"><Icon name="pen-line" groesse={13} /> Entwurf</span>
+					<span class="marke entwurf"><Icon name="pen-line" groesse={14} /> Entwurf</span>
 					{darf ? 'Wird beim Tippen gespeichert.' : `von ${brief.von}, nur ansehen`}
 				{/if}
 			</p>
@@ -310,7 +310,7 @@
 									class="chip"
 									aria-pressed={brief.gruppen === 'alle'}
 									onclick={() => brief && (brief.gruppen = brief.gruppen === 'alle' ? [] : 'alle')}
-									><Icon name="users" groesse={15} /> Alle Gruppen</button
+									><Icon name="users" groesse={16} /> Alle Gruppen</button
 								>
 							{/if}
 							{#each demo.gruppen.filter((g) => erlaubt.includes(g.id)) as g (g.id)}
@@ -422,7 +422,7 @@
 							</ul>
 						{/if}
 					{:else}
-						<p class="hilfe gut"><Icon name="circle-check" groesse={15} /> Alle haben gelesen.</p>
+						<p class="hilfe gut"><Icon name="circle-check" groesse={16} /> Alle haben gelesen.</p>
 					{/if}
 					<p class="hilfe">
 						Wer den Brief auf Papier braucht, bekommt ihn ausgedruckt. Über „Drucken“ entsteht ein
@@ -440,7 +440,7 @@
 		<div class="spalte-rechts">
 			<div class="vorschau-rahmen">
 				<p class="vorschau-titel">
-					<Icon name="mail-open" groesse={15} />
+					<Icon name="mail-open" groesse={16} />
 					{darf ? 'Vorschau, ein Klick öffnet den Baustein' : 'So sehen es die Familien'}
 				</p>
 				<BriefBlatt
@@ -475,7 +475,7 @@
 		>
 			{#if fehlerListe.length}
 				<div class="pruef fehlerhaft">
-					<p class="pruef-titel"><Icon name="circle-x" groesse={17} /> Das muss noch passen</p>
+					<p class="pruef-titel"><Icon name="circle-x" groesse={18} /> Das muss noch passen</p>
 					<ul>
 						{#each Object.entries(fehler) as [k, text] (k)}
 							{@const bk = k.startsWith('baustein:') ? k.slice(9) : ''}
@@ -500,7 +500,7 @@
 			{/if}
 			{#if offene.length}
 				<div class="pruef">
-					<p class="pruef-titel"><Icon name="triangle-alert" groesse={17} /> Noch ohne Wert</p>
+					<p class="pruef-titel"><Icon name="triangle-alert" groesse={18} /> Noch ohne Wert</p>
 					<p>
 						{offene.map((id) => PLATZHALTER.find((p) => p.id === id)?.name).join(', ')}. Im Brief
 						steht dort eine leere Linie.
@@ -509,7 +509,7 @@
 			{/if}
 			{#if lueckenListe.length}
 				<div class="pruef">
-					<p class="pruef-titel"><Icon name="triangle-alert" groesse={17} /> Lücken mit „…“</p>
+					<p class="pruef-titel"><Icon name="triangle-alert" groesse={18} /> Lücken mit „…“</p>
 					<p>
 						In {lueckenListe.length === 1 ? 'einem Baustein' : `${lueckenListe.length} Bausteinen`}
 						steht noch „…“. Absicht oder noch zu füllen?
@@ -517,7 +517,7 @@
 				</div>
 			{/if}
 			{#if !fehlerListe.length && !offene.length && !lueckenListe.length}
-				<p class="pruef gut"><Icon name="circle-check" groesse={17} /> Alles ausgefüllt.</p>
+				<p class="pruef gut"><Icon name="circle-check" groesse={18} /> Alles ausgefüllt.</p>
 			{/if}
 			<p class="nachher">
 				Nach dem Verschicken ist der Brief fest. Ändern geht dann nur über Zurückziehen und eine

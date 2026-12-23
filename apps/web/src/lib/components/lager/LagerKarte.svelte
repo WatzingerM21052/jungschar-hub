@@ -24,7 +24,7 @@
 		class={['lager-karte', { fertig }]}
 		href={resolve('/aktionen/[id]/programm', { id: aktionId })}
 	>
-		<span class="symbol" aria-hidden="true"><Icon name="calendar-clock" groesse={22} /></span>
+		<span class="symbol" aria-hidden="true"><Icon name="calendar-clock" groesse={24} /></span>
 		<span class="text">
 			<span class="ueber">Lagerprogramm</span>
 			<b>{titel}</b>

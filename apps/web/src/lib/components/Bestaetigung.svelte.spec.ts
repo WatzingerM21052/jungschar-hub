@@ -93,7 +93,7 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 	] as const)(
 		'%s: erst die Rückmeldung, dann zu und onbestaetigen; Größe bleibt',
 		async (art, merkmal, ansage) => {
-			const { ok, zu, dialog } = await oeffnen({ rueckmeldung: art, dauer: 300 });
+			const { ok, zu, dialog } = await oeffnen({ rueckmeldung: art, dauer: 800 });
 			const k = haupt().element() as HTMLElement;
 			const vorher = k.getBoundingClientRect();
 			await haupt().click();

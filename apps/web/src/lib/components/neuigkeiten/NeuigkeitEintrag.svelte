@@ -47,7 +47,7 @@
 	<span class="text">
 		{#if form !== 'foto'}
 			<span class="art"
-				><Icon name={neuigkeitIcon[n.art]} groesse={15} />{artText}{#if ungelesen}<span class="neu"
+				><Icon name={neuigkeitIcon[n.art]} groesse={16} />{artText}{#if ungelesen}<span class="neu"
 						>Neu</span
 					>{/if}</span
 			>

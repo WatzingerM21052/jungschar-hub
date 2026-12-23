@@ -27,7 +27,7 @@
 	title={an ? 'Gemerkt' : 'Merken'}
 	onclick={umschalten}
 >
-	<span class="rund"><Icon name="bookmark" groesse={17} /></span>
+	<span class="rund"><Icon name="bookmark" groesse={18} /></span>
 </button>
 
 <style>

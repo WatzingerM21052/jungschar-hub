@@ -69,7 +69,7 @@
 				aria-label="Bildbetrachter schließen"
 				onclick={() => (offen = false)}
 			>
-				<Icon name="x" groesse={22} />
+				<Icon name="x" groesse={24} />
 			</button>
 		</div>
 
@@ -81,7 +81,7 @@
 				onclick={() => gehe(-1)}
 				disabled={fotos.length < 2}
 			>
-				<Icon name="chevron-left" groesse={26} />
+				<Icon name="chevron-left" groesse={24} />
 			</button>
 			<div class="rahmen">
 				{#key index}
@@ -104,7 +104,7 @@
 				onclick={() => gehe(1)}
 				disabled={fotos.length < 2}
 			>
-				<Icon name="chevron-right" groesse={26} />
+				<Icon name="chevron-right" groesse={24} />
 			</button>
 		</div>
 
@@ -162,8 +162,8 @@
 	}
 	.stand {
 		margin: 0;
-		font-size: var(--text-klein);
-		color: #b8caca;
+		font-size: var(--text-mittel);
+		color: #d6e3e3;
 		font-variant-numeric: tabular-nums;
 	}
 	.rund {
@@ -236,7 +236,7 @@
 		margin: 0;
 		min-height: 1.4em;
 		text-align: center;
-		font-size: var(--text-klein);
+		font-size: 1rem;
 	}
 	.streifen {
 		display: flex;

@@ -1,10 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Icon from './Icon.svelte';
 	import Knopf from './Knopf.svelte';
 
 	/*
 	 * Gesperrter Knopf (Roter-Faden-Audit 13.12.): Gesperrtes ist nie still
-	 * unklickbar. Der Knopf sieht ausgegraut aus, bleibt aber antippbar und
+	 * unklickbar. Der Knopf trägt ein Schloss und einen gestrichelten Rand, bleibt aber antippbar und
 	 * erklärt sich mit einem kurzen Satz, der nach oben schwebt und verblasst
 	 * (Muster aus dem Abenteuer-Pass, User 12.12.). Für Screenreader steht der
 	 * Grund zugleich in einer Statuszeile, der Knopf meldet `aria-disabled`.
@@ -32,7 +33,9 @@
 </script>
 
 <span class="gesperrt">
-	<Knopf {variante} aria-disabled="true" onclick={erklaeren}>{@render children()}</Knopf>
+	<Knopf {variante} aria-disabled="true" onclick={erklaeren}
+		><Icon name="lock" groesse={16} />{@render children()}</Knopf
+	>
 	<span class="unsichtbar" role="status">{sichtbar ? grund : ''}</span>
 	{#key n}
 		{#if sichtbar}<span class="schwebe" aria-hidden="true">{grund}</span>{/if}
@@ -44,8 +47,11 @@
 		position: relative;
 		display: inline-flex;
 	}
+	/* Gesperrt, nicht kaputt (H-BER-04): Schloss und gestrichelter Rand, Schrift bleibt lesbar. */
 	.gesperrt > :global(.knopf) {
-		opacity: 0.5;
+		border: 1.5px dashed color-mix(in srgb, var(--text-leise) 55%, transparent);
+		background: transparent;
+		color: var(--text-leise);
 		cursor: not-allowed;
 	}
 	.unsichtbar {

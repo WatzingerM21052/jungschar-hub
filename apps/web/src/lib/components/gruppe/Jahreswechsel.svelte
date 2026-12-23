@@ -337,7 +337,7 @@
 					{#each offenListe as e (e.kind.id)}
 						<li>
 							{#if e.status === 'vorgeschlagen'}
-								<span class="haken erledigt"><Icon name="check" groesse={13} /></span>
+								<span class="haken erledigt"><Icon name="check" groesse={14} /></span>
 								<span class="leise">{e.kind.vorname}: Wechsel vorgeschlagen</span>
 							{:else if e.status === 'offen'}
 								<span class="haken"></span>
@@ -363,7 +363,7 @@
 				</ul>
 			{:else}
 				<p class="alles-gut">
-					<span class="haken erledigt"><Icon name="check" groesse={13} /></span>
+					<span class="haken erledigt"><Icon name="check" groesse={14} /></span>
 					Gerade wächst niemand aus der Gruppe {gruppe.name} heraus.
 				</p>
 			{/if}
@@ -417,11 +417,11 @@
 									<span class="status offen-marke"><span class="ring"></span>noch offen</span>
 								{:else if e.status === 'vorgeschlagen'}
 									<span class="status vorgeschlagen-marke"
-										><Icon name="check" groesse={13} />vorgeschlagen</span
+										><Icon name="check" groesse={14} />vorgeschlagen</span
 									>
 								{:else}
 									<span class="status ohne-marke"
-										><Icon name="circle-alert" groesse={13} />keine Gruppe passt</span
+										><Icon name="circle-alert" groesse={14} />keine Gruppe passt</span
 									>
 								{/if}
 							</div>
@@ -583,7 +583,7 @@
 						</div>
 					{:else if gruppenKinder.length}
 						<p class="alles-gut klein">
-							<span class="haken erledigt"><Icon name="check" groesse={13} /></span>
+							<span class="haken erledigt"><Icon name="check" groesse={14} /></span>
 							Alle Familien haben bestätigt.
 						</p>
 					{/if}

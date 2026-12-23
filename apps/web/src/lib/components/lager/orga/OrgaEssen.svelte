@@ -116,7 +116,7 @@
 		<div class="kueche" aria-label="Küche: nur Zahlen, keine Namen">
 			<span class="chip akzent">{kueche.vegetarisch} vegetarisch</span>
 			<span class="chip akzent">{kueche.vegan} vegan</span>
-			{#each allergieChips as c (c)}<span class="chip warn">{c}</span>{/each}
+			{#each allergieChips as c (c)}<span class="chip">{c}</span>{/each}
 			{#if allergieChips.length === 0}<span class="chip gut">keine Allergien gemeldet</span>{/if}
 		</div>
 	</div>
@@ -180,12 +180,12 @@
 								{#if alt}<span class="leise">Alternative: {alt.name}</span>{/if}
 							{:else}
 								<span class="offen"
-									>{#if darf}<Icon name="plus" groesse={15} />{/if} Noch offen</span
+									>{#if darf}<Icon name="plus" groesse={16} />{/if} Noch offen</span
 								>
 							{/if}
 						</span>
 						{#if warnt}<span class="chip warn"
-								><Icon name="triangle-alert" groesse={13} /> Hinweis</span
+								><Icon name="triangle-alert" groesse={14} /> Hinweis</span
 							>{/if}
 					</button>
 					{#if g}

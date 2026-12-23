@@ -119,7 +119,7 @@
 		<div class="was">
 			<span class="titel-zeile">
 				{#if !register}<span class="symbol" title={z.einzahl}
-						><Icon name={z.icon} groesse={13} /><span class="unsichtbar">{z.einzahl}:</span></span
+						><Icon name={z.icon} groesse={14} /><span class="unsichtbar">{z.einzahl}:</span></span
 					>{/if}
 				{#if e.link}
 					<a class="titel" href={resolve(e.link.pfad, { id: e.link.id })}>{e.titel}</a>

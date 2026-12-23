@@ -298,11 +298,11 @@
 				</div>
 				<p class="kurz">{g.kurz}</p>
 				<ul class="eckdaten" aria-label="Eckdaten">
-					<li><Icon name="smile" groesse={15} />{g.alterVon}–{g.alterBis} J.</li>
-					<li><Icon name="clock" groesse={15} />{g.dauer} Min</li>
-					<li><Icon name="map-pin" groesse={15} />{ORT_TEXT[g.ort]}</li>
+					<li><Icon name="smile" groesse={16} />{g.alterVon}–{g.alterBis} J.</li>
+					<li><Icon name="clock" groesse={16} />{g.dauer} Min</li>
+					<li><Icon name="map-pin" groesse={16} />{ORT_TEXT[g.ort]}</li>
 					<li>
-						<Icon name="list-checks" groesse={15} />{g.phasen.length}
+						<Icon name="list-checks" groesse={16} />{g.phasen.length}
 						{g.phasen.length === 1 ? 'Phase' : 'Phasen'}
 					</li>
 				</ul>

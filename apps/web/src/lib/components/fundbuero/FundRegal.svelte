@@ -42,7 +42,7 @@
 					</span>
 					{#if gemeldet(f)}
 						<span class="gemeldet">
-							<Icon name="check" groesse={13} />
+							<Icon name="check" groesse={14} />
 							{leitung ? 'Familie gemeldet' : 'Gemeldet'}
 						</span>
 					{/if}

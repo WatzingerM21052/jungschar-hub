@@ -33,7 +33,7 @@
 {#if demo.rolle === 'leitung' && (briefe.length || darfAnlegen)}
 	<section class="brief-karte" aria-labelledby="eb-titel-{aktionId}">
 		<div class="kopf">
-			<span class="symbol" aria-hidden="true"><Icon name="mail-open" groesse={22} /></span>
+			<span class="symbol" aria-hidden="true"><Icon name="mail-open" groesse={24} /></span>
 			<div class="kopf-text">
 				<span class="ueber">Elternbriefe</span>
 				<h2 id="eb-titel-{aktionId}">
@@ -59,11 +59,11 @@
 							<span class="titel">{briefTitel(b) || 'Ohne Betreff'}</span>
 							{#if stand}
 								<span class="stand verschickt">
-									<Icon name="send" groesse={13} />
+									<Icon name="send" groesse={14} />
 									{`${stand.gelesen.length} von ${gesamt} gelesen`}
 								</span>
 							{:else}
-								<span class="stand entwurf"><Icon name="pen-line" groesse={13} /> Entwurf</span>
+								<span class="stand entwurf"><Icon name="pen-line" groesse={14} /> Entwurf</span>
 							{/if}
 							<Icon name="chevron-right" groesse={16} />
 						</a>

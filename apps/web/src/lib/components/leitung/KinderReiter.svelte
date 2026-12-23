@@ -533,12 +533,12 @@
 											{#if allergie(k)}
 												<!-- Prüfliste K8: in Listen nur „Allergie“, welche steht im Steckbrief. -->
 												<span class="marke warnung"
-													><Icon name="triangle-alert" groesse={13} /> Allergie</span
+													><Icon name="triangle-alert" groesse={14} /> Allergie</span
 												>
 											{/if}
 											{#if geb}
 												<span class="marke feier"
-													><Icon name="sparkles" groesse={13} /><span class="unsichtbar"
+													><Icon name="sparkles" groesse={14} /><span class="unsichtbar"
 														>Geburtstag</span
 													>
 													{bald(geb.tag)}</span
@@ -546,7 +546,7 @@
 											{/if}
 											{#if fehlt}
 												<span class="marke offen"
-													><Icon name="circle-alert" groesse={13} />
+													><Icon name="circle-alert" groesse={14} />
 													{fehlt} offen</span
 												>
 											{/if}

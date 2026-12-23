@@ -186,7 +186,7 @@
 							onclick={() => {
 								alle = !alle;
 								gruppen = [];
-							}}><Icon name="users" groesse={15} /> Alle Gruppen</button
+							}}><Icon name="users" groesse={16} /> Alle Gruppen</button
 						>
 					{/if}
 					{#each gruppenListe as g (g.id)}

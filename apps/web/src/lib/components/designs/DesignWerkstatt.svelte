@@ -102,7 +102,7 @@
 				</g>
 			</svg>
 			<div class="kopf-text">
-				<span class="kachel"><Icon name="sparkles" groesse={22} /></span>
+				<span class="kachel"><Icon name="sparkles" groesse={24} /></span>
 				<div>
 					<h2 id="{uid}-titel">Designs gestalten</h2>
 					<p>Such dir für jeden Bereich aus, wie er aussieht. Gilt für dieses Gerät.</p>

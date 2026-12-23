@@ -37,7 +37,7 @@
 	<MarkenKreis {zeichen} {farbe} {groesse} {foto} aria-hidden="true" />
 	{#if mitName}<span class="name">{vorname}</span>{:else}<span class="unsichtbar">{vorname}</span
 		>{/if}{#if obermini}<span class="stern" aria-hidden="true"
-			><Icon name="star" groesse={13} /></span
+			><Icon name="star" groesse={14} /></span
 		><span class="unsichtbar">, Obermini</span>{/if}
 </span>
 

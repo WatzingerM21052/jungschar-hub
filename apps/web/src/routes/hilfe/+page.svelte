@@ -53,7 +53,7 @@
 />
 
 <section class="kinder" aria-labelledby="fuer-kinder">
-	<span class="medaillon" aria-hidden="true"><Icon name="hand-heart" groesse={26} /></span>
+	<span class="medaillon" aria-hidden="true"><Icon name="hand-heart" groesse={24} /></span>
 	<h2 id="fuer-kinder">Für Kinder und Jugendliche</h2>
 	<p>
 		Niemand darf dir wehtun, dir Angst machen oder dich so berühren, dass es sich falsch anfühlt.
@@ -92,7 +92,11 @@
 					<span class="stelle-zeichen" aria-hidden="true"
 						><Icon name="message-square" groesse={18} /></span
 					>
-					<span class="stelle-text"><strong>{s.name} ↗</strong><span>{s.text}</span></span>
+					<span class="stelle-text"
+						><strong>{s.name} <Icon name="external-link" groesse="0.95em" /></strong><span
+							>{s.text}</span
+						></span
+					>
 				</a>
 			</li>
 		{/each}

@@ -214,7 +214,7 @@
 							checked={vorlage === v.id}
 							onchange={() => waehlen(v.id)}
 						/>
-						<span class="symbol" aria-hidden="true"><Icon name={v.icon} groesse={22} /></span>
+						<span class="symbol" aria-hidden="true"><Icon name={v.icon} groesse={24} /></span>
 						<span class="text"><b>{v.titel}</b><span class="unter">{v.text}</span></span>
 					</label>
 				{/each}

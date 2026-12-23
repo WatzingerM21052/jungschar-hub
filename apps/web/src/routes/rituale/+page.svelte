@@ -142,12 +142,12 @@
 				</div>
 				<p class="kurz">{r.kurz}</p>
 				<ul class="eckdaten" aria-label="Eckdaten">
-					<li><Icon name="smile" groesse={15} />{r.alterVon}–{r.alterBis} J.</li>
-					<li><Icon name="clock" groesse={15} />{r.minuten} Min</li>
+					<li><Icon name="smile" groesse={16} />{r.alterVon}–{r.alterBis} J.</li>
+					<li><Icon name="clock" groesse={16} />{r.minuten} Min</li>
 					{#if r.anlass}<li>
-							<Icon name="calendar-days" groesse={15} />{anlassText(r.anlass)}
+							<Icon name="calendar-days" groesse={16} />{anlassText(r.anlass)}
 						</li>{/if}
-					{#if r.material.length === 0}<li><Icon name="check" groesse={15} />Ohne Material</li>{/if}
+					{#if r.material.length === 0}<li><Icon name="check" groesse={16} />Ohne Material</li>{/if}
 				</ul>
 			</li>
 		{/each}

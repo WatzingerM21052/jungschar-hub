@@ -266,7 +266,7 @@
 		onclick={umschalten}
 	>
 		{#key schwung}<span class={['glocke-icon', { schwingt: schwung > 0 }]}
-				><Icon name="bell" groesse={22} /></span
+				><Icon name="bell" groesse={24} /></span
 			>{/key}
 		{#if ungelesen}<span class="glocke-punkt" aria-hidden="true"></span>{/if}
 	</button>

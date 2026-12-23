@@ -37,7 +37,7 @@
 <div class="abschnitte">
 	<section class="abschnitt" aria-labelledby="konto-daten">
 		<div class="worum">
-			<span class="medaillon" aria-hidden="true"><Icon name="id-card" groesse={22} /></span>
+			<span class="medaillon" aria-hidden="true"><Icon name="id-card" groesse={24} /></span>
 			<h2 id="konto-daten">Kontodaten</h2>
 			<p>Wie du im Jungschar-Hub heißt und wohin Nachrichten gehen.</p>
 		</div>
@@ -71,7 +71,7 @@
 
 	<section class="abschnitt" aria-labelledby="konto-passwort">
 		<div class="worum">
-			<span class="medaillon" aria-hidden="true"><Icon name="lock" groesse={22} /></span>
+			<span class="medaillon" aria-hidden="true"><Icon name="lock" groesse={24} /></span>
 			<h2 id="konto-passwort">Passwort</h2>
 			<p>Jedes Konto hat ein Passwort. Vor heiklen Aktionen fragt die App danach.</p>
 		</div>
@@ -98,7 +98,7 @@
 
 	<section class="abschnitt" aria-labelledby="konto-anmeldung">
 		<div class="worum">
-			<span class="medaillon" aria-hidden="true"><Icon name="shield-check" groesse={22} /></span>
+			<span class="medaillon" aria-hidden="true"><Icon name="shield-check" groesse={24} /></span>
 			<h2 id="konto-anmeldung">Anmeldemethoden</h2>
 			<p>Wie du dich einloggst und auf welchen Geräten du gerade eingeloggt bist.</p>
 		</div>
@@ -143,7 +143,7 @@
 
 	<section class="abschnitt gefahr" aria-labelledby="konto-gefahr">
 		<div class="worum">
-			<span class="medaillon" aria-hidden="true"><Icon name="file-text" groesse={22} /></span>
+			<span class="medaillon" aria-hidden="true"><Icon name="file-text" groesse={24} /></span>
 			<h2 id="konto-gefahr">Deine Daten und dein Konto</h2>
 			<p>Alles mitnehmen oder das Konto schließen.</p>
 		</div>

@@ -344,7 +344,7 @@
 				<AktionsBild id={aktion.id} form="karte" />
 				<div class="banner-text">
 					<span class={['banner-status', aktionStatus(aktion, heute)]}
-						><Icon name={STATUS_ICON[aktionStatus(aktion, heute)]} groesse={15} />{statusText[
+						><Icon name={STATUS_ICON[aktionStatus(aktion, heute)]} groesse={16} />{statusText[
 							aktionStatus(aktion, heute)
 						]}</span
 					>
@@ -380,7 +380,7 @@
 					></i></span
 				>
 				<p class="leise frist">
-					<Icon name="clock" groesse={15} />{heute > aktion.anmeldeschluss
+					<Icon name="clock" groesse={16} />{heute > aktion.anmeldeschluss
 						? 'Anmeldung war bis'
 						: 'Anmeldung bis'}
 					{aktion.anmeldeschlussText}

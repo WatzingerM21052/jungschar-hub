@@ -232,7 +232,7 @@
 						<div class="band" aria-hidden="true"></div>
 						<div class="inhalt">
 							<span class="symbol" aria-hidden="true">
-								<Icon name={b.art === 'neu' ? 'mail' : 'arrow-left-right'} groesse={22} />
+								<Icon name={b.art === 'neu' ? 'mail' : 'arrow-left-right'} groesse={24} />
 							</span>
 							<div class="text">
 								<span class="marken">
@@ -352,7 +352,7 @@
 					{#each zuletzt as z (z.id)}
 						<li>
 							<span class="punkt" class:gut={z.gut} aria-hidden="true"
-								><Icon name={z.gut ? 'check' : 'x'} groesse={13} /></span
+								><Icon name={z.gut ? 'check' : 'x'} groesse={14} /></span
 							>
 							<span>{z.name ? `${z.name} · ` : ''}{z.text} am {z.wann} von {z.wer}</span>
 						</li>

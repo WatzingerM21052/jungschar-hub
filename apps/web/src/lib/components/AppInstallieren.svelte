@@ -13,7 +13,7 @@
 
 {#if lage === 'installiert'}
 	<p class="zeile">
-		<span class="gut"><Icon name="circle-check" groesse={22} /></span>
+		<span class="gut"><Icon name="circle-check" groesse={24} /></span>
 		Der Jungschar-Hub ist auf diesem Gerät installiert.
 	</p>
 {:else if lage === 'angebot'}

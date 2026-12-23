@@ -135,6 +135,7 @@
 					bezeichnung="Drucken"
 					text="Drucken"
 					icon="printer"
+					symbolSchmal
 					eintraege={[
 						{ text: 'Regiebuch (diese Seite)', aktion: () => drucken('regie') },
 						{ text: `${g.pass.titel} für die Kinder`, aktion: () => drucken('pass') },
@@ -168,19 +169,19 @@
 		<p class="kurz">{g.kurz}</p>
 		<ul class="eckdaten" aria-label="Eckdaten">
 			<li>
-				<Icon name="smile" groesse={17} /><span class="unsichtbar">Alter:</span
+				<Icon name="smile" groesse={18} /><span class="unsichtbar">Alter:</span
 				>{g.alterVon}–{g.alterBis}
 				J.
 			</li>
-			<li><Icon name="clock" groesse={17} /><span class="unsichtbar">Dauer:</span>{g.dauer} Min</li>
-			<li><Icon name="user" groesse={17} />mind. {g.leitung} Leitende</li>
-			<li><Icon name="users" groesse={17} />ab {g.kinderAb} Kindern</li>
+			<li><Icon name="clock" groesse={18} /><span class="unsichtbar">Dauer:</span>{g.dauer} Min</li>
+			<li><Icon name="user" groesse={18} />mind. {g.leitung} Leitende</li>
+			<li><Icon name="users" groesse={18} />ab {g.kinderAb} Kindern</li>
 			<li>
-				<Icon name={ORT_ICON[g.ort]} groesse={17} /><span class="unsichtbar">Wo:</span>{ORT_TEXT[
+				<Icon name={ORT_ICON[g.ort]} groesse={18} /><span class="unsichtbar">Wo:</span>{ORT_TEXT[
 					g.ort
 				]}
 			</li>
-			{#if g.abends}<li><Icon name="moon" groesse={17} />Nachts</li>{/if}
+			{#if g.abends}<li><Icon name="moon" groesse={18} />Nachts</li>{/if}
 		</ul>
 		<p class="geschichte"><strong>Die Geschichte:</strong> {g.geschichte}</p>
 		{#if g.art === 'posten'}
@@ -188,7 +189,7 @@
 		{/if}
 		{#if geplant.length}
 			<p class="geplant">
-				<Icon name="calendar-days" groesse={17} />
+				<Icon name="calendar-days" groesse={18} />
 				<span
 					>Geplant für {geplant.map((t) => `${t.titel} am ${formatTag(t.start)}`).join(', ')}</span
 				>
@@ -418,7 +419,9 @@
 					Quelle: {i < 0 ? g.quelle : g.quelle.slice(0, i).replace(/[:\s]+$/, '')}
 					{#if i >= 0}
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- externer Link -->
-						<a href={g.quelle.slice(i)} target="_blank" rel="noopener noreferrer">Zum Original ↗</a>
+						<a href={g.quelle.slice(i)} target="_blank" rel="noopener noreferrer"
+							>Zum Original <Icon name="external-link" groesse="0.95em" /></a
+						>
 					{/if}
 				</p>
 			{/if}
@@ -490,23 +493,9 @@
 		align-items: center;
 		gap: var(--abstand-2);
 	}
-	/* Bei 320 px sonst zwei Zeilen: „Drucken“ zeigt dort nur das Symbol, der Name bleibt. */
 	@media (max-width: 345px) {
 		.werkzeuge {
 			gap: 2px;
-		}
-		.werkzeuge :global(.mit-text .pille) {
-			gap: 40px;
-			width: 40px;
-			height: 40px;
-			box-sizing: border-box;
-			padding: 0 0 0 10px;
-			justify-content: flex-start;
-			overflow: hidden;
-			white-space: nowrap;
-		}
-		.werkzeuge :global(.mit-text .pille > svg) {
-			flex: none;
 		}
 	}
 	.geplant {
