@@ -61,7 +61,9 @@ test('Als Admin einloggen, Neuladen behält den Login, Ausloggen', async ({ page
 test('Als Sarah einloggen zeigt die Gruppe Wichtel', async ({ page }) => {
 	await page.goto('/einloggen');
 	await loginKnopf(page, /Sarah/).click();
-	await expect(page.getByText('Gruppe Wichtel · 6–7 Jahre')).toBeVisible();
+	await expect(
+		page.getByRole('region', { name: 'Auf einen Blick' }).getByText('Gruppe Wichtel')
+	).toBeVisible();
 });
 
 test('Als Elternteil einloggen führt zur Startseite der Familie', async ({ page }) => {
