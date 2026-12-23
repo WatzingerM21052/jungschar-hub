@@ -180,6 +180,10 @@ describe('Ungültiges wird abgelehnt', () => {
 		expect((await holen()).saetze).toEqual([]);
 	});
 
+	it('normaler Text mit „Data:“ ist kein Foto', async () => {
+		expect((await senden([satz('a', { titel: 'Data: Spiel mit Zahlen' })])).status).toBe(200);
+	});
+
 	it('kaputtes JSON im Datensatz speichert nichts, auch nicht den Rest', async () => {
 		expect((await senden([satz('gut', 1), { ...satz('a', 1), j: '{kaputt' }])).status).toBe(500);
 		expect(await holen()).toMatchObject({ stand: 0, saetze: [] });

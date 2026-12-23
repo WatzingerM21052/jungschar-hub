@@ -26,4 +26,5 @@ Der Testraum prüft Form und Größe, aber **keine fachlichen Regeln und keine R
 
 - Mit der Kontoverwaltung ergibt sich der Raum aus dem Konto statt aus dem Code (`zutritt` in `apps/api/src/index.ts`). Die Testdaten gehören dann einem Test-Konto.
 - App (`github.io`) und API (`workers.dev`) sind verschiedene Websites. Für Sitzungs-Cookies brauchen beide später eine gemeinsame eigene Domain.
+- Die Testdaten laufen im 8-Wochen-Kreis (`demoStichtag`). Springt der Kreis zurück (das nächste Mal Anfang Februar 2027), liegen gespeicherte Einträge in der Zukunft: dann „Testdaten zurücksetzen“.
 - Neue Startdaten in der App (z. B. neue Spiele) erscheinen im Testraum erst nach „Testdaten zurücksetzen“.

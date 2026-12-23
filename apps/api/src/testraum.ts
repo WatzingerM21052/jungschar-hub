@@ -44,7 +44,7 @@ export function formFehler(x: unknown): string | null {
 			if (typeof a.j !== 'string') return 'ungültiger Datensatz';
 			if (a.j.length > HOECHSTENS_ZEICHEN_JE_SATZ) return 'Datensatz zu groß';
 			// Keine Fotos und Dateien im Testraum.
-			if (/"\s*(data|blob):/i.test(a.j)) return 'Dateien sind hier nicht erlaubt';
+			if (/"(data:[a-z]+\/|blob:)/i.test(a.j)) return 'Dateien sind hier nicht erlaubt';
 		}
 		const schluessel = `${a.s}\n${a.id}`;
 		if (gesehen.has(schluessel)) return 'Datensatz doppelt';

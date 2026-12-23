@@ -145,10 +145,10 @@ test('Zwei Geräte: anlegen, ändern, löschen, Rückgängig und Zurücksetzen',
 	// Beide ändern denselben Eintrag: Die erste Fassung bleibt, das zweite Gerät erfährt es.
 	await umbenennen(a.page, 'Quietschkreis', 'Murmelkette');
 	await expect.poll(() => zahl(db, 'Murmelkette')).toBeGreaterThan(0);
-	await umbenennen(b.page, 'Quietschkreis', 'Wackelturm');
+	await umbenennen(b.page, 'Quietschkreis', 'Zwirbelzack');
 	await expect(b.page.getByText('Das hat gerade jemand anderes geändert.')).toBeVisible();
 	await expect(spiel(b.page, 'Murmelkette')).toBeVisible();
-	await expect(spiel(b.page, 'Wackelturm')).toHaveCount(0);
+	await expect(spiel(b.page, 'Zwirbelzack')).toHaveCount(0);
 
 	// Löschen und Rückgängig kommen beide an.
 	await b.page.getByRole('button', { name: 'Weitere Aktionen: Murmelkette' }).click();
@@ -192,6 +192,38 @@ test('Ohne Verbindung wartet die Änderung sichtbar und kommt danach an', async 
 	expect(await zahl(welt.db, 'Quietschkreis')).toBe(0);
 	a.netz(true);
 	await expect.poll(() => zahl(welt.db, 'Quietschkreis'), { timeout: 20_000 }).toBeGreaterThan(0);
+	await expect(marke).toHaveCount(0);
+});
+
+test('Lehnt der Server einen Datensatz ab, kommen alle anderen trotzdem an', async ({ welt }) => {
+	const a = await welt.geraet(0);
+	await verbinden(a.page);
+	await verbunden(a.page);
+	// Die API lehnt den einen Datensatz ab, wie sie es bei einem zu großen täte.
+	await a.page.context().route('http://api.test/**', async (route) => {
+		if (route.request().postData()?.includes('Zwirbelzack'))
+			return route.fulfill({
+				status: 400,
+				headers: { 'access-control-allow-origin': HERKUNFT },
+				json: { fehler: 'Datensatz zu groß' }
+			});
+		await route.fallback();
+	});
+	await spielAnlegen(a.page, 'Zwirbelzack');
+	const marke = a.page.getByRole('button', { name: /^Nicht gespeichert/ });
+	await expect(marke).toBeVisible();
+	// Protokoll und Glocke zum Spiel sind angekommen, das nächste Spiel auch.
+	await a.page.getByRole('button', { name: 'Spiel anlegen' }).click();
+	const dialog = a.page.getByRole('dialog');
+	await dialog.getByLabel('Name').fill('Quietschkreis');
+	await dialog.getByLabel('So geht’s').fill('Alle stehen im Kreis und zwinkern einander zu.');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect.poll(() => zahl(welt.db, 'Quietschkreis')).toBeGreaterThan(0);
+	expect(await zahl(welt.db, 'Zwirbelzack')).toBe(0);
+	await expect(marke).toBeVisible();
+	// Geändert passt der Datensatz wieder: Er kommt an, die Marke verschwindet.
+	await umbenennen(a.page, 'Zwirbelzack', 'Murmelkette');
+	await expect.poll(() => zahl(welt.db, 'Murmelkette')).toBeGreaterThan(0);
 	await expect(marke).toHaveCount(0);
 });
 

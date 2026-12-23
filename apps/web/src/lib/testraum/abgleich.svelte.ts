@@ -37,7 +37,7 @@ export type Status =
 	| 'nicht-geladen'
 	/** Der Code stimmt nicht (mehr). */
 	| 'code-falsch'
-	/** Der Server nimmt eine Änderung nicht an (z. B. zu groß). */
+	/** Der Server nimmt eine Änderung nicht an (z. B. zu groß). Alle anderen speichert er weiter. */
 	| 'nicht-angenommen';
 
 export const server = $state<{ status: Status }>({ status: 'aus' });
@@ -61,6 +61,12 @@ const geaendert = new Set<string>();
 let laeuft: Promise<void> | null = null;
 let uhr: ReturnType<typeof setTimeout> | undefined;
 let fehlversuche = 0;
+/**
+ * Vom Server abgelehnte Fassungen (Schlüssel → JSON). Sie werden erst wieder
+ * geschickt, wenn sich der Datensatz ändert, damit einer nicht alle aufhält.
+ */
+const abgewiesen = new Map<string, string | null>();
+const schluessel = (a: { s: string; id: string }) => `${a.s}\n${a.id}`;
 
 const vonSammlung = (s: string): Bekannt => {
 	let b = bekannt.get(s);
@@ -96,6 +102,15 @@ function unterschiede(s: string): Aenderung[] {
 	for (const [id, f] of b)
 		if (f.j !== null && !ids.has(id)) liste.push({ s, id, pos: f.pos, j: null, basis: f.stand });
 	return liste;
+}
+
+/** Unterschiede ohne die Fassungen, die der Server schon abgelehnt hat. */
+function zuSenden(s: string): Aenderung[] {
+	const alle = unterschiede(s);
+	const jetzt = new Map(alle.map((a) => [schluessel(a), a.j]));
+	for (const [k, j] of abgewiesen)
+		if (k.startsWith(`${s}\n`) && (!jetzt.has(k) || jetzt.get(k) !== j)) abgewiesen.delete(k);
+	return alle.filter((a) => !abgewiesen.has(schluessel(a)));
 }
 
 /** Setzt eine Sammlung in `demo` auf die bekannte Fassung des Servers. */
@@ -145,10 +160,9 @@ function uebernehmen(zeilen: readonly Zeile[]): boolean {
 }
 
 function bestaetigen(paket: Aenderung[], neu: number, abgelehnt: readonly Zeile[]): void {
-	const nein = new Set(abgelehnt.map((z) => `${z[0]}\n${z[1]}`));
+	const nein = new Set(abgelehnt.map(([s, id]) => schluessel({ s, id })));
 	for (const a of paket)
-		if (!nein.has(`${a.s}\n${a.id}`))
-			vonSammlung(a.s).set(a.id, { j: a.j, pos: a.pos, stand: neu });
+		if (!nein.has(schluessel(a))) vonSammlung(a.s).set(a.id, { j: a.j, pos: a.pos, stand: neu });
 	if (uebernehmen(abgelehnt))
 		melden(
 			'Das hat gerade jemand anderes geändert. Du siehst jetzt die neueste Fassung, deine Änderung daran wurde nicht gespeichert.'
@@ -165,12 +179,29 @@ function neuLaden(): void {
 function gescheitert(e: unknown): void {
 	const grund = e instanceof ServerFehler ? e.grund : 'server';
 	if (grund === 'zurueckgesetzt') return neuLaden();
-	if (grund === 'code' || grund === 'abgelehnt') {
-		server.status = grund === 'code' ? 'code-falsch' : 'nicht-angenommen';
+	if (grund === 'code') {
+		server.status = 'code-falsch';
 		return;
 	}
 	server.status = 'wartet';
 	planen(Math.min(60_000, 3_000 * 2 ** fehlversuche++));
+}
+
+/** Schickt ein Paket. Lehnt der Server es ab, wird es geteilt, bis der eine Datensatz feststeht. */
+async function paketSenden(paket: Aenderung[], eilig: boolean): Promise<void> {
+	try {
+		const antwort = await senden(code, epoche, paket, eilig);
+		bestaetigen(paket, antwort.stand, antwort.abgelehnt);
+	} catch (e) {
+		if (!(e instanceof ServerFehler) || e.grund !== 'abgelehnt') throw e;
+		if (paket.length === 1) {
+			abgewiesen.set(schluessel(paket[0]), paket[0].j);
+			return;
+		}
+		const mitte = paket.length >> 1;
+		await paketSenden(paket.slice(0, mitte), eilig);
+		await paketSenden(paket.slice(mitte), eilig);
+	}
 }
 
 async function speichern(eilig: boolean): Promise<void> {
@@ -178,23 +209,18 @@ async function speichern(eilig: boolean): Promise<void> {
 		while (geaendert.size) {
 			const namen = [...geaendert];
 			geaendert.clear();
-			const alle = untrack(() => namen.flatMap(unterschiede));
+			const alle = untrack(() => namen.flatMap(zuSenden));
 			if (!alle.length) break;
 			server.status = 'speichert';
-			let offen = [...pakete(alle)];
 			try {
-				while (offen.length) {
-					const antwort = await senden(code, epoche, offen[0], eilig);
-					bestaetigen(offen[0], antwort.stand, antwort.abgelehnt);
-					offen = offen.slice(1);
-				}
+				for (const p of pakete(alle)) await paketSenden(p, eilig);
 			} catch (e) {
 				for (const n of namen) geaendert.add(n);
 				throw e;
 			}
 		}
 		fehlversuche = 0;
-		server.status = 'gespeichert';
+		server.status = abgewiesen.size ? 'nicht-angenommen' : 'gespeichert';
 	} catch (e) {
 		gescheitert(e);
 	}
@@ -216,7 +242,8 @@ function planen(ms: number): void {
 /** Holt, was andere Geräte inzwischen geändert haben. */
 async function nachsehen(): Promise<void> {
 	if (server.status === 'wartet') return void jetztSpeichern();
-	if (server.status !== 'gespeichert' || laeuft || document.hidden) return;
+	const ruhig = server.status === 'gespeichert' || server.status === 'nicht-angenommen';
+	if (!ruhig || laeuft || document.hidden) return;
 	try {
 		const neu = await holen(code, stand);
 		if (neu.epoche !== epoche) return neuLaden();
@@ -285,14 +312,20 @@ async function laden(): Promise<void> {
 	for (const s of NAMEN) einsetzen(s);
 }
 
-let gestartet: Promise<void> | null = null;
+let gestartet = false;
+let ladend: Promise<void> | null = null;
 
-/** Einmal beim Start der App, vor der ersten Seite. Ohne Code sofort fertig. */
-export function serverStarten(): Promise<void> {
-	gestartet ??= (async () => {
-		const gemerkt = hatServer ? codeLesen() : null;
-		if (!gemerkt) return;
-		code = gemerkt;
+/**
+ * Beim Start der App, vor der ersten Seite. `null`: nichts abzuwarten (kein
+ * Code oder schon geladen), die Seite startet ohne Umweg.
+ */
+export function serverStarten(): Promise<void> | null {
+	if (gestartet) return ladend;
+	gestartet = true;
+	const gemerkt = hatServer ? codeLesen() : null;
+	if (!gemerkt) return null;
+	code = gemerkt;
+	ladend = (async () => {
 		try {
 			await laden();
 			server.status = 'gespeichert';
@@ -302,8 +335,9 @@ export function serverStarten(): Promise<void> {
 			server.status =
 				e instanceof ServerFehler && e.grund === 'code' ? 'code-falsch' : 'nicht-geladen';
 		}
+		ladend = null;
 	})();
-	return gestartet;
+	return ladend;
 }
 
 export type VerbindenErgebnis = 'ok' | 'code' | 'netz' | 'speicher';

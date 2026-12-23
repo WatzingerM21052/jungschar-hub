@@ -14,12 +14,12 @@ export const WERT_ID = '_';
  * Fotos und Dateien bleiben auf dem Gerät: Der Testraum speichert nur Texte.
  */
 const NUR_LOKAL: Record<string, string> = { kinder: 'erkennungsFoto', minisExtras: 'anhang' };
+/** Das Foto eines Kindes bleibt auch dort weg, wo ein ganzes Kind kopiert ist (z. B. Papierkorb). */
+const NIE = 'erkennungsFoto';
 
 const text = (sammlung: string, x: unknown): string => {
 	const feld = NUR_LOKAL[sammlung];
-	return (
-		JSON.stringify(x, feld ? (k, v: unknown) => (k === feld ? undefined : v) : undefined) ?? 'null'
-	);
+	return JSON.stringify(x, (k, v: unknown) => (k === NIE || k === feld ? undefined : v)) ?? 'null';
 };
 
 /** Übernimmt Foto bzw. Datei der bisherigen Fassung in die neue. */

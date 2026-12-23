@@ -11,7 +11,7 @@ export const prerender = true;
 export const ssr = false;
 
 // Testversion (Paket 1b): Ohne Login geht es zur Login-Seite.
-export const load: LayoutLoad = async ({ url, route }) => {
+export const load: LayoutLoad = ({ url, route }) => {
 	if (!browser) return;
 	// `url.pathname` muss gelesen werden, BEVOR wir bei bestehender Anmeldung
 	// früh zurückkehren: SvelteKit merkt sich eine Abhängigkeit von `url` nur,
@@ -21,8 +21,9 @@ export const load: LayoutLoad = async ({ url, route }) => {
 	void url.pathname;
 	const { id } = route;
 	// Testraum am Server (Entscheidung 0005): erst die gespeicherten Daten, dann die erste Seite.
-	await serverStarten();
-	if (sitzung.angemeldet || sitzungWiederherstellen()) return;
-	if (istFrei(id)) return;
-	redirect(307, resolve('/einloggen'));
+	const waechter = () => {
+		if (sitzung.angemeldet || sitzungWiederherstellen() || istFrei(id)) return;
+		redirect(307, resolve('/einloggen'));
+	};
+	return serverStarten()?.then(waechter) ?? waechter();
 };

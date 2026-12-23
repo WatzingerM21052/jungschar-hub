@@ -43,6 +43,12 @@ describe('zerlegen und zusammensetzen', () => {
 		]);
 	});
 
+	it('auch im Papierkorb steht kein Foto', () => {
+		const kind = { id: 'k', erkennungsFoto: { bild: 'data:image/jpeg;base64,A', am: '' } };
+		const [e] = zerlegen('papierkorb', [{ id: 'p', kinder: [{ kind }] }]);
+		expect(e.j).toBe('{"id":"p","kinder":[{"kind":{"id":"k"}}]}');
+	});
+
 	it('Unverändertes bleibt dasselbe Objekt', () => {
 		const a = { id: 'a', n: 1 };
 		const b = { id: 'b', n: 1 };
