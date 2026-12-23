@@ -18,7 +18,7 @@
 	 * Kinder × Abzeichen auf einen Blick. Ein Tipp auf ein Feld vergibt das
 	 * Abzeichen mit heutigem Datum oder nimmt das heutige zurück, beides sofort
 	 * und mit Rückgängig (leicht umkehrbar, wie die Anwesenheit). Frühere
-	 * bleiben und werden gezählt („3×“); abnehmen lassen sie sich im Stammblatt. Zuletzt vergebene
+	 * bleiben und werden gezählt („3“); abnehmen lassen sie sich im Stammblatt. Zuletzt vergebene
 	 * Abzeichen stehen vorne. Jede Größe passt: höchstens 8 Abzeichen (Handy 3)
 	 * und 60 Kinder auf einmal, der Rest wird geblättert.
 	 */
@@ -137,7 +137,7 @@
 										: ''}"
 									onclick={() => umschalten(k, a)}
 								>
-									{#if n > 1}{n}×{:else if n}<Icon name="check" groesse={16} />{/if}
+									{#if n > 1}{n}{:else if n}<Icon name="check" groesse={16} />{/if}
 								</button>
 							</td>
 						{/each}

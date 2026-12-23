@@ -1,4 +1,4 @@
-import { createRawSnippet, type ComponentProps } from 'svelte';
+import { createRawSnippet, tick, type ComponentProps } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -96,7 +96,9 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 			const { ok, zu, dialog } = await oeffnen({ rueckmeldung: art, dauer: 800 });
 			const k = haupt().element() as HTMLElement;
 			const vorher = k.getBoundingClientRect();
-			await haupt().click();
+			// Direkt am Element: Ein Klick des Testbrowsers dauert unter Last länger als die Rückmeldung.
+			k.click();
+			await tick();
 			expect(k.classList.contains('laeuft')).toBe(true);
 			expect(k.getAttribute('aria-disabled')).toBe('true');
 			expect(k.querySelector(merkmal)).not.toBeNull();

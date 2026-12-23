@@ -112,6 +112,9 @@ describe('AufgabenZeile: Liste', () => {
 	it('„Schließen“ und ein Klick auf den Hintergrund schließen', async () => {
 		render(AufgabenZeile, { aufgaben: [dienst, info], kinder });
 		await zeile().click();
+		await expect.element(dialog()).toBeVisible();
+		// Erst wenn das Blatt oben ist: Während es fährt, geht ein Klick unter Last daneben.
+		await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
 		await dialog().getByRole('button', { name: 'Schließen' }).click();
 		await expect.element(dialog()).not.toBeInTheDocument();
 		await expect.element(zeile()).toHaveFocus();

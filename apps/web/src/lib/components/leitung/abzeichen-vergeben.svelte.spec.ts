@@ -228,7 +228,7 @@ describe('Abzeichen: Sammeltafel', () => {
 		await feld('Lena: Rallye, schon 1-mal').click();
 		await expect.element(feld('Lena: Rallye, schon 1-mal')).toHaveAttribute('aria-pressed', 'true');
 		expect(rallye()).toBe(2);
-		expect(feld('Lena: Rallye, schon 1-mal').element().textContent).toContain('2×');
+		expect(feld('Lena: Rallye, schon 1-mal').element().textContent?.trim()).toBe('2');
 		await feld('Lena: Rallye, schon 1-mal').click();
 		expect(rallye()).toBe(1);
 	});
