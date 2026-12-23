@@ -6,6 +6,7 @@
 	let {
 		titel,
 		untertitel,
+		unter,
 		ueber,
 		aktionen,
 		info,
@@ -14,6 +15,8 @@
 	}: {
 		titel: string;
 		untertitel?: string;
+		/** Untertitel mit Auszeichnung (z. B. fett), statt `untertitel`. */
+		unter?: Snippet;
 		ueber?: string;
 		aktionen?: Snippet;
 		/** ⓘ direkt hinter dem Titel (Design-Runde B2), außerhalb der Überschrift. */
@@ -40,7 +43,7 @@
 		{:else}
 			<h1>{titel}</h1>
 		{/if}
-		{#if untertitel}<p>{untertitel}</p>{/if}
+		{#if unter}<p>{@render unter()}</p>{:else if untertitel}<p>{untertitel}</p>{/if}
 	</div>
 	{#if aktionen}<div class="aktionen">{@render aktionen()}</div>{/if}
 </header>

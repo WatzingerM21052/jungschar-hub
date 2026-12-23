@@ -24,13 +24,23 @@ const E2E_DATUM = process.env.E2E_DATUM || '2026-12-12';
  * wollen, müssen daher `@playwright/test` direkt nutzen, nicht dieses `test`.
  * Tests der Anmeldeseite nutzen `@playwright/test` direkt.
  */
-export const test = basis.extend({
-	page: async ({ page }, nutzen) => {
+export const test = basis.extend<{ raumAnsicht: string }>({
+	/**
+	 * Ansicht des Leitungsraums (Design-Werkstatt). Die älteren Abläufe gehen über
+	 * „Deine Bereiche“ der Ansicht „Klassisch“; leitungsraum.e2e.ts prüft die anderen
+	 * mit `test.use({ raumAnsicht: 'uebersicht' })`.
+	 */
+	raumAnsicht: ['klassisch', { option: true }],
+	page: async ({ page, raumAnsicht }, nutzen) => {
 		if (E2E_DATUM) await page.clock.setFixedTime(new Date(`${E2E_DATUM}T10:00:00`));
 		await page.addInitScript(
 			([k]) => sessionStorage.setItem(k, JSON.stringify('eltern')),
 			[ANMELDUNG_SCHLUESSEL]
 		);
+		await page.addInitScript((a) => {
+			const k = 'jh.design.leitungsraum';
+			if (localStorage.getItem(k) === null) localStorage.setItem(k, a);
+		}, raumAnsicht);
 		await nutzen(page);
 	}
 });

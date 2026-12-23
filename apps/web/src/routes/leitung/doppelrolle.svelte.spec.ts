@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ProfilMenue from '#lib/components/ProfilMenue.svelte';
 import Seitenleiste from '#lib/components/Seitenleiste.svelte';
+import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Leitungsraum from './+page.svelte';
@@ -24,9 +25,14 @@ const text = () => (document.body.textContent ?? '').replace(/\s+/g, ' ');
 describe('GL zugleich Elternteil: Leitungsraum, Stammblatt, Seitenleiste', () => {
 	beforeEach(async () => {
 		demoZuruecksetzen();
+		// Die Kachel gehört zur Ansicht „Klassisch“; die anderen prüft raum.svelte.spec.ts.
+		designSetzen('leitungsraum', 'klassisch');
 		await page.viewport(1440, 900);
 	});
-	afterEach(() => page.viewport(414, 896));
+	afterEach(async () => {
+		designsZuruecksetzen();
+		await page.viewport(414, 896);
+	});
 
 	it('Leitungsraum als Katrin: Kachel „Meine Kinder“ bei den Bereichen, mit Vorname, Zahl und Link', async () => {
 		anmelden('leitung');

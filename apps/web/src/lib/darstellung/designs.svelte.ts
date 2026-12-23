@@ -106,6 +106,40 @@ export const DESIGNS = {
 			{ id: 'heft', name: 'Programmheft', text: 'Bild im Rundbogen, mittig wie eine Einladung.' }
 		]
 	},
+	leitungsraum: {
+		titel: 'Leitungsraum',
+		icon: 'leitung',
+		pfad: '/leitung',
+		fuer: 'leitung',
+		standard: 'uebersicht',
+		varianten: [
+			{
+				id: 'uebersicht',
+				name: 'Übersicht',
+				text: 'Dringendes zuerst, daneben Kennzahlen, Werkzeuge und das Anschlagbrett.'
+			},
+			{
+				id: 'stunde',
+				name: 'Nächste Stunde',
+				text: 'Die kommende Gruppenstunde groß, mit allem, was noch fehlt, und Ideen.'
+			},
+			{
+				id: 'tafel',
+				name: 'Stand-Tafel',
+				text: 'Alle Gruppen in einer Tabelle: Programm, Anwesenheit, nächste Stunde.'
+			},
+			{
+				id: 'woche',
+				name: 'Wochen-Cockpit',
+				text: 'Die nächsten sieben Tage oben, darunter Aufgaben und Zahlen.'
+			},
+			{
+				id: 'klassisch',
+				name: 'Klassisch',
+				text: 'Der Leitungsraum wie bis Dezember 2026, mit den Bereichskarten.'
+			}
+		]
+	},
 	anmeldungen: {
 		titel: 'Anmeldungen & Küche',
 		icon: 'clipboard-list',

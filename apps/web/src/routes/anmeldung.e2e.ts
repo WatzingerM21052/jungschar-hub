@@ -115,7 +115,7 @@ test('GL zugleich Elternteil (Kette 2): Neuladen auf Bens Stammblatt bleibt Elte
 	await loginKnopf(page, /Katrin · Leitung Füchse/).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leitungsraum');
 	await page
-		.getByRole('region', { name: 'Deine Bereiche' })
+		.getByRole('main')
 		.getByRole('link', { name: /^Meine Kinder/ })
 		.click();
 	await page
