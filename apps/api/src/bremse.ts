@@ -36,6 +36,24 @@ export const KONTO: Regel = { frei: 60, ersteMs: 1_000, hoechstensMs: 8_000 };
 /** Nach einem Tag ohne Versuch beginnt die Zählung neu, dann wird auch gelöscht. */
 export const VERGESSEN_MS = 24 * 60 * 60_000;
 
+/**
+ * Muss einer dieser Schlüssel gerade warten? Nur lesen: Wer schon gebremst ist,
+ * schreibt nichts mehr, sonst ließe sich das Tageslimit der Datenbank aufbrauchen.
+ */
+export async function wartezeit(
+	db: D1Database,
+	schluessel: string[],
+	jetzt: number
+): Promise<number> {
+	const da = await db
+		.prepare(
+			`SELECT max(frei_ab) AS bis FROM fehlversuche WHERE schluessel IN (${schluessel.map(() => '?').join(',')})`
+		)
+		.bind(...schluessel)
+		.first<{ bis: number | null }>();
+	return Math.max(0, (da?.bis ?? 0) - jetzt);
+}
+
 /** Zählt einen Versuch. Ergebnis: Wartezeit in Millisekunden, 0 heißt erlaubt. */
 export async function versuchen(
 	db: D1Database,

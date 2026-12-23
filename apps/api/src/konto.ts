@@ -8,7 +8,8 @@ import {
 	KONTO,
 	KONTO_UND_ANSCHLUSS,
 	VERGESSEN_MS,
-	versuchen
+	versuchen,
+	wartezeit
 } from './bremse';
 import type { App } from './index';
 import {
@@ -179,19 +180,20 @@ konto.post('/einloggen', async (c) => {
 		])
 	).map(alsBase64);
 	const jetzt = Date.now();
-	// Der Reihe nach: Wer hier schon warten muss, zählt nicht gegen das Konto selbst.
+	const gebremst = (ms: number) => {
+		const sekunden = Math.ceil(ms / 1000);
+		return c.json({ fehler: 'warten', sekunden }, 429, { 'Retry-After': String(sekunden) });
+	};
+	const schon = await wartezeit(db, [kKontoOrt, kOrt, kKonto], jetzt);
+	if (schon) return gebremst(schon);
+	// Danach zählt jeder Schritt für sich, damit gleichzeitige Anfragen nicht durchrutschen.
 	for (const [k, regel] of [
 		[kKontoOrt, KONTO_UND_ANSCHLUSS],
 		[kOrt, ANSCHLUSS],
 		[kKonto, KONTO]
 	] as const) {
 		const warten = await versuchen(db, k, regel, jetzt);
-		if (warten) {
-			const sekunden = Math.ceil(warten / 1000);
-			return c.json({ fehler: 'warten', sekunden }, 429, {
-				'Retry-After': String(sekunden)
-			});
-		}
+		if (warten) return gebremst(warten);
 	}
 
 	const z = await db

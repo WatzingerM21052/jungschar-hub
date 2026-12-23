@@ -60,6 +60,8 @@ const zustand = demo as unknown as Record<string, unknown>;
 
 let code = '';
 let epoche = 1;
+/** Sind die Daten vom Server da? Vorher wird nie etwas geschickt. */
+let geladen = false;
 let stand = 0;
 let bekannt = new Map<string, Bekannt>();
 const geaendert = new Set<string>();
@@ -335,6 +337,7 @@ export function serverStarten(): Promise<void> | null {
 	ladend = (async () => {
 		try {
 			await laden();
+			geladen = true;
 			server.status = 'gespeichert';
 			beobachten();
 		} catch (e) {
@@ -362,17 +365,25 @@ export async function verbinden(eingabe: string): Promise<VerbindenErgebnis> {
 	return 'ok';
 }
 
+/** Beim Öffnen war die Sitzung schon abgelaufen: Es sind keine eigenen Daten geladen. */
+export const sitzungAbgelaufen = (): boolean =>
+	!!server.konto && !geladen && server.status === 'code-falsch';
+
 /**
  * Nach dem Einloggen. Lief die Sitzung mitten in der Arbeit ab, werden die
  * offenen Änderungen jetzt nachgeschickt, statt sie mit dem Neuladen zu verlieren.
  */
 export async function eingeloggt(email: string): Promise<'ok' | 'speicher'> {
 	if (!kontoMerken(email)) return 'speicher';
-	codeMerken(null);
-	if (epoche && server.konto === email) {
+	if (geladen && server.konto === email) {
 		server.status = 'wartet';
 		await jetztSpeichern();
-	} else neuLaden();
+		return 'ok';
+	}
+	// Vom Test-Code zum Konto: Eben noch Geändertes geht vorher hinaus.
+	if (geaendert.size) await jetztSpeichern();
+	codeMerken(null);
+	neuLaden();
 	return 'ok';
 }
 

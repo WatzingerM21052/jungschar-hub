@@ -5,6 +5,7 @@
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
 	import LoginFormular from '#lib/components/LoginFormular.svelte';
 	import { eingeloggt, server } from '#lib/testraum/abgleich.svelte.ts';
+	import { kontoMerken } from '#lib/testraum/konto.ts';
 	import { hatServer } from '#lib/testraum/verbindung.ts';
 	import Landschaft from '#lib/components/Landschaft.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
@@ -21,6 +22,7 @@
 	 * die Karte vor derselben Landschaft wie die Startseite (`Landschaft.svelte`),
 	 * unten bleibt der Lagerplatz frei, die Fußzeile ist die helle mit Hügelkante.
 	 */
+	const abgelaufen = $derived(!!server.konto && server.status === 'code-falsch');
 	const familien: Ansicht[] = ['eltern', 'grossfamilie', 'jugend', 'mitglied'];
 	const leitung: Ansicht[] = [
 		'leitung',
@@ -31,6 +33,13 @@
 	];
 
 	function los(ansicht: Ansicht) {
+		if (abgelaufen) {
+			// Bewusst ohne Konto weiter: Die abgelaufene Sitzung wird vergessen.
+			kontoMerken(null);
+			anmelden(ansicht);
+			location.assign(resolve(konten[ansicht].start));
+			return;
+		}
 		anmelden(ansicht);
 		goto(resolve(konten[ansicht].start));
 	}
@@ -61,7 +70,9 @@
 					<p class="marke">Jungschar-Hub <span>Hofkirchen a. d. Trattnach</span></p>
 					<h1>{wortschatz.einloggen.name}</h1>
 					<p>
-						{#if server.konto}
+						{#if abgelaufen}
+							Deine Sitzung ist abgelaufen. Logg dich neu ein, dann sind deine Daten wieder da.
+						{:else if server.konto}
 							Eingeloggt als {server.konto}. Wähle, als wer du die App ansehen willst.
 						{:else}
 							Testversion mit erfundenen Daten. Mit dem Testkonto bleiben deine Änderungen
@@ -70,7 +81,7 @@
 					</p>
 				</header>
 
-				{#if hatServer && !server.konto}
+				{#if hatServer && (!server.konto || abgelaufen)}
 					<section aria-labelledby="konto-titel">
 						<h2 id="konto-titel">Mit Konto</h2>
 						<LoginFormular

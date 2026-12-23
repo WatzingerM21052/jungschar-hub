@@ -320,3 +320,40 @@ test('Testkonto: anlegen, am zweiten Gerät einloggen, überall ausloggen', asyn
 	await expect.poll(() => zahl(welt.db, 'Murmelkette'), { timeout: 30_000 }).toBeGreaterThan(0);
 	await verbunden(a.page);
 });
+
+test('Sitzung beim Öffnen abgelaufen: neu einloggen, Daten da, Ausloggen im Profilmenü', async ({
+	welt
+}) => {
+	test.setTimeout(120_000);
+	const { page } = await welt.geraet(0);
+	await verbinden(page);
+	await verbunden(page);
+	await page.getByLabel('E-Mail').fill(EMAIL);
+	await page.getByLabel('Neues Passwort').fill(PASSWORT);
+	await page.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await page.getByRole('button', { name: 'Testkonto anlegen' }).click();
+	await expect(page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	await spielAnlegen(page, 'Zwirbelzack');
+	await expect.poll(() => zahl(welt.db, 'Zwirbelzack')).toBeGreaterThan(0);
+	const vorher = await zahl(welt.db, '');
+
+	await welt.db.prepare('DELETE FROM sitzungen').run();
+	await page.goto('/spiele');
+	await expect(page).toHaveURL(/einloggen/);
+	await expect(page.getByText('Deine Sitzung ist abgelaufen.')).toBeVisible();
+	await page.getByLabel('E-Mail').fill(EMAIL);
+	await page.getByLabel('Passwort').fill(PASSWORT);
+	await page.getByRole('button', { name: 'Einloggen', exact: true }).click();
+	await expect(page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	await page.goto('/spiele');
+	await expect(spiel(page, 'Zwirbelzack')).toBeVisible();
+	expect(await zahl(welt.db, '')).toBe(vorher);
+
+	await page
+		.getByRole('button', { name: /^Profil/ })
+		.filter({ visible: true })
+		.click();
+	await page.getByText('Ausloggen', { exact: true }).filter({ visible: true }).click();
+	await expect(page.getByText('Oder ohne Konto ausprobieren:')).toBeVisible();
+	expect(await welt.db.prepare('SELECT count(*) AS n FROM sitzungen').first('n')).toBe(0);
+});

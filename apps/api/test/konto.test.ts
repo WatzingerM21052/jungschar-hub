@@ -206,6 +206,23 @@ describe('Bremse', () => {
 		expect(r.status).toBe(429);
 		expect(Number(r.headers.get('Retry-After'))).toBeLessThanOrEqual(8);
 	});
+	it('wer schon warten muss, schreibt nichts mehr in die Datenbank', async () => {
+		await einrichten();
+		const stand = async () =>
+			JSON.stringify((await db.prepare('SELECT * FROM fehlversuche ORDER BY 1').all()).results);
+		await einloggen(FALSCH);
+		await db
+			.prepare('UPDATE fehlversuche SET frei_ab = ?1')
+			.bind(Date.now() + 60_000)
+			.run();
+		const vorher = await stand();
+		// Anschluss gesperrt: Auch neue E-Mails legen nichts an.
+		for (let i = 0; i < 3; i++)
+			expect((await einloggen(FALSCH, {}, `neu${i}@example.org`)).status).toBe(429);
+		// Konto gesperrt: Die richtige Person verbraucht ihre eigenen Versuche nicht.
+		expect((await einloggen(RICHTIG, { ip: '10.0.0.7' })).status).toBe(429);
+		expect(await stand()).toBe(vorher);
+	});
 	it('die grobe Bremse greift vor allem anderen', async () => {
 		const e = { ...env, BREMSE: { limit: async () => ({ success: false }) } };
 		expect((await einloggen(RICHTIG, { e })).status).toBe(429);
