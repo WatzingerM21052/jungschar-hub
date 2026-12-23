@@ -150,9 +150,9 @@ export type AbzeichenArt = {
 export const abzeichenKatalog: AbzeichenArt[] = [
 	{
 		id: 'lager-1',
-		titel: '1. Lager',
+		titel: 'Lager',
 		farbe: 'petrol',
-		wofuer: 'Zum ersten Mal auf Lager',
+		wofuer: 'Auf Lager dabei',
 		beschreibung:
 			'Eine ganze Woche mit der Gruppe unterwegs: Zelte aufbauen, am Lagerfeuer singen, Nachtwanderung mit Taschenlampen und am Ende ein bisschen Heimweh, das schnell vergeht.'
 	},

@@ -11,7 +11,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
 	import StundeDruck from '#lib/components/druck/StundeDruck.svelte';
-	import { druckWahl } from '#lib/druckwahl.svelte.ts';
+	import { druckWahl, druckWahlSetzen } from '#lib/druckwahl.svelte.ts';
 	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
 	import { geplantAn } from '#lib/demo/wochenplan.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
@@ -212,7 +212,22 @@
 		</div>
 	</div>
 
-	<DruckDialog bind:offen={druckenOffen} umfang={mitAnleitung} />
+	<DruckDialog
+		bind:offen={druckenOffen}
+		umfang={mitAnleitung
+			? [
+					{ wert: 'ablauf', text: 'Ablauf', icon: 'notebook-pen', hinweis: 'Zeiten und Material' },
+					{
+						wert: 'spiele',
+						text: 'Ablauf und Spiele',
+						icon: 'book-open',
+						hinweis: 'mit allen Anleitungen'
+					}
+				]
+			: undefined}
+		wert={druckWahl.stunde}
+		onumfang={(stunde) => druckWahlSetzen({ stunde })}
+	/>
 	<StundeDruck
 		stunde={g}
 		spiele={demo.spiele}

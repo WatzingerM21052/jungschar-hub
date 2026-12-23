@@ -940,7 +940,7 @@ describe('Demo-Zustand: neue Einträge', () => {
 		// Das Protokoll nennt das Abzeichen beim Namen (Schnappschuss, 11.12.).
 		expect(demo.protokoll.at(-1)).toMatchObject({
 			aktion: 'abzeichen-vergeben',
-			abzeichenName: '1. Lager'
+			abzeichenName: 'Lager'
 		});
 	});
 });

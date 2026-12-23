@@ -13,7 +13,7 @@
 	let { spiel, bunt }: { spiel: Spiel; bunt: boolean } = $props();
 </script>
 
-<DruckBlatt art="Spiel" {bunt}>
+<DruckBlatt art="Spiel" {bunt} anleitung>
 	{#if bunt}<div class="bild"><SpielBild {spiel} breit tag /></div>{/if}
 	<h1 class:mit-bild={bunt}>{spiel.titel}</h1>
 	<p class="kurz">{spiel.kurz}</p>
@@ -73,65 +73,6 @@
 </DruckBlatt>
 
 <style>
-	.bild {
-		height: 37mm;
-		margin-top: 5mm;
-		border-radius: 3.5mm;
-		overflow: hidden;
-	}
-	h1 {
-		margin-top: 8mm !important;
-	}
-	h1.mit-bild {
-		margin-top: 5mm !important;
-	}
-	.kurz {
-		margin-top: 2mm !important;
-		font-size: 13pt;
-	}
-	.fakten {
-		justify-content: space-between;
-		margin-top: 5mm !important;
-		padding: 3mm 0 !important;
-		border-block: 0.4mm solid var(--ton);
-	}
-	h1.mit-bild ~ .fakten {
-		padding: 3mm 4mm !important;
-		border: 0;
-		border-radius: 3mm;
-		background: var(--ton-flaeche);
-	}
-	.spalten {
-		display: grid;
-		grid-template-columns: 52mm minmax(0, 1fr);
-		gap: 9mm;
-		margin-top: 6mm;
-	}
-	.weiter {
-		margin-top: 6mm !important;
-	}
-	.ohne {
-		margin-top: 2mm !important;
-		font-size: 11pt;
-	}
-	.schritte {
-		margin-top: 2.5mm !important;
-	}
-	.schritte li {
-		display: grid;
-		grid-template-columns: 12mm minmax(0, 1fr);
-		align-items: baseline;
-		padding: 2.8mm 0;
-		border-top: 0.25mm solid var(--haarlinie);
-		font-size: 13pt;
-	}
-	.schritte b {
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: 23pt;
-		line-height: 1;
-		color: var(--ton);
-	}
 	.regeln {
 		margin-top: 6mm;
 	}
@@ -148,9 +89,5 @@
 	}
 	.regeln dt {
 		font-weight: 700;
-	}
-	.quelle {
-		margin-top: 5mm !important;
-		font-size: 9pt;
 	}
 </style>

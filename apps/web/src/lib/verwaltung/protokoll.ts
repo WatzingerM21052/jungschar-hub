@@ -56,7 +56,7 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 	/** „ in die Gruppe Adler“ u. ä., wenn der Eintrag eine Gruppe nennt (ältere Einträge: leer). */
 	const inGruppe = (e: ProtokollEintrag, vor: string) =>
 		e.gruppeId || e.gruppeName ? `${vor} ${gruppe(e)}` : '';
-	/** „das Abzeichen „1. Lager““, ältere Einträge ohne Schnappschuss: „ein Abzeichen“. */
+	/** „das Abzeichen „Lager““, ältere Einträge ohne Schnappschuss: „ein Abzeichen“. */
 	const abzeichen = (e: ProtokollEintrag) =>
 		e.abzeichenName ? `das Abzeichen „${e.abzeichenName}“` : 'ein Abzeichen';
 	/** „ (GL → Verantwortliche*r)“, ältere Einträge: leer. */

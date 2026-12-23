@@ -27,6 +27,9 @@
 	import LagerOrgaKarte from '#lib/components/lager/LagerOrgaKarte.svelte';
 	import ElternbriefKarte from '#lib/components/briefe/ElternbriefKarte.svelte';
 	import { darfLagerSehen } from '#lib/demo/lagerplanAktionen.svelte.ts';
+	import AktionDruck from '#lib/components/druck/AktionDruck.svelte';
+	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
+	import { druckWahl } from '#lib/druckwahl.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -37,6 +40,7 @@
 	let anmeldenOffen = $state(false);
 	let abmeldenKind = $state<{ id: string; vorname: string } | null>(null);
 	let abmeldenOffen = $state(false);
+	let druckenOffen = $state(false);
 	const zahl = $derived(angemeldetZahl(aktion));
 	// Wer angemeldet wird: Eltern wählen das Kind im Auswahlfeld (vorbelegt mit
 	// dem Kind aus der Ansicht), Jugendliche melden sich selbst an (Spez. §2).
@@ -87,7 +91,19 @@
 
 <RueckLink href={resolve('/aktionen')} text="Alle Aktionen" />
 
-<SeitenKopf ueber={aktion.zeitraum} titel={aktion.titel} untertitel={aktion.kurz} />
+<SeitenKopf ueber={aktion.zeitraum} titel={aktion.titel} untertitel={aktion.kurz}>
+	{#snippet aktionen()}
+		<Knopf
+			class="nur-symbol-schmal"
+			aria-label="Drucken"
+			title="Drucken"
+			onclick={() => (druckenOffen = true)}
+			><Icon name="printer" groesse={18} /><span class="knopf-text">Drucken</span></Knopf
+		>
+	{/snippet}
+</SeitenKopf>
+<DruckDialog bind:offen={druckenOffen} />
+<AktionDruck {aktion} vorbei={beendet} bunt={druckWahl.farbe === 'bunt'} />
 
 <!-- Titelbild aus der Bildwelt (Brief §9.2), reine Dekoration. -->
 <div class="titelbild"><AktionsBild id={aktion.id} form="detail" /></div>

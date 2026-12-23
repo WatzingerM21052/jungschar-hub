@@ -144,7 +144,7 @@
 	}
 	.leiste,
 	.wahl {
-		max-width: 210mm;
+		max-width: 297mm;
 		margin: 0 auto var(--abstand-4);
 	}
 	.leiste {

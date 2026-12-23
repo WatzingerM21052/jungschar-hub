@@ -3,6 +3,9 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
+	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
+	import RitualDruck from '#lib/components/druck/RitualDruck.svelte';
+	import { druckWahl } from '#lib/druckwahl.svelte.ts';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import MaterialMarke from '#lib/components/material/MaterialMarke.svelte';
 	import { anlassText } from '#lib/demo/gruppenstunden.ts';
@@ -17,6 +20,7 @@
 	 */
 	let { data }: PageProps = $props();
 	const r = $derived(startRituale.find((x) => x.id === data.id));
+	let druckenOffen = $state(false);
 	const inStunden = $derived(
 		r ? demo.gruppenstunden.filter((g) => g.phasen.some((p) => p.ritual === r.id)) : []
 	);
@@ -43,7 +47,7 @@
 				class="rund"
 				aria-label="Ritual drucken"
 				title="Drucken"
-				onclick={() => window.print()}><Icon name="printer" groesse={18} /></button
+				onclick={() => (druckenOffen = true)}><Icon name="printer" groesse={18} /></button
 			>
 		</div>
 		<h1>{r.titel}</h1>
@@ -103,6 +107,9 @@
 		</div>
 	</div>
 	{#if r.quelle}<p class="quelle">Nach: {r.quelle}</p>{/if}
+
+	<DruckDialog bind:offen={druckenOffen} />
+	<RitualDruck ritual={r} bunt={druckWahl.farbe === 'bunt'} />
 {/if}
 
 <style>
@@ -143,11 +150,6 @@
 	}
 	.rund:hover {
 		border-color: var(--akzent);
-	}
-	@media print {
-		.rund {
-			display: none;
-		}
 	}
 	.band {
 		display: inline-flex;
@@ -276,11 +278,5 @@
 		margin: var(--abstand-4) auto 0;
 		font-size: var(--text-klein);
 		color: var(--text-leise);
-	}
-	@media print {
-		.teil,
-		.kopf {
-			box-shadow: none;
-		}
 	}
 </style>

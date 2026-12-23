@@ -2,15 +2,16 @@
 	import MaterialMarke from '#lib/components/material/MaterialMarke.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
-	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import SpielVerweis from '#lib/components/spiele/SpielVerweis.svelte';
 	import RitualVerweis from '#lib/components/rituale/RitualVerweis.svelte';
-	import SpielgeschichteDruck from '#lib/components/spielgeschichten/SpielgeschichteDruck.svelte';
+	import BogenDruck from '#lib/components/druck/BogenDruck.svelte';
+	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
+	import RegieDruck from '#lib/components/druck/RegieDruck.svelte';
+	import { druckWahl } from '#lib/druckwahl.svelte.ts';
 	import SpielgeschichteMenue from '#lib/components/spielgeschichten/SpielgeschichteMenue.svelte';
 	import Einplanen from '#lib/components/gruppenstunden/Einplanen.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -71,16 +72,12 @@
 		abgehakt = [];
 	});
 
-	/* Was gerade gedruckt wird; danach wieder das Regiebuch. */
+	/* Was gedruckt wird (Druckdialog); danach gilt für Strg+P wieder das Regiebuch. */
 	let druck = $state<'regie' | 'pass' | 'karten'>('regie');
-	async function drucken(was: typeof druck) {
-		druck = was;
-		await tick();
-		window.print();
-		druck = 'regie';
-	}
+	let druckenOffen = $state(false);
 </script>
 
+<svelte:window onafterprint={() => (druck = 'regie')} />
 <svelte:head
 	><title>{g?.titel ?? 'Spielgeschichte'} · Spielgeschichten · Jungschar-Hub</title></svelte:head
 >
@@ -123,7 +120,7 @@
 		text="Vielleicht wurde sie gelöscht. In der Sammlung findest du alle anderen."
 	/>
 {:else}
-	<header class="kopf" class:druck={druck === 'regie'} data-art={g.art}>
+	<header class="kopf" data-art={g.art}>
 		<div class="kopf-zeile">
 			<span class="band">
 				<Icon name={SG_ART_ICON[g.art]} groesse={16} />
@@ -131,23 +128,13 @@
 			</span>
 			<span class="werkzeuge">
 				<MerkKnopf id={g.id} titel={g.titel} art="spielgeschichte" />
-				<MehrMenue
-					bezeichnung="Drucken"
-					text="Drucken"
-					icon="printer"
-					symbolSchmal
-					eintraege={[
-						{ text: 'Regiebuch (diese Seite)', aktion: () => drucken('regie') },
-						{ text: `${g.pass.titel} für die Kinder`, aktion: () => drucken('pass') },
-						{
-							text:
-								g.art === 'posten'
-									? 'Postenkarten für die Leitung'
-									: 'Rollenkarten für die Leitung',
-							aktion: () => drucken('karten')
-						}
-					]}
-				/>
+				<Knopf
+					class="nur-symbol-schmal"
+					aria-label="Drucken"
+					title="Drucken"
+					onclick={() => (druckenOffen = true)}
+					><Icon name="printer" groesse={18} /><span class="knopf-text">Drucken</span></Knopf
+				>
 				{#if leitung}
 					<Knopf
 						class="nur-symbol-schmal"
@@ -200,7 +187,7 @@
 		<Einplanen bind:offen={einplanenOffen} art="spielgeschichte" id={g.id} titel={g.titel} />
 	{/if}
 
-	<div class="teile" class:druck={druck === 'regie'}>
+	<div class="teile">
 		<div class="spalte links">
 			{#if g.abends}
 				<section class="teil nacht-teil" aria-labelledby="sg-nacht">
@@ -428,7 +415,25 @@
 		</div>
 	</div>
 
-	<SpielgeschichteDruck spielgeschichte={g} was={druck} />
+	<DruckDialog
+		bind:offen={druckenOffen}
+		umfang={[
+			{ wert: 'regie', text: 'Regiebuch', icon: 'notebook-pen', hinweis: 'für die Spielleitung' },
+			{ wert: 'pass', text: g.pass.titel, icon: 'star', hinweis: 'für die Kinder' },
+			{
+				wert: 'karten',
+				text: g.art === 'posten' ? 'Postenkarten' : 'Rollenkarten',
+				icon: 'users',
+				hinweis: 'zum Ausschneiden'
+			}
+		]}
+		onumfang={(was) => (druck = was)}
+	/>
+	{#if druck === 'regie'}
+		<RegieDruck spielgeschichte={g} spiele={demo.spiele} bunt={druckWahl.farbe === 'bunt'} />
+	{:else}
+		<BogenDruck spielgeschichte={g} was={druck} bunt={druckWahl.farbe === 'bunt'} />
+	{/if}
 {/if}
 
 <style>
@@ -899,66 +904,6 @@
 		}
 		.zeit {
 			padding-left: calc(var(--abstand-4) + 2px);
-		}
-	}
-	/* Drucken: Regiebuch schwarz auf weiß; Pässe und Karten druckt SpielgeschichteDruck. */
-	@media print {
-		@page {
-			size: A4 portrait;
-			margin: 14mm;
-		}
-		:global(body:has(.druck) *:not(:has(.druck)):not(.druck):not(.druck *)) {
-			display: none !important;
-		}
-		:global(body:has(.druck) *:has(.druck)) {
-			display: block !important;
-			position: static !important;
-			margin: 0 !important;
-			padding: 0 !important;
-			min-height: 0 !important;
-			max-width: none !important;
-			background: none !important;
-			box-shadow: none !important;
-		}
-		.druck,
-		.druck :global(*) {
-			color-scheme: light;
-			color: #000 !important;
-			background: #fff !important;
-		}
-		.kopf {
-			box-shadow: none;
-			border: 0;
-			padding: 0 0 6mm;
-		}
-		.werkzeuge,
-		.spiele :global(.eckdaten),
-		.material-teil input {
-			display: none !important;
-		}
-		.teile {
-			display: flex !important;
-			flex-direction: column;
-			align-items: stretch !important;
-		}
-		.spalte {
-			display: contents !important;
-		}
-		.teil {
-			box-shadow: none;
-			border: 1px solid #999;
-			margin: 0 0 4mm;
-			break-inside: avoid;
-		}
-		.ablauf-teil {
-			break-inside: auto;
-		}
-		.phasen > li,
-		.posten-karte {
-			break-inside: avoid;
-		}
-		details > :global(*) {
-			display: block !important;
 		}
 	}
 </style>

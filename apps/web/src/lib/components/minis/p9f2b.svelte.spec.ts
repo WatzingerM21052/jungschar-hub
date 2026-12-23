@@ -1108,30 +1108,29 @@ describe('Urkunde (P9f2b §3.4 Dankesblatt, Entscheidung 28.11.)', () => {
 			.toBeVisible();
 		await expect.element(page.getByText('Ort, Datum', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Unterschrift', { exact: true })).toBeVisible();
-		expect(container.querySelector(':scope > .urkunde.stil-froehlich .konfetti')).not.toBeNull();
-		expect(container.querySelectorAll('.stil-froehlich .wimpel path').length).toBeGreaterThan(10);
+		expect(container.querySelector('.urkunde.stil-froehlich .schnipsel')).not.toBeNull();
+		expect(container.querySelectorAll('.stil-froehlich .fahne').length).toBeGreaterThan(10);
 	});
 
-	it('Abschied feierlich: „Urkunde des Dankes“, Eckzier statt Konfetti', async () => {
+	it('Abschied feierlich: „Urkunde des Dankes“, Lorbeerkranz statt Konfetti', async () => {
 		const { container } = await render(Urkunde, { daten: abschied, stil: 'feierlich' });
 		await expect.element(page.getByText('Urkunde des Dankes')).toBeVisible();
 		await expect
 			.element(page.getByRole('heading', { level: 1, name: 'Danke, Elias!' }))
 			.toBeVisible();
-		expect(container.querySelectorAll('.stil-feierlich .ecke')).toHaveLength(4);
 		expect(container.querySelector('.stil-feierlich .kranz')).not.toBeNull();
-		expect(container.querySelector('.konfetti')).toBeNull();
+		expect(container.querySelector('.schnipsel')).toBeNull();
 	});
 
-	it('Abschied mit Bild: Szene und Wiese, Texte wie feierlich, Bild ohne eigenen Namen', async () => {
+	it('Abschied mit Bild: Szene und Papier, Texte wie feierlich, Bild ohne eigenen Namen', async () => {
 		const { container } = await render(Urkunde, { daten: abschied, stil: 'bild' });
 		await expect.element(page.getByText('Urkunde des Dankes')).toBeVisible();
 		await expect.element(page.getByText('47 Dienste')).toBeVisible();
 		const szene = container.querySelector<HTMLImageElement>('.stil-bild img.szene');
 		expect(szene?.getAttribute('src')).toContain('bilder/szenen/kirchweg.svg');
 		expect(szene?.alt).toBe('');
-		expect(container.querySelector('.stil-bild .wiese')).not.toBeNull();
-		expect(container.querySelector('.konfetti, .ecke')).toBeNull();
+		expect(container.querySelector('.stil-bild .papier')).not.toBeNull();
+		expect(container.querySelector('.schnipsel, .kranz')).toBeNull();
 	});
 
 	it('Aufnahme und Jubiläum: Datum ausgeschrieben, Jahre, „1 Dienst“', async () => {

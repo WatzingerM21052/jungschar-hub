@@ -20,6 +20,7 @@
 	import GruppeAufloesen from '#lib/components/verwaltung/GruppeAufloesen.svelte';
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
+	import NotfallblattKnopf from '#lib/components/leitung/NotfallblattKnopf.svelte';
 	import KinderReiter from '#lib/components/leitung/KinderReiter.svelte';
 	import { meineAktivenEinteilungen } from '#lib/demo/einteilungAktionen.svelte.ts';
 	import {
@@ -337,9 +338,17 @@
 	{:else if teil === 'anwesenheit'}
 		{#key gruppe.id}<Anwesenheit {gruppe} />{/key}
 	{:else if teil === 'kinder'}
-		{#if darfVerwalten && !ohneAufnehmen}
+		{@const druckKinder = kinder.filter((k) => darfIchSehen(k, heute))}
+		{#if (darfVerwalten && !ohneAufnehmen) || druckKinder.length}
 			<div class="leiste">
-				{#key gruppe.id}<KindAnlegen {gruppe} stichtag={heute} />{/key}
+				{#key gruppe.id}
+					{#if darfVerwalten && !ohneAufnehmen}<KindAnlegen {gruppe} stichtag={heute} />{/if}
+					{#if druckKinder.length}<NotfallblattKnopf
+							titel="Gruppe {gruppe.name}"
+							kinder={druckKinder}
+							stichtag={heute}
+						/>{/if}
+				{/key}
 			</div>
 		{/if}
 		{#key gruppe.id}<KinderReiter {gruppe} {heute} />{/key}
@@ -482,6 +491,9 @@
 		}
 	}
 	.leiste {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
 		margin-bottom: var(--abstand-3);
 	}
 	.kinder {

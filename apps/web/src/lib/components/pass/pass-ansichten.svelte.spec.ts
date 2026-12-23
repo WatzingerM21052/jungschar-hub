@@ -37,7 +37,7 @@ const abzeichen: PassAbzeichen[] = [
 		datum: '2026-01-05',
 		wofuer: 'Beim Sternsingen dabei'
 	},
-	{ id: 'lager-1', titel: '1. Lager', datum: '2026-07-18', wofuer: 'Zum ersten Mal auf Lager' }
+	{ id: 'lager-1', titel: 'Lager', datum: '2026-07-18', wofuer: 'Auf Lager dabei' }
 ];
 const kind = { vorname: 'Jonas', farbe: '#6a3d9a', gruppen: 'Füchse' };
 const angaben = { jungschar: '2025-09-20' };
@@ -161,7 +161,7 @@ for (const a of ANSICHTEN) {
 				.getByRole('button', { name: /2025\/26/ })
 				.first()
 				.click();
-			expect(namen(a)).toEqual(['Sternsingen', '1. Lager']);
+			expect(namen(a)).toEqual(['Sternsingen', 'Lager']);
 		});
 
 		// Heft und Tuch öffnen den gemeinsamen Dialog (eigener Test unten).
@@ -268,7 +268,7 @@ for (const name of [
 		await expect.element(dialog.getByText('Bei einer Rätselrallye dabei')).toBeVisible();
 		await expect.element(dialog.getByText('Mit Karte und Kompass quer durchs Dorf.')).toBeVisible();
 		await dialog.getByRole('button', { name: /Voriges/ }).click();
-		await expect.element(page.getByRole('dialog', { name: '1. Lager' })).toBeVisible();
+		await expect.element(page.getByRole('dialog', { name: 'Lager' })).toBeVisible();
 		await page.getByRole('button', { name: 'Schließen' }).click();
 		await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
 	});
@@ -279,7 +279,7 @@ describe('Abenteuer-Pass: Wanderkarte', () => {
 		await page.viewport(1280, 900);
 		zeigen(WANDERKARTE, abzeichen);
 		await expect.element(page.getByRole('heading', { name: WANDERKARTE.titel })).toBeVisible();
-		expect(namen(WANDERKARTE)).toEqual(['Sternsingen', '1. Lager', 'Rallye']);
+		expect(namen(WANDERKARTE)).toEqual(['Sternsingen', 'Lager', 'Rallye']);
 		const oben = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().top;
 		expect(oben('.frei')).toBeLessThan(oben('.start-schild'));
 		expect(text()).toContain('Hier ging’s los');
@@ -361,7 +361,7 @@ describe('Abenteuer-Pass: Heft', () => {
 		expect(text()).toContain('September 2025');
 		expect(text()).toContain('Füchse');
 		await page.getByRole('button', { name: /Erstes Abenteuer/ }).click();
-		expect(namen(ANSICHTEN[0])).toEqual(['Sternsingen', '1. Lager']);
+		expect(namen(ANSICHTEN[0])).toEqual(['Sternsingen', 'Lager']);
 		await expect.element(page.getByRole('dialog', { name: 'Sternsingen' })).toBeVisible();
 	});
 
@@ -406,7 +406,7 @@ describe('Abenteuer-Pass: Heft', () => {
 		const zeichen = page.getByRole('group', { name: 'Jungscharjahr aufschlagen' });
 		await expect.element(zeichen).toBeVisible();
 		await zeichen.getByRole('button', { name: /2025\/26/ }).click();
-		expect(namen(ANSICHTEN[0])).toEqual(['Sternsingen', '1. Lager']);
+		expect(namen(ANSICHTEN[0])).toEqual(['Sternsingen', 'Lager']);
 		for (const an of document.querySelector('.heft')!.getAnimations({ subtree: true }))
 			expect(an.effect?.getTiming().iterations).not.toBe(Infinity);
 	});

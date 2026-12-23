@@ -17,8 +17,18 @@
 	let {
 		art,
 		bunt = false,
+		anleitung = false,
+		seite = 'blatt',
 		children
-	}: { art: string; bunt?: boolean; children: Snippet } = $props();
+	}: {
+		art: string;
+		bunt?: boolean;
+		/** Satz für Spiel, Ritual und Rezept: Bild, großer Titel, Eckdaten, zwei Spalten. */
+		anleitung?: boolean;
+		/** `blatt` mit Kopf und Seitenzahl; `bogen` (hoch) und `quer` randlos und ohne Kopf. */
+		seite?: 'blatt' | 'bogen' | 'quer';
+		children: Snippet;
+	} = $props();
 
 	const heute = new Intl.DateTimeFormat('de-AT', {
 		day: 'numeric',
@@ -31,12 +41,14 @@
 <svelte:head><link rel="preload" as="image" href={zeichen} /></svelte:head>
 
 {#if druck.an}
-	<article class="druckblatt" class:bunt>
-		<header>
-			<img src={zeichen} alt="" />
-			<p class="wer"><strong>Katholische Jungschar</strong>{PFARRE}</p>
-			<p class="was"><strong>{art}</strong>{heute.format(new Date())}</p>
-		</header>
+	<article class={['druckblatt', seite, { bunt, anleitung }]}>
+		{#if seite === 'blatt'}
+			<header>
+				<img src={zeichen} alt="" />
+				<p class="wer"><strong>Katholische Jungschar</strong>{PFARRE}</p>
+				<p class="was"><strong>{art}</strong>{heute.format(new Date())}</p>
+			</header>
+		{/if}
 		{@render children()}
 	</article>
 {/if}
@@ -56,6 +68,14 @@
 					sans-serif;
 				color: #4c5c5d;
 			}
+		}
+		@page bogen {
+			size: A4 portrait;
+			margin: 0;
+		}
+		@page quer {
+			size: A4 landscape;
+			margin: 0;
 		}
 		:global(body:has(.druckblatt) *:not(:has(.druckblatt)):not(.druckblatt):not(.druckblatt *)) {
 			display: none !important;
@@ -89,6 +109,17 @@
 			-webkit-print-color-adjust: exact;
 			print-color-adjust: exact;
 		}
+		.druckblatt.bogen,
+		.druckblatt.quer {
+			display: block;
+			min-height: 0;
+		}
+		.druckblatt.bogen {
+			page: bogen;
+		}
+		.druckblatt.quer {
+			page: quer;
+		}
 		.druckblatt.bunt {
 			--ton: #007883;
 			--ton-flaeche: #d3ecee;
@@ -107,7 +138,7 @@
 			width: 7.7mm;
 			height: 8mm;
 		}
-		.druckblatt:not(.bunt) header img {
+		.druckblatt:not(.bunt) :global(img) {
 			filter: grayscale(1) contrast(1.4);
 		}
 		header p {
@@ -230,6 +261,70 @@
 		.druckblatt :global(.achtung h2) {
 			font-size: 14pt;
 			color: var(--tinte);
+		}
+		/* Anleitungen: Spiel, Ritual und Rezept. */
+		.druckblatt.anleitung :global(.bild) {
+			height: 37mm;
+			margin-top: 5mm;
+			border-radius: 3.5mm;
+			overflow: hidden;
+		}
+		.druckblatt.anleitung :global(h1) {
+			margin-top: 8mm;
+		}
+		.druckblatt.anleitung :global(h1.mit-bild) {
+			margin-top: 5mm;
+		}
+		.druckblatt.anleitung :global(.kurz) {
+			margin-top: 2mm;
+			font-size: 13pt;
+		}
+		.druckblatt.anleitung :global(.fakten) {
+			justify-content: space-between;
+			margin-top: 5mm;
+			padding: 3mm 0;
+			border-block: 0.4mm solid var(--ton);
+		}
+		.druckblatt.anleitung :global(h1.mit-bild ~ .fakten) {
+			padding: 3mm 4mm;
+			border: 0;
+			border-radius: 3mm;
+			background: var(--ton-flaeche);
+		}
+		.druckblatt.anleitung :global(.spalten) {
+			display: grid;
+			grid-template-columns: 52mm minmax(0, 1fr);
+			gap: 9mm;
+			margin-top: 6mm;
+		}
+		.druckblatt.anleitung :global(.weiter) {
+			margin-top: 6mm;
+		}
+		.druckblatt.anleitung :global(.ohne) {
+			margin-top: 2mm;
+			font-size: 11pt;
+		}
+		.druckblatt.anleitung :global(.schritte) {
+			margin-top: 2.5mm;
+		}
+		.druckblatt.anleitung :global(.schritte li) {
+			display: grid;
+			grid-template-columns: 12mm minmax(0, 1fr);
+			align-items: baseline;
+			padding: 2.8mm 0;
+			border-top: 0.25mm solid var(--haarlinie);
+			font-size: 13pt;
+		}
+		.druckblatt.anleitung :global(.schritte b) {
+			font-family: var(--schrift-anzeige);
+			font-weight: 400;
+			font-size: 23pt;
+			line-height: 1;
+			color: var(--ton);
+		}
+		.druckblatt.anleitung :global(.quelle) {
+			margin-top: 5mm;
+			font-size: 9pt;
 		}
 		/* Linien zum Mitschreiben füllen den Rest der Seite; bei zu wenig Platz fallen sie weg. */
 		.druckblatt :global(.notizen) {
