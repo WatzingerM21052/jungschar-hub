@@ -326,11 +326,11 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				punkte: [
 					{
 						titel: 'GitHub Pages (GitHub, Inc., USA)',
-						text: 'Liefert die App aus. Bekommt die IP-Adresse und technische Zugriffsdaten.'
+						text: 'Leitet nur noch von der alten Adresse der App weiter. Bekommt dabei die IP-Adresse und technische Zugriffsdaten.'
 					},
 					{
 						titel: 'Cloudflare Workers, D1 und R2 (Cloudflare, Inc., USA)',
-						text: 'Server, Datenbank und Fotos. Gespeichert wird in der EU.'
+						text: 'Liefert die App aus, dazu Server, Datenbank und Fotos. Bekommt die IP-Adresse und technische Zugriffsdaten. Datenbank und Fotos liegen in der EU.'
 					},
 					{
 						titel: 'Backblaze B2 (Backblaze, Inc., USA)',

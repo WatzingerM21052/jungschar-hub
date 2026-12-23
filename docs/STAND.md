@@ -8,12 +8,13 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 - **Was ist das?** Eine mobile Web-App (PWA) für die Jungschar und die Minis der **Pfarre Hofkirchen an der Trattnach**. Später vielleicht ein Vorzeigemodell für die KJS OÖ.
 - **Phase:** Phase 1 (MVP) wird gebaut, **ausschließlich mit Fantasiedaten**. Vor der öffentlichen Nutzung mit echten Daten braucht es die Freigabe von Pfarre und diözesanem Datenschutzreferat (Phase 0 als „Tor vor dem Go-live“).
-- **Live (Testversion):** https://watzingerm21052.github.io/jungschar-hub/ (Suchmaschinen sind gesperrt)
+- **Live (Testversion):** https://app.jungschar-hub.workers.dev/ (Suchmaschinen sind gesperrt)
 - **Repo:** https://github.com/WatzingerM21052/jungschar-hub
 - **Konzept:** [docs/konzept/konzept-v2.md](konzept/konzept-v2.md)
 
 ## Zuletzt erledigt
 
+- **23.12. (Umzug):** App und API liegen zusammen auf einem Cloudflare Worker ([0006](entscheidungen/0006-app-und-api-gemeinsam.md)), Grundlage für sichere Sitzungs-Cookies. GitHub Pages leitet nur noch weiter. Ausliefern mit `npm run ausliefern`.
 - **6.–8.12.:** Familienseiten, Designs-Werkstatt mit 14 Bereichen, Themes-Editor mit neun Themes, eigene Welt und Szenen je Theme, Fußzeilen-Kulisse, Hell/Dunkel mit Nachtfassung und Kontrast-Scan ([Verlauf](archiv/verlauf/designs-themes-dunkel.md)).
 - **8.–11.12. (#191):** Alles entfernbar (Abzeichen, Gruppe, Auflösungsanfrage), Review-Reste, Dunkelmodus am Handy, Spielesammlung mit Varianten und 124 Spielen, Repository-Auftritt (README, Sicherheitsrichtlinie, Mitwirken, Verhaltenskodex, COPYRIGHT, TRADEMARKS), Speicherentscheidung D1/R2 mit Backblaze B2 als Ausweichlösung, datumsunabhängige Tests.
 - **11.12. (#192):** Dokumentation nach Themen geordnet (ein Dokument je Thema), Dienstleister und Datenflüsse in [datenschutz.md](datenschutz.md), Vorlagen für Issues, Pull Requests und Discussions. Discussions sind eingeschaltet, #145 und #146 geschlossen.

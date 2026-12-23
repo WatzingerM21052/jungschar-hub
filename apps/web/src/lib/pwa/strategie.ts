@@ -40,6 +40,8 @@ export function strategie(a: Anfrage): Strategie {
 	if (adresse.origin !== a.herkunft) return 'nichts';
 	const pfad = adresse.pathname;
 	if (a.basis && pfad !== a.basis && !pfad.startsWith(`${a.basis}/`)) return 'nichts';
+	// Die API liegt unter derselben Adresse (Entscheidung 0006): nie speichern, nie die Hülle.
+	if (pfad.startsWith(`${a.basis}/api/`)) return 'nichts';
 	if (a.paket.has(pfad)) return 'paket';
 	if (a.nachladen?.has(pfad)) return 'nachladen';
 	return a.istNavigation ? 'seite' : 'nichts';

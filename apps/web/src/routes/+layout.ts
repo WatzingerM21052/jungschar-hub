@@ -6,7 +6,7 @@ import { sitzung, sitzungWiederherstellen } from '#lib/demo/sitzung.svelte.ts';
 import { serverStarten } from '#lib/testraum/abgleich.svelte.ts';
 import type { LayoutLoad } from './$types';
 
-// Reine Client-App: alles wird vorab als statische Dateien gebaut (GitHub Pages).
+// Reine Client-App: alles wird vorab als statische Dateien gebaut (Cloudflare, Entscheidung 0006).
 export const prerender = true;
 export const ssr = false;
 

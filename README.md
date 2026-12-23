@@ -5,7 +5,7 @@
 
 Eine mobile Web-App (PWA) für die Jungschar- und Ministrant*innen-Arbeit der Pfarre Hofkirchen an der Trattnach. Sie bündelt Termine, Anmeldungen, Lager-Logistik, Mini-Dienste und Werkzeuge für Gruppenleiter*innen an einem Ort, entworfen von Anfang an nach den Grundsätzen von Datenschutz und Kinderschutz.
 
-**Testversion:** https://watzingerm21052.github.io/jungschar-hub/
+**Testversion:** https://app.jungschar-hub.workers.dev/
 
 > **Projektstatus:** Phase 1 (MVP) in Entwicklung. Die Testversion arbeitet ausschließlich mit erfundenen Daten. Vor dem Betrieb mit echten Daten werden Pfarre und diözesanes Datenschutzreferat eingebunden (Phase 0, siehe Roadmap).
 

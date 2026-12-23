@@ -5,9 +5,9 @@ import { TESTFAMILIE_ID, testfamilieAbzeichen } from '../demo/testfamilie';
 import { demo } from '../demo/zustand.svelte';
 import { REGELN } from './sammlungen';
 import {
-	API,
 	codeLesen,
 	codeMerken,
+	hatServer,
 	holen,
 	leeren,
 	pakete,
@@ -41,7 +41,7 @@ export type Status =
 	| 'nicht-angenommen';
 
 export const server = $state<{ status: Status }>({ status: 'aus' });
-export const hatServer = API !== '';
+export { hatServer };
 /** Änderungen kommen gerade nicht an: Die Kopfleiste zeigt eine Marke. */
 export const serverStoerung = (): boolean =>
 	!['aus', 'gespeichert', 'speichert'].includes(server.status);
