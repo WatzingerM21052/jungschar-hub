@@ -128,6 +128,7 @@ test('Spielesammlung: Suche und Filter', async ({ page }) => {
 				.textContent()
 		)?.match(/\d+/)?.[0]
 	);
+	await filterAufklappen(page);
 	await page.getByRole('spinbutton', { name: 'Dauer bis' }).fill('15');
 	// Seit der großen Sammlung (User 30.11.): weniger als alle, aber mehr als eines.
 	await expect(async () => {
