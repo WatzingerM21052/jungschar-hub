@@ -31,3 +31,15 @@ const FREIE_ROUTEN: ReadonlySet<string> = new Set([
 export function istFrei(routeId: string | null): boolean {
 	return routeId !== null && FREIE_ROUTEN.has(routeId);
 }
+
+/**
+ * Seiten für das echte Konto (Entscheidung 0011): Sie zeigen nur, was der
+ * Server diesem Konto gibt, und brauchen darum keine gewählte Testperson.
+ */
+const KONTO_ROUTEN: ReadonlySet<string> = new Set([
+	'/konto/kinder',
+	'/konto/gruppen',
+	'/konto/einladen'
+]);
+export const nurMitKonto = (routeId: string | null, konto: string | null): boolean =>
+	!!konto && routeId !== null && KONTO_ROUTEN.has(routeId);

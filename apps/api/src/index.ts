@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import konto, { bremse, einrichten, zugangAus } from './konto';
 import { einladung, leitung } from './einladungen';
+import { kinder } from './kinder';
 import { gleicherText } from './krypto';
 import {
 	formFehler,
@@ -96,6 +97,8 @@ app.use('/api/einladung/*', bremse);
 app.route('/api/einladung', einladung);
 app.use('/api/leitung/*', bremse);
 app.route('/api/leitung', leitung);
+app.use('/api/kinder/*', bremse);
+app.route('/api/kinder', kinder);
 
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);

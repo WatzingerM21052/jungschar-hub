@@ -14,6 +14,8 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Zuletzt erledigt
 
+- **24.12. (Rechte: Gruppen und Kinder):** Der Server prüft bei jeder Anfrage, wer welche Kinder sehen und ändern darf ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md)). Neue Seiten: `/konto/gruppen` für die Leitung, `/konto/kinder` für Familien mit verschlüsselter Notfallkarte. Beide zeigen nur Daten vom Server, nie die Testdaten.
+- **24.12. (Seitenleiste):** Am PC ist nur die Kategorie der aktuellen Seite offen, auf der Startseite keine. Beim Wechsel klappt die Leiste mit, von Hand geht es weiterhin.
 - **24.12. (Einladungen):** Eigene Konten mit Einladung per Link, QR-Code oder Gruppen-Code, Rollen am Server, Leitungsrechte nur mit Code oder Passkey ([0010](entscheidungen/0010-einladungen-und-rollen.md)). Seiten `/einladung` und `/konto/einladen`. Eingeladene Konten sehen vorerst nur die Testdaten.
 - **24.12. (Passkeys):** Einloggen mit Fingerabdruck, Gesicht, PIN oder Muster statt Passwort und Code, verwaltet unter „Konto & Sicherheit“ ([0009](entscheidungen/0009-passkeys.md)).
 - **24.12. (Zweiter Faktor):** Code-App und Notfallcodes für das eingeloggte Konto, unter „Konto & Sicherheit“ ([0008](entscheidungen/0008-zweiter-faktor.md)).

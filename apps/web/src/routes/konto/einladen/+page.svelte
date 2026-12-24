@@ -25,6 +25,8 @@
 		zurueckziehen,
 		type Uebersicht
 	} from '#lib/testraum/einladungen.ts';
+	import { kinderHolen, name as kindName, type EchtesKind } from '#lib/testraum/kinder.ts';
+	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import { faktorHolen, fehlerText, type RollenArt } from '#lib/testraum/konto.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
 
@@ -41,8 +43,18 @@
 		const e = await uebersichtHolen();
 		if (e.art === 'ok') daten = e.daten;
 		absage = e.art === 'ok' ? '' : fehlerText(e);
+		if (e.art !== 'ok') return;
+		const k = await kinderHolen();
+		if (k.art === 'ok') kinder = k.daten.kinder.filter((x) => x.leitung && x.status === 'aktiv');
+		else absage = fehlerText(k);
 	}
-	onMount(laden);
+	let kinder = $state<EchtesKind[]>([]);
+	onMount(async () => {
+		await laden();
+		// Von der Seite „Gruppen und Kinder“: gleich für dieses Kind.
+		const id = new URLSearchParams(location.search).get('kind');
+		if (kinder.some((k) => k.id === id)) kind = id!;
+	});
 
 	const gruppenname = (id: string) => daten?.gruppen.find((g) => g.id === id)?.name ?? '';
 	const gruppenWahl = $derived((daten?.gruppen ?? []).map((g) => ({ wert: g.id, text: g.name })));
@@ -54,7 +66,16 @@
 	let rolle = $state<RollenArt>('eltern');
 	let gruppe = $state('');
 	const gewaehlt = $derived(gruppe || gruppenWahl[0]?.wert || '');
-	const jeGruppe = $derived(JE_GRUPPE.includes(rolle));
+	/** Familien und Mitglieder werden immer für ein bestimmtes Kind eingeladen. */
+	const fuerKind = $derived(rolle === 'eltern' || rolle === 'jugend');
+	const jeGruppe = $derived(JE_GRUPPE.includes(rolle) && !fuerKind);
+	let kind = $state('');
+	const gruppeVon = (k: EchtesKind) => k.gruppen.find((g) => gruppenname(g)) ?? '';
+	const kinderWahl = $derived(
+		kinder
+			.filter(gruppeVon)
+			.map((k) => ({ wert: k.id, text: `${kindName(k)}, ${gruppenname(gruppeVon(k))}` }))
+	);
 	let fuer = $state('');
 	let codeGruppe = $state('');
 	const codeFuer = $derived(codeGruppe || gruppenWahl[0]?.wert || '');
@@ -70,13 +91,18 @@
 	async function linkErstellen(ereignis: SubmitEvent) {
 		ereignis.preventDefault();
 		if (beschaeftigt) return;
+		const k = fuerKind ? kinder.find((x) => x.id === kind) : undefined;
+		if (fuerKind && !k) {
+			fehler = { link: 'Bitte wähle, um welches Kind es geht.' };
+			return;
+		}
 		beschaeftigt = true;
-		const g = jeGruppe ? gewaehlt : '';
-		const e = await einladen(rolle, g, fuer.trim());
+		const g = k ? gruppeVon(k) : jeGruppe ? gewaehlt : '';
+		const e = await einladen(rolle, g, fuer.trim(), k?.id);
 		fehler = {};
 		if (e.art === 'ok') {
 			ergebnis = {
-				titel: `Link für ${fuer.trim() || rolleText(rolle, gruppenname(g))}`,
+				titel: `Link für ${fuer.trim() || (k ? `${ROLLE_TEXT[rolle]}: ${kindName(k)}` : rolleText(rolle, gruppenname(g)))}`,
 				link: zuLink(e.daten.code),
 				bis: e.daten.bis,
 				einmal: true
@@ -116,7 +142,34 @@
 		await laden();
 	}
 
-	let ablehnen = $state<Uebersicht['anfragen'][number]>();
+	type Anfrage = Uebersicht['anfragen'][number];
+	const wer = (a: Anfrage) => `${a.vorname} ${a.nachname}`.trim();
+	/** Bestätigen verbindet das Konto mit einem Kind: neu anlegen oder ausdrücklich eines wählen. */
+	const NEU = 'neu';
+	let bestaetigen = $state<Anfrage>();
+	let bestaetigenOffen = $state(false);
+	let zuKind = $state('');
+	const ausGruppe = $derived(
+		kinder.filter((k) => bestaetigen && k.gruppen.includes(bestaetigen.gruppe))
+	);
+	const gleicherName = (a: Anfrage) =>
+		kinder.some((k) => k.gruppen.includes(a.gruppe) && klein(kindName(k)) === klein(wer(a)));
+	function bestaetigenOeffnen(a: Anfrage) {
+		bestaetigen = a;
+		// Gibt es den Namen schon, wählt die Leitung selbst: Die Verknüpfung öffnet die Notfallkarte.
+		zuKind = wer(a) && !gleicherName(a) ? NEU : '';
+		bestaetigenOffen = true;
+	}
+	async function bestaetigenSenden() {
+		if (!bestaetigen) return;
+		if (!zuKind) return 'Bitte wähle, um welches Kind es geht.';
+		const e = await anfrageBeantworten(bestaetigen.id, true, zuKind === NEU ? undefined : zuKind);
+		if (e.art !== 'ok') return fehlerText(e);
+		melden('Bestätigt.');
+		await laden();
+	}
+
+	let ablehnen = $state<Anfrage>();
 	let ablehnenOffen = $state(false);
 
 	const HOECHSTENS = 60;
@@ -159,7 +212,10 @@
 
 <svelte:head><title>Einladen · Jungschar-Hub</title></svelte:head>
 
-<RueckLink href={resolve('/konto')} text="Konto & Sicherheit" />
+<RueckLink
+	href={resolve(sitzung.angemeldet ? '/konto' : '/einloggen')}
+	text={sitzung.angemeldet ? 'Konto & Sicherheit' : 'Dein Konto'}
+/>
 <SeitenKopf titel="Einladen" untertitel="Neue Konten für Familien und Leitung." />
 
 <div class="seite">
@@ -185,11 +241,15 @@
 							<div class="inhalt">
 								<strong>{a.name}</strong>
 								<span class="leise">{a.email}</span>
-								<span class="leise">{rolleText(a.art, gruppenname(a.gruppe))}</span>
+								<span class="leise"
+									>{a.art === 'eltern' && wer(a) ? `Elternteil von ${wer(a)}` : ROLLE_TEXT[a.art]}, {gruppenname(
+										a.gruppe
+									)}</span
+								>
 							</div>
 							<div class="knoepfe">
 								<Knopf
-									aria-label="Ablehnen: {a.name}"
+									aria-label="Ablehnen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
 									onclick={() => {
 										ablehnen = a;
 										ablehnenOffen = true;
@@ -197,9 +257,8 @@
 								>
 								<Knopf
 									variante="haupt"
-									aria-label="Bestätigen: {a.name}"
-									onclick={() => void tun(anfrageBeantworten(a.id, true), 'Bestätigt.')}
-									>Bestätigen</Knopf
+									aria-label="Bestätigen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
+									onclick={() => bestaetigenOeffnen(a)}>Bestätigen</Knopf
 								>
 							</div>
 						</li>
@@ -236,7 +295,7 @@
 			<div class="zwei">
 				<section class="karte" aria-labelledby="t-link">
 					<h2 id="t-link">Eine Person einladen</h2>
-					<p class="leise">Der Link gilt einmal und gibt die Rolle sofort.</p>
+					<p class="leise">Der Link gilt einmal und wirkt sofort.</p>
 					<form onsubmit={linkErstellen} novalidate>
 						<div class="feld">
 							<label for="ein-rolle">Rolle</label>
@@ -248,6 +307,27 @@
 								onwahl={(w) => (rolle = w as RollenArt)}
 							/>
 						</div>
+						{#if fuerKind}
+							{#if kinderWahl.length}
+								<div class="feld">
+									<label for="ein-kind">{rolle === 'eltern' ? 'Kind' : 'Mitglied'}</label>
+									<Klappwahl
+										id="ein-kind"
+										art="feld"
+										platzhalter="Bitte wählen"
+										wert={kind}
+										optionen={kinderWahl}
+										onwahl={(w) => (kind = w)}
+									/>
+								</div>
+							{:else}
+								<p>
+									Leg zuerst das Kind unter <a href={resolve('/konto/gruppen')}
+										>Gruppen und Kinder</a
+									> an, oder nimm den Gruppen-Code.
+								</p>
+							{/if}
+						{/if}
 						{#if jeGruppe}
 							<div class="feld">
 								<label for="ein-gruppe">Gruppe</label>
@@ -308,7 +388,7 @@
 							<div class="inhalt">
 								<strong>{was}</strong>
 								<span class="leise"
-									>{e.fuer
+									>{e.kindname ? `Kind: ${e.kindname}, ` : ''}{e.fuer
 										? `${rolleText(e.rolle as RollenArt, gruppenname(e.gruppe))}, `
 										: ''}gültig bis {tag(e.bis)}</span
 								>
@@ -341,8 +421,10 @@
 								<strong>{k.name}{k.ich ? ' (du)' : ''}</strong>
 								<span class="leise">{k.email}</span>
 								<span class="leise"
-									>{k.rollen.map((r) => rolleText(r.art, gruppenname(r.gruppe))).join(' · ') ||
-										'Noch keine Rolle'}</span
+									>{[
+										...k.rollen.map((r) => rolleText(r.art, gruppenname(r.gruppe))),
+										...(k.kinder.length ? [`Verbunden mit ${k.kinder.join(', ')}`] : [])
+									].join(' · ') || 'Noch keine Rolle'}</span
 								>
 							</div>
 							{#if !k.testkonto && !k.ich}
@@ -385,7 +467,40 @@
 		if (ablehnen) void tun(anfrageBeantworten(ablehnen.id, false), 'Abgelehnt.');
 	}}
 >
-	Hat {ablehnen?.name} sonst keine Rolle, wird das Konto gleich gelöscht.
+	Hat {ablehnen?.name} sonst keine Rolle und kein verbundenes Kind, wird das Konto gleich gelöscht.
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={bestaetigenOffen}
+	titel="Anfrage bestätigen"
+	bestaetigenText="Bestätigen"
+	absenden={bestaetigenSenden}
+>
+	{#if bestaetigen}
+		<div class="waehlen">
+			<p>
+				<strong>{bestaetigen.name}</strong> sieht danach Daten und Notfallkarte des Kindes. Bestätige
+				nur, wenn du die Person kennst.
+			</p>
+			<div class="feld">
+				<label for="zu-kind">{bestaetigen.art === 'eltern' ? 'Kind' : 'Mitglied'}</label>
+				<Klappwahl
+					id="zu-kind"
+					art="feld"
+					platzhalter="Bitte wählen"
+					wert={zuKind}
+					optionen={[
+						...(wer(bestaetigen) ? [{ wert: NEU, text: `Neu anlegen: ${wer(bestaetigen)}` }] : []),
+						...ausGruppe.map((k) => ({ wert: k.id, text: `Gibt es schon: ${kindName(k)}` }))
+					]}
+					onwahl={(w) => (zuKind = w)}
+				/>
+			</div>
+			{#if gleicherName(bestaetigen)}
+				<p class="leise">Diesen Namen gibt es in der Gruppe schon. Ist es dasselbe Kind?</p>
+			{/if}
+		</div>
+	{/if}
 </Bestaetigung>
 
 <dialog
@@ -521,6 +636,11 @@
 	.feld label {
 		font-weight: 700;
 		font-size: var(--text-mittel);
+	}
+	.waehlen {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
 	}
 	.liste {
 		list-style: none;

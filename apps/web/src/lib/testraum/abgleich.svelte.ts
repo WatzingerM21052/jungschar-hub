@@ -413,6 +413,13 @@ export async function kontoAusloggen(ueberall = false): Promise<boolean> {
 	return true;
 }
 
+/** Eingeladenes Konto mit abgelaufener Sitzung: am Gerät vergessen, damit man sich neu einloggen kann. */
+export function kontoVergessen(): void {
+	if (server.status !== 'aus') return;
+	kontoMerken(null);
+	server.konto = null;
+}
+
 /** Vergisst den Code. Die Daten am Server bleiben. */
 export async function trennen(): Promise<void> {
 	if (geaendert.size) await jetztSpeichern();

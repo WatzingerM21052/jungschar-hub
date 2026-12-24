@@ -48,6 +48,10 @@
 	 * schon geprüft und als gelungen gezeigt). Ohne `rueckmeldung` (reine
 	 * Ansichten, „Fertig“, „Weiter“) bleibt alles wie bisher. In Unit-Tests ist
 	 * die Dauer 0, es geht also sofort weiter.
+	 *
+	 * `absenden` (24.12.) für alles, was der Server erst annehmen muss: Der Dialog
+	 * wartet auf die Antwort und bleibt mit dem Fehlertext offen, wenn es nicht
+	 * geklappt hat. So geht keine Eingabe verloren.
 	 */
 	let {
 		offen = $bindable(false),
@@ -57,6 +61,7 @@
 		abbrechen = true,
 		gefaehrlich = false,
 		pruefen,
+		absenden,
 		onbestaetigen,
 		onschliessen,
 		fokusZiel,
@@ -78,7 +83,9 @@
 		gefaehrlich?: boolean;
 		/** Gibt false zurück, wenn die Eingaben im Dialog nicht passen: Er bleibt dann offen. */
 		pruefen?: () => boolean;
-		onbestaetigen: () => void;
+		/** Schickt an den Server. Ergebnis: Fehlertext, oder nichts, wenn es geklappt hat. */
+		absenden?: () => Promise<string | undefined>;
+		onbestaetigen?: () => void;
 		/**
 		 * P9f2b Review W4: wenn der Dialog ohne den Hauptknopf zugeht (Abbrechen,
 		 * Kreuz, Escape, Klick daneben), z. B. um auch dann zu speichern.
@@ -154,12 +161,34 @@
 		laeuft = false;
 		perHauptknopf = true;
 		offen = false;
-		onbestaetigen();
+		onbestaetigen?.();
 	}
 
-	function bestaetigen() {
-		if (laeuft) return;
+	/** Der Server hat noch nicht geantwortet. */
+	let wartet = $state(false);
+	let absage = $state<string>();
+	$effect(() => {
+		if (offen) absage = undefined;
+	});
+
+	async function bestaetigen() {
+		if (laeuft || wartet) return;
 		if (pruefen && !pruefen()) return;
+		if (absenden) {
+			wartet = true;
+			absage = undefined;
+			let e: string | undefined;
+			try {
+				e = await absenden();
+			} catch {
+				e = 'Das hat nicht geklappt. Versuche es noch einmal.';
+			} finally {
+				wartet = false;
+			}
+			if (e) absage = e;
+			else abschliessen();
+			return;
+		}
 		const ms = rueckmeldung ? (dauer ?? (imTest() ? 0 : RUECK_DAUER[rueckmeldung])) : 0;
 		if (ms <= 0) {
 			abschliessen();
@@ -171,7 +200,7 @@
 
 	/** Abbrechen, Kreuz und Klick daneben zählen nicht, solange die Rückmeldung läuft. */
 	function schliessen() {
-		if (!laeuft) offen = false;
+		if (!laeuft && !wartet) offen = false;
 	}
 
 	// Von außen zugemacht, während die Rückmeldung läuft: Aktion sofort ausführen.
@@ -183,7 +212,7 @@
 		if (timer === undefined) return;
 		clearTimeout(timer);
 		timer = undefined;
-		onbestaetigen();
+		onbestaetigen?.();
 	});
 </script>
 
@@ -194,7 +223,7 @@
 	data-groesse={groesse}
 	oncancel={(e) => {
 		// Escape während der Rückmeldung: Der Tipp gilt schon, nicht abbrechen.
-		if (laeuft) e.preventDefault();
+		if (laeuft || wartet) e.preventDefault();
 	}}
 	onclose={() => {
 		// Das close-Ereignis kommt verzögert. Ist der Dialog inzwischen wieder offen
@@ -223,6 +252,7 @@
 			</div>
 		</div>
 		{#if children}<div class="text">{@render children()}</div>{/if}
+		{#if absage}<p class="absage" role="alert">{absage}</p>{/if}
 		{#if fuss}<div class="fuss">{@render fuss()}</div>{/if}
 		<div class="knoepfe">
 			{#if abbrechen}<button
@@ -236,13 +266,13 @@
 				class={['bestaetigen', rueckmeldung && `rm-${rueckmeldung}`]}
 				class:gefaehrlich
 				class:laeuft
-				aria-disabled={laeuft || undefined}
-				onclick={bestaetigen}
+				aria-disabled={laeuft || wartet || undefined}
+				onclick={() => void bestaetigen()}
 				>{#if rueckmeldung}<span class="bestaetigen-text">{bestaetigenText}</span><Rueckmeldung
 						art={rueckmeldung}
 						ton={RUECK_NEUTRAL.includes(rueckmeldung) ? 'neutral' : 'gut'}
 						aktiv={laeuft}
-					/>{:else}{bestaetigenText}{/if}</button
+					/>{:else}{wartet ? 'Einen Moment …' : bestaetigenText}{/if}</button
 			>
 		</div>
 		<button
@@ -259,6 +289,13 @@
 </dialog>
 
 <style>
+	.absage {
+		margin: 0;
+		padding: 0 var(--abstand-5);
+		color: var(--warnung);
+		font-weight: 700;
+		line-height: 1.5;
+	}
 	dialog {
 		border: none;
 		padding: 0;

@@ -1,6 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import type { Regel } from './bremse';
-import { alsBase64, ausBase64, zufall, type Pfeffer } from './krypto';
+import { alsBase64, entschluesseln, verschluesseln, zufall, type Pfeffer } from './krypto';
 
 /*
  * Zweiter Faktor (Entscheidung 0008): Code-App nach RFC 6238 (SHA-1, 6 Stellen,
@@ -9,7 +9,6 @@ import { alsBase64, ausBase64, zufall, type Pfeffer } from './krypto';
  */
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const GEHEIMNIS_BYTES = 20;
-const IV_BYTES = 12;
 const SCHRITT_MS = 30_000;
 const NOTFALLCODES = 10;
 const NOTFALL_ZEICHEN = 12;
@@ -52,34 +51,6 @@ export async function totp(geheimnis: Uint8Array<ArrayBuffer>, schritt: number):
 }
 export const schrittVon = (ms: number): number => Math.floor(ms / SCHRITT_MS);
 
-const aesKey = async (pfeffer: Pfeffer, zugang: string) =>
-	crypto.subtle.importKey(
-		'raw',
-		new Uint8Array(await pfeffer('faktor', zugang)),
-		'AES-GCM',
-		false,
-		['encrypt', 'decrypt']
-	);
-const gebunden = (iv: Uint8Array<ArrayBuffer>, zugang: string) => ({
-	name: 'AES-GCM',
-	iv,
-	additionalData: new TextEncoder().encode(zugang)
-});
-async function verschluesseln(pfeffer: Pfeffer, zugang: string, klar: Uint8Array<ArrayBuffer>) {
-	const iv = zufall(IV_BYTES);
-	const zu = await crypto.subtle.encrypt(gebunden(iv, zugang), await aesKey(pfeffer, zugang), klar);
-	return `${alsBase64(iv)}.${alsBase64(new Uint8Array(zu))}`;
-}
-async function entschluesseln(pfeffer: Pfeffer, zugang: string, wert: string) {
-	const [a, b] = wert.split('.');
-	const iv = ausBase64(a, IV_BYTES);
-	const zu = ausBase64(b, GEHEIMNIS_BYTES + 16);
-	if (!iv || !zu) throw new Error('Geheimnis unlesbar');
-	return new Uint8Array(
-		await crypto.subtle.decrypt(gebunden(iv, zugang), await aesKey(pfeffer, zugang), zu)
-	);
-}
-
 /** Neues Geheimnis hinterlegen; gilt erst nach `aktivieren`. `null`: Es gibt schon einen Faktor. */
 export async function vorbereiten(
 	db: D1Database,
@@ -94,7 +65,7 @@ export async function vorbereiten(
 				geheimnis = ?2, pfeffer = ?3, erstellt = ?4, letzter_schritt = 0
 			WHERE aktiv_seit IS NULL RETURNING zugang`
 		)
-		.bind(zugang, await verschluesseln(pfeffer, zugang, geheimnis), FASSUNG, Date.now())
+		.bind(zugang, await verschluesseln(pfeffer, 'faktor', zugang, geheimnis), FASSUNG, Date.now())
 		.first();
 	return r ? base32(geheimnis) : null;
 }
@@ -128,7 +99,7 @@ export async function appCodePruefen(
 		.bind(zugang)
 		.first<{ geheimnis: string; aktiv_seit: number | null }>();
 	if (!f || (f.aktiv_seit !== null) !== aktiv) return 'code-falsch';
-	const geheimnis = await entschluesseln(pfeffer, zugang, f.geheimnis);
+	const geheimnis = await entschluesseln(pfeffer, 'faktor', zugang, f.geheimnis);
 	const jetzt = schrittVon(Date.now());
 	let treffer = 0;
 	// Uhren gehen nie ganz gleich: Der Code davor und danach gilt auch.

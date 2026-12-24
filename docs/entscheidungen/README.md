@@ -57,3 +57,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0008](0008-zweiter-faktor.md) | Zweiter Faktor: Code-App und Notfallcodes | angenommen |
 | [0009](0009-passkeys.md) | Passkeys | angenommen |
 | [0010](0010-einladungen-und-rollen.md) | Einladungen und Rollen | angenommen |
+| [0011](0011-rechte-gruppen-und-kinder.md) | Rechte am Server: Gruppen und Kinder | angenommen |

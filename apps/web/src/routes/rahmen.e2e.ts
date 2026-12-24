@@ -5,6 +5,7 @@ import {
 	angemeldetAls as imProfilMenue,
 	expect,
 	hauptnavigation,
+	leisteAufklappen,
 	kontoWechseln,
 	test
 } from '../lib/e2e-hilfen';
@@ -38,7 +39,10 @@ test('Jugendliche: eigenes Konto, gleiche vier Punkte wie Eltern', async ({ page
 	await kontoWechseln(page, /Jugendliche\*r/);
 	await expect(page).toHaveURL(/\/$/);
 	if (amHandy(page)) await hauptpunkte(page, ['Start', 'Kalender', 'Aktivitäten', 'Menü']);
-	else await expect(hauptnavigation(page).getByRole('link', { name: 'Minis' })).toBeVisible();
+	else {
+		await leisteAufklappen(page);
+		await expect(hauptnavigation(page).getByRole('link', { name: 'Minis' })).toBeVisible();
+	}
 	await expect(hauptnavigation(page).getByRole('link', { name: 'Leitungsraum' })).toHaveCount(0);
 	await angemeldetAls(page, 'Sophie');
 });

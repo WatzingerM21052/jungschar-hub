@@ -68,6 +68,14 @@ export async function filterAufklappen(page: Page) {
 export const hauptnavigation = (page: Page) =>
 	page.getByRole('navigation', { name: 'Hauptnavigation' }).locator('visible=true');
 
+/** PC-Seitenleiste: Offen ist nur die Kategorie der Seite (24.12.). Öffnet auch alle anderen. */
+export async function leisteAufklappen(page: Page) {
+	if (amHandy(page)) return;
+	const pfeile = hauptnavigation(page).getByRole('button', { name: / aufklappen$/ });
+	await expect(hauptnavigation(page)).toBeVisible();
+	while (await pfeile.count()) await pfeile.first().click();
+}
+
 /** Das Profilbild rechts in der Kopfleiste (Rework P4), nur das sichtbare. */
 export const profilbild = (page: Page) => page.getByRole('button', { name: 'Profilmenü öffnen' });
 
@@ -198,6 +206,7 @@ export async function ueberMehr(page: Page, ziel: string, ueberschrift = ziel) {
 			.getByRole('link', { name: beginntMit(ziel) })
 			.click();
 	} else {
+		await leisteAufklappen(page);
 		await hauptnavigation(page)
 			.getByRole('link', { name: einzelnAmPc[ziel] ?? ziel, exact: true })
 			.click();
@@ -224,6 +233,7 @@ export async function ueberAktivitaeten(page: Page, ziel: 'Aktionen' | 'Minis') 
 			.getByRole('link', { name: beginntMit(ziel) })
 			.click();
 	} else {
+		await leisteAufklappen(page);
 		// exakt: sonst träfe „Minis“ auch den Minis-Dienstplan der Leitung (Rework P3).
 		await hauptnavigation(page).getByRole('link', { name: ziel, exact: true }).click();
 	}

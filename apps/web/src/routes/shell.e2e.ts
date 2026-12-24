@@ -1,4 +1,12 @@
-import { alsLeitung, amHandy, expect, hauptnavigation, profilbild, test } from '../lib/e2e-hilfen';
+import {
+	alsLeitung,
+	amHandy,
+	expect,
+	hauptnavigation,
+	leisteAufklappen,
+	profilbild,
+	test
+} from '../lib/e2e-hilfen';
 
 /*
  * Shell PC (Rework P3, Spez. §7): drei Zustände der Seitenleiste, einklappbare
@@ -49,24 +57,27 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 	}) => {
 		await page.goto('/');
 		const nav = hauptnavigation(page);
-		await nav.getByRole('button', { name: 'Entdecken zuklappen' }).click();
-		await expect(nav.getByRole('link', { name: 'Fundbüro' })).toBeHidden();
-		await page.reload();
-		await expect(hauptnavigation(page).getByRole('link', { name: 'Fundbüro' })).toBeHidden();
+		// Auf der Startseite ist alles zu, von Hand geht jede Kategorie auf.
+		await expect(nav.getByRole('link', { name: 'Kalender' })).toBeVisible();
+		await expect(nav.getByRole('button', { name: / zuklappen$/ })).toHaveCount(0);
+		await nav.getByRole('button', { name: 'Aktivitäten aufklappen' }).click();
+		await expect(nav.getByRole('link', { name: 'Minis', exact: true })).toBeVisible();
 		await hauptnavigation(page).getByRole('link', { name: 'Entdecken', exact: true }).click();
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entdecken');
 		await expect(
 			hauptnavigation(page).getByRole('link', { name: 'Entdecken', exact: true })
 		).toHaveAttribute('aria-current', 'page');
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Fundbüro' })).toBeVisible();
+		await expect(nav.getByRole('button', { name: 'Aktivitäten aufklappen' })).toBeVisible();
 		// Danach wieder zuklappbar, kein Knopf bleibt ohne Wirkung.
 		await hauptnavigation(page).getByRole('button', { name: 'Entdecken zuklappen' }).click();
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Fundbüro' })).toBeHidden();
+		// Zurück auf die Startseite: wieder alles zu.
+		await nav.getByRole('link', { name: 'Start', exact: true }).click();
+		await expect(nav.getByRole('button', { name: / zuklappen$/ })).toHaveCount(0);
 	});
 
-	test('direkt geladen in einer zugeklappten Kategorie: sie ist offen', async ({ page }) => {
-		await page.goto('/');
-		await hauptnavigation(page).getByRole('button', { name: 'Entdecken zuklappen' }).click();
+	test('direkt geladen: Die Kategorie der Seite ist offen', async ({ page }) => {
 		await page.goto('/galerie');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Galerie');
 		const galerie = hauptnavigation(page).getByRole('link', { name: 'Galerie' });
@@ -119,8 +130,11 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		const nav = hauptnavigation(page);
 		const marke = nav.getByRole('link', { name: /^Jungschar-Hub/ });
 		await expect(marke).toBeVisible();
-		// Die offene Leiste der Eltern ist höher als das Fenster und scrollt in sich.
+		await leisteAufklappen(page);
+		// Die ganz offene Leiste der Eltern ist höher als das Fenster und scrollt in sich.
 		expect(await nav.evaluate((n) => n.scrollHeight > n.clientHeight)).toBe(true);
+		// Das Aufklappen hat nach unten gescrollt; ganz oben darf nichts gestaucht sein.
+		await nav.evaluate((n) => n.scrollTo(0, 0));
 		const box = (await marke.boundingBox())!;
 		expect(box.y).toBeGreaterThanOrEqual(0);
 		const logo = (await marke.locator('img').boundingBox())!;
@@ -129,7 +143,7 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 	});
 
 	test('Pfeil per Tastatur', async ({ page }) => {
-		await page.goto('/kalender');
+		await page.goto('/minis');
 		const pfeil = hauptnavigation(page).getByRole('button', { name: 'Aktivitäten zuklappen' });
 		await pfeil.focus();
 		await page.keyboard.press('Enter');

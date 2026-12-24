@@ -113,6 +113,7 @@ describe('GL zugleich Elternteil: Leitungsraum, Stammblatt, Seitenleiste', () =>
 		await expect
 			.element(page.getByRole('link', { name: 'Mein Bereich', exact: true }))
 			.toBeVisible();
+		await page.getByRole('button', { name: 'Mein Bereich aufklappen' }).click();
 		await expect.element(page.getByRole('link', { name: 'Meine Kinder' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Leitungsraum' })).toBeVisible();
 		// Angemeldet bleibt Katrin: seit Rework P4 im Kopf des Profilmenüs, nicht in der Leiste.

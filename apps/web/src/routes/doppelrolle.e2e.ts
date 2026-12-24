@@ -7,6 +7,7 @@ import {
 	expect,
 	filterAufklappen,
 	hauptnavigation,
+	leisteAufklappen,
 	kontoWechseln,
 	test,
 	ueberMehr,
@@ -86,6 +87,7 @@ test('Leitungsraum → Meine Kinder → Ben → zurück, ohne Umleitung (Kette 1
 		await expect(
 			hauptnavigation(page).getByRole('link', { name: 'Mein Bereich', exact: true })
 		).toBeVisible();
+		await leisteAufklappen(page);
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Meine Kinder' })).toBeVisible();
 	}
 });
@@ -226,6 +228,7 @@ test('Kontowechsel auf einer Familienseite zu Theresa: keine Kinder von Huber (K
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Menü');
 		await expect(page.getByRole('main').getByRole('link', { name: /Meine Kinder/ })).toHaveCount(0);
 	} else {
+		await leisteAufklappen(page);
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Mein Bereich' })).toHaveCount(0);
 		await expect(hauptnavigation(page).getByRole('link', { name: 'Meine Kinder' })).toHaveCount(0);
 	}
@@ -256,6 +259,7 @@ test('Paket 3: Katrin öffnet „Neuigkeiten“ im Familienbereich und liest die
 			.getByRole('link', { name: /^Neuigkeiten/ })
 			.click();
 	} else {
+		await leisteAufklappen(page);
 		await hauptnavigation(page).getByRole('link', { name: 'Neuigkeiten', exact: true }).click();
 	}
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neuigkeiten');

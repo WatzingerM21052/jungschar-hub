@@ -32,8 +32,12 @@ export type Einladung = {
 	art: 'person' | 'gruppe';
 	rolle: RollenArt | '';
 	gruppenname: string;
+	/** Gilt die Einladung für ein bestimmtes Kind, sonst leer. */
+	kindname: string;
 	bis: number;
 };
+/** Beim Gruppen-Code: um wen es geht. */
+export type KindName = { vorname: string; nachname: string };
 
 /** Nimmt auch den ganzen eingefügten Link an. */
 export const codeAus = (eingabe: string): string =>
@@ -43,8 +47,8 @@ export const einladungsLink = (seite: string, code: string): string => `${seite}
 
 export const einladungAnsehen = (code: string) =>
 	ruf<Einladung>('/ansehen', { code: codeAus(code) }, 'einladung');
-export const einladungAnnehmen = (code: string, als?: Als) =>
-	ruf<{ ok: true }>('/annehmen', { code: codeAus(code), als }, 'einladung');
+export const einladungAnnehmen = (code: string, als?: Als, kind?: KindName) =>
+	ruf<{ ok: true }>('/annehmen', { code: codeAus(code), als, ...kind }, 'einladung');
 
 export async function registrieren(d: {
 	code: string;
@@ -52,12 +56,13 @@ export async function registrieren(d: {
 	email: string;
 	passwort: string;
 	als?: Als;
+	kind?: KindName;
 }): Promise<Exclude<Ergebnis, { art: 'code' }>> {
 	const neu = await neuesPasswort(d.passwort);
 	if (!neu) return { art: 'geraet' };
 	try {
-		const { name, als } = d;
-		const daten = { code: codeAus(d.code), name, als, email: emailForm(d.email), ...neu };
+		const { name, als, kind } = d;
+		const daten = { code: codeAus(d.code), name, als, ...kind, email: emailForm(d.email), ...neu };
 		const e = await auswerten(await post('/registrieren', daten, undefined, 'einladung'));
 		return e.art === 'code' ? { art: 'netz' } : e;
 	} catch {
@@ -74,6 +79,7 @@ export type Uebersicht = {
 		rolle: RollenArt | '';
 		gruppe: string;
 		fuer: string;
+		kindname: string;
 		bis: number;
 	}[];
 	anfragen: {
@@ -81,6 +87,9 @@ export type Uebersicht = {
 		art: Als;
 		gruppe: string;
 		erstellt: number;
+		/** Name des Kindes bzw. Mitglieds; leer bei alten Anfragen. */
+		vorname: string;
+		nachname: string;
 		name: string;
 		email: string;
 	}[];
@@ -91,6 +100,7 @@ export type Uebersicht = {
 		testkonto: boolean;
 		ich: boolean;
 		rollen: { art: RollenArt; gruppe: string }[];
+		kinder: string[];
 	}[];
 };
 export async function uebersichtHolen(): Promise<Antwort<Uebersicht>> {
@@ -112,11 +122,11 @@ export async function uebersichtHolen(): Promise<Antwort<Uebersicht>> {
 }
 export type Neu = { code: string; bis: number };
 const leitung = <T>(pfad: string, daten: unknown) => ruf<T>(pfad, daten, 'leitung');
-export const einladen = (rolle: RollenArt, gruppe: string, fuer: string) =>
-	leitung<Neu>('/einladen', { rolle, gruppe, fuer });
+export const einladen = (rolle: RollenArt, gruppe: string, fuer: string, kind?: string) =>
+	leitung<Neu>('/einladen', { rolle, gruppe, fuer, kind });
 export const gruppenCodeErstellen = (gruppe: string) => leitung<Neu>('/gruppencode', { gruppe });
 export const zurueckziehen = (id: string) => leitung<{ ok: true }>('/zurueckziehen', { id });
-export const anfrageBeantworten = (id: string, annehmen: boolean) =>
-	leitung<{ ok: true }>('/anfrage', { id, annehmen });
+export const anfrageBeantworten = (id: string, annehmen: boolean, kind?: string) =>
+	leitung<{ ok: true }>('/anfrage', { id, annehmen, kind });
 export const kontoEntfernen = (id: string, email: string, passwort: string, code?: string) =>
 	mitPasswort<{ ok: true }>('/entfernen', email, passwort, code, { id }, 'leitung');

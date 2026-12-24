@@ -225,7 +225,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					},
 					{
 						titel: 'Kinder und Jugendliche',
-						text: 'Vor- und Nachname, Geburtsdatum, Gruppen, Abholung und Erlaubnisse aus dem Stammblatt.'
+						text: 'Vor-, Nach- und Rufname, Geburtsdatum, T-Shirt-Größe, Gruppen, Abholung und Erlaubnisse aus dem Stammblatt.'
 					},
 					{
 						titel: 'Notfall- und Gesundheitsdaten',

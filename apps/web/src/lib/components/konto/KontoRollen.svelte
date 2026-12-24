@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { LEITUNG, rolleText } from '#lib/testraum/einladungen.ts';
+	import { kontoVergessen, server } from '#lib/testraum/abgleich.svelte.ts';
 	import { kontoLaden, kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
 
 	/* Rollen des eingeloggten Kontos am Server (Entscheidung 0010), unabhängig von der Testperson. */
@@ -20,6 +22,14 @@
 			>Dein Konto lässt sich gerade nicht laden. Prüfe deine Verbindung oder logg dich neu ein.</span
 		>
 		<Knopf onclick={() => void kontoLaden()}>Noch einmal versuchen</Knopf>
+		{#if server.status === 'aus'}
+			<Knopf
+				onclick={() => {
+					kontoVergessen();
+					void goto(resolve('/einloggen'));
+				}}>Neu einloggen</Knopf
+			>
+		{/if}
 	{:else}
 		<div class="inhalt">
 			<span class="etikett">{k.name}</span>
@@ -28,11 +38,19 @@
 				{#each k.rollen as r (r.art + r.gruppe)}
 					<li class="marke">{rolleText(r.art, r.gruppenname)}</li>
 				{/each}
-				{#each k.anfragen as a (a.art + a.gruppenname)}
-					<li class="marke offen">{rolleText(a.art, a.gruppenname)}: wartet auf Bestätigung</li>
+				{#each k.kinder as kind (kind.id)}
+					<li class="marke">
+						{kind.art === 'selbst' ? 'Mitglied' : 'Elternteil von'}
+						{kind.vorname}
+					</li>
+				{/each}
+				{#each k.anfragen as a (a.id)}
+					<li class="marke offen">
+						{a.vorname || rolleText(a.art, '')}, {a.gruppenname}: wartet auf Bestätigung
+					</li>
 				{/each}
 			</ul>
-			{#if !k.rollen.length && !k.anfragen.length}
+			{#if !k.rollen.length && !k.anfragen.length && !k.kinder.length}
 				<span class="leise">Noch keine Rolle.</span>
 			{/if}
 			{#if leitet && !k.stark}
@@ -43,8 +61,16 @@
 				</p>
 			{/if}
 		</div>
-		{#if laedtEin && k.stark}
-			<a class="weiter" href={resolve('/konto/einladen')}>Einladen und Anfragen</a>
+		{#if k.kinder.length || (laedtEin && k.stark)}
+			<div class="wege">
+				{#if k.kinder.length}
+					<a class="weiter" href={resolve('/konto/kinder')}>Daten und Notfallkarte</a>
+				{/if}
+				{#if laedtEin && k.stark}
+					<a class="weiter" href={resolve('/konto/gruppen')}>Gruppen und Kinder</a>
+					<a class="weiter" href={resolve('/konto/einladen')}>Einladen und Anfragen</a>
+				{/if}
+			</div>
 		{/if}
 	{/if}
 </div>
@@ -101,6 +127,11 @@
 		border-radius: var(--radius-mittel);
 		font-size: var(--text-mittel);
 		line-height: 1.5;
+	}
+	.wege {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
 	}
 	.weiter {
 		display: inline-flex;
