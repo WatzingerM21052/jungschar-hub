@@ -50,6 +50,7 @@ describe('Navigation: Zelt-Icon für Aktionen', () => {
 	it('„Aktionen“ zeigt das Zelt (Boden, Eingang, Wimpel), nicht mehr das Dreieck mit Mittelstrich', async () => {
 		anmelden('eltern');
 		render(Seitenleiste);
+		await page.getByRole('button', { name: 'Aktivitäten aufklappen' }).click();
 		const link = page.getByRole('link', { name: /^Aktionen/ }).first();
 		await expect.element(link).toBeInTheDocument();
 		const d = link.element().querySelector('svg path')!.getAttribute('d')!;

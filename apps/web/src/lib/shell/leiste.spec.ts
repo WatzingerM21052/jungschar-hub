@@ -60,20 +60,18 @@ describe('Leistenzustand (Rework P3)', () => {
 		expect(leiste.modus).toBe('kompakt');
 	});
 
-	it('merkt zugeklappte Kategorien, beim Betreten öffnet sich die Kategorie', () => {
+	it('merkt aufgeklappte Kategorien nicht: Nach dem Neuladen gilt nur die Seite (24.12.)', () => {
 		leisteLaden(true);
 		kategorieUmschalten('entdecken');
-		expect(kategorieOffen('entdecken')).toBe(false);
+		expect(kategorieOffen('entdecken')).toBe(true);
+		expect(speicher.has(SPEICHER_SCHLUESSEL)).toBe(false); // Klappen setzt keinen Modus fest
 		leisteZuruecksetzen();
+		// Ein alter Eintrag mit zugeklappten Kategorien stört nicht.
+		speicher.set(SPEICHER_SCHLUESSEL, '{"zu":["entdecken"]}');
 		leisteLaden(true);
 		expect(kategorieOffen('entdecken')).toBe(false);
 		kategorieBetreten('entdecken');
 		expect(kategorieOffen('entdecken')).toBe(true);
-		kategorieUmschalten('entdecken'); // danach normal wieder zuklappbar
-		expect(kategorieOffen('entdecken')).toBe(false);
-		expect(leiste.modus).toBe('offen'); // Klappen setzt keinen Modus fest
-		leisteLaden(false);
-		expect(leiste.modus).toBe('kompakt');
 	});
 
 	it('bricht ohne Speicher oder mit kaputtem Inhalt nicht', () => {
@@ -99,7 +97,7 @@ describe('Leistenzustand (Rework P3)', () => {
 		expect(() => modusSetzen('offen')).not.toThrow();
 		expect(leiste.modus).toBe('offen');
 		expect(() => kategorieUmschalten('entdecken')).not.toThrow();
-		expect(kategorieOffen('entdecken')).toBe(false);
+		expect(kategorieOffen('entdecken')).toBe(true);
 	});
 
 	it('ohne localStorage überhaupt (z. B. alter Browser) gelten die Standardwerte', () => {
@@ -125,18 +123,18 @@ describe('Leistenzustand (Rework P3)', () => {
 		expect(leiste.modus).toBe('offen');
 		breiteGeaendert(false);
 		expect(leiste.modus).toBe('kompakt');
-		// … mit eigener Wahl und zugeklappter Kategorie bleibt beides, auch ohne Speicher.
+		// … mit eigener Wahl und aufgeklappter Kategorie bleibt beides, auch ohne Speicher.
 		kategorieUmschalten('entdecken');
 		leisteUmschalten();
 		expect(leiste.modus).toBe('aus');
 		breiteGeaendert(true);
 		expect(leiste.modus).toBe('aus');
-		expect(kategorieOffen('entdecken')).toBe(false);
+		expect(kategorieOffen('entdecken')).toBe(true);
 		leisteUmschalten();
 		expect(leiste.modus).toBe('kompakt');
 	});
 
-	it('Breitenwechsel ohne eigene Wahl behält die zugeklappten Kategorien', () => {
+	it('Breitenwechsel ohne eigene Wahl behält die aufgeklappten Kategorien', () => {
 		const lesen = vi.fn((k: string) => speicher.get(k) ?? null);
 		vi.stubGlobal('localStorage', {
 			getItem: lesen,
@@ -148,6 +146,6 @@ describe('Leistenzustand (Rework P3)', () => {
 		breiteGeaendert(false);
 		expect(lesen.mock.calls.length).toBe(aufrufe);
 		expect(leiste.modus).toBe('kompakt');
-		expect(kategorieOffen('aktivitaeten')).toBe(false);
+		expect(kategorieOffen('aktivitaeten')).toBe(true);
 	});
 });
