@@ -65,7 +65,11 @@ async function anfrage<T>(code: string, pfad: string, init: RequestInit = {}): P
 		throw new ServerFehler('netz');
 	}
 	if (r.status === 401) throw new ServerFehler('code');
-	if (r.status === 403) throw new ServerFehler('kein-zutritt');
+	if (r.status === 403) {
+		// Nur die Absage unserer API zählt. Eine Sperrseite davor ist eine Störung wie jede andere.
+		const d = (await r.json().catch(() => null)) as { fehler?: string } | null;
+		throw new ServerFehler(d?.fehler === 'kein-zutritt' ? 'kein-zutritt' : 'server');
+	}
 	if (r.status === 409) throw new ServerFehler('zurueckgesetzt');
 	throw new ServerFehler(r.status === 400 || r.status === 413 ? 'abgelehnt' : 'server');
 }

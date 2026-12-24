@@ -345,7 +345,10 @@ describe('Löschen', () => {
 		await rein(c, g);
 		const id = g.id;
 		expect((await b.ruf('/passkeys/loeschen', { id, schluessel: FALSCH })).status).toBe(401);
+		expect((await b.ruf('')).d.stark).toBe(true);
 		expect((await b.ruf('/passkeys/loeschen', { id, schluessel: RICHTIG })).d.passkeys).toEqual([]);
+		// Ohne Passkey und ohne Code-App gelten auch hier keine Leitungsrechte mehr.
+		expect((await b.ruf('')).d.stark).toBe(false);
 		expect([await b.drin(), await c.drin()]).toEqual([true, false]);
 		expect((await rein(browser(), g)).status).toBe(401);
 	});

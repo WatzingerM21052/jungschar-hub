@@ -443,17 +443,28 @@ konto.post('/faktor/notfallcodes', async (c) => {
 	return c.json({ notfallcodes: codes });
 });
 
+/** Ohne Code-App und ohne Passkey schützt nur noch das Passwort: Leitungsrechte gelten dann nicht mehr. */
+const schwaechen = (db: D1Database, id: string) =>
+	db
+		.prepare(
+			`UPDATE sitzungen SET stark = 0 WHERE zugang = ?1
+				AND NOT EXISTS (SELECT 1 FROM zweite_faktoren WHERE zugang = ?1 AND aktiv_seit IS NOT NULL)
+				AND NOT EXISTS (SELECT 1 FROM passkeys WHERE zugang = ?1)`
+		)
+		.bind(id);
+
 konto.post('/faktor/ausschalten', async (c) => {
 	const d = await daten(c as unknown as Context<App>);
 	const z = await bestaetigt(c, d);
 	if (z instanceof Response) return z;
 	const absage = await codePruefen(c, z.id, d.code);
 	if (absage) return absage;
-	await c.env.DB.batch(
-		['zweite_faktoren', 'notfallcodes', 'halbe_anmeldungen'].map((t) =>
+	await c.env.DB.batch([
+		...['zweite_faktoren', 'notfallcodes', 'halbe_anmeldungen'].map((t) =>
 			c.env.DB.prepare(`DELETE FROM ${t} WHERE zugang = ?1`).bind(z.id)
-		)
-	);
+		),
+		schwaechen(c.env.DB, z.id)
+	]);
 	return c.json({ ok: true });
 });
 
@@ -513,7 +524,8 @@ konto.post('/passkeys/loeschen', async (c) => {
 	await db.batch([
 		db.prepare('DELETE FROM passkeys WHERE id = ?1 AND zugang = ?2').bind(String(r.d.id), r.z.id),
 		db.prepare('DELETE FROM halbe_anmeldungen WHERE zugang = ?1').bind(r.z.id),
-		db.prepare('DELETE FROM sitzungen WHERE zugang = ?1 AND abdruck <> ?2').bind(r.z.id, hier)
+		db.prepare('DELETE FROM sitzungen WHERE zugang = ?1 AND abdruck <> ?2').bind(r.z.id, hier),
+		schwaechen(db, r.z.id)
 	]);
 	return c.json({ passkeys: await passkeysVon(db, r.z.id) });
 });

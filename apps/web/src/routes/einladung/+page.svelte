@@ -104,6 +104,8 @@
 		const e = await registrieren({ code, name, email, passwort, als: alsWer() });
 		if (e.art === 'ok') {
 			passwort = nochmal = '';
+			// War das Gerät mit dem Testraum verbunden, lädt die App neu: dann gleich dort, wo es weitergeht.
+			if (server.status !== 'aus') history.replaceState(history.state, '', resolve('/konto'));
 			if ((await eingeloggt(e.email)) === 'ok') schritt = 'fertig';
 			else fehler = { alles: 'Dein Browser erlaubt hier kein Speichern.' };
 		} else if (e.art === 'email-vergeben') fehler = { email: fehlerText(e) };

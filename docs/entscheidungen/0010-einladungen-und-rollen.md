@@ -16,7 +16,7 @@ Bisher gibt es nur das Testkonto. Für den Betrieb braucht jede Person ein eigen
 - **Gruppen-Code:** kurz, für alle Familien einer Gruppe, 14 Tage. Er gibt keine Rolle, nur eine **Anfrage**, die die Leitung bestätigt. Ein neuer Code ersetzt den alten. Leitungsrollen gibt es damit nie.
 - **Rollen stehen in eigenen Tabellen** und nie im Testraum: Admin, Jungschar-Verantwortliche, Gruppenleitung, Minis-Verantwortliche, Elternteil, Mitglied ab 14. Die letzten beiden und die Gruppenleitung gelten je Gruppe.
 - **Wer lädt ein?** Leitung nur der Admin. Familien die Verantwortlichen, Gruppenleitungen nur in ihrer Gruppe. Admin wird niemand per Link.
-- **Leitungsrechte gelten nur in einer starken Sitzung**, also mit Code oder Passkey. Mit dem Passwort allein kann man nur einen zweiten Faktor oder Passkey einrichten. Hat das Konto schon einen Passkey, geht auch das nur damit.
+- **Leitungsrechte gelten nur in einer starken Sitzung**, also mit Code oder Passkey. Mit dem Passwort allein kann man nur einen zweiten Faktor oder Passkey einrichten. Hat das Konto schon einen Passkey, geht auch das nur damit. Fällt beides weg, gelten die Rechte sofort nicht mehr.
 - **Codes stehen nur als HMAC in der Datenbank.** Im Link steht der Code hinter `#`, den Teil schickt der Browser an keinen Server, und die App nimmt ihn gleich aus der Adresszeile.
 - **Die E-Mail ist nicht geprüft**, solange es keinen Mailversand gibt. Deshalb ordnet der Server nie Rechte oder Personen über die E-Mail zu.
 - **Konten löschen** kann der Admin, mit Passwort und, wenn eingeschaltet, Code. Eine abgelehnte Anfrage löscht das Konto, wenn es sonst keine Rolle hat.
@@ -26,5 +26,7 @@ Bisher gibt es nur das Testkonto. Für den Betrieb braucht jede Person ein eigen
 
 - Vergisst eine eingeladene Person ihr Passwort, muss der Admin das Konto bis zum Mailversand löschen und neu einladen.
 - Jede Registrierung speichert Name und E-Mail. Bis zur Freigabe durch Pfarre und Datenschutzreferat werden keine Familien eingeladen.
+- **Der Test-Code muss weg, bevor andere Personen eingeladen werden.** Wer ihn hat, kann das Testkonto neu anlegen, ist damit Admin und sieht Namen und E-Mails aller Konten.
+- Wer einen gültigen Code hat, erfährt beim Registrieren, ob es zu einer E-Mail schon ein Konto gibt. Ohne Mailversand lässt sich das nicht anders lösen.
 - Eine zweite Person als Admin braucht später eine eigene Übergabe.
 - Als Nächstes: Rechte je Bereich mit echten Tabellen, zuerst Gruppen und Kinder.

@@ -268,6 +268,7 @@ describe('Ändern', () => {
 		expect(
 			(await a.ruf('/api/konto/faktor/ausschalten', { schluessel: RICHTIG, code: codes[0] })).status
 		).toBe(200);
+		expect((await a.ruf('/api/konto')).d.stark).toBe(false);
 		expect((await geraet('10.0.0.4').login()).d).toEqual({ email: EMAIL, testkonto: true });
 		for (const t of ['zweite_faktoren', 'notfallcodes', 'halbe_anmeldungen'])
 			expect(await db.prepare(`SELECT count(*) AS n FROM ${t}`).first('n')).toBe(0);
