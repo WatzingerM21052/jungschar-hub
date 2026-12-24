@@ -5,7 +5,7 @@ import { startGruppenstunden, verknuepfteSpiele } from '#lib/demo/gruppenstunden
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { schritte } from '#lib/demo/spiele.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
-import { druckHell } from '#lib/drucken.svelte.ts';
+import { druckBeobachten } from '#lib/drucken.svelte.ts';
 import { DRUCK_SCHLUESSEL, druckWahl, druckWahlSetzen } from '#lib/druckwahl.svelte.ts';
 import SpielSeite from '../../../routes/spiele/[id]/+page.svelte';
 import StundenSeite from '../../../routes/gruppenstunden/[id]/+page.svelte';
@@ -25,7 +25,7 @@ beforeEach(() => {
 	demoZuruecksetzen();
 	anmelden('eltern');
 	druckWahlSetzen({ farbe: 'sw', stunde: 'ablauf' });
-	aufraeumen = druckHell();
+	aufraeumen = druckBeobachten();
 });
 afterEach(() => {
 	aufraeumen();

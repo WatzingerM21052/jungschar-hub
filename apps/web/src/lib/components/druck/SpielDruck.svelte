@@ -11,9 +11,16 @@
 	 * rechts die Schritte groß, darunter Regeln und Platz für Notizen.
 	 */
 	let { spiel, bunt }: { spiel: Spiel; bunt: boolean } = $props();
+
+	/** Spiele mit vielen Regeln enger setzen, damit auch sie auf eine Seite passen. */
+	const dicht = $derived(
+		(spiel.regeln ?? []).reduce((s, r) => s + r.text.length + 60, 0) +
+			schritte(spiel).reduce((s, x) => s + x.length + 40, 0) >
+			950
+	);
 </script>
 
-<DruckBlatt art="Spiel" {bunt} anleitung>
+<DruckBlatt art="Spiel" {bunt} anleitung {dicht}>
 	{#if bunt}<div class="bild"><SpielBild {spiel} breit tag /></div>{/if}
 	<h1 class:mit-bild={bunt}>{spiel.titel}</h1>
 	<p class="kurz">{spiel.kurz}</p>
@@ -86,6 +93,14 @@
 		padding-bottom: 2.5mm;
 		font-size: 11pt;
 		line-height: 1.4;
+	}
+	:global(.druckblatt.dicht) .regeln {
+		margin-top: 4mm;
+	}
+	:global(.druckblatt.dicht) .regeln dl div {
+		padding-bottom: 1.6mm;
+		font-size: 10pt;
+		line-height: 1.32;
 	}
 	.regeln dt {
 		font-weight: 700;

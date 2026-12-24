@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
+import { nurBildschirm } from './nurBildschirm.ts';
 
 /*
  * Block E2b: pdf.js (etwa 1,7 MB) liegt im fertigen Build unverändert unter
@@ -53,6 +54,7 @@ export default defineConfig({
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}`, relative: false }
 		})
 	],
+	css: { postcss: { plugins: [nurBildschirm] } },
 	// App und API unter einer Adresse, wie im Betrieb: `npm run dev:api` daneben starten.
 	server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
 	test: {

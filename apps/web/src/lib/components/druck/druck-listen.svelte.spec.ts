@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { START_REZEPTE } from '#lib/demo/rezepte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
-import { druckHell } from '#lib/drucken.svelte.ts';
+import { druckBeobachten } from '#lib/drucken.svelte.ts';
 import { DRUCK_SCHLUESSEL, druckWahlSetzen } from '#lib/druckwahl.svelte.ts';
 import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 import NotfallblattKnopf from '../leitung/NotfallblattKnopf.svelte';
@@ -29,7 +29,7 @@ let aufraeumen: () => void;
 beforeEach(() => {
 	demoZuruecksetzen();
 	druckWahlSetzen({ farbe: 'sw', stunde: 'ablauf' });
-	aufraeumen = druckHell();
+	aufraeumen = druckBeobachten();
 });
 afterEach(() => {
 	nachDruck();

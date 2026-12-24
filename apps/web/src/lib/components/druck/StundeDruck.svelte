@@ -38,6 +38,12 @@
 	const achtung = $derived(achtungListe(g, spiele));
 	const dabei = $derived(verknuepfteSpiele(g, spiele));
 	const rituale = $derived(verknuepfteRituale(g));
+	/** Volle Stunden enger setzen, damit auch sie auf eine Seite passen. */
+	const dicht = $derived(
+		achtung.reduce((s, a) => s + a.text.length + 40, 0) +
+			g.phasen.reduce((s, p) => s + p.text.length + 90 + (p.spiele?.length ?? 0) * 90, 0) >
+			1500
+	);
 	const start = $derived(
 		g.phasen.map((_, i) => g.phasen.slice(0, i).reduce((s, p) => s + p.minuten, 0))
 	);
@@ -92,7 +98,7 @@
 			</ul>
 		</section>
 	{/if}
-	<div class="spalten">
+	<div class="spalten" class:dicht>
 		<div>
 			<h2>Ablauf</h2>
 			<ol class="phasen">
@@ -166,7 +172,7 @@
 
 <style>
 	.oben {
-		margin-top: 5mm;
+		margin-top: 4mm;
 	}
 	.oben.bunt {
 		display: grid;
@@ -219,7 +225,7 @@
 		display: grid;
 		grid-template-columns: 17mm minmax(0, 1fr) 4mm;
 		gap: 3mm;
-		padding: 2.3mm 0;
+		padding: 1.8mm 0;
 		border-top: 0.25mm solid var(--haarlinie);
 		font-size: 10.5pt;
 		line-height: 1.36;
@@ -240,11 +246,26 @@
 		margin-top: 0.8mm !important;
 	}
 	.phasen .dazu {
-		margin-top: 1.6mm !important;
-		padding: 1.4mm 2.8mm !important;
+		margin-top: 1.2mm !important;
+		padding: 1mm 2.8mm !important;
 		border: 0.25mm solid var(--ton-rand);
 		border-radius: 2.3mm;
 		background: var(--ton-flaeche);
+	}
+	.dicht {
+		margin-top: 3.5mm;
+	}
+	.dicht .phasen li {
+		padding: 1.2mm 0;
+		font-size: 9.7pt;
+		line-height: 1.28;
+	}
+	.dicht .phasen h3 {
+		font-size: 12pt;
+	}
+	.dicht .phasen .dazu {
+		margin-top: 0.8mm !important;
+		padding: 0.6mm 2.4mm !important;
 	}
 	.anleitungen {
 		break-before: page;

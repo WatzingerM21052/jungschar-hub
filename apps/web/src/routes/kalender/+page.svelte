@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { druck } from '#lib/drucken.svelte.ts';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { listeMerken } from '#lib/listeMerken.ts';
@@ -394,7 +393,7 @@
 {/snippet}
 
 {#if ansicht === 'liste'}
-	<div class="listen-bereich" class:mit-monat={breit && !druck.an}>
+	<div class="listen-bereich" class:mit-monat={breit}>
 		<div class="listen-spalte">
 			{#if liste.length === 0}
 				<Leer
@@ -427,7 +426,7 @@
 			{/if}
 		</div>
 		<!-- Nur am großen Bildschirm im Dokument, damit am Handy nichts Unsichtbares vorgelesen wird. -->
-		{#if breit && !druck.an}
+		{#if breit}
 			<aside class="seitenmonat" aria-label="Monatsübersicht">{@render monatBlock()}</aside>
 		{/if}
 	</div>
@@ -834,6 +833,18 @@
 		.woche.von-rechts,
 		.woche.von-links {
 			animation: none;
+		}
+	}
+	@media print {
+		.listen-bereich.mit-monat {
+			display: block;
+		}
+		.seitenmonat,
+		.werkzeuge,
+		.mehr-tage,
+		.neu,
+		.abo {
+			display: none;
 		}
 	}
 </style>

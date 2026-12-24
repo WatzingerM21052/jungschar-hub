@@ -456,6 +456,13 @@ html[data-scroll-strich]::-webkit-scrollbar {
 	.scroll-strich {
 		display: none;
 	}
+	/* Sonst käme der Anfang einer Farbblende aufs Papier. */
+	*,
+	*::before,
+	*::after {
+		transition: none !important;
+		animation: none !important;
+	}
 }
 
 /* Papier: gleicher Rand für alle Seiten, Druckblätter mit eigenem `@page` gehen vor. */

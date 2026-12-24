@@ -43,7 +43,7 @@
 	 * Bei Nacht steht die Checkliste der Nachtaktionen-Mappe automatisch da,
 	 * dazu Alternative, Lichtstation und gutes Ende der Geschichte.
 	 *
-	 * Drucken (Menü): Regiebuch (diese Seite), Pässe für die Kinder oder
+	 * Drucken (Menü): Kurzfassung, Regiebuch, Pässe für die Kinder oder
 	 * Karten für die Leitung (Rollen bzw. Posten).
 	 */
 	let { data }: PageProps = $props();
@@ -73,12 +73,12 @@
 		abgehakt = [];
 	});
 
-	/* Was gedruckt wird (Druckdialog); danach gilt für Strg+P wieder das Regiebuch. */
-	let druck = $state<'regie' | 'pass' | 'karten'>('regie');
+	/* Was gedruckt wird (Druckdialog); danach gilt für Strg+P wieder die Kurzfassung. */
+	let druck = $state<'kurz' | 'regie' | 'pass' | 'karten'>('kurz');
 	let druckenOffen = $state(false);
 </script>
 
-<svelte:window onafterprint={() => (druck = 'regie')} />
+<svelte:window onafterprint={() => (druck = 'kurz')} />
 <svelte:head
 	><title>{g?.titel ?? 'Spielgeschichte'} · Spielgeschichten · Jungschar-Hub</title></svelte:head
 >
@@ -420,7 +420,13 @@
 	<DruckDialog
 		bind:offen={druckenOffen}
 		umfang={[
-			{ wert: 'regie', text: 'Regiebuch', icon: 'notebook-pen', hinweis: 'für die Spielleitung' },
+			{ wert: 'kurz', text: 'Kurzfassung', icon: 'file-text', hinweis: 'alles auf einer Seite' },
+			{
+				wert: 'regie',
+				text: 'Regiebuch',
+				icon: 'notebook-pen',
+				hinweis: 'ausführlich, mehrere Seiten'
+			},
 			{ wert: 'pass', text: g.pass.titel, icon: 'star', hinweis: 'für die Kinder' },
 			{
 				wert: 'karten',
@@ -431,8 +437,13 @@
 		]}
 		onumfang={(was) => (druck = was)}
 	/>
-	{#if druck === 'regie'}
-		<RegieDruck spielgeschichte={g} spiele={demo.spiele} bunt={druckWahl.farbe === 'bunt'} />
+	{#if druck === 'kurz' || druck === 'regie'}
+		<RegieDruck
+			spielgeschichte={g}
+			spiele={demo.spiele}
+			bunt={druckWahl.farbe === 'bunt'}
+			kurz={druck === 'kurz'}
+		/>
 	{:else}
 		<BogenDruck spielgeschichte={g} was={druck} bunt={druckWahl.farbe === 'bunt'} />
 	{/if}

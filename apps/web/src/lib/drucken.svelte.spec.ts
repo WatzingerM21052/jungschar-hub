@@ -1,31 +1,19 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { druck, druckHell } from './drucken.svelte.ts';
-import { tageszeitAmDokument } from './tageszeitDokument.ts';
+import { druck, druckBeobachten } from './drucken.svelte.ts';
 
-describe('druckHell', () => {
+describe('druckBeobachten', () => {
 	const el = document.documentElement;
-	afterEach(() => {
-		delete el.dataset.modus;
-		delete el.dataset.tageszeit;
-	});
+	afterEach(() => delete el.dataset.modus);
 
-	it('druckt hell und stellt danach Modus und Tageszeit wieder her', async () => {
+	it('meldet den Druck und lässt Modus und Tageszeit am Bildschirm in Ruhe', () => {
 		el.dataset.modus = 'dunkel';
-		const uhrEnde = tageszeitAmDokument();
-		const ende = druckHell();
-		expect(el.dataset.tageszeit).toBe('nacht');
+		const ende = druckBeobachten();
+		const vorher = { ...el.dataset };
 		window.dispatchEvent(new Event('beforeprint'));
-		// Der Beobachter der Tageszeit meldet sich erst danach und darf nichts zurückdrehen.
-		await new Promise((f) => setTimeout(f, 20));
-		expect(el.dataset.modus).toBeUndefined();
-		expect(el.dataset.tageszeit).toBe('vormittag');
 		expect(druck.an).toBe(true);
+		expect({ ...el.dataset }).toEqual(vorher);
 		window.dispatchEvent(new Event('afterprint'));
-		expect(el.dataset.modus).toBe('dunkel');
-		expect(el.dataset.tageszeit).toBe('nacht');
-		expect(el.dataset.druck).toBeUndefined();
 		expect(druck.an).toBe(false);
 		ende();
-		uhrEnde();
 	});
 });
