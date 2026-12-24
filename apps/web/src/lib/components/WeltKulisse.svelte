@@ -19,12 +19,12 @@
 	import { ebenenFuer, lichtFuer, wieseFuer, type EbenenBild } from '#lib/landschaft/ebenen.ts';
 	import { SZENEN, type SzenenBild, type SzenenWelt } from '#lib/landschaft/szenen-liste.ts';
 	import { aktuelleSzene, browserSpeicher, inSaison } from '#lib/landschaft/szenenwahl.ts';
-	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
-	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
+	import type { Tageszeit } from '#lib/tageszeit.ts';
+	import { szeneJetzt, tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
 
 	let { welt }: { welt: ThemeId } = $props();
 
-	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
+	let zeit = $state<Tageszeit>(szeneJetzt());
 	onMount(() => tageszeitBeobachten((z) => (zeit = z)));
 
 	const ebenen = $derived(ebenenFuer(welt, saison()));

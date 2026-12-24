@@ -84,10 +84,10 @@
 	import { onMount } from 'svelte';
 	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { seitenhimmelStil } from '#lib/landschaft/seitenhimmel.ts';
-	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
-	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
+	import type { Tageszeit } from '#lib/tageszeit.ts';
+	import { szeneJetzt, tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
 
-	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
+	let zeit = $state<Tageszeit>(szeneJetzt());
 	onMount(() => tageszeitBeobachten((z) => (zeit = z)));
 	const stil = $derived(seitenhimmelStil(zeit, dunkel()));
 </script>

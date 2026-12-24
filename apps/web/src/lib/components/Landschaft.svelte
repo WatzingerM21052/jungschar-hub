@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { dunkel as modusDunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { saison as saisonJetzt } from '#lib/darstellung/jahreszeit.svelte.ts';
 	import { uhrTageszeit } from '#lib/darstellung/uhr.svelte.ts';
-	import { szenenZeit } from '#lib/tageszeitDokument.ts';
+	import { szeneJetzt } from '#lib/tageszeitDokument.ts';
 	import { asset } from '$app/paths';
 	import { theme as gewaehltesTheme, type ThemeId } from '#lib/darstellung/themes.svelte.ts';
 	import {
@@ -73,9 +72,7 @@
 		return () => clearInterval(takt);
 	});
 	// Im Dunkeln die Nachtfassung (Runde 7.12.), außer eine Uhrzeit ist fest vorgegeben.
-	const zeit = $derived(
-		jetzt ? tageszeitJetzt(jetzt) : szenenZeit(uhrTageszeit(uhr), modusDunkel())
-	);
+	const zeit = $derived(jetzt ? tageszeitJetzt(jetzt) : szeneJetzt(uhrTageszeit(uhr)));
 
 	/** Gras und Ränder: im Sommer ohne Ordner. */
 	const beiwerk = (name: 'wiese' | 'rand-links' | 'rand-rechts') =>

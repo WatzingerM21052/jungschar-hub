@@ -169,12 +169,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { LAGER, lagerStil } from '#lib/landschaft/lager.ts';
-	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
-	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
+	import type { Tageszeit } from '#lib/tageszeit.ts';
+	import { szeneJetzt, tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
 	import { saison } from '#lib/darstellung/jahreszeit.svelte.ts';
 	import { dunkel as modusDunkel } from '#lib/darstellung/modus.svelte.ts';
 
-	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
+	let zeit = $state<Tageszeit>(szeneJetzt());
 	onMount(() => tageszeitBeobachten((z) => (zeit = z)));
 	const f = $derived(LAGER[zeit]);
 </script>

@@ -24,9 +24,8 @@
 	wechselt höchstens einmal je Minute.
 -->
 <script module lang="ts">
-	import { dunkel as modusDunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { uhrTageszeit } from '#lib/darstellung/uhr.svelte.ts';
-	import { szenenZeit } from '#lib/tageszeitDokument.ts';
+	import { szeneJetzt } from '#lib/tageszeitDokument.ts';
 	import {
 		buschel,
 		halme,
@@ -442,9 +441,7 @@
 	});
 
 	// Im Dunkeln die Nachtfassung (Runde 7.12.), außer eine Uhrzeit ist fest vorgegeben.
-	const zeit = $derived(
-		jetzt ? tageszeitJetzt(jetzt) : szenenZeit(uhrTageszeit(uhr), modusDunkel())
-	);
+	const zeit = $derived(jetzt ? tageszeitJetzt(jetzt) : szeneJetzt(uhrTageszeit(uhr)));
 	const h = $derived(HIMMEL[zeit]);
 	const l = $derived(h.land);
 	const uid = $props.id();

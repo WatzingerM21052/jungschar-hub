@@ -64,6 +64,7 @@ export function modusZuruecksetzen(): void {
 }
 
 import { uhrTageszeit } from './uhr.svelte.ts';
+import type { Tageszeit } from '#lib/tageszeit.ts';
 
 const DUNKLES_GERAET = '(prefers-color-scheme: dark)';
 
@@ -76,6 +77,10 @@ export function istDunkel(m: Modus, geraetDunkel: boolean, nachts = false): bool
 }
 
 let geraetDunkel = $state(false);
+
+/** Wäre es mit der jetzigen Wahl zu dieser Tageszeit dunkel? */
+export const dunkelUm = (zeit: Tageszeit): boolean =>
+	istDunkel(gewaehlt, geraetDunkel, zeit === 'nacht');
 
 /** Aufgelöst: Ist die App gerade dunkel (für `theme-color` u. Ä.)? */
 export function dunkel(): boolean {
