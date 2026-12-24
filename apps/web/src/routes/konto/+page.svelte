@@ -6,6 +6,7 @@
 	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import EmailAendern from '#lib/components/konto/EmailAendern.svelte';
+	import Passkeys from '#lib/components/konto/Passkeys.svelte';
 	import ZweiterFaktor from '#lib/components/konto/ZweiterFaktor.svelte';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
@@ -15,8 +16,8 @@
 	 * Konto & Sicherheit (Rework P13, Brief §15; E3, E4, E10): vier Abschnitte in
 	 * fester Reihenfolge: Kontodaten, Passwort, Anmeldemethoden, Gefahrenbereich.
 	 * Links steht, worum es geht, rechts die Karte dazu. In der Testversion
-	 * lässt sich nichts ändern (außer dem zweiten Faktor, wenn man mit einem
-	 * Konto eingeloggt ist, Entscheidung 0008); „E-Mail ändern“ zeigt als Attrappe den
+	 * lässt sich nichts ändern (außer Passkeys und zweitem Faktor, wenn man mit
+	 * einem Konto eingeloggt ist, Entscheidungen 0008 und 0009); „E-Mail ändern“ zeigt als Attrappe den
 	 * Ablauf mit der Rückfrage „Stimmt diese Adresse?“ (E4). Für die Leitung
 	 * ist der zweite Faktor Pflicht (E3), maßgeblich ist die Hauptrolle.
 	 */
@@ -24,7 +25,7 @@
 	const leitung = $derived(konto.rolle === 'leitung');
 	const hinweis = $derived(
 		server.konto
-			? `Hier siehst du die Testperson. Echt ist schon der zweite Faktor: Er gilt für dein Konto ${server.konto}. Der Rest kommt mit dem Echtbetrieb.`
+			? `Hier siehst du die Testperson. Echt sind schon Passkeys und zweiter Faktor: Sie gelten für dein Konto ${server.konto}. Der Rest kommt mit dem Echtbetrieb.`
 			: 'In der Testversion lässt sich hier nichts ändern. Mit dem Echtbetrieb verwaltest du hier deine Adresse, dein Passwort und die Anmeldung selbst.'
 	);
 	let emailOffen = $state(false);
@@ -109,14 +110,17 @@
 		</div>
 		<div class="karte">
 			<div class="zeile">
-				<div class="inhalt">
-					<span class="etikett">Passkey <span class="marke">empfohlen</span></span>
-					<span class="leise"
-						>Anmelden mit Fingerabdruck, Gesicht oder Geräte-PIN, ohne Passwort. Noch keiner
-						eingerichtet.</span
-					>
-				</div>
-				<GesperrtKnopf>Passkey einrichten</GesperrtKnopf>
+				{#if server.konto}
+					<Passkeys email={server.konto} />
+				{:else}
+					<div class="inhalt">
+						<span class="etikett">Passkey <span class="marke">empfohlen</span></span>
+						<span class="leise"
+							>Einloggen mit Fingerabdruck, Gesicht, PIN oder Muster, ohne Passwort.</span
+						>
+					</div>
+					<GesperrtKnopf>Passkey einrichten</GesperrtKnopf>
+				{/if}
 			</div>
 			<div class="zeile">
 				{#if server.konto}

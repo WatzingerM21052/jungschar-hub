@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
 	import LoginFormular from '#lib/components/LoginFormular.svelte';
 	import { eingeloggt, server } from '#lib/testraum/abgleich.svelte.ts';
@@ -76,7 +75,7 @@
 							Eingeloggt als {server.konto}. Wähle, als wer du die App ansehen willst.
 						{:else}
 							Testversion mit erfundenen Daten. Mit dem Testkonto bleiben deine Änderungen
-							gespeichert. Später geht es auch mit Passkey <Erklaerung begriff="passkey" />
+							gespeichert.
 						{/if}
 					</p>
 				</header>

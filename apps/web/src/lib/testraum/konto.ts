@@ -87,6 +87,14 @@ type Absage =
 	| 'abgelaufen'
 	| 'ausgeloggt'
 	| 'schon-aktiv'
+	| 'zu-viele'
+	/** Vom Server abgelehnt: unbekannt, gelöscht oder abgelaufen. */
+	| 'passkey-falsch'
+	/** Beim Anlegen abgelehnt, meist nach zu langer Wartezeit. */
+	| 'passkey-neu'
+	| 'passkey-abgebrochen'
+	| 'passkey-da'
+	| 'passkey-geraet'
 	| 'netz'
 	| 'geraet';
 const VOM_SERVER: readonly string[] = [
@@ -94,7 +102,9 @@ const VOM_SERVER: readonly string[] = [
 	'code-verbraucht',
 	'abgelaufen',
 	'ausgeloggt',
-	'schon-aktiv'
+	'schon-aktiv',
+	'zu-viele',
+	'passkey-falsch'
 ] satisfies Absage[];
 export type Ergebnis =
 	| { art: 'ok'; email: string }
@@ -103,7 +113,7 @@ export type Ergebnis =
 	| { art: Absage }
 	| { art: 'warten'; sekunden: number };
 
-async function post(pfad: string, daten: unknown, code?: string): Promise<Response> {
+export async function post(pfad: string, daten: unknown, code?: string): Promise<Response> {
 	return fetch(`${API}/api/konto${pfad}`, {
 		method: 'POST',
 		headers: {
@@ -117,12 +127,12 @@ async function post(pfad: string, daten: unknown, code?: string): Promise<Respon
 	});
 }
 type Nein = Exclude<Ergebnis, { art: 'ok' | 'code' }>;
-function absage(status: number, d: { fehler?: string; sekunden?: number }): Nein {
+export function absage(status: number, d: { fehler?: string; sekunden?: number }): Nein {
 	if (status === 429) return { art: 'warten', sekunden: d.sekunden ?? 60 };
 	if (d.fehler && VOM_SERVER.includes(d.fehler)) return { art: d.fehler as Absage };
 	return { art: status === 401 || status === 400 ? 'falsch' : 'netz' };
 }
-async function auswerten(r: Response): Promise<Ergebnis> {
+export async function auswerten(r: Response): Promise<Ergebnis> {
 	const d = (await r.json().catch(() => ({}))) as {
 		email?: string;
 		weiter?: string;
@@ -166,10 +176,10 @@ export async function faktorHolen(): Promise<FaktorStand | null> {
 	}
 }
 
-type Antwort<T> = { art: 'ok'; daten: T } | Nein;
-async function faktorRuf<T>(pfad: string, daten: unknown): Promise<Antwort<T>> {
+export type Antwort<T> = { art: 'ok'; daten: T } | Nein;
+export async function ruf<T>(pfad: string, daten: unknown): Promise<Antwort<T>> {
 	try {
-		const r = await post(`/faktor${pfad}`, daten);
+		const r = await post(pfad, daten);
 		const d = (await r.json().catch(() => ({}))) as T & { fehler?: string; sekunden?: number };
 		return r.ok ? { art: 'ok', daten: d } : absage(r.status, d);
 	} catch {
@@ -177,23 +187,24 @@ async function faktorRuf<T>(pfad: string, daten: unknown): Promise<Antwort<T>> {
 	}
 }
 /** Heikle Änderungen brauchen das Passwort noch einmal, auch wenn man eingeloggt ist. */
-async function mitPasswort<T>(
+export async function mitPasswort<T>(
 	pfad: string,
 	email: string,
 	passwort: string,
-	code?: string
+	code?: string,
+	mehr: Record<string, unknown> = {}
 ): Promise<Antwort<T>> {
 	const s = await schluesselZu(email, passwort);
-	return typeof s === 'string' ? faktorRuf<T>(pfad, { schluessel: s, code }) : s;
+	return typeof s === 'string' ? ruf<T>(pfad, { ...mehr, schluessel: s, code }) : s;
 }
 export const faktorBeginnen = (email: string, passwort: string) =>
-	mitPasswort<{ geheimnis: string }>('/beginnen', email, passwort);
+	mitPasswort<{ geheimnis: string }>('/faktor/beginnen', email, passwort);
 export const faktorEinschalten = (code: string) =>
-	faktorRuf<{ notfallcodes: string[] }>('/einschalten', { code });
+	ruf<{ notfallcodes: string[] }>('/faktor/einschalten', { code });
 export const faktorNotfallcodes = (email: string, passwort: string, code: string) =>
-	mitPasswort<{ notfallcodes: string[] }>('/notfallcodes', email, passwort, code);
+	mitPasswort<{ notfallcodes: string[] }>('/faktor/notfallcodes', email, passwort, code);
 export const faktorAusschalten = (email: string, passwort: string, code: string) =>
-	mitPasswort<{ ok: true }>('/ausschalten', email, passwort, code);
+	mitPasswort<{ ok: true }>('/faktor/ausschalten', email, passwort, code);
 
 /** Öffnet die Code-App am selben Gerät. */
 export const otpLink = (geheimnis: string, email: string): string =>
@@ -276,6 +287,15 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		abgelaufen: 'Das hat zu lange gedauert. Bitte logg dich noch einmal ein.',
 		ausgeloggt: 'Deine Sitzung ist abgelaufen. Bitte logg dich neu ein.',
 		'schon-aktiv': 'Der zweite Faktor ist schon eingeschaltet. Lade die Seite neu.',
+		'zu-viele': 'Mehr Passkeys gehen nicht. Lösch zuerst einen, den du nicht mehr brauchst.',
+		'passkey-falsch':
+			'Dieser Passkey gilt hier nicht. Logg dich mit E-Mail und Passwort ein oder nimm einen anderen.',
+		'passkey-neu': 'Das hat nicht geklappt. Bitte bestätige noch einmal, dass du es bist.',
+		'passkey-abgebrochen':
+			'Abgebrochen oder zu lange gewartet. Du kannst es gleich noch einmal versuchen.',
+		'passkey-da': 'Für dieses Gerät gibt es schon einen Passkey.',
+		'passkey-geraet':
+			'Dein Gerät kann hier keinen Passkey verwenden. Schalte eine Bildschirmsperre ein oder nimm einen anderen Browser.',
 		netz: 'Der Server ist gerade nicht erreichbar. Versuche es später noch einmal.',
 		geraet: 'Dein Browser kann das Passwort nicht prüfen. Versuche es mit einem anderen Browser.'
 	}[e.art];

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import {
 		codeOffen,
 		codeSenden,
@@ -7,12 +7,14 @@
 		einloggen,
 		fehlerText
 	} from '#lib/testraum/konto.ts';
+	import { mitPasskeyEinloggen, passkeysMoeglich } from '#lib/testraum/passkeys.ts';
 	import Feld from './Feld.svelte';
+	import Icon from './Icon.svelte';
 	import Knopf from './Knopf.svelte';
 
 	/*
 	 * E-Mail und Passwort (Entscheidung 0007), danach bei eingeschaltetem zweitem
-	 * Faktor der Code (0008). `onfertig` bekommt die E-Mail des Kontos.
+	 * Faktor der Code (0008). Ein Passkey ersetzt beides (0009). `onfertig` bekommt die E-Mail des Kontos.
 	 */
 	let { onfertig }: { onfertig: (email: string) => Promise<string | void> } = $props();
 
@@ -50,9 +52,23 @@
 		beschaeftigt = false;
 	}
 
+	let mitPasskey = $state(false);
+	let passkeyFehler = $state('');
+	onMount(() => void (mitPasskey = passkeysMoeglich()));
+	async function passkey() {
+		if (beschaeftigt) return;
+		beschaeftigt = true;
+		fehler = passkeyFehler = '';
+		const ergebnis = await mitPasskeyEinloggen();
+		if (ergebnis.art === 'ok') passkeyFehler = (await onfertig(ergebnis.email)) ?? '';
+		else if (ergebnis.art !== 'code') passkeyFehler = fehlerText(ergebnis);
+		beschaeftigt = false;
+	}
+
 	async function absenden(e: SubmitEvent) {
 		e.preventDefault();
 		if (beschaeftigt) return;
+		passkeyFehler = '';
 		fehler = email.trim() && passwort ? '' : 'Bitte gib E-Mail und Passwort ein.';
 		if (fehler) return;
 		beschaeftigt = true;
@@ -140,6 +156,14 @@
 		<Knopf variante="haupt" type="submit" disabled={beschaeftigt}
 			>{beschaeftigt ? 'Einen Moment …' : 'Einloggen'}</Knopf
 		>
+		{#if mitPasskey}
+			<Knopf disabled={beschaeftigt} onclick={() => void passkey()}>
+				<span class="mit-zeichen"
+					><Icon name="fingerprint" groesse={20} /> Mit Passkey einloggen</span
+				>
+			</Knopf>
+			<p class="fehler" role="alert">{passkeyFehler}</p>
+		{/if}
 	</form>
 {/if}
 
@@ -150,6 +174,21 @@
 		gap: var(--abstand-3);
 		width: 100%;
 		max-width: 420px;
+	}
+	.mit-zeichen {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--abstand-2);
+	}
+	.fehler {
+		margin: 0;
+		color: var(--warnung);
+		font-size: var(--text-mittel);
+		line-height: 1.45;
+	}
+	.fehler:empty {
+		display: none;
 	}
 	.wege {
 		display: flex;
