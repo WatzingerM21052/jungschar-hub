@@ -35,6 +35,7 @@ export const REGELN: Record<string, Regel> = {
 	anwesenheit: objekt,
 	aufloesungen: mitId,
 	ausgaben: mitId,
+	benachrichtigung: objekt,
 	briefBestaetigt: objekt,
 	briefeZurueckgezogen: nach('brief.id'),
 	dienstwochen: mitId,

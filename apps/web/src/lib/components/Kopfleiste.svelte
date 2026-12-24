@@ -141,6 +141,10 @@
 			display: none;
 		}
 	}
+	/* Das Logo bleibt am Handy gleich groß, sonst fehlt bei großer Schrift der Platz. */
+	.handy .wortmarke {
+		--schrift: 1;
+	}
 	.wortmarke {
 		display: inline-flex;
 		align-items: center;

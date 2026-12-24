@@ -29,6 +29,7 @@ describe('Bilder auf den Karten der Ideenkiste (24.12.)', () => {
 		});
 
 	it('Schalter in den Einstellungen, gemerkt auf dem Gerät', async () => {
+		location.hash = 'listen';
 		await render(Einstellungen);
 		const schalter = page.getByRole('switch', { name: /Bilder auf den Karten/ });
 		await expect.element(schalter).not.toBeChecked();

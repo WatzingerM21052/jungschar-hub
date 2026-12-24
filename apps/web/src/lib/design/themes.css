@@ -4,7 +4,7 @@
  * weitere Theme überschreibt hier nur Variablen unter [data-theme="…"]. Die
  * Blöcke gelten am <html> und an jeder Vorschau mit eigenem `data-theme`.
  *
- * Gewählt wird im Themes-Editor (Einstellungen → Darstellung), gespeichert in
+ * Gewählt wird im Themes-Editor (Einstellungen → Aussehen), gespeichert in
  * `lib/darstellung/themes.svelte.ts`. Kontraste prüft `themes.spec.ts`:
  * Schrift ≥ 4,5:1 auf Fläche und Grund, Gruppen- und Teamfarben ≥ 3:1.
  *

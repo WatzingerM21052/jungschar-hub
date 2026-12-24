@@ -74,14 +74,18 @@ describe('Profilseiten (Rework P4)', () => {
 		await expect.element(haupt().getByText(/Kontoart/)).toBeVisible();
 	});
 
-	it('/einstellungen: Benachrichtigungen, App, Darstellung, Designs (ohne Fotos und Pass)', async () => {
+	it('/einstellungen: vier Bereiche mit ihrem Stand (ohne Fotos und Pass)', async () => {
 		anmelden('eltern');
 		zeigen(Einstellungen);
-		const titel = page
-			.getByRole('heading', { level: 2 })
-			.elements()
-			.map((e) => e.textContent?.trim());
-		expect(titel).toEqual(['Benachrichtigungen', 'App installieren', 'Darstellung', 'Designs']);
+		const bereiche = [
+			...document.querySelectorAll('nav[aria-label="Bereiche der Einstellungen"] strong')
+		].map((e) => e.textContent?.trim());
+		expect(bereiche).toEqual([
+			'Aussehen',
+			'Listen und Seiten',
+			'Benachrichtigungen',
+			'App und Gerät'
+		]);
 		await expect
 			.element(page.getByText('Woran dich die App erinnert und wie sie aussieht.'))
 			.toBeVisible();

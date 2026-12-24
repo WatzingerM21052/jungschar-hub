@@ -18,6 +18,8 @@
 		if (THEMES.indexOf(t) >= 0) theme = t;
 		var z = localStorage.getItem('jh.kirchenzeit');
 		if (ZEITEN.indexOf(z) >= 0) el.setAttribute('data-kirchenzeit', z);
+		var s = localStorage.getItem('jh.schrift');
+		if (s === 'gross' || s === 'sehr-gross') el.setAttribute('data-schrift', s);
 		var m = localStorage.getItem('jh.modus');
 		// „Nach Tageszeit“ (Standard seit 12.12.): dunkel von 21 bis 5 Uhr wie lib/tageszeit.ts;
 		// eine feste Zeit von /muster/tageszeit gewinnt (lib/darstellung/uhr.svelte.ts).

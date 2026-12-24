@@ -163,6 +163,14 @@
 				justify-content: center;
 			}
 		}
+		/* Bei großer Schrift ebenso. */
+		:global(:root[data-schrift]) .zeichen {
+			display: none;
+		}
+		.text strong {
+			hyphens: auto;
+			overflow-wrap: anywhere;
+		}
 		/* Der Pfeil würde in der oberen Reihe in den Reiter darunter zeigen. */
 		.reiter:not(.zwei) .reiter-link[aria-current='page']::after {
 			display: none;

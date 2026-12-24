@@ -15,7 +15,7 @@ import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Einstellungen from '../../../routes/einstellungen/+page.svelte';
 
 /*
- * Themes-Editor (6.12.): Einstellungen → Darstellung öffnet den Dialog
+ * Themes-Editor (6.12.): Einstellungen → Aussehen öffnet den Dialog
  * „Themes“, die Wahl gilt sofort und bleibt auf dem Gerät. Wald ist der
  * Standard und braucht keinen Eintrag im Speicher.
  */
@@ -28,6 +28,7 @@ describe('Themes-Editor', () => {
 	afterEach(() => themeZuruecksetzen());
 
 	it('öffnet sich aus den Einstellungen und wählt sofort', async () => {
+		location.hash = 'aussehen';
 		render(Einstellungen);
 		await expect.element(page.getByText('9 Themes zur Wahl', { exact: false })).toBeVisible();
 		await page.getByRole('button', { name: 'Theme wählen' }).click();
@@ -52,6 +53,7 @@ describe('Themes-Editor', () => {
 
 	it('die Karte zeigt das gewählte Theme', async () => {
 		themeSetzen('alm');
+		location.hash = 'aussehen';
 		render(Einstellungen);
 		await expect.element(page.getByText(/Enzianblau und Bergkamm\. 9 Themes/)).toBeVisible();
 		expect(document.querySelector('.theme-bild [data-theme]')?.getAttribute('data-theme')).toBe(

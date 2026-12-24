@@ -25,6 +25,8 @@ import { eigeneKinder, kinderDesKontos, meineMiniIds } from './familie.svelte';
 import { gruppenName } from './gruppenNamen.svelte';
 import { lokalIso } from './minis';
 import { alleGottesdienste } from './minisAktionen.svelte';
+import { terminErinnerungen } from '../benachrichtigung/modell';
+import { benachrichtigung, meineErinnerungsTermine } from './benachrichtigung.svelte';
 import { minisErinnerung } from './minisErinnerung.svelte';
 import { meineVortagTermine } from './minisExtras.svelte';
 import { demo, demoJetzt, gelesenMerken, meineKennung, meineKennungen } from './zustand.svelte';
@@ -116,7 +118,19 @@ function familienMeldungen(gruppen: string[], aufgaben: Aufgabe[], ab: string): 
 
 /** Alle Meldungen des angemeldeten Benutzerkontos, neueste zuerst, höchstens 30 Tage alt. */
 export function meineMeldungen(jetzt: Date = demoJetzt()): Meldung[] {
-	return zusammenfuehren(demo.meldungen, abgeleitet(jetzt), meineKennungen(), jetzt);
+	const e = benachrichtigung();
+	const leitung = navRolle() === 'leitung';
+	// Nur die Glocke wird still: Aufgaben und Neuigkeiten stehen weiter auf ihren Seiten.
+	const gewuenscht = (m: Meldung) =>
+		(m.art !== 'info' || e.neuigkeiten) &&
+		(!leitung || m.art !== 'anfrage' || e.anfragen) &&
+		(!leitung || m.art !== 'aufgabe' || e.aufgaben);
+	return zusammenfuehren(
+		demo.meldungen,
+		[...abgeleitet(jetzt), ...terminErinnerungen(meineErinnerungsTermine(), e, jetzt)],
+		meineKennungen(),
+		jetzt
+	).filter(gewuenscht);
 }
 
 /** Gelesene Meldungs-IDs des angemeldeten Benutzerkontos. */

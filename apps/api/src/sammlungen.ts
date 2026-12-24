@@ -13,6 +13,7 @@ export const SAMMLUNGEN = [
 	'anwesenheit',
 	'aufloesungen',
 	'ausgaben',
+	'benachrichtigung',
 	'briefBestaetigt',
 	'briefeZurueckgezogen',
 	'dienstwochen',
