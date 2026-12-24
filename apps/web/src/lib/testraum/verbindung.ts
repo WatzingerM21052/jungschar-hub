@@ -36,7 +36,7 @@ export type Seite = { stand: number; epoche: number; voll: boolean; saetze: Zeil
 export type Aenderung = { s: string; id: string; pos: number; j: string | null; basis: number };
 export type Antwort = { stand: number; epoche: number; abgelehnt: Zeile[] };
 
-export type Grund = 'netz' | 'code' | 'zurueckgesetzt' | 'server' | 'abgelehnt';
+export type Grund = 'netz' | 'code' | 'kein-zutritt' | 'zurueckgesetzt' | 'server' | 'abgelehnt';
 export class ServerFehler extends Error {
 	constructor(readonly grund: Grund) {
 		super(grund);
@@ -65,6 +65,7 @@ async function anfrage<T>(code: string, pfad: string, init: RequestInit = {}): P
 		throw new ServerFehler('netz');
 	}
 	if (r.status === 401) throw new ServerFehler('code');
+	if (r.status === 403) throw new ServerFehler('kein-zutritt');
 	if (r.status === 409) throw new ServerFehler('zurueckgesetzt');
 	throw new ServerFehler(r.status === 400 || r.status === 413 ? 'abgelehnt' : 'server');
 }

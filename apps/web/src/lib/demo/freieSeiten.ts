@@ -17,6 +17,8 @@ import { echtbetrieb } from '#lib/betrieb.ts';
 const FREIE_ROUTEN: ReadonlySet<string> = new Set([
 	'/einloggen',
 	'/anmelden',
+	// Einladung annehmen und Konto anlegen (Entscheidung 0010).
+	'/einladung',
 	'/hilfe',
 	'/anleitung',
 	'/impressum',

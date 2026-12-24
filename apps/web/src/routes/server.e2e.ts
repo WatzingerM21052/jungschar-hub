@@ -543,3 +543,92 @@ test('Passkey: einrichten, am zweiten Gerät ohne Passwort einloggen, löschen',
 	await a.getByRole('button', { name: 'Mit Passkey einloggen' }).click();
 	await expect(a.getByText(/^Dieser Passkey gilt hier nicht/)).toBeVisible();
 });
+
+test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', async ({ welt }) => {
+	test.setTimeout(240_000);
+	const adresse = 'http://localhost:4173';
+	const [a, b, c] = [
+		(await welt.geraet(0, adresse)).page,
+		(await welt.geraet(1, adresse)).page,
+		(await welt.geraet(2, adresse)).page
+	];
+	for (const p of [a, b]) await sensor(p);
+	const mitPasskey = async (p: Page) => {
+		await p.getByRole('button', { name: 'Passkey einrichten' }).click();
+		const d = p.getByRole('dialog');
+		await d.getByLabel('Dein Passwort').fill(PASSWORT);
+		await d.getByRole('button', { name: 'Weiter' }).click();
+		await d.getByRole('button', { name: 'Passkey erstellen' }).click({ timeout: 20_000 });
+	};
+	const anlegen = async (p: Page, name: string, email: string) => {
+		await p.getByLabel('Dein Name').fill(name);
+		await p.getByLabel('E-Mail').fill(email);
+		await p.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+		await p.getByLabel('Passwort wiederholen').fill(PASSWORT);
+		await p.getByRole('button', { name: 'Konto anlegen' }).click();
+		await expect(p.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	};
+	const linkAus = async (p: Page) =>
+		(await p.locator('code').filter({ hasText: '/einladung#' }).textContent())!;
+
+	await verbinden(a);
+	await verbunden(a);
+	await a.getByLabel('E-Mail').fill(EMAIL);
+	await a.getByLabel('Neues Passwort').fill(PASSWORT);
+	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
+	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	// Nur mit Passwort eingeloggt: Es gibt noch keine Leitungsrechte.
+	await a.goto('/konto');
+	await expect(a.getByText(/^Deine Leitungsrechte gelten erst/)).toBeVisible();
+	await mitPasskey(a);
+	await a.getByRole('link', { name: 'Einladen und Anfragen' }).click();
+	await a.getByRole('combobox', { name: 'Rolle' }).click();
+	await a.getByRole('option', { name: 'Gruppenleitung' }).click();
+	await a.getByLabel('Für wen?').fill('Gabi');
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await expect(a.getByRole('heading', { name: 'Link für Gabi' })).toBeVisible();
+	const link = await linkAus(a);
+
+	await b.goto(link);
+	await expect(b.getByText('Gruppenleitung, Adler')).toBeVisible();
+	// Der Schlüssel bleibt nicht in der Adresszeile stehen.
+	expect(b.url()).toBe(`${adresse}/einladung`);
+	await anlegen(b, 'Gabi', 'gabi@example.org');
+	expect(await b.evaluate(() => fetch('/api/testraum').then((r) => r.status))).toBe(403);
+	await mitPasskey(b);
+	await expect(b.getByRole('link', { name: 'Einladen und Anfragen' })).toBeVisible();
+	await b.goto('/konto/einladen');
+	await expect(b.getByRole('heading', { name: 'Konten' })).toHaveCount(0);
+	await b.getByRole('button', { name: 'Code erstellen' }).click();
+	const kurz = (await b.locator('code.gross').textContent())!;
+
+	// Derselbe persönliche Link gilt kein zweites Mal, der Gruppen-Code schon von Hand.
+	await c.goto(link);
+	await expect(c.getByText(/^Diese Einladung gilt nicht/)).toBeVisible();
+	await c.getByLabel('Code oder Link').fill(kurz.toLowerCase());
+	await c.getByRole('button', { name: 'Weiter' }).click();
+	await anlegen(c, 'Eva', 'eva@example.org');
+	await expect(c.getByText('Elternteil, Adler: wartet auf Bestätigung')).toBeVisible();
+
+	await b.reload();
+	await b.getByRole('button', { name: 'Bestätigen: Eva' }).click();
+	await expect(b.getByRole('heading', { name: 'Anfragen' })).toHaveCount(0);
+	await c.goto('/konto');
+	await expect(c.getByText('Elternteil, Adler', { exact: true })).toBeVisible();
+	await expect(c.getByRole('link', { name: 'Einladen und Anfragen' })).toHaveCount(0);
+	// Ohne Rechte zeigt die Seite nichts, auch mit direkter Adresse.
+	await c.goto('/konto/einladen');
+	await expect(c.getByText('Dafür fehlt deinem Konto die Berechtigung.')).toBeVisible();
+	// Das eingeladene Konto sieht die Testdaten und kann sich ausloggen.
+	await c.goto('/einstellungen');
+	await expect(c.getByText(/^Als eva@example\.org/)).toBeVisible();
+
+	await a.reload();
+	await a.getByRole('button', { name: 'Löschen: Eva' }).click();
+	const weg = a.getByRole('dialog', { name: 'Konto löschen' });
+	await weg.getByLabel('Dein Passwort').fill(PASSWORT);
+	await weg.getByRole('button', { name: 'Löschen' }).click();
+	await expect(a.getByRole('button', { name: 'Löschen: Eva' })).toHaveCount(0, { timeout: 20_000 });
+	expect(await welt.db.prepare('SELECT count(*) AS n FROM zugaenge').first('n')).toBe(2);
+});

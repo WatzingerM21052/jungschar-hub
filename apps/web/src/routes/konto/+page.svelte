@@ -6,6 +6,7 @@
 	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import EmailAendern from '#lib/components/konto/EmailAendern.svelte';
+	import KontoRollen from '#lib/components/konto/KontoRollen.svelte';
 	import Passkeys from '#lib/components/konto/Passkeys.svelte';
 	import ZweiterFaktor from '#lib/components/konto/ZweiterFaktor.svelte';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
@@ -41,6 +42,16 @@
 </div>
 
 <div class="abschnitte">
+	{#if server.konto}
+		<section class="abschnitt" aria-labelledby="konto-rollen">
+			<div class="worum">
+				<span class="medaillon" aria-hidden="true"><Icon name="user-check" groesse={24} /></span>
+				<h2 id="konto-rollen">Dein Konto</h2>
+				<p>Womit du eingeloggt bist und was du damit darfst.</p>
+			</div>
+			<div class="karte"><div class="zeile"><KontoRollen /></div></div>
+		</section>
+	{/if}
 	<section class="abschnitt" aria-labelledby="konto-daten">
 		<div class="worum">
 			<span class="medaillon" aria-hidden="true"><Icon name="id-card" groesse={24} /></span>
