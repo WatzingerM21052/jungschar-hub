@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { aktuelleSzene, mischen, naechsteSzene, type SzenenSpeicher } from './szenenwahl.ts';
+import {
+	aktuelleSzene,
+	inSaison,
+	mischen,
+	naechsteSzene,
+	type SzenenSpeicher
+} from './szenenwahl.ts';
 import { SZENEN } from './szenen-liste.ts';
 import { EIGENE_WELTEN } from './ebenen.ts';
 import { TAGESZEITEN } from '#lib/tageszeit.ts';
@@ -121,5 +127,18 @@ describe('Szenen-Liste', () => {
 						expect(existsSync(join(STATIC, welt, `szene-${zeit}-${s.id}-licht.svg`))).toBe(true);
 					}
 				}
+	});
+});
+
+describe('Szenen im Winter', () => {
+	it('lassen in jeder Welt zu jeder Tageszeit mindestens zwei übrig, ohne Baden und Schlafsack', () => {
+		for (const [welt, zeiten] of Object.entries(SZENEN))
+			for (const [zeit, liste] of Object.entries(zeiten)) {
+				const winter = inSaison(liste, 'winter').map((s) => s.id);
+				expect(winter.length, `${welt} ${zeit}`).toBeGreaterThanOrEqual(2);
+				expect(winter).not.toContain('schlafen');
+				expect(winter).not.toContain('baden');
+				expect(inSaison(liste, 'sommer')).toEqual(liste);
+			}
 	});
 });

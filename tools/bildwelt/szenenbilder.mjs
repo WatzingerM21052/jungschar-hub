@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { optimize } from 'svgo';
 import { blume, fels, fichte, lagerfeuer, laubbaum, material, mische, r1, sitzstamm, spielartenHoechstens, svg, zufall } from './landschaft-kit.mjs';
-import { DING, HAAR, HAUT, POSE, figur, fussSchatten } from './landschaft-figuren.mjs';
+import { DING, HAAR, HAUT, POSE, figur, fussSchatten, KINDER, LEITENDE, gitarre } from './landschaft-figuren.mjs';
+import { horizont } from './horizont.mjs';
 
 const ZIEL = process.argv[2] ?? fileURLToPath(new URL('../../apps/web/static/bilder/', import.meta.url));
 const T = Math.PI * 2;
@@ -86,13 +87,11 @@ function wimpel(x1, y1, x2, y2, durch, n, g) {
 	return s;
 }
 
-const K = (jacke, haut, haar, frisur, mehr = {}) => ({
-	jacke,
-	haut: HAUT[haut],
-	haar: HAAR[haar],
-	frisur,
-	...mehr
-});
+/** Kinder der festen Besetzung erkennt man an der Jacke; andere Jacken bleiben Nebenfiguren. */
+const K = (jacke, haut, haar, frisur, mehr = {}) => {
+	const fest = [...KINDER, ...LEITENDE].find((k) => k.jacke === jacke);
+	return fest ? { ...fest, ...mehr } : { jacke, haut: HAUT[haut], haar: HAAR[haar], frisur, ...mehr };
+};
 /** Figur mit Schatten am Boden. */
 const mensch = (x, y, s, r, pose, k, dazu) => fussSchatten(x, y, s, 3.4) + figur(x, y, s, r, POSE[pose], k, dazu).svg;
 const sitzend = (x, y, s, r, pose, k, dazu) => figur(x, y, s, r, POSE[pose], k, dazu).svg;
@@ -143,9 +142,7 @@ function schreib(name, inhalt, defs, album = false) {
 	const bild =
 		`<rect width="${BW}" height="${BH}" fill="url(#himmel)"/><circle cx="905" cy="128" r="300" fill="url(#sonne)"/><circle cx="905" cy="128" r="38" fill="#fff6d0"/>` +
 		`<g fill="#fff"><path transform="translate(300 118) scale(1.15)" d="M-92 24c-24 0-26-30-2-32 0-24 30-32 44-17 11-28 55-32 67-4 21-13 47 0 45 21 28-2 32 32 4 32z" opacity=".85"/><path transform="translate(640 74) scale(.7)" d="M-92 24c-24 0-26-30-2-32 0-24 30-32 44-17 11-28 55-32 67-4 21-13 47 0 45 21 28-2 32 32 4 32z" opacity=".65"/></g>` +
-		flaeche(berg, 'url(#berg)') +
-		flaeche(fern, 'url(#fern)') +
-		saum(fern, 0, BW, 46, 36, 60, false) +
+		horizont({ b: BW, oben: 196, unten: 404, saat: 4, motiv: 'dorf', bei: 0.5, ton: 'tag' }) +
 		flaeche(wiese, 'url(#wiese)') +
 		saum(wiese, -20, 270, 9, 150, 235, false) +
 		saum(wiese, 950, 1220, 9, 160, 250, false) +
@@ -165,7 +162,7 @@ function schreib(name, inhalt, defs, album = false) {
 			4.4,
 			-1,
 			'gehen',
-			K('#3f8dbf', 1, 'braun', 'kurz', {
+			K('#5f7fae', 1, 'braun', 'kurz', {
 				rucksack: '#c0501a',
 				isomatte: '#e9b949'
 			})
@@ -176,7 +173,7 @@ function schreib(name, inhalt, defs, album = false) {
 			4.4,
 			-1,
 			'gehen2',
-			K('#d5483c', 0, 'dunkel', 'zopf', {
+			K('#d5653c', 0, 'dunkel', 'zopf', {
 				rucksack: '#3b6f8a',
 				isomatte: '#9ac46a'
 			})
@@ -364,9 +361,7 @@ const wegStueck = (d, risse = '') =>
 				'#fffdf6'
 			) +
 			`<path d="M452 178l24-12 28 3 26-14 28 5M470 196l18-9 22 2" fill="none" stroke="#6d6a53" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 12" opacity=".6"/>` +
-			flaeche(berg, 'url(#berg)') +
-			flaeche(fern, 'url(#fern)') +
-			wald(z, fern, 0, BW, 44, 36, 62, { laub: HERBST, anteil: 0.62 }) +
+			horizont({ b: BW, oben: 196, unten: 406, saat: 7, motiv: 'burg', bei: 0.47, ton: 'herbst' }) +
 			flaeche(wiese, 'url(#wiese)') +
 			wald(z, wiese, -20, 300, 8, 160, 240, { laub: HERBST, anteil: 0.62 }) +
 			wald(z, wiese, 910, 1230, 8, 160, 240, { laub: HERBST, anteil: 0.62 }) +
@@ -465,11 +460,26 @@ const wegStueck = (d, risse = '') =>
 	schreib(
 		'aktionen/sternsingen-2027',
 		`<rect width="${BW}" height="${BH}" fill="url(#himmel)"/><path d="${sterne}" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/><circle cx="196" cy="128" r="110" fill="url(#mond)"/><circle cx="196" cy="128" r="32" fill="#fbf3d6"/><circle cx="187" cy="120" r="6" fill="#e9dcb4"/><circle cx="206" cy="137" r="4.500" fill="#e9dcb4"/>` +
-			flaeche(berg, 'url(#berg)') +
-			flaeche(fern, 'url(#fern)') +
-			wald(z, fern, 0, BW, 44, 36, 60, {
-				fichten: ['#3a5c78', '#5b7d98'],
-				anteil: 0
+			horizont({
+				b: BW,
+				oben: 200,
+				unten: 410,
+				saat: 10,
+				motiv: 'dorf',
+				bei: 0.33,
+				ton: 'nacht',
+				farben: {
+					huegel: '#8c9fc2',
+					huegel2: '#a6b8d6',
+					kuppe: '#5c719c',
+					kuppeWald: '#3c4f78',
+					feld: ['#9bacca', '#8496ba', '#b2c1da', '#92a4c6'],
+					furche: '#6f82a8',
+					wald: '#33506c',
+					waldLicht: '#93a9c8',
+					dach: '#e2eaf5',
+					weg: '#c3cfe2'
+				}
 			}) +
 			flaeche(wiese, 'url(#wiese)') +
 			wald(z, wiese, -30, 130, 5, 170, 250, { fichten: NF, anteil: 0 }) +
@@ -527,13 +537,7 @@ const wegStueck = (d, risse = '') =>
 				[560, 104, 1.1, 0.85],
 				[1010, 150, 0.8, 0.7]
 			]) +
-			flaeche(berg, 'url(#berg)') +
-			flaeche(fern, 'url(#fern)') +
-			wald(z, fern, 0, BW, 44, 36, 60) +
-			kirche(742, 352, 0.36) +
-			haus(830, 356, 0.3) +
-			haus(660, 358, 0.28) +
-			haus(900, 362, 0.28) +
+			horizont({ b: BW, oben: 176, unten: 398, saat: 13, motiv: 'dorf', bei: 0.63, ton: 'tag' }) +
 			flaeche(wiese, 'url(#wiese)') +
 			wald(z, wiese, -20, 190, 6, 150, 230) +
 			wald(z, wiese, 1040, 1230, 6, 150, 240) +
@@ -586,9 +590,7 @@ const wegStueck = (d, risse = '') =>
 				[300, 100, 1.1, 0.85],
 				[650, 70, 0.7, 0.65]
 			]) +
-			flaeche(berg, 'url(#berg)') +
-			flaeche(fern, 'url(#fern)') +
-			wald(z, fern, 0, BW, 52, 44, 84) +
+			horizont({ b: BW, oben: 180, unten: 334, saat: 16, motiv: 'kapelle', bei: 0.2, ton: 'tag' }) +
 			// See mit Ufer, Spiegelung und Wellen
 			`<path d="M0 352Q300 338 640 344T1200 340V600H0Z" fill="url(#see)"/><path d="M0 352Q300 338 640 344T1200 340V372Q900 384 640 378T0 388Z" fill="#2f6f66" opacity=".28"/>` +
 			`<path d="M120 420h70M300 400h50M420 452h90M700 410h64M880 440h84M1040 404h60M560 500h100M980 500h90M260 480h60" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/><path d="M200 440h60M780 470h80M480 420h50M1080 462h60" stroke="#2f7f90" stroke-width="3" stroke-linecap="round" opacity=".45"/>` +
@@ -632,9 +634,7 @@ const wegStueck = (d, risse = '') =>
 				[640, 90, 1, 0.85],
 				[930, 140, 0.7, 0.6]
 			]) +
-			flaeche(berg, 'url(#berg)') +
-			flaeche(fern, 'url(#fern)') +
-			wald(z, fern, 0, BW, 44, 36, 62) +
+			horizont({ b: BW, oben: 186, unten: 412, saat: 19, motiv: 'hof', bei: 0.68, ton: 'tag' }) +
 			flaeche(wiese, 'url(#wiese)') +
 			haus(462, 474, 1.75) +
 			`<ellipse cx="130" cy="560" rx="140" ry="13" fill="#12331f" opacity=".22"/><ellipse cx="1080" cy="560" rx="140" ry="13" fill="#12331f" opacity=".22"/><g transform="scale(3.6)">${laubbaum(130 / 3.6, 558 / 3.6, 116, '#3f7a45', '#6aa055', '#9cc870', z)}${laubbaum(1080 / 3.6, 558 / 3.6, 119, '#377046', '#5f9653', '#93c06c', z)}</g>` +
@@ -649,10 +649,7 @@ const wegStueck = (d, risse = '') =>
 			`<g transform="translate(152 0)"><path d="M424 548q0-20 30-20t30 20z" fill="#8a4a22"/><path d="M428 540q10 7 18 0t18 0t14 1" stroke="#fff4e4" stroke-width="5" fill="none" stroke-linecap="round"/></g><path d="M494 548v-34h20v34zM716 548v-18h15v18zM398 548v-18h15v18z" fill="#3f8dbf"/><path d="M497 514v-10h14v10z" fill="#d5483c"/>` +
 			// Gitarre, Ballons, Fangen
 			sitzstamm(884, 614, 74) +
-			sitzend(900, 602, F * 1.15, -1, 'sitzenGitarre', K('#6a7f3c', 1, 'braun', 'kurz', { tuch: '#f2c14e' }), {
-				vorKoerper: (h) =>
-					`<g transform="translate(${r1(h[0] + 14)} ${r1(h[1] + 2)}) rotate(-24)"><path d="M-22 0h-62" stroke="#6e4626" stroke-width="7" stroke-linecap="round"/><path d="M-24-12q12-10 22-2q14-10 26 2q8 12 0 24q-12 12-26 2q-10 8-22-2q-8-12 0-24z" fill="#d28b4c"/><circle cx="-6" r="7" fill="#4a2f1a"/></g>`
-			}) +
+			sitzend(900, 602, F * 1.15, -1, 'sitzenGitarre', K('#6a7f3c', 1, 'braun', 'kurz', { tuch: '#f2c14e' }), { vorKoerper: gitarre(K('#6a7f3c')) }) +
 			mensch(290, 640, F, 1, 'winken', K('#7a5ab0', 0, 'dunkel', 'dutt'), {
 				vorne: (h) =>
 					`<path d="M${r1(h[0])} ${r1(h[1])}q-10-60-34-108M${r1(h[0])} ${r1(h[1])}q4-60 2-128M${r1(h[0])} ${r1(h[1])}q16-50 38-98" stroke="#7a6a4c" stroke-width="1.8" fill="none"/>${[
@@ -715,9 +712,7 @@ const wegStueck = (d, risse = '') =>
 		'alben/erntedank',
 		`<rect width="${BW}" height="${BH}" fill="url(#himmel)"/><circle cx="220" cy="130" r="280" fill="url(#sonne)"/><circle cx="220" cy="130" r="36" fill="#fff0c4"/>` +
 			wolken([[960, 100, 1, 0.8]], '#fffdf6') +
-			flaeche(berg, 'url(#berg)') +
-			flaeche(fern, 'url(#fern)') +
-			wald(z, fern, 0, BW, 44, 36, 62, { laub: HERBST, anteil: 0.6 }) +
+			horizont({ b: BW, oben: 186, unten: 408, saat: 22, motiv: 'dorf', bei: 0.24, ton: 'herbst' }) +
 			flaeche(wiese, 'url(#wiese)') +
 			wald(z, wiese, -20, 180, 5, 160, 240, { laub: HERBST, anteil: 0.7 }) +
 			wald(z, wiese, 1010, 1230, 6, 160, 240, { laub: HERBST, anteil: 0.7 }) +
@@ -773,12 +768,7 @@ const wegStueck = (d, risse = '') =>
 	schreib(
 		'alben/lager-2026',
 		`<rect width="${BW}" height="${BH}" fill="url(#himmel)"/><path d="${sterne}" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/><circle cx="950" cy="116" r="130" fill="url(#mond)"/><circle cx="950" cy="116" r="34" fill="#fbf3d6"/><circle cx="940" cy="108" r="6" fill="#e9dcb4"/><circle cx="960" cy="126" r="4.500" fill="#e9dcb4"/>` +
-			flaeche(berg, 'url(#berg)') +
-			flaeche(fern, 'url(#fern)') +
-			wald(z, fern, 0, BW, 46, 40, 68, {
-				fichten: ['#1f3f58', '#2f566c'],
-				laub: [['#23465a', '#32586a', '#40687a']]
-			}) +
+			horizont({ b: BW, oben: 190, unten: 404, saat: 25, motiv: 'kapelle', bei: 0.72, ton: 'nacht' }) +
 			flaeche(wiese, 'url(#wiese)') +
 			wald(z, wiese, -20, 230, 7, 170, 250, { fichten: N, laub: NL }) +
 			wald(z, wiese, 980, 1230, 7, 170, 250, { fichten: N, laub: NL }) +
@@ -797,10 +787,7 @@ const wegStueck = (d, risse = '') =>
 			`<ellipse cx="600" cy="610" rx="430" ry="120" fill="url(#glut)"/>` +
 			sitzstamm(352, 596, 180) +
 			sitzstamm(716, 600, 180) +
-			sitzend(366, 584, F, 1, 'sitzenGitarre', K('#6a7f3c', 1, 'braun', 'kurz', { tuch: '#f2c14e' }), {
-				vorKoerper: (h) =>
-					`<g transform="translate(${r1(h[0] - 14)} ${r1(h[1] + 2)}) rotate(24)"><path d="M22 0h62" stroke="#6e4626" stroke-width="7" stroke-linecap="round"/><path d="M24-12q-12-10-22-2q-14-10-26 2q-8 12 0 24q12 12 26 2q10 8 22-2q8-12 0-24z" fill="#d28b4c"/><circle cx="6" r="7" fill="#4a2f1a"/></g>`
-			}) +
+			sitzend(366, 584, F, 1, 'sitzenGitarre', K('#6a7f3c', 1, 'braun', 'kurz', { tuch: '#f2c14e' }), { vorKoerper: gitarre(K('#6a7f3c')) }) +
 			sitzend(474, 586, F * 0.94, 1, 'sitzenStock', K('#d5483c', 0, 'dunkel', 'zopf'), { vorne: (h, s, r) => DING.stockbrot(h, s, r, [566, 540]) }) +
 			lagerfeuer(600, 600, 1.45) +
 			sitzend(738, 590, F * 0.94, -1, 'sitzenStock', K('#f2b53c', 2, 'schwarz', 'locken'), { vorne: (h, s, r) => DING.stockbrot(h, s, r, [636, 540]) }) +

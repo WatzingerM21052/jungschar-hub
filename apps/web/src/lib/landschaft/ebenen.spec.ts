@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { THEME_IDS } from '#lib/darstellung/themes.svelte.ts';
+import { SAISONEN } from './saison.ts';
 import { EIGENE_WELTEN, ebenen, ebenenFuer, lichtFuer, wieseFuer } from './ebenen.ts';
 
 /*
@@ -31,5 +32,16 @@ describe('Welten je Theme', () => {
 			expect(existsSync(datei(e.bild)), e.bild).toBe(true);
 		});
 		expect(existsSync(datei(lichtFuer(t)!))).toBe(true);
+	});
+});
+
+describe('Welten je Jahreszeit', () => {
+	it.each(THEME_IDS)('%s: jede Datei ist da, die Maße bleiben gleich', (t) => {
+		for (const saison of SAISONEN)
+			ebenenFuer(t, saison).forEach((e, i) => {
+				expect(existsSync(datei(e.bild)), e.bild).toBe(true);
+				expect({ ...e, bild: ebenen[i].bild }).toEqual(ebenen[i]);
+			});
+		expect(wieseFuer(t, 'winter').mitte).not.toBe(wieseFuer(t).mitte);
 	});
 });

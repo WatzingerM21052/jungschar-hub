@@ -8,10 +8,22 @@
  * Rein: Zufall und Speicher kommen von außen, damit es sich testen lässt.
  */
 
+import type { Saison } from './saison.ts';
+
 export interface SzenenSpeicher {
 	lesen(schluessel: string): string | null;
 	schreiben(schluessel: string, wert: string): void;
 }
+
+/* Was niemand im Schnee macht: draußen schlafen, baden, auf der Decke jausnen. */
+const NICHT_IM_WINTER = new Set(
+	'schlafen sterne wache verschlafen zaehneputzen jause almjause baden kanu kajak kuehe pfarrfest schaukel baumhaus abwasch basteln schnitzen'.split(
+		' '
+	)
+);
+/** Nur Szenen, die zur Jahreszeit passen. */
+export const inSaison = <T extends { id: string }>(szenen: readonly T[], saison: Saison): T[] =>
+	szenen.filter((s) => saison !== 'winter' || !NICHT_IM_WINTER.has(s.id));
 
 type Stapel = { rest: string[]; zuletzt?: string };
 

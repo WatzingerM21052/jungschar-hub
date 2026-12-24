@@ -1,4 +1,5 @@
 <script lang="ts">
+	import IdeenBild from '#lib/components/IdeenBild.svelte';
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
@@ -140,6 +141,7 @@
 	<ul class="karten">
 		{#each sichtbar as r (r.id)}
 			<li class="karte" data-art={r.art}>
+				<IdeenBild idee={r} />
 				<span class="band" aria-hidden="true">
 					<Icon name={r.art === 'impuls' ? 'church' : 'flame'} groesse={18} />
 					{RITUAL_ART_TEXT[r.art]} · {RITUAL_WANN_TEXT[r.wann]}

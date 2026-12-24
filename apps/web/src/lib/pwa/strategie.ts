@@ -86,10 +86,12 @@ export function installLage(e: {
  * 1 MB. Darum nicht im Paket, sondern erst gespeichert, wenn sie gebraucht
  * werden. Die Wald-Landschaft (`landschaft/ebene-….svg`) bleibt im Paket. Die Szenen je
  * Tageszeit (`landschaft/<welt>/szene-….svg`, auch die des Waldes) ebenso
- * erst bei Bedarf: ohne Netz bleibt der Lagerplatz eben leer.
+ * erst bei Bedarf: ohne Netz bleibt der Lagerplatz eben leer. Auch die
+ * Jahreszeiten (`landschaft/<saison>/…`) lädt nur, wer sie gerade sieht.
  */
 export const istThemeWelt = (pfad: string): boolean =>
-	/(^|\/)landschaft\/[a-z]+\/(ebene|szene)-[a-z-]+\.svg$/.test(pfad);
+	/(^|\/)landschaft\/[a-z]+\/(ebene|szene)-[a-z-]+\.svg$/.test(pfad) ||
+	/(^|\/)landschaft\/(fruehling|herbst|winter)\/([a-z]+\/)?[a-z-]+\.svg$/.test(pfad);
 
 /**
  * Ist eine Netz-Antwort auf einen Seitenaufruf die App (E2b)? Jede HTML-Seite

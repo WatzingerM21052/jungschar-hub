@@ -2,6 +2,7 @@
 	import { asset } from '$app/paths';
 	import type { Spiel } from '#lib/demo/spiele.ts';
 	import { spielszene } from '#lib/spielszene.ts';
+	import type { Szene } from '#lib/ideenszene.ts';
 	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { laubbaum, nachtTon, tanne, zufall } from '#lib/landschaft/kit.ts';
 
@@ -25,12 +26,18 @@
 	let {
 		spiel,
 		breit = false,
-		tag = false
+		tag = false,
+		mitte = false,
+		szene: vorgabe
 	}: {
 		spiel: Pick<Spiel, 'id' | 'ort' | 'abends' | 'motiv'> & Partial<Pick<Spiel, 'titel' | 'kurz'>>;
 		breit?: boolean;
 		/** Immer die helle Fassung, auch im Dunkelmodus (Papier). */
 		tag?: boolean;
+		/** Kinder bleiben in der Bildmitte (Kopf ohne Titelkarte im Bild). */
+		mitte?: boolean;
+		/** Feste Szene statt der aus dem Spiel (Rituale, Stunden, Geschichten). */
+		szene?: Szene;
 	} = $props();
 
 	/* Je Merkmal ein eigener, gut gemischter Wert (FNV-1a + Endmischung), sonst gleichen sich ähnliche IDs. */
@@ -118,7 +125,11 @@
 			y: 98 - (i % 2) * 6
 		}))
 	);
-	const szene = $derived(spielszene(spiel));
+	const szene = $derived(vorgabe ?? spielszene(spiel));
+	/* Schneeszene: Wiese und Ferne liegen unter Schnee. */
+	const winter = $derived(szene === 'schnee');
+	/* Ferne mit Bergen und Dorf: je Spiel ein anderer Ausschnitt (24.12.). */
+	const ferneX = $derived(L - v(9, 9) * (breit ? 48 : 96));
 	const mondX = $derived(250 - v(1, 4) * 20);
 
 	/*
@@ -129,7 +140,7 @@
 	const r1 = (n: number) => Math.round(n * 10) / 10;
 	const formen = $derived(
 		baeume.map((b) => {
-			if (b.laub) return { laub: true, ...laubbaum(b.x, 94 + b.r * 0.9, b.r) };
+			if (b.laub && !winter) return { laub: true, ...laubbaum(b.x, 94 + b.r * 0.9, b.r) };
 			const t = tanne(b.x, 97, 28);
 			return { laub: false, stamm: t.stamm, krone: t.dunkel, licht: t.hell, schatten: '' };
 		})
@@ -153,17 +164,6 @@
 			r1(L + z() * (R - L)),
 			r1(oben + 2 + z() * (unten - oben - 4))
 		]);
-		// Ferner Waldstreifen, steht auf der hinteren Hügelkette.
-		let wald = '';
-		for (let x = L; x < R; x += 5 + z() * 5) {
-			const h = 5 + z() * 6;
-			const q = (x + 480) / 80;
-			const t = q - Math.floor(q);
-			const hub = Math.floor(q) % 2 === 0 ? -14 : 8.4;
-			const y = 82 + 2 * t * (1 - t) * hub + 1.5;
-			if (z() < 0.72)
-				wald += `M${r1(x)} ${r1(y)}l${r1(h * 0.32)} ${r1(-h)} ${r1(h * 0.32)} ${r1(h)}z`;
-		}
 		// Dielen: Fasern und Stöße.
 		let fasern = '';
 		for (let i = 0; i < (breit ? 120 : 34); i++) {
@@ -178,7 +178,6 @@
 		return {
 			halme: halme.map((h) => h.d).join(''),
 			blumen: blumen.map(([x, y]) => `M${x} ${y}h0`).join(''),
-			wald,
 			fasern,
 			stoesse
 		};
@@ -414,7 +413,14 @@
 			stroke-linecap="round"
 		/>
 		<path d={wolken} fill="#8fa3c8" opacity=".22" />
-		<path d={kette(96, 12, 0)} fill="#2f5546" />
+		<image
+			class="fernnacht"
+			href={asset('bilder/spiele/ferne.svg')}
+			x={ferneX}
+			y="40"
+			width="1120"
+			height="80"
+		/>
 		{#each formen as b, i (i)}
 			<path d={b.stamm} fill="#1c2f2a" />
 			<path d={b.krone} fill="#21443a" />
@@ -487,9 +493,14 @@
 				stroke-linecap="round"
 			/>
 		{/if}
-		<path d={fein.wald} fill={f('#9cc3ac')} />
-		<path d={kette(82, 14, 0)} fill={f('#b9d6bf')} />
-		<path d={kette(82, 14, 0)} fill="url(#hang-{uid})" />
+		<image
+			class:fernnacht={nacht}
+			href={asset(`bilder/spiele/ferne${winter ? '-winter' : ''}.svg`)}
+			x={ferneX}
+			y="40"
+			width="1120"
+			height="80"
+		/>
 		{#each formen as b, i (i)}
 			<path d={b.stamm} fill={f('#6b5226')} />
 			{#if b.laub}
@@ -501,18 +512,20 @@
 				<path d={b.licht} fill={f('#578a7a')} />
 			{/if}
 		{/each}
-		<path d={kette(104, 9, 80)} fill={f('#8fbf98')} />
+		<path d={kette(104, 9, 80)} fill={f(winter ? '#eef4f7' : '#8fc07f')} />
 		<path d={kette(104, 9, 80)} fill="url(#hang-{uid})" />
 		<path
 			d={fein.halme}
 			fill="none"
-			stroke={f('#5f9a6a')}
+			stroke={f(winter ? '#c3d2da' : '#5f9a6a')}
 			stroke-width=".9"
 			stroke-linecap="round"
 			opacity=".7"
 		/>
-		<path d={fein.blumen} stroke={f('#fffdf4')} stroke-width="2.6" stroke-linecap="round" />
-		<path d={fein.blumen} stroke={f('#fdc638')} stroke-width="1" stroke-linecap="round" />
+		{#if !winter}
+			<path d={fein.blumen} stroke={f('#fffdf4')} stroke-width="2.6" stroke-linecap="round" />
+			<path d={fein.blumen} stroke={f('#fdc638')} stroke-width="1" stroke-linecap="round" />
+		{/if}
 		{#if spiel.ort === 'beides'}
 			<!-- Drinnen und draußen: das Jungscharheim ganz im Bild, die Tür steht offen (H-GRA-01). -->
 			<g transform="translate({breit ? -18 : 0} 0)">
@@ -604,7 +617,7 @@
 	<!-- Tageszeit-Ebene (Paket 2): leichter Farbton je nach Uhrzeit. -->
 	<rect class="ton" x="-480" y="-100" width="1300" height="500" />
 	<!-- Die Kinder: Mitte bei 160. Im Kopf der Spielseite weichen sie der Titelkarte aus. -->
-	<g class={{ frei: breit && !tag }}>
+	<g class={{ kinder: !breit, frei: breit && !tag && !mitte }}>
 		<image
 			class:nachts={(nacht || art === 'abends') && art !== 'drinnen'}
 			class:abendraum={nacht && art === 'drinnen'}
@@ -639,9 +652,18 @@
 			transform: translate(180px, 44px) scale(0.78);
 		}
 	}
+	/* Schmaler Streifen am Handy (`--kinder` vom Rahmen): kleiner, damit die ganze Szene ins Bild passt. */
+	.kinder {
+		transform: scale(var(--kinder, 1));
+		transform-origin: 160px 132px;
+	}
 	/* Kinder bei Nacht: im Mondlicht kühler und dunkler, aber klar zu erkennen. */
 	.nachts {
 		filter: brightness(0.78) saturate(0.85);
+	}
+	/* Ferne im Mondlicht: blaue Schatten, die Berge bleiben zu erkennen. */
+	.fernnacht {
+		filter: brightness(0.42) saturate(0.8) hue-rotate(28deg);
 	}
 	.abendraum {
 		filter: brightness(0.86);

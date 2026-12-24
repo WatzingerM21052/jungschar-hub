@@ -564,6 +564,7 @@
 			flex: none;
 			width: 104px;
 			aspect-ratio: auto;
+			--kinder: 0.62;
 		}
 		.bild .klassiker {
 			display: none;

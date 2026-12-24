@@ -14,6 +14,12 @@
 	import ThemeWerkstatt from '#lib/components/designs/ThemeWerkstatt.svelte';
 	import { THEMES, theme, themeEintrag } from '#lib/darstellung/themes.svelte.ts';
 	import { filterZu, filterZuSetzen } from '#lib/darstellung/filterwahl.svelte.ts';
+	import {
+		JAHRESZEIT_NAME,
+		JAHRESZEIT_WAHL,
+		jahreszeitSetzen,
+		jahreszeitWahl
+	} from '#lib/darstellung/jahreszeit.svelte.ts';
 	import { MODI, MODUS_NAME, modus, modusSetzen } from '#lib/darstellung/modus.svelte.ts';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -136,6 +142,17 @@
 					bind:wert={() => modus(), (m) => modusSetzen(m)}
 				/>
 			</div>
+			<!-- Jahreszeiten (24.12.): Landschaften mit Blüten, Laub oder Schnee. -->
+			<div class="modus jahreszeit">
+				<strong>Jahreszeit der Landschaft</strong>
+				<FilterChips
+					bezeichnung="Jahreszeit der Landschaft"
+					umbrechen
+					optionen={JAHRESZEIT_WAHL.map((id) => ({ id, label: JAHRESZEIT_NAME[id] }))}
+					bind:wert={() => jahreszeitWahl(), (w) => jahreszeitSetzen(w)}
+				/>
+				<span>Automatisch folgt dem Kalender: Schnee ab Dezember, Blüten ab März.</span>
+			</div>
 			<div class="filterwahl">
 				<Schalter
 					id="filter-zu"
@@ -249,6 +266,14 @@
 		grid-column: 1 / -1;
 		padding-top: var(--abstand-3);
 		border-top: 1px solid var(--farbe-linie);
+	}
+	.jahreszeit {
+		display: grid;
+		gap: var(--abstand-2);
+	}
+	.jahreszeit > span {
+		color: var(--text-leise);
+		font-size: var(--text-klein);
 	}
 	.filterwahl {
 		grid-column: 1 / -1;

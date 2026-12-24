@@ -75,6 +75,11 @@ describe('Welten der Themes (6.12.)', () => {
 		expect(istThemeWelt('landschaft/wiese/ebene-licht.svg')).toBe(true);
 		expect(istThemeWelt('/hub/landschaft/ebene-lager.svg')).toBe(false);
 		expect(istThemeWelt('/hub/landschaft/kulisse/dorf.svg')).toBe(false);
+		// Jahreszeiten: nur die sichtbare, nie alle auf einmal
+		expect(istThemeWelt('/hub/landschaft/winter/ebene-wald.svg')).toBe(true);
+		expect(istThemeWelt('/hub/landschaft/herbst/alm/ebene-wald.svg')).toBe(true);
+		expect(istThemeWelt('/hub/landschaft/winter/wiese.svg')).toBe(true);
+		expect(istThemeWelt('/hub/landschaft/wiese.svg')).toBe(false);
 		// Szenen je Tageszeit (auch die des Waldes) ebenso erst bei Bedarf
 		expect(istThemeWelt('/hub/landschaft/wald/szene-nacht-grusel.svg')).toBe(true);
 		expect(istThemeWelt('/hub/landschaft/klar/szene-nacht-nachtwanderung-licht.svg')).toBe(true);

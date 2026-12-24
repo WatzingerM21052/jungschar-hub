@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ideenszene } from '#lib/ideenszene.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import {
@@ -79,7 +80,7 @@
 			</ul>
 			{#if g.ziel}<p class="ziel"><b>Worum es geht:</b> {g.ziel}</p>{/if}
 		</div>
-		{#if bunt}<div class="bild"><SpielBild spiel={g} tag /></div>{/if}
+		{#if bunt}<div class="bild"><SpielBild spiel={g} tag szene={ideenszene(g)} /></div>{/if}
 	</div>
 	{#if achtung.length}
 		<section class="achtung">

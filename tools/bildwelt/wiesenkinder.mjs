@@ -11,22 +11,11 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { optimize } from 'svgo';
 import { r1 } from './landschaft-kit.mjs';
-import { DING, HAAR, HAUT, POSE, figur, fussSchatten } from './landschaft-figuren.mjs';
+import { DING, POSE, figur, fussSchatten, kindNr } from './landschaft-figuren.mjs';
 
 const ZIEL = process.argv[2] ?? fileURLToPath(new URL('../../apps/web/static/bilder/szenen/', import.meta.url));
 const S = 2.15;
-const LEUTE = [
-	['#d5483c', 0, 'braun', 'zopf', '#46618a'],
-	['#3f8dbf', 2, 'schwarz', 'locken', '#5a4a3a'],
-	['#f2b53c', 1, 'rot', 'kurz', '#3f5a8a'],
-	['#2f8f86', 0, 'dunkel', 'dutt', '#6a4a5a'],
-	['#7a5ab0', 1, 'braun', 'kurz', '#4a5a4a'],
-	['#b84a7a', 3, 'dunkel', 'lang', '#3a4656']
-];
-const kleidung = (i, mehr) => {
-	const [jacke, haut, haar, frisur, hose] = LEUTE[i % LEUTE.length];
-	return { jacke, haut: HAUT[haut], haar: HAAR[haar], frisur, hose, ...mehr };
-};
+const kleidung = kindNr;
 const steh = (x, y, r, pose, i, dazu, mehr) => fussSchatten(x, y, S, 3) + figur(x, y, S, r, POSE[pose], kleidung(i, mehr), dazu).svg;
 const sitz = (x, y, r, pose, i, dazu, mehr) => figur(x, y, S, r, POSE[pose], kleidung(i, mehr), dazu).svg;
 const stamm = (x, y, b) =>

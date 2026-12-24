@@ -7,6 +7,7 @@
  */
 import type { Tageszeit } from '#lib/tageszeit.ts';
 import { mische } from './kit.ts';
+import { landInSaison, type Saison } from './saison.ts';
 
 const TAG = {
 	fern: '#bfdcc2',
@@ -128,9 +129,11 @@ const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
  * Alle Farben als CSS-Eigenschaften (`--l-…`) für das Stil-Attribut des
  * Lagerplatzes; `dunkel` nimmt nachts die tiefe Palette.
  */
-export function lagerStil(zeit: Tageszeit, dunkel = false): string {
-	const land = dunkel && zeit === 'nacht' ? LAGER_TIEF : LAGER[zeit].land;
-	return Object.entries(land)
+export function lagerStil(zeit: Tageszeit, dunkel = false, saison: Saison = 'sommer'): string {
+	const tief = dunkel && zeit === 'nacht';
+	const land = tief ? LAGER_TIEF : LAGER[zeit].land;
+	// Die helle Nacht ist schon mondblau: Dort bleibt alles, wie es ist.
+	return Object.entries(zeit === 'nacht' && !tief ? land : landInSaison(land, saison, tief))
 		.map(([k, v]) => `--l-${kebab(k)}: ${v}`)
 		.join('; ');
 }

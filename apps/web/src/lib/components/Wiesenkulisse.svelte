@@ -31,7 +31,6 @@
 		kammLinie,
 		laubbaum,
 		tanne,
-		waldsaum,
 		type Punkt
 	} from '#lib/landschaft/kit.ts';
 
@@ -64,8 +63,7 @@
 	];
 	const fern = {
 		flaeche: kammFlaeche(FERN, 280),
-		kante: kammLinie(FERN),
-		wald: waldsaum(FERN, -20, 1460, { hoehe: 24, breite: 12, saat: 61 })
+		kante: kammLinie(FERN)
 	};
 	const mitte = { flaeche: kammFlaeche(MITTE, 280), kante: kammLinie(MITTE) };
 	const vorne = { flaeche: kammFlaeche(VORNE, 300), kante: kammLinie(VORNE) };
@@ -173,6 +171,7 @@
 	import { LAGER, lagerStil } from '#lib/landschaft/lager.ts';
 	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
+	import { saison } from '#lib/darstellung/jahreszeit.svelte.ts';
 	import { dunkel as modusDunkel } from '#lib/darstellung/modus.svelte.ts';
 
 	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
@@ -184,7 +183,8 @@
 	class="kulisse"
 	class:leuchten={f.leuchten}
 	data-tageszeit={zeit}
-	style={lagerStil(zeit, modusDunkel())}
+	class:tief={zeit === 'nacht' && modusDunkel()}
+	style={lagerStil(zeit, modusDunkel(), saison())}
 	aria-hidden="true"
 >
 	<svg viewBox="0 96 1440 176" preserveAspectRatio="xMidYMax slice">
@@ -200,10 +200,24 @@
 			</radialGradient>
 		</defs>
 		<!-- ferne Hügel mit Waldsaum -->
+		<image
+			class="ferne"
+			href={asset('bilder/szenen/ferne-berge.svg')}
+			y="96"
+			width="1440"
+			height="176"
+		/>
 		<path class="fern" d={fern.flaeche} />
 		<!-- Kammlinie vor dem Waldsaum, nie durch die Bäume -->
 		<path class="kante" d={fern.kante} />
-		<path class="wald-fern" d={fern.wald} />
+		<!-- Wald, Felder und Weiler in der Ferne (24.12.): `tools/bildwelt/ferne-kulisse.mjs` -->
+		<image
+			class="ferne"
+			href={asset(`bilder/szenen/ferne-${saison()}.svg`)}
+			y="96"
+			width="1440"
+			height="176"
+		/>
 		<!-- mittlerer Hügel -->
 		<path class="mitte" d={mitte.flaeche} />
 		<path class="kante" d={mitte.kante} />
@@ -355,8 +369,15 @@
 	.fern {
 		fill: var(--l-fern);
 	}
-	.wald-fern {
-		fill: var(--l-wald-fern);
+	/* Fernes Land: bei Dämmerung und Nacht gedämpft wie die Hügel. */
+	.kulisse[data-tageszeit='abend'] .ferne {
+		filter: brightness(0.92) saturate(0.85);
+	}
+	.kulisse[data-tageszeit='nacht'] .ferne {
+		filter: saturate(0.35) hue-rotate(60deg) brightness(0.95);
+	}
+	.kulisse.tief .ferne {
+		filter: brightness(0.34) saturate(0.8);
 	}
 	.mitte {
 		fill: var(--l-mitte);

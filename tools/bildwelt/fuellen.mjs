@@ -35,7 +35,8 @@ const L = ['#2f6b45', '#4c8b57', '#8fc07c'];
 		'<ellipse cx="412" cy="251" rx="58" ry="9" fill="#1c3a28" opacity=".2"/><ellipse cx="202" cy="215" rx="40" ry="6" fill="#1c3a28" opacity=".2"/><ellipse cx="274" cy="263" rx="50" ry="8" fill="#1c3a28" opacity=".2"/>' + laubbaum(400, 250, 190, ...L, z) + fichte(190, 214, 130, '#2a6662', '#3f8478') + fichte(262, 262, 172, '#1f5a58', '#33756f') + busch(330, 292, 28, z) + busch(470, 288, 32, z) + sitzstamm(150, 380, 96) + bueschel(100, 392, 18, z, 9) + blumen(290, 400, z, 8) + bueschel(360, 420, 22, z, 11) + fels(420, 418, 1.1, ['#8f9a90', '#b9c2b6', '#dfe5d9']) + busch(500, 446, 24, z) + blumen(110, 566, z, 8) + bueschel(60, 540, 20, z, 9) + bueschel(200, 590, 24, z, 11));
 }
 /* Ferne hinter Briefen und Rezepten: Wolken, nahe Bäume am Rand, Zweig. Unscharf wie der Hintergrund. */
-for (const d of ['briefe', 'rezepte']) readdirSync(`${S}bilder/${d}`).forEach((n, i) => {
+// Quelle „-“: nur Wiese und Ränder (für die Jahreszeiten).
+if (S !== '-') for (const d of ['briefe', 'rezepte']) readdirSync(`${S}bilder/${d}`).forEach((n, i) => {
 	const t = readFileSync(`${S}bilder/${d}/${n}`, 'utf8'); const z = zufall(i * 19 + (d === 'briefe' ? 3 : 8)); const um = (i + (d === 'briefe' ? 0 : 1)) % 2;
 	const w = (x, y, s) => `<g transform="translate(${r1(x)} ${r1(y)}) scale(${s})"><path d="M-30 8C-36 1-28-7-21-5C-19-15-5-18 2-9C8-16 21-13 21-3C30-5 35 4 30 8Z" fill="#fff" opacity=".95"/><path d="M-30 8C-16 3 14 3 30 8Z" fill="#bcd8de" opacity=".7"/></g>`;
 	const krone = (x, y, b, f, o) => { let p = ''; for (let k = 0; k < 34; k++) { const a = z() * 6.283, q = Math.sqrt(z()); p += `M${r1(x + Math.cos(a) * b * q)} ${r1(y + Math.sin(a) * b * 0.8 * q)}h0`; } return strich(p, f, b * 0.42, o); };

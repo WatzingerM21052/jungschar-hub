@@ -8,22 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { optimize } from 'svgo';
 import { r1 } from './landschaft-kit.mjs';
-import { DING, HAAR, HAUT, POSE, figur, fussSchatten } from './landschaft-figuren.mjs';
+import { horizont } from './horizont.mjs';
+import { DING, POSE, figur, fussSchatten, kindNr } from './landschaft-figuren.mjs';
 import { baum, tanne, verlauf, wolke } from './zeichenteile.mjs';
 
 const ZIEL = process.argv[2] ?? fileURLToPath(new URL('../../apps/web/static/bilder/szenen/', import.meta.url));
-const LEUTE = [
-	['#d5483c', 0, 'braun', 'zopf', '#46618a'],
-	['#3f8dbf', 2, 'schwarz', 'locken', '#5a4a3a'],
-	['#f2b53c', 1, 'rot', 'kurz', '#3f5a8a'],
-	['#2f8f86', 0, 'dunkel', 'dutt', '#6a4a5a'],
-	['#7a5ab0', 1, 'braun', 'kurz', '#4a5a4a'],
-	['#b84a7a', 3, 'dunkel', 'lang', '#3a4656']
-];
-const wer = (i, mehr) => {
-	const [jacke, haut, haar, frisur, hose] = LEUTE[i % LEUTE.length];
-	return { jacke, haut: HAUT[haut], haar: HAAR[haar], frisur, hose, ...mehr };
-};
+const wer = kindNr;
 const steh = (s, x, y, r, pose, i, dazu, mehr) => fussSchatten(x, y, s, 3) + figur(x, y, s, r, POSE[pose], wer(i, mehr), dazu).svg;
 const sitz = (s, x, y, r, pose, i, dazu, mehr) => figur(x, y, s, r, POSE[pose], wer(i, mehr), dazu).svg;
 /** Mini im Gewand: roter Talar bis zu den Schuhen, weißes Rochett darüber. */
@@ -65,8 +55,8 @@ const BILDER = {
 			'<path d="M0 0h1312v300H0z" fill="url(#h)"/><circle cx="700" cy="80" r="30" fill="#fff0b8"/><circle cx="700" cy="80" r="58" fill="#fff0b8" opacity=".35"/>' +
 			wolke(470, 70, 1.6) +
 			wolke(1010, 52, 1.4) +
-			'<path d="M0 190q180-50 380-22t420-14 512 4v142H0z" fill="#b3d2cf"/><path d="M0 216q240-34 480-12t440-14 392 8v102H0z" fill="#a5cd94"/>' +
-			[640, 662, 690, 712, 1130, 1152, 1240, 1264, 1290].map((x, i) => tanne(x, 226, 40 + ((i * 7) % 16))).join('') +
+			horizont({ b: 1312, oben: 108, unten: 236, saat: 24, motiv: 'dorf', bei: 470 }) +
+			[640, 662, 690, 712, 1130, 1152, 1240, 1264, 1290].map((x, i) => tanne(x, 230, 40 + ((i * 7) % 16))).join('') +
 			haus(560, 222, 0.95) +
 			haus(606, 226, 0.85, '#9a5434') +
 			haus(1190, 224, 1, '#c25a38') +
@@ -93,7 +83,7 @@ const BILDER = {
 			'<path d="M0 0h390v96H0z" fill="url(#h)"/><circle cx="196" cy="20" r="9" fill="#fff0b8"/>' +
 			wolke(140, 20, 0.5) +
 			wolke(338, 16, 0.5) +
-			'<path d="M0 54q70-18 150-6t240-6v54H0z" fill="#b3d2cf"/><path d="M0 66q90-12 200-5t190-4v40H0z" fill="#a5cd94"/>' +
+			horizont({ b: 390, oben: 22, unten: 76, saat: 25, motiv: 'keins' }) +
 			[182, 194, 358, 372].map((x, i) => tanne(x, 72, 20 + i * 2)).join('') +
 			'<path d="M0 74q110-9 210-4t180-3v29H0z" fill="#86bd63"/>' +
 			kirche(290, 74, 0.48) +

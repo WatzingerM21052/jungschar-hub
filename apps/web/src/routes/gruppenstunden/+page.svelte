@@ -1,4 +1,5 @@
 <script lang="ts">
+	import IdeenBild from '#lib/components/IdeenBild.svelte';
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -296,6 +297,7 @@
 	<ul class="karten">
 		{#each sichtbar as g (g.id)}
 			<li class="karte" data-art={g.art}>
+				<IdeenBild idee={g} />
 				<span class="band" aria-hidden="true">
 					<Icon name={ART_ICON[g.art]} groesse={18} />
 					{ART_TEXT[g.art]} · {anlassText(g.anlass)}

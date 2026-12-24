@@ -60,7 +60,7 @@ const FEST_NACH_SZENE: Partial<Record<Spielszene, string>> = {
 	tanz: 'stopptanz dackel-waldemar',
 	seil: 'spinnennetz',
 	gruppe:
-		'schneesturm-sonne-dornenbusch lebendes-leiterspiel verschiebespiel im-tierstall pferderennen schneefiguren aufstand geburtstagsreihe pizza-ruecken fotostory-handy mond-und-satellit'
+		'pinguinspiel schneesturm-sonne-dornenbusch lebendes-leiterspiel verschiebespiel im-tierstall pferderennen schneefiguren aufstand geburtstagsreihe pizza-ruecken fotostory-handy mond-und-satellit'
 };
 export const FEST = new Map<string, Spielszene>(
 	Object.entries(FEST_NACH_SZENE).flatMap(([szene, ids]) =>

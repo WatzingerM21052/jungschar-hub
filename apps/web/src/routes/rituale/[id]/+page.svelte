@@ -1,4 +1,5 @@
 <script lang="ts">
+	import IdeenBild from '#lib/components/IdeenBild.svelte';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -37,6 +38,7 @@
 	<Leer titel="Dieses Ritual gibt es nicht" text="In der Sammlung findest du alle anderen." />
 {:else}
 	<header class="kopf" data-art={r.art}>
+		<IdeenBild idee={r} kopf />
 		<div class="kopf-zeile">
 			<span class="band">
 				<Icon name={r.art === 'impuls' ? 'church' : 'flame'} groesse={16} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import IdeenBild from '#lib/components/IdeenBild.svelte';
 	import MaterialMarke from '#lib/components/material/MaterialMarke.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -78,6 +79,7 @@
 	/>
 {:else}
 	<header class="kopf" data-art={g.art}>
+		<IdeenBild idee={g} kopf />
 		<div class="kopf-zeile">
 			<span class="band">
 				<Icon name={ART_ICON[g.art]} groesse={16} />
