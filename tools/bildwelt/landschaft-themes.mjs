@@ -34,8 +34,12 @@ import {
 	ausgabe,
 	laubbaum,
 	svg,
+	SAISON,
+	verschneit,
 	pfadBand
 } from './landschaft-kit.mjs';
+
+import { bergkette, landleben } from './horizont.mjs';
 
 const ziel = process.argv[2];
 const gewaehlt = process.argv.slice(3);
@@ -184,17 +188,8 @@ const alm = {
 			const d = Math.abs(a - b) % B;
 			return Math.min(d, B - d);
 		};
-		const gipfel = (x) =>
-			Math.min(
-				150,
-				...spitzen.map((p) => p.y + p.s * abstand(x, p.x) * (1 + 0.25 * Math.sin(x * 0.05 + p.x)))
-			) +
-			wel(2.5, 37, 0.3, x) +
-			wel(1.5, 71, 1.2, x);
-		const fern = (x) =>
-			84 -
-			20 * Math.abs(Math.sin((Math.PI * 6 * x) / B + 2.1)) -
-			8 * Math.abs(Math.sin((Math.PI * 17 * x) / B + 0.9));
+		const gipfel = (x) => Math.min(150, ...spitzen.map((p) => p.y + p.s * abstand(x, p.x) * (1 + 0.25 * Math.sin(x * 0.05 + p.x)))) + wel(2.5, 37, 0.3, x) + wel(1.5, 71, 1.2, x);
+		const fern = (x) => 84 - 20 * Math.abs(Math.sin((Math.PI * 6 * x) / B + 2.1)) - 8 * Math.abs(Math.sin((Math.PI * 17 * x) / B + 0.9));
 		const vor = linie(150, [
 			[12, 3, 1.4],
 			[8, 7, 0.3],
@@ -262,13 +257,13 @@ const alm = {
 			flaeche(gipfel, h, 'url(#fels)') +
 			schnee +
 			kreuz +
-			`<path d="${zacken}" fill="#4f7f6c"/>` +
+			`<path d="${zacken}" fill="#4F7F6C"/>` +
 			flaeche(vor, h, 'url(#vor)') +
 			kante(vor, '#a9cdb3', 2, 0.85, 'fern') +
 			flaeche(alm, h, 'url(#alm)') +
 			kante(alm, '#d3e9bf', 2, 0.9, 'fern') +
 			huetten +
-			kuehe;
+			(SAISON === 'winter' ? '' : kuehe);
 		return svg(h, inhalt, defs);
 	},
 
@@ -289,10 +284,7 @@ const alm = {
 			[5, 6, 2.0],
 			[2, 13, 1.1]
 		]);
-		const defs =
-			verlauf('k', '#6f9e8a', '#5f9180') +
-			verlauf('h', '#9cc98d', '#acd29a') +
-			verlauf('w', '#bfe0a6', '#b4d99c');
+		const defs = verlauf('k', '#6f9e8a', '#5f9180') + verlauf('h', '#9cc98d', '#acd29a') + verlauf('w', '#bfe0a6', '#b4d99c');
 		const z = zufall(52);
 		// Lichter Bergwald am Kamm: Fichten und Lärchen gemischt, mit Lücken.
 		const reihe = {};
@@ -324,20 +316,12 @@ const alm = {
 		}
 		baeume.sort((a, b) => a.y - b.y);
 		let vorn = '';
-		for (const b of baeume)
-			vorn +=
-				b.art < 0.4
-					? laerche(b.x, b.y, b.h, '#7f9a3c', '#acc25e')
-					: fichte(b.x, b.y, b.h, '#2c5f55', '#447a6a');
+		for (const b of baeume) vorn += b.art < 0.4 ? laerche(b.x, b.y, b.h, '#7f9a3c', '#acc25e') : fichte(b.x, b.y, b.h, '#2c5f55', '#447a6a');
 		// Felsbrocken
 		let felsen = '';
 		for (let i = 0; i < 14; i++) {
 			const x = z() * B;
-			felsen += fels(x, hang(x) + 18 + z() * 22, 0.6 + z() * 0.6, [
-				'#8b919a',
-				'#a9aeb5',
-				'#d3d6da'
-			]);
+			felsen += fels(x, hang(x) + 18 + z() * 22, 0.6 + z() * 0.6, ['#8b919a', '#a9aeb5', '#d3d6da']);
 		}
 		const inhalt =
 			ausgabe(reihe) +
@@ -357,20 +341,9 @@ const alm = {
 
 	lager() {
 		const h = 300;
-		const wiese = (x) =>
-			140 +
-			12 * Math.sin((2 * Math.PI * 2 * x) / B + 0.3) +
-			6 * Math.sin((2 * Math.PI * 5 * x) / B + 1.4);
-		const vorn = (x) =>
-			262 +
-			9 * Math.sin((2 * Math.PI * 3 * x) / B + 0.6) +
-			4 * Math.sin((2 * Math.PI * 8 * x) / B + 2);
-		const defs =
-			verlauf('w', '#b3d99a', '#9ccb86') +
-			verlauf('v', '#84b673', '#72a964') +
-			verlauf('weg', '#e6dcc4', '#d8c9a6') +
-			verlauf('holz', '#9a6a3c', '#7d5330') +
-			GLUT;
+		const wiese = (x) => 140 + 12 * Math.sin((2 * Math.PI * 2 * x) / B + 0.3) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 1.4);
+		const vorn = (x) => 262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 0.6) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 2);
+		const defs = verlauf('w', '#b3d99a', '#9ccb86') + verlauf('v', '#84b673', '#72a964') + verlauf('weg', '#e6dcc4', '#d8c9a6') + verlauf('holz', '#9a6a3c', '#7d5330') + GLUT;
 		const z = zufall(61);
 		// Bäume an den Seiten: Lärchen und Fichten
 		const baeume = [];
@@ -387,10 +360,7 @@ const alm = {
 		let wald = '';
 		for (const b of baeume) {
 			wald += `<ellipse cx="${r1(b.x + b.h * 0.3)}" cy="${r1(b.y + 2)}" rx="${r1(b.h * 0.38)}" ry="${r1(b.h * 0.06)}" fill="#6c9f5c" opacity=".45"/>`;
-			wald +=
-				b.art < 0.35
-					? laerche(b.x, b.y, b.h, '#6f8c32', '#a0b852')
-					: fichte(b.x, b.y, b.h, '#1f4f46', '#336a5c');
+			wald += b.art < 0.35 ? laerche(b.x, b.y, b.h, '#6f8c32', '#a0b852') : fichte(b.x, b.y, b.h, '#1f4f46', '#336a5c');
 		}
 		// Wanderweg
 		const W = M - 120;
@@ -429,8 +399,16 @@ const alm = {
 			// Dach (breit, Schindeln)
 			`<path d="M${hx - 26} ${hy - wh - 26}L${hx + bw / 2} ${hy - wh - 74}L${hx + bw + 26} ${hy - wh - 26}L${hx + bw + 18} ${hy - wh - 20}L${hx + bw / 2} ${hy - wh - 62}L${hx - 18} ${hy - wh - 20}Z" fill="#5a4636"/>` +
 			`<path d="M${hx - 26} ${hy - wh - 26}L${hx + bw / 2} ${hy - wh - 74}L${hx + bw / 2} ${hy - wh - 68}L${hx - 20} ${hy - wh - 23}Z" fill="#7a6250"/>` +
-			material(`M${hx - 26} ${hy - wh - 26}L${hx + bw / 2} ${hy - wh - 74}L${hx + bw + 26} ${hy - wh - 26}L${hx + bw + 18} ${hy - wh - 20}L${hx + bw / 2} ${hy - wh - 62}L${hx - 18} ${hy - wh - 20}Z`, 'schindel') +
-			[0.2, 0.45, 0.7].map((q) => `<ellipse cx="${r1(hx - 24 + (bw / 2 + 24) * q)}" cy="${r1(hy - wh - 28 - 48 * q)}" rx="4" ry="2.4" fill="#a8a294"/><ellipse cx="${r1(hx + bw + 24 - (bw / 2 + 24) * q)}" cy="${r1(hy - wh - 28 - 48 * q)}" rx="4" ry="2.4" fill="#8d877a"/>`).join('') +
+			material(
+				`M${hx - 26} ${hy - wh - 26}L${hx + bw / 2} ${hy - wh - 74}L${hx + bw + 26} ${hy - wh - 26}L${hx + bw + 18} ${hy - wh - 20}L${hx + bw / 2} ${hy - wh - 62}L${hx - 18} ${hy - wh - 20}Z`,
+				'schindel'
+			) +
+			[0.2, 0.45, 0.7]
+				.map(
+					(q) =>
+						`<ellipse cx="${r1(hx - 24 + (bw / 2 + 24) * q)}" cy="${r1(hy - wh - 28 - 48 * q)}" rx="4" ry="2.4" fill="#a8a294"/><ellipse cx="${r1(hx + bw + 24 - (bw / 2 + 24) * q)}" cy="${r1(hy - wh - 28 - 48 * q)}" rx="4" ry="2.4" fill="#8d877a"/>`
+				)
+				.join('') +
 			`<path d="M${hx + bw / 2 - 20} ${hy - wh - 50}L${hx + bw / 2} ${hy - wh - 64}M${hx + bw / 2 + 20} ${hy - wh - 50}L${hx + bw / 2} ${hy - wh - 64}" stroke="#4a382a" stroke-width="1.2"/>` +
 			`<path d="M${hx - 18} ${hy - wh - 20}h${bw + 36}" stroke="#3f3024" stroke-width="2.2"/>` +
 			// Kamin mit Rauch
@@ -446,12 +424,7 @@ const alm = {
 						`<rect x="${fx - 9}" y="${hy - 73}" width="8" height="22" fill="#2f6a4e"/><rect x="${fx + 23}" y="${hy - 73}" width="8" height="22" fill="#2f6a4e"/><path d="M${fx - 8} ${hy - 69}h6m-6 5h6m-6 5h6m-6 5h6M${fx + 24} ${hy - 69}h6m-6 5h6m-6 5h6m-6 5h6" stroke="#8fc0a0" stroke-width=".9" opacity=".7"/>` +
 						`<rect x="${fx - 3}" y="${hy - 52}" width="28" height="6" fill="#7d5330"/>` +
 						`<path d="M${fx - 2} ${hy - 52}a3 3 0 0 1 5 -3a3 3 0 0 1 5 0a3 3 0 0 1 5 -1a3 3 0 0 1 6 1a3 3 0 0 1 5 3z" fill="#2f7a3e"/>` +
-						[0, 6, 12, 18, 24]
-							.map(
-								(d) =>
-									`<circle cx="${fx + d}" cy="${hy - 55 - (d % 12 ? 1 : 0)}" r="2.2" fill="#d6283a"/>`
-							)
-							.join('')
+						[0, 6, 12, 18, 24].map((d) => `<circle cx="${fx + d}" cy="${hy - 55 - (d % 12 ? 1 : 0)}" r="2.2" fill="#d6283a"/>`).join('')
 				)
 				.join('') +
 			// Bank vor der Hütte
@@ -505,14 +478,7 @@ const alm = {
 			wiesenflaeche(wiese, h, 'url(#w)') +
 			wald +
 			weg +
-			blumen(z, 46, 900, 196, 268, [
-				'#ffffff',
-				'#ffffff',
-				'#3b5bd6',
-				'#2e48b8',
-				'#f4d23c',
-				'#e98aa6'
-			]) +
+			blumen(z, 46, 900, 196, 268, ['#ffffff', '#ffffff', '#3b5bd6', '#2e48b8', '#f4d23c', '#e98aa6']) +
 			felsen +
 			brunnen +
 			wegweiser +
@@ -586,11 +552,7 @@ const zelt = {
 			[3, 15, 0.9]
 		]);
 		const ufer = (x) => 150 + wel(4, 3, 1.1, x) + wel(2, 9, 0.2, x);
-		const defs =
-			verlauf('a', '#b9d1bf', '#a9c7b1') +
-			verlauf('b', '#7ea88a', '#6d9a7a') +
-			verlauf('see', '#9cc7d3', '#b9dae0') +
-			verlauf('u', '#86b27a', '#78a86d');
+		const defs = verlauf('a', '#b9d1bf', '#a9c7b1') + verlauf('b', '#7ea88a', '#6d9a7a') + verlauf('see', '#9cc7d3', '#b9dae0') + verlauf('u', '#86b27a', '#78a86d');
 		const z = zufall(73);
 		// Dichter Wald als Zackenteppich auf beiden Hügelketten
 		const zackenAuf = (f, dichte, hMin, hMax, farbe) => {
@@ -605,6 +567,11 @@ const zelt = {
 		// See zwischen den Hügeln mit Steg, Boot und Glitzern
 		const seeVon = 760;
 		const seeBis = 1740;
+		// Das Ufer läuft flach aus, statt an den Seeenden abzubrechen.
+		const amSee = (x) => {
+			const t = Math.max(0, Math.min(1, (x - seeVon + 60) / 260, (seeBis + 60 - x) / 260));
+			return mitte(x) + (Math.max(mitte(x), ufer(x) + 30) - mitte(x)) * t * t * (3 - 2 * t);
+		};
 		const see = `<path d="M${seeVon} ${r1(ufer(seeVon))}C${seeVon + 120} 128 ${seeBis - 120} 128 ${seeBis} ${r1(ufer(seeBis))}L${seeBis} 200L${seeVon} 200Z" fill="url(#see)"/>`;
 		let glitzer = '';
 		for (let i = 0; i < 26; i++) {
@@ -615,22 +582,26 @@ const zelt = {
 		const steg = `<path d="M${M + 140} 150h70" stroke="#8a6a44" stroke-width="3"/><path d="M${M + 148} 150v6M${M + 170} 150v6M${M + 192} 150v6M${M + 208} 150v6" stroke="#6e5232" stroke-width="2"/>`;
 		const boot = `<path d="M${M - 230} 146h26l-4 5h-18z" fill="#c0501a"/><path d="M${M - 219} 146v-14l9 12z" fill="#fdfdf8"/>`;
 		const inhalt =
+			bergkette({ saat: 501, oben: 8, unten: 110, berg: '#a9c3cb', licht: '#cfe0e2' }) +
 			flaeche(fern, h, 'url(#a)') +
+			landleben(fern, { saat: 502, dicht: 9, g: 6, wald: '#8fb39a', waldLicht: '#a9c7ae', weiler: 2, tief: 20, wand: '#eef4ee', dach: '#b58d7c' }) +
 			zackenAuf(fern, 6, 6, 12, '#94b89f') +
 			kante(fern, '#d6e6d8', 1.6, 0.8, 'fern') +
 			see +
-			wasserfein((x) => ufer(x) - 26 * Math.sin((Math.PI * (x - seeVon)) / (seeBis - seeVon)) + 6, () => 160, seeVon + 90, seeBis - 90, z, 1.1, '#4f7f5c') +
+			wasserfein(
+				(x) => ufer(x) - 26 * Math.sin((Math.PI * (x - seeVon)) / (seeBis - seeVon)) + 6,
+				() => 160,
+				seeVon + 90,
+				seeBis - 90,
+				z,
+				1.1,
+				'#4f7f5c'
+			) +
 			steg +
 			boot +
 			`<g>${zackenAuf(mitte, 5, 9, 18, '#4f7f5c')}</g>` +
-			`<path d="M0 ${h}L${punkte((x) => (x > seeVon && x < seeBis ? Math.max(mitte(x), ufer(x) + 30) : mitte(x))).slice(1)}L${B} ${h}Z" fill="url(#b)"/>` +
-			kante(
-				(x) => (x > seeVon && x < seeBis ? Math.max(mitte(x), ufer(x) + 30) : mitte(x)),
-				'#a9cbb0',
-				2,
-				0.8,
-				'fern'
-			) +
+			`<path d="M0 ${h}L${punkte(amSee).slice(1)}L${B} ${h}Z" fill="url(#b)"/>` +
+			kante(amSee, '#a9cbb0', 2, 0.8, 'fern') +
 			`<path d="M${seeVon} ${r1(ufer(seeVon))}C${seeVon + 120} 128 ${seeBis - 120} 128 ${seeBis} ${r1(ufer(seeBis))}" fill="none" stroke="#e3f0f2" stroke-width="1.6" opacity=".8"/>`;
 		return svg(h, inhalt, defs);
 	},
@@ -652,26 +623,15 @@ const zelt = {
 			[6, 5, 1.0],
 			[2.5, 12, 0.3]
 		]);
-		const defs =
-			verlauf('k', '#5f9670', '#4f8862') +
-			verlauf('h', '#7fb27a', '#8fbd84') +
-			verlauf('w', '#bcd9a4', '#b2d39b');
+		const defs = verlauf('k', '#5f9670', '#4f8862') + verlauf('h', '#7fb27a', '#8fbd84') + verlauf('w', '#bcd9a4', '#b2d39b');
 		const z = zufall(83);
 		// Sehr dichter Nadelwald: zwei Reihen, kaum Lücken
 		const reihe = {};
-		for (let x = 4; x < B; x += 10 + z() * 14)
-			fichte(x, kamm(x) + 4, 26 + z() * 24, '#2f6648', '#45805e', reihe);
+		for (let x = 4; x < B; x += 10 + z() * 14) fichte(x, kamm(x) + 4, 26 + z() * 24, '#2f6648', '#45805e', reihe);
 		const reihe2 = {};
 		for (let x = 10; x < B; x += 16 + z() * 22) {
 			if (Math.sin((2 * Math.PI * 3 * x) / B + 0.2) < -0.4) continue;
-			fichte(
-				x,
-				hang(x) + 6 + z() * 8,
-				48 + z() * 34,
-				z() < 0.5 ? '#1d4f38' : '#235a40',
-				'#3a7556',
-				reihe2
-			);
+			fichte(x, hang(x) + 6 + z() * 8, 48 + z() * 34, z() < 0.5 ? '#1d4f38' : '#235a40', '#3a7556', reihe2);
 		}
 		// Ein paar Birken als helle Akzente
 		let birken = '';
@@ -698,19 +658,9 @@ const zelt = {
 
 	lager() {
 		const h = 300;
-		const wiese = (x) =>
-			136 +
-			14 * Math.sin((2 * Math.PI * 2 * x) / B + 1.1) +
-			6 * Math.sin((2 * Math.PI * 5 * x) / B + 0.4);
-		const vorn = (x) =>
-			262 +
-			9 * Math.sin((2 * Math.PI * 3 * x) / B + 2.2) +
-			4 * Math.sin((2 * Math.PI * 8 * x) / B + 1);
-		const defs =
-			verlauf('w', '#b2d39c', '#97c287') +
-			verlauf('v', '#7fae72', '#6c9f63') +
-			verlauf('platz', '#d9cfa9', '#cbbd92') +
-			GLUT;
+		const wiese = (x) => 136 + 14 * Math.sin((2 * Math.PI * 2 * x) / B + 1.1) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 0.4);
+		const vorn = (x) => 262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 2.2) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 1);
+		const defs = verlauf('w', '#b2d39c', '#97c287') + verlauf('v', '#7fae72', '#6c9f63') + verlauf('platz', '#d9cfa9', '#cbbd92') + GLUT;
 		const z = zufall(94);
 		const baeume = [];
 		for (let x = 30; x < B - 30; x += 30 + z() * 46) {
@@ -721,10 +671,7 @@ const zelt = {
 		let wald = '';
 		for (const b of baeume) {
 			wald += `<ellipse cx="${r1(b.x + b.h * 0.3)}" cy="${r1(b.y + 2)}" rx="${r1(b.h * 0.4)}" ry="${r1(b.h * 0.07)}" fill="#6c9f63" opacity=".45"/>`;
-			wald +=
-				b.t < 0.5
-					? fichte(b.x, b.y, b.h, '#164f3a', '#2a6648')
-					: fichte(b.x, b.y, b.h, '#0f4430', '#1f5a40');
+			wald += b.t < 0.5 ? fichte(b.x, b.y, b.h, '#164f3a', '#2a6648') : fichte(b.x, b.y, b.h, '#0f4430', '#1f5a40');
 		}
 		// Platz: festgetretene Fläche um das Feuer
 		const platz = `<ellipse cx="${M + 10}" cy="248" rx="300" ry="34" fill="url(#platz)" opacity=".7"/>`;
@@ -777,10 +724,7 @@ const zelt = {
 				[lx + 76, '#3f8dbf'],
 				[lx + 104, '#fdfdf8']
 			]
-				.map(
-					([x, f], i) =>
-						`<path d="M${x} ${174 + (i === 1 || i === 2 ? 3 : 0)}h16v${18 + (i % 2) * 6}h-16z" fill="${f}"/>`
-				)
+				.map(([x, f], i) => `<path d="M${x} ${174 + (i === 1 || i === 2 ? 3 : 0)}h16v${18 + (i % 2) * 6}h-16z" fill="${f}"/>`)
 				.join('');
 		// Feuerkreis aus Sitzstämmen
 		const sitze =
@@ -791,10 +735,7 @@ const zelt = {
 		const A = [fmx, 132];
 		const E = [jx - 4, jy - 84];
 		const C = [(A[0] + E[0]) / 2, Math.max(A[1], E[1]) + 30];
-		const q = (t) => [
-			(1 - t) ** 2 * A[0] + 2 * (1 - t) * t * C[0] + t * t * E[0],
-			(1 - t) ** 2 * A[1] + 2 * (1 - t) * t * C[1] + t * t * E[1]
-		];
+		const q = (t) => [(1 - t) ** 2 * A[0] + 2 * (1 - t) * t * C[0] + t * t * E[0], (1 - t) ** 2 * A[1] + 2 * (1 - t) * t * C[1] + t * t * E[1]];
 		let wimpel = `<path d="M${A[0]} ${A[1]}Q${r1(C[0])} ${r1(C[1])} ${E[0]} ${E[1]}" fill="none" stroke="#7f5f33" stroke-width="1.3"/>`;
 		const farben = ['#c0501a', '#f2c14e', '#2f5d2a', '#fdfdf8'];
 		for (let i = 1; i <= 9; i++) {
@@ -842,7 +783,9 @@ const zelt = {
 		// Maße wie in lager(): Jurte bei jx = M + 150, jy = 214; Zelte und Wimpel wie dort.
 		const jx = M + 150;
 		const jy = 214;
-		let s = schein(jx, jy - 20, 60) + `<path d="M${jx - 18} ${jy}v-38h36v38z" fill="${LICHT}"/><path d="M${jx - 18} ${jy - 38}l18 12l18 -12" fill="none" stroke="#c0501a" stroke-width="2"/>`;
+		let s =
+			schein(jx, jy - 20, 60) +
+			`<path d="M${jx - 18} ${jy}v-38h36v38z" fill="${LICHT}"/><path d="M${jx - 18} ${jy - 38}l18 12l18 -12" fill="none" stroke="#c0501a" stroke-width="2"/>`;
 		for (const [x, y, k] of [
 			[M - 250, 194, 1.05],
 			[M - 340, 212, 1.4],
@@ -936,15 +879,29 @@ const hofkirchen = {
 		// Kirchtürme ferner Orte
 		const turm = (x, f) => {
 			const y = f(x) + 2;
-			return `<path d="M${x} ${y}v-16h5v16z" fill="#eef1ea"/><path d="M${x - 0.5} ${y - 16}l3 -9l3 9z" fill="#8aa08a"/>`;
+			return `<path d="M${x} ${y}v-16h5v16z" fill="#eef1ea"/><path d="M${x - 0.5} ${y - 16}l3 -9l3 9z" fill="#8AA08A"/>`;
 		};
 		const inhalt =
+			bergkette({ saat: 511, oben: 6, unten: 112, berg: '#b6c9d2', licht: '#d8e4e6' }) +
 			flaeche(fern, h, 'url(#a)') +
+			landleben(fern, {
+				saat: 512,
+				dicht: 13,
+				g: 6,
+				wald: '#9db79c',
+				waldLicht: '#b7ccb1',
+				felder: ['#dcdcae', '#c9d9b2'],
+				weiler: 4,
+				tief: 26,
+				wand: '#f3f4ea',
+				dach: '#c0917c'
+			}) +
 			fernFelder +
 			kante(fern, '#e3ecdf', 1.6, 0.8, 'fern') +
 			turm(560, fern) +
 			turm(1780, fern) +
 			flaeche(vorn, h, 'url(#b)') +
+			landleben(vorn, { saat: 513, dicht: 12, g: 9, wald: '#5f8f62', waldLicht: '#86ad78', weiler: 5, tief: 52 }) +
 			felder +
 			`<path d="${waelder}" fill="#6f9a72"/>` +
 			kante(vorn, '#cfe2c2', 2, 0.9, 'fern');
@@ -968,10 +925,7 @@ const hofkirchen = {
 			[5, 5, 2.7],
 			[2, 12, 0.6]
 		]);
-		const defs =
-			verlauf('k', '#8fb88a', '#82ad7c') +
-			verlauf('h', '#a9cc95', '#b5d39f') +
-			verlauf('w', '#c7e0ae', '#bcd9a4');
+		const defs = verlauf('k', '#8fb88a', '#82ad7c') + verlauf('h', '#a9cc95', '#b5d39f') + verlauf('w', '#c7e0ae', '#bcd9a4');
 		const z = zufall(113);
 		// Vierkanthof (oberösterreichischer Hof): Vierkant mit Innenhof, rote Dächer
 		const vierkant = (cx, s) => {
@@ -990,12 +944,7 @@ const hofkirchen = {
 				`<path d="M${cx - 6 * s} ${y - t}l${16 * s} ${-16 * s}h${b * 0.5}l${-4 * s} ${16 * s}z" fill="#c95a4a"/>` +
 				// Tor und Fenster
 				`<path d="M${cx + b * 0.42} ${y}v${-20 * s}a${8 * s} ${8 * s} 0 0 1 ${16 * s} 0v${20 * s}z" fill="#6e4a2a"/>` +
-				[0.1, 0.2, 0.3, 0.68, 0.8, 0.9]
-					.map(
-						(f) =>
-							`<rect x="${r1(cx + b * f)}" y="${r1(y - t + 9 * s)}" width="${r1(6 * s)}" height="${r1(7 * s)}" fill="#5b6a6a"/>`
-					)
-					.join('')
+				[0.1, 0.2, 0.3, 0.68, 0.8, 0.9].map((f) => `<rect x="${r1(cx + b * f)}" y="${r1(y - t + 9 * s)}" width="${r1(6 * s)}" height="${r1(7 * s)}" fill="#5b6a6a"/>`).join('')
 			);
 		};
 		// Streuobstwiese: runde Obstbäume in lockeren Reihen
@@ -1035,20 +984,10 @@ const hofkirchen = {
 
 	lager() {
 		const h = 300;
-		const wiese = (x) =>
-			142 +
-			10 * Math.sin((2 * Math.PI * 2 * x) / B + 2.0) +
-			5 * Math.sin((2 * Math.PI * 5 * x) / B + 0.8);
-		const vorn = (x) =>
-			262 +
-			9 * Math.sin((2 * Math.PI * 3 * x) / B + 0.2) +
-			4 * Math.sin((2 * Math.PI * 8 * x) / B + 2.4);
+		const wiese = (x) => 142 + 10 * Math.sin((2 * Math.PI * 2 * x) / B + 2.0) + 5 * Math.sin((2 * Math.PI * 5 * x) / B + 0.8);
+		const vorn = (x) => 262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 0.2) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 2.4);
 		const defs =
-			verlauf('w', '#bcdba4', '#a3cb8e') +
-			verlauf('v', '#86b475', '#73a666') +
-			verlauf('mauer', '#f6f1e6', '#e6decb') +
-			verlauf('pflaster', '#d8d0bf', '#c8bfab') +
-			GLUT;
+			verlauf('w', '#bcdba4', '#a3cb8e') + verlauf('v', '#86b475', '#73a666') + verlauf('mauer', '#f6f1e6', '#e6decb') + verlauf('pflaster', '#d8d0bf', '#c8bfab') + GLUT;
 		const z = zufall(124);
 		// Kirche mit Turm (Satteldach-Schiff, Turm mit Uhr und Spitzhelm)
 		const kx = M + 60;
@@ -1079,7 +1018,14 @@ const hofkirchen = {
 			`<path d="M${kx - 14} ${ky}v-118h14v118z" fill="#e2d9c4"/>` +
 			`<path d="M${kx - 52} ${ky - 118}h56v6h-56z" fill="#d8ceb7"/>` +
 			material(`M${kx - 48} ${ky}v-118h48v118z`, 'putz') +
-			[0, 1, 2, 3, 4, 5, 6, 7, 8].map((q) => `<path d="M${kx - 48} ${ky - 12 - q * 12}h${q % 2 ? 8 : 5}v6h${q % 2 ? -8 : -5}zM${kx} ${ky - 12 - q * 12}h${q % 2 ? -8 : -5}v6h${q % 2 ? 8 : 5}z" fill="#cbbf a4"/>`.replace(' a4', 'a4')).join('') +
+			[0, 1, 2, 3, 4, 5, 6, 7, 8]
+				.map((q) =>
+					`<path d="M${kx - 48} ${ky - 12 - q * 12}h${q % 2 ? 8 : 5}v6h${q % 2 ? -8 : -5}zM${kx} ${ky - 12 - q * 12}h${q % 2 ? -8 : -5}v6h${q % 2 ? 8 : 5}z" fill="#cbbf a4"/>`.replace(
+						' a4',
+						'a4'
+					)
+				)
+				.join('') +
 			`<path d="M${kx - 49} ${ky - 62}h50v3h-50z" fill="#d8ceb7"/><path d="M${kx - 48} ${ky - 59}h48v3h-48z" fill="#1a1208" opacity=".1"/><path d="M${kx - 48} ${ky - 112}h48v5h-48z" fill="#1a1208" opacity=".14"/><path d="M${kx - 49} ${ky}v-7h50v7z" fill="#b9ad95"/>` +
 			// Uhr
 			`<circle cx="${kx - 24}" cy="${ky - 96}" r="10" fill="#1f4a2a"/><circle cx="${kx - 24}" cy="${ky - 96}" r="8" fill="none" stroke="#e8c33a" stroke-width="1.2"/><path d="M${kx - 24} ${ky - 96}v-6M${kx - 24} ${ky - 96}l4 2" stroke="#e8c33a" stroke-width="1.6" stroke-linecap="round"/>` +
@@ -1178,7 +1124,9 @@ const hofkirchen = {
 			s +=
 				schein(kx + d + 7, ky - 28, 22) +
 				`<path d="M${kx + d} ${ky - 14}v-24a7 7 0 0 1 14 0v24z" fill="${LICHT}" opacity=".85"/><path d="M${kx + d + 7} ${ky - 45}v31" stroke="#c9b48a" stroke-width="1"/>`;
-		s += schein(kx - 24, ky - 96, 20) + `<circle cx="${kx - 24}" cy="${ky - 96}" r="8" fill="#fff3c4"/><path d="M${kx - 24} ${ky - 96}v-6M${kx - 24} ${ky - 96}l4 2" stroke="#1f4a2a" stroke-width="1.6" stroke-linecap="round"/>`;
+		s +=
+			schein(kx - 24, ky - 96, 20) +
+			`<circle cx="${kx - 24}" cy="${ky - 96}" r="8" fill="#fff3c4"/><path d="M${kx - 24} ${ky - 96}v-6M${kx - 24} ${ky - 96}l4 2" stroke="#1f4a2a" stroke-width="1.6" stroke-linecap="round"/>`;
 		for (const x of [px + 12, px + 34]) s += schein(x + 6, ky - 20, 18) + `<rect x="${x}" y="${ky - 26}" width="12" height="12" fill="${LICHT}"/>`;
 		return lichtSvg(s);
 	},
@@ -1219,16 +1167,12 @@ function randBaeume(z, wiese, abstand, frei, zeichne) {
 	liste.sort((a, b) => a.y - b.y);
 	return liste.map((b) => zeichne(b)).join('');
 }
-const schatten = (x, y, rx, ry = rx * 0.16, f = '#000', o = 0.12) =>
-	`<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="${f}" opacity="${o}"/>`;
+const schatten = (x, y, rx, ry = rx * 0.16, f = '#000', o = 0.12) => `<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="${f}" opacity="${o}"/>`;
 
 /** Wimpel- oder Lampionkette als durchhängende Kurve von A nach E. */
 function kette(A, E, durchhang, n, zeichne) {
 	const C = [(A[0] + E[0]) / 2, Math.max(A[1], E[1]) + durchhang];
-	const q = (t) => [
-		(1 - t) ** 2 * A[0] + 2 * (1 - t) * t * C[0] + t * t * E[0],
-		(1 - t) ** 2 * A[1] + 2 * (1 - t) * t * C[1] + t * t * E[1]
-	];
+	const q = (t) => [(1 - t) ** 2 * A[0] + 2 * (1 - t) * t * C[0] + t * t * E[0], (1 - t) ** 2 * A[1] + 2 * (1 - t) * t * C[1] + t * t * E[1]];
 	let s = `<path d="M${A[0]} ${A[1]}Q${r1(C[0])} ${r1(C[1])} ${E[0]} ${E[1]}" fill="none" stroke="#6e5232" stroke-width="1.2"/>`;
 	for (let i = 1; i < n; i++) {
 		const [x, y] = q(i / n);
@@ -1266,9 +1210,24 @@ const klar = {
 			orte += `<path d="M${kx} ${y}v-9h14v9z" fill="#f7fafa"/><path d="M${kx - 6} ${y}v-18h6v18z" fill="#ffffff"/><path d="M${kx - 7} ${y - 18}l4 -11l4 11z" fill="#4f7f84"/>`;
 		}
 		const inhalt =
+			bergkette({ saat: 521, oben: 8, unten: 114, berg: '#a8c4d2', licht: '#d3e3ea' }) +
 			flaeche(fern, h, 'url(#a)') +
+			landleben(fern, { saat: 522, dicht: 12, g: 6, wald: '#9dbfc4', waldLicht: '#b6d0d3', weiler: 3, tief: 24, wand: '#f4f9f9', dach: '#7fa5ad' }) +
 			kante(fern, '#e4eff0', 1.6, 0.8, 'fern') +
 			flaeche(ufer, h, 'url(#b)') +
+			landleben(ufer, {
+				saat: 523,
+				dicht: 14,
+				g: 9,
+				wald: '#4f8a8c',
+				waldLicht: '#77a9a7',
+				felder: ['#b4d3cd', '#a3c9bd', '#c9ddcb'],
+				furche: '#4f8a8c',
+				weiler: 3,
+				tief: 56,
+				wand: '#fbfdfc',
+				dach: '#4d7f88'
+			}) +
 			kante(ufer, '#c3dcdc', 1.6, 0.8, 'fern') +
 			orte;
 		return svg(h, inhalt, defs);
@@ -1287,20 +1246,14 @@ const klar = {
 			[4, 6, 0.4],
 			[2, 13, 2.2]
 		]);
-		const defs =
-			verlauf('k', '#7aa9a3', '#6a9d96') +
-			verlauf('see', '#88bfc8', '#a9d4da', '#c3e2e5') +
-			verlauf('w', '#c4e3b4', '#b6daa6');
+		const defs = verlauf('k', '#7aa9a3', '#6a9d96') + verlauf('see', '#88bfc8', '#a9d4da', '#c3e2e5') + verlauf('w', '#c4e3b4', '#b6daa6');
 		const z = zufall(151);
 		// Uferwald: runde Laubbäume und einzelne Fichten, ruhig gereiht
 		let saum = '';
 		const baeume = [];
 		for (let x = 8; x < B; x += 20 + z() * 26) baeume.push({ x, h: 26 + z() * 20, t: z() });
 		for (const b of baeume)
-			saum +=
-				b.t < 0.65
-					? laubbaum(b.x, ufer(b.x) + 6, b.h, '#3f7f78', '#559488', '#8cc0b2', z)
-					: fichte(b.x, ufer(b.x) + 6, b.h * 1.2, '#2f6a64', '#468078');
+			saum += b.t < 0.65 ? laubbaum(b.x, ufer(b.x) + 6, b.h, '#3f7f78', '#559488', '#8cc0b2', z) : fichte(b.x, ufer(b.x) + 6, b.h * 1.2, '#2f6a64', '#468078');
 		// See mit Glitzern, Segelbooten, Badeinsel und Bojen
 		const see = `<path d="${pfadBand(seeOben, nah)}" fill="url(#see)"/>`;
 		let glitzer = '';
@@ -1328,8 +1281,7 @@ const klar = {
 			return `<path d="M${x} ${y}h44v5h-44z" fill="#d9c7a3"/><path d="M${x} ${y + 5}h44v3h-44z" fill="#8f7a58"/><path d="M${x + 36} ${y}v-16M${x + 36} ${y - 16}h-8" stroke="#c9ced3" stroke-width="2" fill="none"/>`;
 		};
 		let bojen = '';
-		for (let x = 120; x < B; x += 190 + z() * 120)
-			bojen += `<circle cx="${r1(x)}" cy="${r1(nah(x) - 12)}" r="2.6" fill="#e2483a"/>`;
+		for (let x = 120; x < B; x += 190 + z() * 120) bojen += `<circle cx="${r1(x)}" cy="${r1(nah(x) - 12)}" r="2.6" fill="#e2483a"/>`;
 		// Schilf am nahen Ufer
 		let schilf = '';
 		for (let x = 10; x < B; x += 6 + z() * 22) {
@@ -1354,16 +1306,9 @@ const klar = {
 
 	lager() {
 		const h = 300;
-		const wiese = (x) =>
-			140 + 10 * Math.sin((2 * Math.PI * 2 * x) / B + 1.6) + 5 * Math.sin((2 * Math.PI * 5 * x) / B);
-		const vorn = (x) =>
-			262 + 8 * Math.sin((2 * Math.PI * 3 * x) / B + 1.0) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.3);
-		const defs =
-			verlauf('w', '#bfe0ac', '#a6d296') +
-			verlauf('v', '#8abd7a', '#77b06a') +
-			verlauf('glas', '#b9dfe3', '#8fc6cc') +
-			verlauf('holz', '#d2ad80', '#bf9768') +
-			GLUT;
+		const wiese = (x) => 140 + 10 * Math.sin((2 * Math.PI * 2 * x) / B + 1.6) + 5 * Math.sin((2 * Math.PI * 5 * x) / B);
+		const vorn = (x) => 262 + 8 * Math.sin((2 * Math.PI * 3 * x) / B + 1.0) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.3);
+		const defs = verlauf('w', '#bfe0ac', '#a6d296') + verlauf('v', '#8abd7a', '#77b06a') + verlauf('glas', '#b9dfe3', '#8fc6cc') + verlauf('holz', '#d2ad80', '#bf9768') + GLUT;
 		const z = zufall(161);
 		const rand = randBaeume(z, wiese, 44, 430, (b) =>
 			b.t < 0.6
@@ -1485,8 +1430,7 @@ const bento = {
 			[12, 2, 1.3],
 			[7, 7, 2.7]
 		]);
-		const defs =
-			verlauf('a', '#7fa3a0', '#6f9692') + verlauf('b', '#4f7b78', '#43706c') + verlauf('c', '#2f5a57', '#284f4c');
+		const defs = verlauf('a', '#7fa3a0', '#6f9692') + verlauf('b', '#4f7b78', '#43706c') + verlauf('c', '#2f5a57', '#284f4c');
 		const z = zufall(181);
 		const zacken = (f, d, hMin, hMax, farbe) => {
 			let p = '';
@@ -1499,7 +1443,9 @@ const bento = {
 		};
 		const inhalt =
 			zacken(k1, 5, 8, 16, '#6f9692') +
+			bergkette({ saat: 531, oben: 4, unten: 104, berg: '#93b0b4', licht: '#b9cdcf' }) +
 			flaeche(k1, h, 'url(#a)') +
+			landleben(k1, { saat: 532, dicht: 0, wald: '#6f9692', waldLicht: '#87aaa5', weiler: 0 }) +
 			zacken(k2, 5, 12, 24, '#43706c') +
 			flaeche(k2, h, 'url(#b)') +
 			kante(k2, '#8fb5b0', 1.6, 0.6, 'fern') +
@@ -1555,20 +1501,18 @@ const bento = {
 
 	lager() {
 		const h = 300;
-		const wiese = (x) =>
-			132 + 12 * Math.sin((2 * Math.PI * 2 * x) / B + 0.2) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 2.4);
-		const vorn = (x) =>
-			262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 1.7) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.9);
-		const defs =
-			verlauf('w', '#9cc489', '#86b276') +
-			verlauf('v', '#6f9f62', '#5f9256') +
-			verlauf('rinde', '#7a5a3a', '#5e4329') +
-			verlauf('brett', '#c9a26a', '#a8814f') +
-			GLUT;
+		const wiese = (x) => 132 + 12 * Math.sin((2 * Math.PI * 2 * x) / B + 0.2) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 2.4);
+		const vorn = (x) => 262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 1.7) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.9);
+		const defs = verlauf('w', '#9cc489', '#86b276') + verlauf('v', '#6f9f62', '#5f9256') + verlauf('rinde', '#7a5a3a', '#5e4329') + verlauf('brett', '#c9a26a', '#a8814f') + GLUT;
 		const z = zufall(201);
-		const rand = randBaeume(z, wiese, 30, 470, (b) =>
-			schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.4, b.h * 0.07, '#3f6f48', 0.45) +
-			fichte(b.x, b.y, b.h * 1.25, b.t < 0.5 ? '#0f322c' : '#163f38', b.t < 0.5 ? '#1d4a40' : '#24544a')
+		const rand = randBaeume(
+			z,
+			wiese,
+			30,
+			470,
+			(b) =>
+				schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.4, b.h * 0.07, '#3f6f48', 0.45) +
+				fichte(b.x, b.y, b.h * 1.25, b.t < 0.5 ? '#0f322c' : '#163f38', b.t < 0.5 ? '#1d4a40' : '#24544a')
 		);
 		// Große Eiche mit Baumhaus
 		const ex = M + 110;
@@ -1609,9 +1553,7 @@ const bento = {
 			`<path d="M${ex - 98} ${py + 8}l26 -8M${ex - 80} ${py + 8}l8 -8" stroke="#c9b48a" stroke-width="2"/>`;
 		// Hängebrücke zur Fichte links
 		const fx2 = M - 160;
-		const bruecke = kette([ex - 72, py + 2], [fx2 + 20, py + 18], 26, 14, (x, y) =>
-			`<path d="M${r1(x - 4)} ${r1(y)}h8v4h-8z" fill="#b48a58"/>`
-		).svg;
+		const bruecke = kette([ex - 72, py + 2], [fx2 + 20, py + 18], 26, 14, (x, y) => `<path d="M${r1(x - 4)} ${r1(y)}h8v4h-8z" fill="#b48a58"/>`).svg;
 		const haltFichte = fichte(fx2, ey - 4, 210, '#0f322c', '#1d4a40') + `<path d="M${fx2 + 4} ${py + 18}h40v6h-40z" fill="#8a6440"/>`;
 		// Schaukel am Ast rechts
 		const schaukel =
@@ -1716,10 +1658,25 @@ const kirchenjahr = {
 				allee += `M${r1(xx - 4)} ${r1(y)}a4.5 4.5 0 1 1 9 0z`;
 			}
 		const inhalt =
+			bergkette({ saat: 541, oben: 8, unten: 112, berg: '#b9c6d4', licht: '#dbe3ea' }) +
 			flaeche(fern, h, 'url(#a)') +
+			landleben(fern, {
+				saat: 542,
+				dicht: 12,
+				g: 6,
+				wald: '#a3b8a0',
+				waldLicht: '#bccdb6',
+				felder: ['#dfdcb6', '#cbd8bb'],
+				weiler: 3,
+				tief: 26,
+				wand: '#f5f3ea',
+				dach: '#b99aa8',
+				frei: [[850, 960]]
+			}) +
 			kante(fern, '#e6ede3', 1.6, 0.8, 'fern') +
 			wallfahrt +
 			flaeche(vorn, h, 'url(#b)') +
+			landleben(vorn, { saat: 543, dicht: 13, g: 9, wald: '#668f66', waldLicht: '#8eb081', felder: ['#dccb86', '#bcd59c'], weiler: 4, tief: 50, dach: '#8f5a86' }) +
 			felder +
 			`<path d="${allee}" fill="#6f9a6a"/>` +
 			kante(vorn, '#cfe2c4', 2, 0.85, 'fern');
@@ -1765,8 +1722,7 @@ const kirchenjahr = {
 		let linden = '';
 		for (let x = 160; x < B; x += 300 + z() * 200)
 			linden +=
-				`<path d="M${x} ${hang(x) + 14}v-18" stroke="#6e5232" stroke-width="3.4" stroke-linecap="round"/>` +
-				laubbaum(x, hang(x) + 12, 58, '#4f7f46', '#65964f', '#9fc779', z);
+				`<path d="M${x} ${hang(x) + 14}v-18" stroke="#6e5232" stroke-width="3.4" stroke-linecap="round"/>` + laubbaum(x, hang(x) + 12, 58, '#4f7f46', '#65964f', '#9fc779', z);
 		const inhalt =
 			ausgabe(reihe) +
 			flaeche(kamm, h, 'url(#k)') +
@@ -1783,20 +1739,19 @@ const kirchenjahr = {
 
 	lager() {
 		const h = 300;
-		const wiese = (x) =>
-			142 + 11 * Math.sin((2 * Math.PI * 2 * x) / B + 0.9) + 5 * Math.sin((2 * Math.PI * 5 * x) / B + 1.9);
-		const vorn = (x) =>
-			262 + 8 * Math.sin((2 * Math.PI * 3 * x) / B + 2.6) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.5);
-		const defs =
-			verlauf('w', '#c3dea9', '#a9ce93') +
-			verlauf('v', '#86b475', '#73a666') +
-			verlauf('mauer', '#fbf8f1', '#ece6d8') +
-			GLUT;
+		const wiese = (x) => 142 + 11 * Math.sin((2 * Math.PI * 2 * x) / B + 0.9) + 5 * Math.sin((2 * Math.PI * 5 * x) / B + 1.9);
+		const vorn = (x) => 262 + 8 * Math.sin((2 * Math.PI * 3 * x) / B + 2.6) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.5);
+		const defs = verlauf('w', '#c3dea9', '#a9ce93') + verlauf('v', '#86b475', '#73a666') + verlauf('mauer', '#fbf8f1', '#ece6d8') + GLUT;
 		const z = zufall(241);
-		const rand = randBaeume(z, wiese, 50, 440, (b) =>
-			schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.42, b.h * 0.07, '#6c9f63', 0.4) +
-			`<path d="M${r1(b.x)} ${r1(b.y)}v${r1(-b.h * 0.4)}" stroke="#6e5232" stroke-width="${r1(b.h * 0.07)}" stroke-linecap="round"/>` +
-			laubbaum(b.x, b.y - b.h * 0.04, b.h, '#3f6f3e', '#55894f', '#8fbf73', z)
+		const rand = randBaeume(
+			z,
+			wiese,
+			50,
+			440,
+			(b) =>
+				schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.42, b.h * 0.07, '#6c9f63', 0.4) +
+				`<path d="M${r1(b.x)} ${r1(b.y)}v${r1(-b.h * 0.4)}" stroke="#6e5232" stroke-width="${r1(b.h * 0.07)}" stroke-linecap="round"/>` +
+				laubbaum(b.x, b.y - b.h * 0.04, b.h, '#3f6f3e', '#55894f', '#8fbf73', z)
 		);
 		// Kapelle mit Dachreiter und sichtbarer Glocke
 		const kx = M + 90;
@@ -1855,14 +1810,13 @@ const kirchenjahr = {
 		const kx = M + 90;
 		const ky = 218;
 		const kh = 62;
-		const gross = (inhalt) =>
-			`<g transform="translate(${kx + 48} ${ky}) scale(1.3) translate(${-(kx + 48)} ${-ky})">${inhalt}</g>`;
+		const gross = (inhalt) => `<g transform="translate(${kx + 48} ${ky}) scale(1.3) translate(${-(kx + 48)} ${-ky})">${inhalt}</g>`;
 		return lichtSvg(
-			gross([kx + 10, kx + 76]
-				.map((x) => schein(x + 5, ky - 30, 20) + `<path d="M${x} ${ky - 22}v-18a5 5 0 0 1 10 0v18z" fill="${LICHT}" opacity=".9"/>`)
-				.join('') +
-				schein(kx + 48, ky - kh - 14, 18) +
-				`<circle cx="${kx + 48}" cy="${ky - kh - 14}" r="6" fill="${LICHT}"/>`)
+			gross(
+				[kx + 10, kx + 76].map((x) => schein(x + 5, ky - 30, 20) + `<path d="M${x} ${ky - 22}v-18a5 5 0 0 1 10 0v18z" fill="${LICHT}" opacity=".9"/>`).join('') +
+					schein(kx + 48, ky - kh - 14, 18) +
+					`<circle cx="${kx + 48}" cy="${ky - kh - 14}" r="6" fill="${LICHT}"/>`
+			)
 		);
 	},
 
@@ -1935,10 +1889,25 @@ const abenteuer = {
 			}
 		}
 		const inhalt =
+			bergkette({ saat: 551, oben: 6, unten: 110, berg: '#c2b8a0', licht: '#e2d8bd' }) +
 			flaeche(fern, h, 'url(#a)') +
+			landleben(fern, { saat: 552, dicht: 13, g: 6, wald: '#b0ad84', waldLicht: '#c8c49c', felder: ['#ddcf9c'], weiler: 2, tief: 24, wand: '#f2ead2', dach: '#b0805c' }) +
 			kante(fern, '#ece6cc', 1.6, 0.8, 'fern') +
 			`<path d="${waelder}" fill="#6f7f5c"/>` +
 			flaeche(vorn, h, 'url(#b)') +
+			landleben(vorn, {
+				saat: 553,
+				dicht: 15,
+				g: 10,
+				wald: '#5f6d42',
+				waldLicht: '#8a9560',
+				felder: ['#c4b56c', '#aeb377'],
+				weiler: 3,
+				tief: 54,
+				dach: '#8f4f30',
+				weg: '#e4d2a0',
+				frei: [[1040, 1150]]
+			}) +
 			`<path d="${schraffur}" stroke="#7f8a62" stroke-width="1" opacity=".55"/>` +
 			kante(vorn, '#c9cfa6', 2, 0.85, 'fern') +
 			ruine;
@@ -1962,11 +1931,7 @@ const abenteuer = {
 			[6, 5, 2.5],
 			[2, 12, 0.3]
 		]);
-		const defs =
-			verlauf('k', '#6f8a64', '#627e58') +
-			verlauf('h', '#9aae7c', '#a9b98a') +
-			verlauf('w', '#c9d2a4', '#bfca98') +
-			verlauf('fluss', '#8fbcc0', '#a9cdd0');
+		const defs = verlauf('k', '#6f8a64', '#627e58') + verlauf('h', '#9aae7c', '#a9b98a') + verlauf('w', '#c9d2a4', '#bfca98') + verlauf('fluss', '#8fbcc0', '#a9cdd0');
 		const z = zufall(271);
 		const reihe = {};
 		for (let x = 6; x < B; x += 13 + z() * 20) {
@@ -1995,8 +1960,7 @@ const abenteuer = {
 		}
 		vorn.sort((a, b) => a.y - b.y);
 		let baeume = '';
-		for (const b of vorn)
-			baeume += b.t < 0.4 ? laubbaum(b.x, b.y, b.h * 0.8, '#4f5f3a', '#66784a', '#a3b072', z) : fichte(b.x, b.y, b.h, '#2f4a30', '#46603f');
+		for (const b of vorn) baeume += b.t < 0.4 ? laubbaum(b.x, b.y, b.h * 0.8, '#4f5f3a', '#66784a', '#a3b072', z) : fichte(b.x, b.y, b.h, '#2f4a30', '#46603f');
 		const inhalt =
 			ausgabe(reihe) +
 			flaeche(kamm, h, 'url(#k)') +
@@ -2017,26 +1981,24 @@ const abenteuer = {
 
 	lager() {
 		const h = 300;
-		const wiese = (x) =>
-			138 + 13 * Math.sin((2 * Math.PI * 2 * x) / B + 2.3) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 0.6);
-		const vorn = (x) =>
-			262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 0.4) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 1.8);
-		const defs =
-			verlauf('w', '#c3cd9c', '#aab887') +
-			verlauf('v', '#8a9c6c', '#7a8e5f') +
-			verlauf('weg', '#e6d6b0', '#d6c294') +
-			GLUT;
+		const wiese = (x) => 138 + 13 * Math.sin((2 * Math.PI * 2 * x) / B + 2.3) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 0.6);
+		const vorn = (x) => 262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 0.4) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 1.8);
+		const defs = verlauf('w', '#c3cd9c', '#aab887') + verlauf('v', '#8a9c6c', '#7a8e5f') + verlauf('weg', '#e6d6b0', '#d6c294') + GLUT;
 		const z = zufall(281);
-		const rand = randBaeume(z, wiese, 38, 440, (b) =>
-			schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.4, b.h * 0.07, '#6f7f52', 0.4) +
-			(b.t < 0.4 ? laubbaum(b.x, b.y, b.h * 0.85, '#3f4f30', '#56683f', '#8f9f62', z) : fichte(b.x, b.y, b.h, '#2b3a2f', '#3f5a3a'))
+		const rand = randBaeume(
+			z,
+			wiese,
+			38,
+			440,
+			(b) =>
+				schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.4, b.h * 0.07, '#6f7f52', 0.4) +
+				(b.t < 0.4 ? laubbaum(b.x, b.y, b.h * 0.85, '#3f4f30', '#56683f', '#8f9f62', z) : fichte(b.x, b.y, b.h, '#2b3a2f', '#3f5a3a'))
 		);
 		// Mauerrest der Ruine mit Bogen und Fackeln
 		const mx = M + 50;
 		const my = 222;
 		let steine = '';
-		for (let y = my - 8; y > my - 90; y -= 10)
-			for (let x = mx + ((y / 10) % 2 ? 0 : 9); x < mx + 150; x += 18) steine += `M${x} ${y}h14`;
+		for (let y = my - 8; y > my - 90; y -= 10) for (let x = mx + ((y / 10) % 2 ? 0 : 9); x < mx + 150; x += 18) steine += `M${x} ${y}h14`;
 		const mauer =
 			schatten(mx + 80, my + 4, 100, 8, '#6f7f52', 0.45) +
 			`<path d="M${mx} ${my}v-80l14 -8v-10h12v10l16 4v-14h12v18l20 -4v-8h12v12l18 4v8l22 -10v20l14 2v60z" fill="#c9bf9e"/>` +
@@ -2095,9 +2057,7 @@ const abenteuer = {
 		const sx = M - 330;
 		const sy = 240;
 		return lichtSvg(
-			[mx + 30, mx + 102]
-				.map((x) => schein(x, my - 66, 40) + `<path d="M${x} ${my - 72}c6 4 6 10 0 12c-6 -2 -6 -8 0 -12z" fill="#fff3c4"/>`)
-				.join('') + schein(sx + 6, sy - 26, 30)
+			[mx + 30, mx + 102].map((x) => schein(x, my - 66, 40) + `<path d="M${x} ${my - 72}c6 4 6 10 0 12c-6 -2 -6 -8 0 -12z" fill="#fff3c4"/>`).join('') + schein(sx + 6, sy - 26, 30)
 		);
 	},
 
@@ -2154,14 +2114,17 @@ const wiese = {
 		for (let i = 0; i < 30; i++) {
 			const x = z() * B;
 			const y = vorn(x) + 14 + z() * 36;
-			streifen += `<path d="M${r1(x)} ${r1(y)}l${r1(50 + z() * 60)} ${r1((z() - 0.5) * 6)}l-6 ${r1(7 + z() * 5)}h${r1(-46)}z" fill="${['#ffe27a', '#f6b6cf', '#c9a8ef', '#bfe6a8'][i % 4]}" opacity=".85"/>`;
+			streifen += `<path d="M${r1(x)} ${r1(y)}l${r1(50 + z() * 60)} ${r1((z() - 0.5) * 6)}l-6 ${r1(7 + z() * 5)}h${r1(-46)}z" fill="${(SAISON === 'winter' ? ['#e6eef4', '#dbe6ee', '#eef3f7', '#d3dfe8'] : ['#ffe27a', '#f6b6cf', '#c9a8ef', '#bfe6a8'])[i % 4]}" opacity=".85"/>`;
 		}
 		const inhalt =
+			bergkette({ saat: 561, oben: 8, unten: 114, berg: '#b3d3dc', licht: '#dcecec' }) +
 			flaeche(fern, h, 'url(#a)') +
+			landleben(fern, { saat: 562, dicht: 12, g: 6, wald: '#9fcaa0', waldLicht: '#bbdcb4', felder: ['#f3e6a6', '#f1c9d6'], weiler: 3, tief: 26, dach: '#c98aa6' }) +
 			kante(fern, '#eaf5e2', 1.6, 0.8, 'fern') +
 			ballon(520, 60, 1.2, '#d63d72', '#ffd23f') +
 			ballon(1780, 40, 0.8, '#7a4bc0', '#ffb020') +
 			flaeche(vorn, h, 'url(#b)') +
+			landleben(vorn, { saat: 563, dicht: 14, g: 9, wald: '#5aa05f', waldLicht: '#8cc67a', weiler: 3, tief: 52, dach: '#7a4bc0' }) +
 			streifen +
 			hoefe +
 			kante(vorn, '#d6efc6', 2, 0.9, 'fern');
@@ -2195,10 +2158,11 @@ const wiese = {
 				? laubbaum(x, kamm(x) + 8, 34 + z() * 20, '#d06a9a', '#e88ab4', '#fbd0e2', z)
 				: laubbaum(x, kamm(x) + 8, 34 + z() * 20, '#3f9a5a', '#5ab26a', '#9ad88a', z);
 		}
-		// Sonnenblumenreihe auf dem Hang
+		// Sonnenblumenreihe auf dem Hang, nicht im Schnee
 		let sonnen = '';
 		for (let x = 30; x < B; x += 18 + z() * 26) {
 			if (Math.sin((2 * Math.PI * 4 * x) / B + 0.5) < 0.2) continue;
+			if (SAISON === 'winter') continue;
 			const y = hang(x) + 20 + z() * 8;
 			const hh = 22 + z() * 12;
 			sonnen += `<path d="M${r1(x)} ${r1(y)}v${r1(-hh)}" stroke="#4f8a3a" stroke-width="2"/><path d="M${r1(x)} ${r1(y - hh * 0.5)}q-6 -2 -8 -6q6 0 8 4z" fill="#5a9a42"/>`;
@@ -2222,18 +2186,19 @@ const wiese = {
 
 	lager() {
 		const h = 300;
-		const wiese = (x) =>
-			142 + 12 * Math.sin((2 * Math.PI * 2 * x) / B + 1.3) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 2.8);
-		const vorn = (x) =>
-			262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 1.5) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.7);
+		const wiese = (x) => 142 + 12 * Math.sin((2 * Math.PI * 2 * x) / B + 1.3) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 2.8);
+		const vorn = (x) => 262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 1.5) + 4 * Math.sin((2 * Math.PI * 8 * x) / B + 0.7);
 		const defs = verlauf('w', '#cdeaa8', '#b6dd94') + verlauf('v', '#94cc7a', '#80bf6a') + GLUT;
 		const z = zufall(321);
-		const rand = randBaeume(z, wiese, 46, 430, (b) =>
-			schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.42, b.h * 0.07, '#7fb860', 0.4) +
-			`<path d="M${r1(b.x)} ${r1(b.y)}v${r1(-b.h * 0.4)}" stroke="#7a5232" stroke-width="${r1(b.h * 0.07)}" stroke-linecap="round"/>` +
-			(b.t < 0.3
-				? laubbaum(b.x, b.y - b.h * 0.04, b.h, '#c0507e', '#e07aa6', '#fbc9dc', z)
-				: laubbaum(b.x, b.y - b.h * 0.04, b.h, '#2f8a4e', '#48a85e', '#8fd47e', z))
+		const rand = randBaeume(
+			z,
+			wiese,
+			46,
+			430,
+			(b) =>
+				schatten(b.x + b.h * 0.3, b.y + 2, b.h * 0.42, b.h * 0.07, '#7fb860', 0.4) +
+				`<path d="M${r1(b.x)} ${r1(b.y)}v${r1(-b.h * 0.4)}" stroke="#7a5232" stroke-width="${r1(b.h * 0.07)}" stroke-linecap="round"/>` +
+				(b.t < 0.3 ? laubbaum(b.x, b.y - b.h * 0.04, b.h, '#c0507e', '#e07aa6', '#fbc9dc', z) : laubbaum(b.x, b.y - b.h * 0.04, b.h, '#2f8a4e', '#48a85e', '#8fd47e', z))
 		);
 		// Großer Baum mit Schaukel und Lampionkette
 		const bx = M + 150;
@@ -2247,8 +2212,13 @@ const wiese = {
 			`<path d="M${bx + 6} ${by - 104}h76" stroke="#7a4a2a" stroke-width="8" stroke-linecap="round"/>` +
 			`<path d="M${bx + 52} ${by - 104}V${by - 30}M${bx + 72} ${by - 104}V${by - 30}" stroke="#f2e6d0" stroke-width="1.6"/>` +
 			`<path d="M${bx + 46} ${by - 30}h32v5h-32z" fill="#d63d72"/>`;
-		const lampions = kette([bx - 30, by - 120], [M - 120, 150], 30, 9, (x, y, i) =>
-			`<path d="M${r1(x)} ${r1(y)}v4" stroke="#6e5232" stroke-width="1"/><ellipse cx="${r1(x)}" cy="${r1(y + 10)}" rx="6" ry="7" fill="${['#d63d72', '#ffd23f', '#7a4bc0', '#ff8a3d'][i % 4]}"/><path d="M${r1(x - 6)} ${r1(y + 10)}h12" stroke="#fff" stroke-width=".8" opacity=".6"/>`
+		const lampions = kette(
+			[bx - 30, by - 120],
+			[M - 120, 150],
+			30,
+			9,
+			(x, y, i) =>
+				`<path d="M${r1(x)} ${r1(y)}v4" stroke="#6e5232" stroke-width="1"/><ellipse cx="${r1(x)}" cy="${r1(y + 10)}" rx="6" ry="7" fill="${['#d63d72', '#ffd23f', '#7a4bc0', '#ff8a3d'][i % 4]}"/><path d="M${r1(x - 6)} ${r1(y + 10)}h12" stroke="#fff" stroke-width=".8" opacity=".6"/>`
 		);
 		const pfosten = `<path d="M${M - 120} 236V146" stroke="#8a5a36" stroke-width="4" stroke-linecap="round"/>`;
 		// Viele Blumen: Tulpen und Margeriten
@@ -2281,7 +2251,13 @@ const wiese = {
 		const bx = M + 150;
 		const by = 232;
 		let s = '';
-		const k = kette([bx - 30, by - 120], [M - 120, 150], 30, 9, (x, y) => schein(x, y + 10, 18) + `<ellipse cx="${r1(x)}" cy="${r1(y + 10)}" rx="4" ry="5" fill="#fff3c4" opacity=".85"/>`);
+		const k = kette(
+			[bx - 30, by - 120],
+			[M - 120, 150],
+			30,
+			9,
+			(x, y) => schein(x, y + 10, 18) + `<ellipse cx="${r1(x)}" cy="${r1(y + 10)}" rx="4" ry="5" fill="#fff3c4" opacity=".85"/>`
+		);
 		s += k.svg.replace(/<path d="M[^"]*Q[^"]*" fill="none"[^>]*\/>/, '');
 		return lichtSvg(s);
 	},
@@ -2313,7 +2289,7 @@ for (const id of liste) {
 	if (!w) throw new Error(`Unbekannte Welt: ${id}`);
 	const ordner = join(ziel, id);
 	mkdirSync(ordner, { recursive: true });
-	writeFileSync(join(ordner, 'ebene-huegel.svg'), w.huegel());
+	writeFileSync(join(ordner, 'ebene-huegel.svg'), verschneit(w.huegel()));
 	writeFileSync(join(ordner, 'ebene-wald.svg'), w.wald());
 	writeFileSync(join(ordner, 'ebene-lager.svg'), w.lager());
 	writeFileSync(join(ordner, 'ebene-boden.svg'), w.boden());

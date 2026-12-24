@@ -31,14 +31,16 @@ import {
 	laubbaum,
 	wolke,
 	svg,
+	verschneit,
 	pfadBand
 } from './landschaft-kit.mjs';
+
+import { bergkette, landleben } from './horizont.mjs';
 
 /* ── Wolken und Vögel ── */
 {
 	const h = 220;
-	const defs =
-		'<linearGradient id="wolke" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e9ec"/></linearGradient>';
+	const defs = '<linearGradient id="wolke" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e9ec"/></linearGradient>';
 	const vogel = (x, y, s) =>
 		`<path d="M${x - 9 * s} ${y}q${4.5 * s} ${-6 * s} ${9 * s} 0q${4.5 * s} ${-6 * s} ${9 * s} 0" fill="none" stroke="#4f928c" stroke-width="${r1(1.8 * s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 	const inhalt =
@@ -59,12 +61,6 @@ import {
 /* ── Alpen im Dunst, ferne Hügel mit Dorf und Feldern (kachelbar) ── */
 {
 	const h = 200;
-	// Spitze Gipfel: |sin| hat Spitzen nach oben (y wächst nach unten).
-	const alpen = (x) =>
-		18 +
-		36 * Math.abs(Math.sin((Math.PI * 5 * x) / B + 0.3)) +
-		14 * Math.abs(Math.sin((Math.PI * 13 * x) / B + 1.1)) +
-		5 * Math.abs(Math.sin((Math.PI * 31 * x) / B + 0.4));
 	const hinten = linie(66, [
 		[20, 2, 0.4],
 		[10, 5, 1.9],
@@ -76,16 +72,9 @@ import {
 		[3.5, 13, 1.1]
 	]);
 	const defs =
-		'<linearGradient id="alp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9d0d8"/><stop offset=".6" stop-color="#d2e3e7"/><stop offset="1" stop-color="#e3eff0"/></linearGradient>' +
 		'<linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9e2e2"/><stop offset="1" stop-color="#b9d9da"/></linearGradient>' +
 		'<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a7cfd0"/><stop offset="1" stop-color="#93c2c1"/></linearGradient>' +
-		`<clipPath id="alpform"><path d="M0 ${h}L${punkte(alpen, 6).slice(1)}L${B} ${h}Z"/></clipPath>` +
 		`<clipPath id="vornform"><path d="M0 ${h}L${punkte(vorn).slice(1)}L${B} ${h}Z"/></clipPath>`;
-
-	// Schnee: helles Band oberhalb der Schneegrenze, auf die Gipfel geschnitten.
-	const schnee =
-		`<g clip-path="url(#alpform)"><path d="${punkte((x) => 32 + wel(3, 9, 0.7, x) + 7 * Math.abs(Math.sin((Math.PI * 67 * x) / B)) + 4 * Math.abs(Math.sin((Math.PI * 109 * x) / B)), 4)}L${B} 0L0 0Z" fill="#f1f7f9"/>${flanken(alpen, h, '#8fabb8', 0.34, 6, 5, 46)}${flanken((x) => alpen(x) + 14 + 5 * Math.sin(x * 0.09), h, '#8fabb8', 0.2, 8, 4, 22)}</g>` +
-		`<path d="${punkte(alpen, 6)}" fill="none" stroke="#a7c0c9" stroke-width="1.3" opacity=".9"/>`;
 
 	// Waldsaum als feine Zacken auf dem hinteren Kamm, Lücken für Wiesenhänge.
 	const z = zufall(7);
@@ -113,30 +102,49 @@ import {
 		const y = vorn(cx) + 3;
 		const haus = (x, b, hh) =>
 			`<path d="M${r1(x)} ${r1(y)}v${-hh}l${b / 2} ${-hh * 0.7}l${b / 2} ${hh * 0.7}v${hh}z" fill="#e4efee"/>` +
-			`<path d="M${r1(x - 1.5)} ${r1(y - hh)}l${b / 2 + 1.5} ${-hh * 0.7 - 1}l${b / 2 + 1.5} ${hh * 0.7 + 1}h-3l${-b / 2} ${-hh * 0.7 + 1}l${-b / 2} ${hh * 0.7 - 1}z" fill="#7fb0b0"/>`;
+			`<path d="M${r1(x - 1.5)} ${r1(y - hh)}l${b / 2 + 1.5} ${-hh * 0.7 - 1}l${b / 2 + 1.5} ${hh * 0.7 + 1}h-3l${-b / 2} ${-hh * 0.7 + 1}l${-b / 2} ${hh * 0.7 - 1}z" fill="#7FB0B0"/>`;
 		const kirche =
-			`<path d="M${cx - 2} ${y}v-14h22v14z" fill="#eef5f4"/><path d="M${cx - 3.5} ${y - 14}l12.5 -8l12.5 8z" fill="#7fb0b0"/>` +
-			`<path d="M${cx - 10} ${y}v-26h8v26z" fill="#f3f8f7"/><path d="M${cx - 11} ${y - 26}l5 -16l5 16z" fill="#6aa6a5"/>` +
-			`<rect x="${cx - 7}" y="${y - 21}" width="2" height="3" fill="#7fb0b0"/>`;
-		return (
-			haus(cx - 46, 13, 7) +
-			haus(cx - 28, 11, 6) +
-			kirche +
-			haus(cx + 26, 13, 7) +
-			haus(cx + 44, 10, 5)
-		);
+			`<path d="M${cx - 2} ${y}v-14h22v14z" fill="#eef5f4"/><path d="M${cx - 3.5} ${y - 14}l12.5 -8l12.5 8z" fill="#7FB0B0"/>` +
+			`<path d="M${cx - 10} ${y}v-26h8v26z" fill="#f3f8f7"/><path d="M${cx - 11} ${y - 26}l5 -16l5 16z" fill="#6AA6A5"/>` +
+			`<rect x="${cx - 7}" y="${y - 21}" width="2" height="3" fill="#7FB0B0"/>`;
+		return haus(cx - 46, 13, 7) + haus(cx - 28, 11, 6) + kirche + haus(cx + 26, 13, 7) + haus(cx + 44, 10, 5);
 	};
 
 	const inhalt =
-		flaeche(alpen, h, 'url(#alp)') +
-		schnee +
+		bergkette({ saat: 571, oben: 4, unten: 104, berg: '#a3c0cc', licht: '#d0e2e6' }) +
 		flaeche(hinten, h, 'url(#a)') +
+		landleben(hinten, {
+			saat: 572,
+			dicht: 12,
+			g: 6,
+			wald: '#94bfbe',
+			waldLicht: '#b0d2cf',
+			felder: ['#cfe2cf', '#bfdcd2'],
+			weiler: 3,
+			tief: 22,
+			wand: '#f3f8f6',
+			dach: '#7fb0b0'
+		}) +
 		kante(hinten, '#e2f0ef', 2, 0.8, 'fern') +
 		`<path d="${zacken}" fill="#8dbdbc"/>` +
 		flaeche(vorn, h, 'url(#b)') +
+		landleben(vorn, {
+			saat: 573,
+			dicht: 14,
+			g: 9,
+			wald: '#4f9390',
+			waldLicht: '#7fb5ac',
+			felder: ['#c3dcb0', '#aed1b4', '#dcdcae'],
+			furche: '#4f8a80',
+			weiler: 4,
+			tief: 50,
+			wand: '#f6faf6',
+			dach: '#5f9a9c',
+			frei: [[1140, 1290]]
+		}) +
 		kante(vorn, '#c6e2e1', 2, 0.9, 'fern') +
 		dorf(1210);
-	writeFileSync(join(ziel, 'ebene-huegel.svg'), svg(h, inhalt, defs));
+	writeFileSync(join(ziel, 'ebene-huegel.svg'), verschneit(svg(h, inhalt, defs)));
 }
 
 /* ── Waldrand und Übergang in die Wiese (kachelbar) ── */
@@ -178,8 +186,7 @@ import {
 	let vorn = '';
 	const baeume = [];
 	for (let x = 20; x < B - 20; x += 26 + z() * 46) {
-		const dicht =
-			Math.sin((2 * Math.PI * 2 * x) / B + 2.4) + 0.4 * Math.sin((2 * Math.PI * 7 * x) / B);
+		const dicht = Math.sin((2 * Math.PI * 2 * x) / B + 2.4) + 0.4 * Math.sin((2 * Math.PI * 7 * x) / B);
 		if (dicht < 0.05) continue;
 		baeume.push({
 			x,
@@ -212,12 +219,8 @@ import {
 {
 	const h = 300;
 	const M = B / 2;
-	const wiese = (x) =>
-		138 +
-		14 * Math.sin((2 * Math.PI * 2 * x) / B + 0.6) +
-		6 * Math.sin((2 * Math.PI * 5 * x) / B + 2);
-	const vorn = (x) =>
-		262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 1.2) + 4 * Math.sin((2 * Math.PI * 8 * x) / B);
+	const wiese = (x) => 138 + 14 * Math.sin((2 * Math.PI * 2 * x) / B + 0.6) + 6 * Math.sin((2 * Math.PI * 5 * x) / B + 2);
+	const vorn = (x) => 262 + 9 * Math.sin((2 * Math.PI * 3 * x) / B + 1.2) + 4 * Math.sin((2 * Math.PI * 8 * x) / B);
 	const defs =
 		'<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aed09d"/><stop offset="1" stop-color="#92bf84"/></linearGradient>' +
 		'<linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fae72"/><stop offset="1" stop-color="#6c9f63"/></linearGradient>' +
@@ -307,10 +310,7 @@ import {
 	const A = [wx, wy - 76];
 	const E = [zx, zy - 98];
 	const C = [(A[0] + E[0]) / 2, Math.max(A[1], E[1]) + 34];
-	const q = (t) => [
-		(1 - t) ** 2 * A[0] + 2 * (1 - t) * t * C[0] + t * t * E[0],
-		(1 - t) ** 2 * A[1] + 2 * (1 - t) * t * C[1] + t * t * E[1]
-	];
+	const q = (t) => [(1 - t) ** 2 * A[0] + 2 * (1 - t) * t * C[0] + t * t * E[0], (1 - t) ** 2 * A[1] + 2 * (1 - t) * t * C[1] + t * t * E[1]];
 	const farben = ['#fdc638', '#4f928c', '#d9952f', '#f3ead6'];
 	let wimpel = `<path d="M${A[0]} ${A[1]}Q${r1(C[0])} ${r1(C[1])} ${E[0]} ${E[1]}" fill="none" stroke="#7f5f33" stroke-width="1.3"/>`;
 	for (let i = 1; i <= 11; i++) {
@@ -379,12 +379,7 @@ import {
 		const tief = z();
 		const y = 34 + tief * 74;
 		const rx = 5 + z() * 11;
-		const f =
-			tief < 0.4
-				? ['#cdb07a', '#e3cc98']
-				: tief < 0.75
-					? ['#b8975c', '#cdb07a']
-					: ['#8a6a3b', '#a17d49'];
+		const f = tief < 0.4 ? ['#cdb07a', '#e3cc98'] : tief < 0.75 ? ['#b8975c', '#cdb07a'] : ['#8a6a3b', '#a17d49'];
 		steine += erdstein(x, y, rx, f);
 	}
 	let wurzeln = '';

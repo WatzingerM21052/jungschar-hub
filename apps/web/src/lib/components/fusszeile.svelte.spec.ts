@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '#lib/design/tokens.css';
 import { themeSetzen, themeZuruecksetzen } from '#lib/darstellung/themes.svelte.ts';
+import { jahreszeitSetzen } from '#lib/darstellung/jahreszeit.svelte.ts';
 import Fusszeile from './Fusszeile.svelte';
 
 /*
@@ -10,7 +11,12 @@ import Fusszeile from './Fusszeile.svelte';
  * derselben Szene wie die Startseite.
  */
 describe('Fußzeile: Kulisse je Theme', () => {
-	afterEach(() => themeZuruecksetzen());
+	// Sonst hinge das Bild vom heutigen Datum ab.
+	beforeEach(() => jahreszeitSetzen('sommer'));
+	afterEach(() => {
+		themeZuruecksetzen();
+		jahreszeitSetzen('auto');
+	});
 
 	it('ohne `szene` gar keine Kulisse', async () => {
 		themeSetzen('alm');
@@ -39,6 +45,15 @@ describe('Fußzeile: Kulisse je Theme', () => {
 		await expect.poll(() => k.querySelectorAll('.ebene.szene').length).toBeGreaterThan(0);
 		expect(k.querySelector<HTMLElement>('.ebene.szene')!.style.backgroundImage).toMatch(
 			/landschaft\/alm\/szene-[a-z]+-[a-z]+\.svg/
+		);
+	});
+
+	it('zeigt im Winter die verschneite Fassung der Welt', async () => {
+		themeSetzen('alm');
+		jahreszeitSetzen('winter');
+		const { container } = await render(Fusszeile, { szene: true });
+		expect(container.querySelector<HTMLElement>('.kulisse .ebene')!.style.backgroundImage).toMatch(
+			/landschaft\/winter\/alm\/ebene-wald\.svg/
 		);
 	});
 

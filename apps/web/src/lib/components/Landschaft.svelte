@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { dunkel as modusDunkel } from '#lib/darstellung/modus.svelte.ts';
+	import { saison as saisonJetzt } from '#lib/darstellung/jahreszeit.svelte.ts';
 	import { uhrTageszeit } from '#lib/darstellung/uhr.svelte.ts';
 	import { szenenZeit } from '#lib/tageszeitDokument.ts';
 	import { asset } from '$app/paths';
@@ -11,8 +12,9 @@
 		wieseFuer,
 		type EbenenBild
 	} from '#lib/landschaft/ebenen.ts';
+	import type { Saison } from '#lib/landschaft/saison.ts';
 	import { SZENEN, type SzenenBild, type SzenenWelt } from '#lib/landschaft/szenen-liste.ts';
-	import { browserSpeicher, naechsteSzene } from '#lib/landschaft/szenenwahl.ts';
+	import { browserSpeicher, inSaison, naechsteSzene } from '#lib/landschaft/szenenwahl.ts';
 	import { HIMMEL, tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 
 	/*
@@ -45,7 +47,8 @@
 		theme,
 		szene,
 		horizont,
-		rand = false
+		rand = false,
+		saison
 	}: {
 		jetzt?: Date;
 		theme?: ThemeId;
@@ -53,10 +56,13 @@
 		horizont?: string;
 		/** Bäume, Zaun und Weg links und rechts der Mitte (Einloggen, breite Fenster). */
 		rand?: boolean;
+		/** Feste Jahreszeit (Vergleichsseite), sonst die aus den Einstellungen. */
+		saison?: Saison;
 	} = $props();
+	const jahreszeit = $derived(saison ?? saisonJetzt());
 	const welt = $derived(theme ?? gewaehltesTheme());
-	const ebenen = $derived(ebenenFuer(welt));
-	const wiese = $derived(wieseFuer(welt));
+	const ebenen = $derived(ebenenFuer(welt, jahreszeit));
+	const wiese = $derived(wieseFuer(welt, jahreszeit));
 	const licht = $derived(lichtFuer(welt));
 	const lager = $derived(ebenen.find((e) => e.id === 'lager'));
 
@@ -71,6 +77,10 @@
 		jetzt ? tageszeitJetzt(jetzt) : szenenZeit(uhrTageszeit(uhr), modusDunkel())
 	);
 
+	/** Gras und Ränder: im Sommer ohne Ordner. */
+	const beiwerk = (name: 'wiese' | 'rand-links' | 'rand-rechts') =>
+		`url("${asset(jahreszeit === 'sommer' ? `landschaft/${name}.svg` : `landschaft/${jahreszeit}/${name}.svg`)}")`;
+
 	const bild = (datei: EbenenBild | SzenenBild) => `url("${asset(`landschaft/${datei}`)}")`;
 
 	/*
@@ -84,8 +94,8 @@
 	let gezogen = $state<{ schluessel: string; id: string } | null>(null);
 	$effect(() => {
 		const schluessel = `jh.szene.${szenenWelt}.${zeit}`;
-		if (szene || gezogen?.schluessel === schluessel) return;
-		const ids = szenenListe.map((s) => s.id);
+		const ids = inSaison(szenenListe, jahreszeit).map((s) => s.id);
+		if (szene || (gezogen?.schluessel === schluessel && ids.includes(gezogen.id))) return;
 		const id = naechsteSzene(ids, schluessel, browserSpeicher);
 		gezogen = id ? { schluessel, id } : null;
 	});
@@ -143,6 +153,8 @@
 	)}px; --ton: {ton.farbe}; --ton-anteil: {ton.anteil}%; --wiese-oben: {wiese.oben}; --wiese-mitte: {wiese.mitte}; --wiese-unten: {wiese.unten}; --wiese-licht: {wiese.licht}"
 	style:background={himmel}
 	style:--horizont={horizont}
+	style:--ton-ab={horizont ? '-340px' : undefined}
+	style:--ton-weich={horizont ? '240px' : undefined}
 >
 	{#if zeit === 'nacht'}
 		<svg class="sterne" width="100%" height="260">
@@ -153,16 +165,10 @@
 		<span class="mond"></span>
 	{/if}
 	<div class="wiese">
-		<div class="gras" style:background-image="url('{asset('landschaft/wiese.svg')}')"></div>
+		<div class="gras" style:background-image={beiwerk('wiese')}></div>
 		{#if rand}
-			<div
-				class="rand links"
-				style:background-image="url('{asset('landschaft/rand-links.svg')}')"
-			></div>
-			<div
-				class="rand rechts"
-				style:background-image="url('{asset('landschaft/rand-rechts.svg')}')"
-			></div>
+			<div class="rand links" style:background-image={beiwerk('rand-links')}></div>
+			<div class="rand rechts" style:background-image={beiwerk('rand-rechts')}></div>
 		{/if}
 	</div>
 	{#each ebenen as e (e.id)}
@@ -261,11 +267,11 @@
 	/* Ton der Tageszeit ab den Hügeln abwärts, oben weich eingeblendet. */
 	.ton {
 		position: absolute;
-		inset: calc(90px + var(--horizont, 0px)) 0 0;
+		inset: calc(var(--ton-ab, 90px) + var(--horizont, 0px)) 0 0;
 		z-index: 5;
 		background: color-mix(in oklab, var(--ton) var(--ton-anteil), transparent);
 		mix-blend-mode: multiply;
-		mask-image: linear-gradient(transparent, #000 90px);
+		mask-image: linear-gradient(transparent, #000 var(--ton-weich, 90px));
 	}
 	/* Mondlicht über Himmel und Hügeln, damit die Nacht blau statt grau wirkt (23.12.). */
 	.mondlicht {
@@ -285,6 +291,11 @@
 	}
 	[data-tageszeit='nacht'] .wolken {
 		opacity: 0.18;
+	}
+	/* Kinder der Szene über dem Nachtton, sonst verschwinden sie im Dunkel (24.12.). */
+	[data-tageszeit='nacht'] .szene:not(.licht) {
+		z-index: 6;
+		filter: brightness(0.74) saturate(0.85);
 	}
 	.sterne {
 		position: absolute;

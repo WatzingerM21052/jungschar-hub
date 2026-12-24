@@ -465,6 +465,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { DORF, dorfStil } from '#lib/landschaft/dorf.ts';
+	import { saison } from '#lib/darstellung/jahreszeit.svelte.ts';
 	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
@@ -511,7 +512,7 @@
 	});
 	const f = $derived(DORF[zeit]);
 	// Dunkel: die tiefe, farbige Nacht statt eines Filters (12.12., nichts künstlich grauen).
-	const stil = $derived(dorfStil(zeit, dunkel()));
+	const stil = $derived(dorfStil(zeit, dunkel(), saison()));
 </script>
 
 <div
@@ -681,7 +682,7 @@
 			<path class="vorne" d={vorne.flaeche} />
 			<path class="kante" d={vorne.kante} />
 			<path class="gras halme" d={HALME} />
-			{#if !f.leuchten}
+			{#if !f.leuchten && saison() !== 'winter'}
 				<path d={BLUMEN_A} fill="#ffffff" opacity="0.85" />
 				<path d={BLUMEN_B} fill="#f3d36b" opacity="0.9" />
 				<path d={BLUMEN_C} fill="#eaa3b4" opacity="0.85" />

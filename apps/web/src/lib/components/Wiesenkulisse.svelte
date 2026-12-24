@@ -8,8 +8,8 @@
 	ohne Filter.
 
 	Landschafts-Runde Paket 3 (5.12.): Farben je Tageszeit (`lib/landschaft/
-	lager.ts`). Bei Tag wehen Wimpel und Drachen, ein Kind hält die Schnur;
-	abends und nachts brennt das Lagerfeuer mit Funken, zwei Kinder sitzen
+	lager.ts`). Bei Tag wehen Wimpel und Drachen, Kinder spielen;
+	abends und nachts brennt das Lagerfeuer mit Funken, Kinder sitzen
 	daran, die Zelte leuchten von innen, an der Wimpelleine hängt eine
 	Lichterkette, nachts tanzen Glühwürmchen. Bewegung nur ohne „weniger
 	Bewegung“.
@@ -23,16 +23,14 @@
 	stehen Zelt, Wegweiser, Wimpel und Feuer dort.
 -->
 <script module lang="ts">
+	import { asset } from '$app/paths';
 	import {
 		buschel,
 		halme,
 		kammFlaeche,
-		kind,
-		sitzkind,
 		kammLinie,
 		laubbaum,
 		tanne,
-		waldsaum,
 		type Punkt
 	} from '#lib/landschaft/kit.ts';
 
@@ -65,12 +63,7 @@
 	];
 	const fern = {
 		flaeche: kammFlaeche(FERN, 280),
-		kante: kammLinie(FERN),
-		wald: [
-			waldsaum(FERN, -10, 250, { hoehe: 30, breite: 12, saat: 61 }),
-			waldsaum(FERN, 1000, 1190, { hoehe: 28, breite: 12, saat: 62 }),
-			waldsaum(FERN, 1290, 1450, { hoehe: 26, breite: 12, saat: 63 })
-		].join('')
+		kante: kammLinie(FERN)
 	};
 	const mitte = { flaeche: kammFlaeche(MITTE, 280), kante: kammLinie(MITTE) };
 	const vorne = { flaeche: kammFlaeche(VORNE, 300), kante: kammLinie(VORNE) };
@@ -150,19 +143,13 @@
 		return { x, y: y + 2.5, i };
 	});
 
-	/* Lagerfeuer: Funken steigen auf, zwei Kinder sitzen auf Baumstämmen. */
+	/* Lagerfeuer: Funken steigen auf. */
 	const FUNKEN = [
 		[852, 226],
 		[860, 222],
 		[855, 230],
 		[863, 228]
 	] as const;
-	const SITZ = [sitzkind(818, 249, 2, 1), sitzkind(896, 249, 2, -1)];
-
-	/* Kind mit der Drachenschnur (Tag). */
-	const DRACHEN_KIND = kind(952, 252, 2);
-	const SCHNUR = `M1002 166c-6 28-26 50-${1002 - DRACHEN_KIND.hand[0]} ${DRACHEN_KIND.hand[1] - 166}`;
-	const ARM = `M${DRACHEN_KIND.hand[0] - 1} ${DRACHEN_KIND.hand[1] + 2}L${DRACHEN_KIND.hand[0]} ${DRACHEN_KIND.hand[1] - 1}`;
 
 	/* Glühwürmchen (nur nachts), über Wiese und Waldrand verteilt. */
 	const GLUEH = (
@@ -184,6 +171,7 @@
 	import { LAGER, lagerStil } from '#lib/landschaft/lager.ts';
 	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
+	import { saison } from '#lib/darstellung/jahreszeit.svelte.ts';
 	import { dunkel as modusDunkel } from '#lib/darstellung/modus.svelte.ts';
 
 	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
@@ -195,7 +183,8 @@
 	class="kulisse"
 	class:leuchten={f.leuchten}
 	data-tageszeit={zeit}
-	style={lagerStil(zeit, modusDunkel())}
+	class:tief={zeit === 'nacht' && modusDunkel()}
+	style={lagerStil(zeit, modusDunkel(), saison())}
 	aria-hidden="true"
 >
 	<svg viewBox="0 96 1440 176" preserveAspectRatio="xMidYMax slice">
@@ -211,10 +200,24 @@
 			</radialGradient>
 		</defs>
 		<!-- ferne Hügel mit Waldsaum -->
+		<image
+			class="ferne"
+			href={asset('bilder/szenen/ferne-berge.svg')}
+			y="96"
+			width="1440"
+			height="176"
+		/>
 		<path class="fern" d={fern.flaeche} />
 		<!-- Kammlinie vor dem Waldsaum, nie durch die Bäume -->
 		<path class="kante" d={fern.kante} />
-		<path class="wald-fern" d={fern.wald} />
+		<!-- Wald, Felder und Weiler in der Ferne (24.12.): `tools/bildwelt/ferne-kulisse.mjs` -->
+		<image
+			class="ferne"
+			href={asset(`bilder/szenen/ferne-${saison()}.svg`)}
+			y="96"
+			width="1440"
+			height="176"
+		/>
 		<!-- mittlerer Hügel -->
 		<path class="mitte" d={mitte.flaeche} />
 		<path class="kante" d={mitte.kante} />
@@ -222,7 +225,6 @@
 
 		<!-- Drachen am Himmel, die Schnur führt zur Wiese -->
 		{#if !f.leuchten}
-			<path class="schnur" d={SCHNUR} />
 			<g class="drachen">
 				<path class="drachen-a" d="m1002 126 16 20-16 20-16-20z" />
 				<path class="drachen-b" d="m1002 126 16 20h-32z" />
@@ -287,13 +289,6 @@
 		{#if f.leuchten}
 			<ellipse class="glut-schein" cx="856" cy="244" rx="70" ry="44" fill="url(#lager-glut)" />
 			<ellipse cx="744" cy="250" rx="40" ry="12" fill="url(#lager-glut)" opacity="0.7" />
-			<path class="holz" d="M804 249h26v5h-26ZM882 249h26v5h-26Z" />
-			{#each SITZ as k, i (i)}
-				<path class="kind-beine" d={k.beine} />
-				<path class="jacke" d={k.jacke} fill={i ? '#5fa89e' : '#d9776a'} />
-				<circle class="haut" cx={k.kopf.cx} cy={k.kopf.cy} r={k.kopf.r} />
-				<path d={k.haar} fill={i ? '#3e3530' : '#8a5a3a'} />
-			{/each}
 		{/if}
 		<path class="holz" d="m840 256 32-10M840 246l32 10" />
 		{#if f.leuchten}
@@ -312,21 +307,14 @@
 			class="steinlicht"
 			d="M831 256q3-2 6 0M841.500 259q3-2 5 0M853 260q3-2 6 0M865.500 258q3-2 5 0"
 		/>
-		{#if !f.leuchten}
-			<circle class="ball" cx="900" cy="262" r="7" />
-			<path class="ball-naht" d="M893 262h14M900 255v14" />
-			<!-- Kind mit der Drachenschnur -->
-			<path class="kind-beine" d={DRACHEN_KIND.beine} />
-			<path class="jacke" d={DRACHEN_KIND.jacke} fill="#6f9fd6" />
-			<circle
-				class="haut"
-				cx={DRACHEN_KIND.kopf.cx}
-				cy={DRACHEN_KIND.kopf.cy}
-				r={DRACHEN_KIND.kopf.r}
-			/>
-			<path d={DRACHEN_KIND.haar} fill="#7a4e32" />
-			<path class="kind-beine" d={ARM} />
-		{/if}
+		<!-- Kinder mit richtigen Gesichtern (24.12.): `tools/bildwelt/wiesenkinder.mjs` -->
+		<image
+			class="kinder"
+			href={asset(f.leuchten ? 'bilder/szenen/wiese-abend.svg' : 'bilder/szenen/wiese-tag.svg')}
+			y="96"
+			width="1440"
+			height="176"
+		/>
 
 		<!-- Zaun links -->
 		<path
@@ -378,12 +366,18 @@
 		width: 100%;
 		height: 100%;
 	}
-	/* Blasse Töne nah am Seitengrund: Text und Karten darüber bleiben klar lesbar. */
 	.fern {
 		fill: var(--l-fern);
 	}
-	.wald-fern {
-		fill: var(--l-wald-fern);
+	/* Fernes Land: bei Dämmerung und Nacht gedämpft wie die Hügel. */
+	.kulisse[data-tageszeit='abend'] .ferne {
+		filter: brightness(0.92) saturate(0.85);
+	}
+	.kulisse[data-tageszeit='nacht'] .ferne {
+		filter: saturate(0.35) hue-rotate(60deg) brightness(0.95);
+	}
+	.kulisse.tief .ferne {
+		filter: brightness(0.34) saturate(0.8);
 	}
 	.mitte {
 		fill: var(--l-mitte);
@@ -441,8 +435,7 @@
 		fill: #e8c35f;
 	}
 	.wimpel-1,
-	.drachen-a,
-	.ball {
+	.drachen-a {
 		fill: #d9776a;
 	}
 	.wimpel-2,
@@ -453,20 +446,11 @@
 		fill: #e9927f;
 	}
 	/* Nachts im Mondlicht gedämpft. */
-	.kulisse[data-tageszeit='nacht'] :is(.fahne, .wimpel, .jacke) {
+	.kulisse[data-tageszeit='nacht'] :is(.fahne, .wimpel) {
 		opacity: 0.72;
 	}
-	.kulisse[data-tageszeit='nacht'] .haut {
-		fill: #c9b3b0;
-	}
-	.haut {
-		fill: #edc9a8;
-	}
-	.kind-beine {
-		fill: none;
-		stroke: #4d4037;
-		stroke-width: 2.4;
-		stroke-linecap: round;
+	.kulisse[data-tageszeit='nacht'] .kinder {
+		filter: brightness(0.82) saturate(0.85);
 	}
 	.birne {
 		fill: #fff1b8;
@@ -593,8 +577,7 @@
 	.holz,
 	.zaun,
 	.gras,
-	.schild-kante,
-	.ball-naht {
+	.schild-kante {
 		fill: none;
 		stroke: var(--l-linie);
 		stroke-width: 3;
@@ -607,10 +590,6 @@
 	}
 	.schild-kante {
 		stroke: var(--l-schild-kante);
-		stroke-width: 1.2;
-	}
-	.ball-naht {
-		stroke: #f6d2c8;
 		stroke-width: 1.2;
 	}
 	.zaun {

@@ -37,7 +37,12 @@ for (const [name, pfad, ansicht, speicher] of seiten)
 					sessionStorage.setItem(k, v);
 				}
 			},
-			{ 'jh.modus': 'hell', 'jh.feste-zeit': 'vormittag', ...speicher }
+			{
+				'jh.modus': 'hell',
+				'jh.feste-zeit': 'vormittag',
+				'jh.jahreszeit': 'sommer',
+				...speicher
+			}
 		);
 		await direktAls(page, ansicht, pfad);
 		await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();

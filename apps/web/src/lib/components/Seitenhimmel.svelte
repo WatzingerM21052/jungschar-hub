@@ -100,6 +100,15 @@
 				<stop offset="0.35" style="stop-color: var(--sh-gestirn)" stop-opacity="0.18" />
 				<stop offset="1" style="stop-color: var(--sh-gestirn)" stop-opacity="0" />
 			</radialGradient>
+			<!-- Hinter Seitentitel und Untertitel keine Sterne: Sie sahen aus wie Satzzeichen (24.12.). -->
+			<linearGradient id="sh-titelrand">
+				<stop offset="0.88" stop-color="#000" />
+				<stop offset="1" stop-color="#000" stop-opacity="0" />
+			</linearGradient>
+			<mask id="sh-titel" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="900">
+				<path d="M0 0h1440v900H0z" fill="#fff" />
+				<path d="M0 0h960v250H0z" fill="url(#sh-titelrand)" />
+			</mask>
 			<mask id="sh-sichel" maskUnits="userSpaceOnUse" x="-40" y="-40" width="80" height="80">
 				<circle r="24" fill="#fff" />
 				<circle cx="10" cy="-8" r="20" fill="#000" />
@@ -109,7 +118,7 @@
 			<path class="wolken" d={WOLKEN} />
 			<path class="bauch" d={BAUCH} />
 		</g>
-		<g class="nacht">
+		<g class="nacht" mask="url(#sh-titel)">
 			<path class="sterne" d={STERNE_A} />
 			<path class="sterne leiser" d={STERNE_B} />
 			{#each HELL as [x, y] (x)}

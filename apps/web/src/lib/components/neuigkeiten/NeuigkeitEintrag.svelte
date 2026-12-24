@@ -84,7 +84,7 @@
 	}
 	/* Dunkel (Sichtung 8.12.): taghelle Szenen gedämpft, auf Papier wie hell. */
 	:global(:root[data-modus='dunkel']) .bild img {
-		filter: brightness(0.8) saturate(0.9);
+		filter: brightness(0.78) saturate(1.12);
 	}
 	:global(:root[data-modus='dunkel'] .hell-bleiben) .bild img {
 		filter: none;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ideenszene } from '#lib/ideenszene.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import { ORT_TEXT, anlassText } from '#lib/demo/gruppenstunden.ts';
@@ -76,7 +77,9 @@
 </script>
 
 <DruckBlatt art="{SG_ART_TEXT[g.art]} · {anlassText(g.anlass)}" {bunt} anleitung>
-	{#if bunt}<div class="bild flach"><SpielBild spiel={g} breit tag /></div>{/if}
+	{#if bunt}<div class="bild flach">
+			<SpielBild spiel={g} breit tag szene={ideenszene(g)} />
+		</div>{/if}
 	<h1 class:mit-bild={bunt}>{g.titel}</h1>
 	<ul class="fakten">
 		<li><Icon name="smile" groesse={17} />{g.alterVon}–{g.alterBis} Jahre</li>

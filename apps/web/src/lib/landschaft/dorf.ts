@@ -11,6 +11,7 @@
  */
 import type { Tageszeit } from '#lib/tageszeit.ts';
 import { mische } from './kit.ts';
+import { landInSaison, type Saison } from './saison.ts';
 
 /** Grundtöne bei Tag (12.12., User: „grün und farbig und froh wie bei den Familien“ statt blass). */
 const TAG = {
@@ -172,10 +173,10 @@ export const NACHT_TIEF: DorfLand = {
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /** Alle Farben als CSS-Eigenschaften (`--k-…`) für das Stil-Attribut der Kulisse. */
-export function dorfStil(zeit: Tageszeit, tief = false): string {
+export function dorfStil(zeit: Tageszeit, tief = false, saison: Saison = 'sommer'): string {
 	const f = DORF[zeit];
 	const werte: Record<string, string> = {
-		...(tief ? NACHT_TIEF : f.land),
+		...landInSaison(tief ? NACHT_TIEF : f.land, saison, tief),
 		himmelOben: f.himmel[0],
 		himmelMitte: f.himmel[1],
 		himmelHorizont: f.himmel[2],

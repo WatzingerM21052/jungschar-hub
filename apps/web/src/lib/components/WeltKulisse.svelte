@@ -14,10 +14,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { asset } from '$app/paths';
+	import { saison } from '#lib/darstellung/jahreszeit.svelte.ts';
 	import type { ThemeId } from '#lib/darstellung/themes.svelte.ts';
 	import { ebenenFuer, lichtFuer, wieseFuer, type EbenenBild } from '#lib/landschaft/ebenen.ts';
 	import { SZENEN, type SzenenBild, type SzenenWelt } from '#lib/landschaft/szenen-liste.ts';
-	import { aktuelleSzene, browserSpeicher } from '#lib/landschaft/szenenwahl.ts';
+	import { aktuelleSzene, browserSpeicher, inSaison } from '#lib/landschaft/szenenwahl.ts';
 	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
 	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
 
@@ -26,15 +27,15 @@
 	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
 	onMount(() => tageszeitBeobachten((z) => (zeit = z)));
 
-	const ebenen = $derived(ebenenFuer(welt));
+	const ebenen = $derived(ebenenFuer(welt, saison()));
 	const wald = $derived(ebenen.find((e) => e.id === 'wald')!);
 	const lager = $derived(ebenen.find((e) => e.id === 'lager')!);
-	const wiese = $derived(wieseFuer(welt));
+	const wiese = $derived(wieseFuer(welt, saison()));
 	const licht = $derived(lichtFuer(welt));
 	const dunkel = $derived(zeit === 'abend' || zeit === 'nacht');
 
 	const szenenWelt = $derived<SzenenWelt>(welt in SZENEN ? (welt as SzenenWelt) : 'wald');
-	const liste = $derived(SZENEN[szenenWelt][zeit]);
+	const liste = $derived(inSaison(SZENEN[szenenWelt][zeit], saison()));
 	let szeneId = $state<string | undefined>();
 	$effect(() => {
 		const ids = liste.map((s) => s.id);

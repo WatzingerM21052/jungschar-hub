@@ -288,7 +288,7 @@
 				</div>
 			</div>
 
-			<div class="fuss">
+			<div class="fuss" hidden={blaetter.length < 2}>
 				<PassUmblaettern
 					{blaetter}
 					{index}

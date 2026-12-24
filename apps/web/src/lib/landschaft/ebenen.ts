@@ -12,6 +12,7 @@
  * Wiese beginnt an der Unterkante der letzten oberen Ebene.
  */
 import type { ThemeId } from '#lib/darstellung/themes.svelte.ts';
+import { saisonFarbe, type Saison } from './saison.ts';
 
 type EbenenDatei = `ebene-${'wolken' | 'huegel' | 'wald' | 'lager' | 'boden'}.svg`;
 /** Welten mit eigenen Ebenen (Themes-Hintergründe 6.12., `tools/bildwelt/landschaft-themes.mjs`). */
@@ -27,8 +28,14 @@ export const EIGENE_WELTEN = [
 ] as const;
 export type EigeneWelt = (typeof EIGENE_WELTEN)[number];
 /** Die Wolken teilen sich alle Welten, darum gibt es sie nur einmal. */
+type SaisonDatei = `ebene-${'huegel' | 'wald' | 'lager' | 'boden'}.svg`;
 export type EbenenBild =
-	EbenenDatei | `${EigeneWelt}/ebene-${'huegel' | 'wald' | 'lager' | 'boden' | 'licht'}.svg`;
+	| EbenenDatei
+	| `${EigeneWelt}/ebene-${'huegel' | 'wald' | 'lager' | 'boden' | 'licht'}.svg`
+	// Frühling, Herbst und Winter (24.12.); der Sommer liegt ohne Ordner.
+	| `${SaisonOrdner}/${SaisonDatei}`
+	| `${SaisonOrdner}/${EigeneWelt}/${SaisonDatei}`;
+type SaisonOrdner = Exclude<Saison, 'sommer'>;
 
 export type Ebene = {
 	id: 'wolken' | 'huegel' | 'wald' | 'lager' | 'boden';
@@ -129,10 +136,11 @@ const hatEigeneWelt = (t: ThemeId): t is EigeneWelt =>
  * Lagerplatz und Boden aus (die Wolken teilen sich alle). Maße und Parallax
  * bleiben gleich; ohne eigene Welt bleibt es der Wald.
  */
-export function ebenenFuer(t: ThemeId): Ebene[] {
-	if (!hatEigeneWelt(t)) return ebenen;
+export function ebenenFuer(t: ThemeId, saison: Saison = 'sommer'): Ebene[] {
+	const ordner = [saison !== 'sommer' && saison, hatEigeneWelt(t) && t].filter(Boolean);
+	if (!ordner.length) return ebenen;
 	return ebenen.map((e) =>
-		e.id === 'wolken' ? e : { ...e, bild: `${t}/${e.bild as EbenenDatei}` as EbenenBild }
+		e.id === 'wolken' ? e : { ...e, bild: [...ordner, e.bild].join('/') as EbenenBild }
 	);
 }
 
@@ -181,4 +189,13 @@ const WIESEN: Record<EigeneWelt, Wiese> = {
 	},
 	wiese: { oben: '#d2ecb0', mitte: '#c2e49e', unten: '#b4dc90', licht: 'rgba(255, 240, 190, 0.6)' }
 };
-export const wieseFuer = (t: ThemeId): Wiese => (hatEigeneWelt(t) ? WIESEN[t] : WALD_WIESE);
+export function wieseFuer(t: ThemeId, saison: Saison = 'sommer'): Wiese {
+	const w = hatEigeneWelt(t) ? WIESEN[t] : WALD_WIESE;
+	if (saison === 'sommer') return w;
+	return {
+		oben: saisonFarbe(w.oben, saison),
+		mitte: saisonFarbe(w.mitte, saison),
+		unten: saisonFarbe(w.unten, saison),
+		licht: saison === 'winter' ? 'rgba(255, 255, 255, 0.6)' : w.licht
+	};
+}

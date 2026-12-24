@@ -18,17 +18,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { B, zufall, svg } from './landschaft-kit.mjs';
-import {
-	figur,
-	POSE,
-	HAUT,
-	HAAR,
-	DING,
-	schlafsack,
-	liegen,
-	fussSchatten,
-	ton
-} from './landschaft-figuren.mjs';
+import { figur, POSE, HAUT, HAAR, DING, schlafsack, liegen, fussSchatten, ton, KINDER, LEITENDE, gitarre } from './landschaft-figuren.mjs';
 
 const [zielBilder, zielListe] = process.argv.slice(2);
 const M = B / 2;
@@ -40,17 +30,7 @@ const LIEGT = 263;
 const KIND = 2.6;
 const GROSS = 3.1;
 
-const WELTEN = [
-	'wald',
-	'klar',
-	'bento',
-	'kirchenjahr',
-	'abenteuer',
-	'zelt',
-	'alm',
-	'hofkirchen',
-	'wiese'
-];
+const WELTEN = ['wald', 'klar', 'bento', 'kirchenjahr', 'abenteuer', 'zelt', 'alm', 'hofkirchen', 'wiese'];
 const ZEITEN = ['morgen', 'vormittag', 'nachmittag', 'abend', 'nacht'];
 
 /* ── Sitzplätze am Feuer je Welt: [x, Sitzhöhe, Blick] ── */
@@ -89,28 +69,10 @@ const SITZE = {
 const sitzeVon = (welt) => SITZE[welt] ?? { links: LINKS, rechts: RECHTS };
 
 /* ── Kleidung ── */
-const JACKEN = [
-	'#e2483a',
-	'#2f6b8f',
-	'#f2c14e',
-	'#3f8a4a',
-	'#7a4bc0',
-	'#e98a3a',
-	'#d63d72',
-	'#3fa7a0',
-	'#c0392b',
-	'#5a7fbf',
-	'#8a5a2e',
-	'#f28c8c'
-];
+const JACKEN = ['#e2483a', '#2f6b8f', '#f2c14e', '#3f8a4a', '#7a4bc0', '#e98a3a', '#d63d72', '#3fa7a0', '#c0392b', '#5a7fbf', '#8a5a2e', '#f28c8c'];
 const FRISUREN = ['kurz', 'zopf', 'lang', 'locken', 'dutt', 'kurz'];
 const HAARE = Object.values(HAAR).filter((h) => h !== HAAR.grau);
-const LEITUNG = [
-	{ jacke: '#0b5d63', haut: HAUT[1], haar: HAAR.braun, frisur: 'kurz', tuch: '#f2c14e' },
-	{ jacke: '#1f4a6b', haut: HAUT[0], haar: HAAR.blond, frisur: 'zopf', tuch: '#f2c14e' },
-	{ jacke: '#0b5d63', haut: HAUT[3], haar: HAAR.schwarz, frisur: 'locken', tuch: '#f2c14e' },
-	{ jacke: '#3a5a40', haut: HAUT[2], haar: HAAR.dunkel, frisur: 'dutt', tuch: '#f2c14e' }
-];
+const LEITUNG = LEITENDE;
 
 function hash(t) {
 	let h = 2166136261;
@@ -123,7 +85,9 @@ function besetzung(welt, id) {
 	const z = zufall(hash(`${welt}/${id}`));
 	const jacken = [...JACKEN].sort(() => z() - 0.5);
 	let i = 0;
+	const fest = [...KINDER].sort(() => z() - 0.5);
 	const kind = (extra = {}) => {
+		if (fest.length) return { ...fest.pop(), ...(z() < 0.35 ? { tuch: '#f2c14e' } : {}), ...extra };
 		const k = {
 			jacke: jacken[i++ % jacken.length],
 			haut: HAUT[Math.floor(z() * HAUT.length)],
@@ -141,11 +105,8 @@ function besetzung(welt, id) {
 }
 
 /* ── Bausteine ── */
-const steht = (x, y, r, pose, k, dazu, s = KIND) =>
-	fussSchatten(x, y, s, pose.startsWith('laufen') ? 3.5 : 4) +
-	figur(x, y, s, r, POSE[pose], k, dazu).svg;
-const sitzt = (sitz, pose, k, dazu, s = KIND) =>
-	figur(sitz[0], sitz[1], s, sitz[2], POSE[pose], k, dazu).svg;
+const steht = (x, y, r, pose, k, dazu, s = KIND) => fussSchatten(x, y, s, pose.startsWith('laufen') ? 3.5 : 4) + figur(x, y, s, r, POSE[pose], k, dazu).svg;
+const sitzt = (sitz, pose, k, dazu, s = KIND) => figur(sitz[0], sitz[1], s, sitz[2], POSE[pose], k, dazu).svg;
 const zumFeuer = (h, s, r) => DING.stockbrot(h, s, r, [FX + (h[0] < FX ? -9 : 9), FY - 26]);
 
 function stamm(sx, sy, l = 50) {
@@ -177,12 +138,7 @@ function tisch(x, y, auf = 'fruehstueck') {
 	if (auf === 'basteln')
 		d +=
 			`<path d="M${x - 28} ${o}l4 -2h14l-2 2z" fill="#ffffff"/><path d="M${x - 6} ${o}l3 -2h12l-1 2z" fill="#ffe27a"/><path d="M${x + 12} ${o}l3 -2h12l-1 2z" fill="#9fd3d8"/>` +
-			['#e2483a', '#3f8a4a', '#2f6b8f', '#f2c14e']
-				.map(
-					(f, i) =>
-						`<path d="M${x - 2 + i * 3} ${o - 0.4}l7 -3" stroke="${f}" stroke-width="1.4" stroke-linecap="round"/>`
-				)
-				.join('') +
+			['#e2483a', '#3f8a4a', '#2f6b8f', '#f2c14e'].map((f, i) => `<path d="M${x - 2 + i * 3} ${o - 0.4}l7 -3" stroke="${f}" stroke-width="1.4" stroke-linecap="round"/>`).join('') +
 			`<path d="M${x + 22} ${o - 1}l4 -4M${x + 26} ${o - 1}l-4 -4" stroke="#8f969c" stroke-width="1.2"/>`;
 	return d;
 }
@@ -292,26 +248,12 @@ function umhang(f, s, farbe) {
 	return `<path d="M${r1(sx - 3.4 * s)} ${r1(sy - 0.4 * s)}q${r1(3.4 * s)} ${r1(-2 * s)} ${r1(6.8 * s)} 0l${r1(0.8 * s)} ${r1(hy - sy + 0.6 * s)}h${r1(-8.4 * s)}z" fill="${farbe}"/><path d="M${r1(sx - 3.6 * s)} ${r1(hy - 1.2 * s)}h${r1(8 * s)}" stroke="${ton(farbe, 1.3)}" stroke-width="${r1(0.5 * s)}" opacity=".7"/>`;
 }
 
-function gitarre(f, s, r) {
-	const [hx, hy] = f.huefte;
-	const bx = hx + r * 2.6 * s;
-	const by = hy - 2.2 * s;
-	const [nx, ny] = f.hand[0];
-	return (
-		`<path d="M${r1(bx)} ${r1(by)}L${r1(nx + r * 1.4 * s)} ${r1(ny - 1.6 * s)}" stroke="#5a3b20" stroke-width="${r1(0.8 * s)}" stroke-linecap="round"/>` +
-		`<ellipse cx="${r1(bx)}" cy="${r1(by)}" rx="${r1(2.8 * s)}" ry="${r1(2.2 * s)}" transform="rotate(${r * -24} ${r1(bx)} ${r1(by)})" fill="#c98a3a"/>` +
-		`<circle cx="${r1(bx + r * 0.6 * s)}" cy="${r1(by - 0.3 * s)}" r="${r1(0.7 * s)}" fill="#3a2a1e"/>` +
-		`<circle cx="${r1(f.hand[1][0])}" cy="${r1(f.hand[1][1])}" r="${r1(0.82 * s)}" fill="${f.haut ?? HAUT[1]}"/>`
-	);
-}
-
 /* ── Licht (über dem Ton) ── */
 const LICHT_DEFS =
 	'<radialGradient id="schein" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd77a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd77a" stop-opacity="0"/></radialGradient>' +
 	'<linearGradient id="kegelR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff6d0" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></linearGradient>' +
 	'<linearGradient id="kegelL" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff6d0" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></linearGradient>';
-const schein = (x, y, r) =>
-	`<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(r)}" fill="url(#schein)"/>`;
+const schein = (x, y, r) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(r)}" fill="url(#schein)"/>`;
 function kegel(h, s, r, laenge = 90, senkung = 26) {
 	const x0 = h[0] + r * 2.2 * s;
 	const y0 = h[1] - 0.6 * s;
@@ -324,10 +266,7 @@ function kegel(h, s, r, laenge = 90, senkung = 26) {
 const laternenLicht = (h, s, r, f = '#ffe7a0') => {
 	const cx = h[0] + r * 3 * s;
 	const cy = h[1] - 0.4 * s;
-	return (
-		schein(cx, cy, 22) +
-		`<rect x="${r1(cx - 1.2 * s)}" y="${r1(cy - 1.4 * s)}" width="${r1(2.4 * s)}" height="${r1(2.8 * s)}" rx="${r1(0.5 * s)}" fill="${f}"/>`
-	);
+	return schein(cx, cy, 22) + `<rect x="${r1(cx - 1.2 * s)}" y="${r1(cy - 1.4 * s)}" width="${r1(2.4 * s)}" height="${r1(2.8 * s)}" rx="${r1(0.5 * s)}" fill="${f}"/>`;
 };
 
 /* ════════════════ Szenen ════════════════ */
@@ -352,9 +291,7 @@ const SZENEN = [
 		id: 'fruehstueck',
 		zeit: 'morgen',
 		zeichne({ kind, leitung, sitze }) {
-			const hinten =
-				steht(T - 14, BODEN - 6, 1, 'halten', kind(), { vorne: DING.teller }) +
-				steht(T + 18, BODEN - 8, -1, 'halten', leitung(), { vorne: DING.kanne }, GROSS);
+			const hinten = steht(T - 14, BODEN - 6, 1, 'halten', kind(), { vorne: DING.teller }) + steht(T + 18, BODEN - 8, -1, 'halten', leitung(), { vorne: DING.kanne }, GROSS);
 			return (
 				hinten +
 				tisch(T, BODEN) +
@@ -540,23 +477,12 @@ const SZENEN = [
 			const schiri = steht(c, BODEN - 8, 1, 'armeHoch', leitung(), {}, GROSS);
 			return (
 				schiri +
-				team
-					.map(
-						(f, i) =>
-							fussSchatten(
-								[c - 76, c - 42, c + 42, c + 76][i],
-								i === 0 || i === 3 ? BODEN : BODEN + 2,
-								KIND
-							) + f.svg
-					)
-					.join('') +
+				team.map((f, i) => fussSchatten([c - 76, c - 42, c + 42, c + 76][i], i === 0 || i === 3 ? BODEN : BODEN + 2, KIND) + f.svg).join('') +
 				`<path d="M${r1(team[0].hand[0][0] - 10)} ${r1(y + 1)}Q${c} ${r1(y + 5)} ${r1(team[3].hand[0][0] + 10)} ${r1(y + 1)}" fill="none" stroke="#c9a46a" stroke-width="2.2"/>` +
 				`<path d="M${c} ${r1(y + 4)}l-3 8h6z" fill="#e2483a"/>` +
 				(rechts
-					? steht(L + 10, BODEN, 1, 'winken', kind()) +
-						steht(L + 50, BODEN + 2, 1, 'armeHoch', kind())
-					: steht(R + 20, BODEN, -1, 'winken', kind()) +
-						steht(R + 60, BODEN + 2, -1, 'armeHoch', kind()))
+					? steht(L + 10, BODEN, 1, 'winken', kind()) + steht(L + 50, BODEN + 2, 1, 'armeHoch', kind())
+					: steht(R + 20, BODEN, -1, 'winken', kind()) + steht(R + 60, BODEN + 2, -1, 'armeHoch', kind()))
 			);
 		}
 	},
@@ -567,19 +493,10 @@ const SZENEN = [
 			const farben = ['#3f7a4a', '#c0501a', '#2f6b8f', '#7a4bc0'];
 			let d = '';
 			[R - 70, R - 26, R + 18, R + 62].forEach((x, i) => {
-				d += steht(
-					x,
-					BODEN + (i % 2 ? 2 : -1),
-					1,
-					i % 2 ? 'gehen2' : 'gehen',
-					kind({ rucksack: farben[i] }),
-					i === 2 ? { vorne: DING.stock } : {}
-				);
+				d += steht(x, BODEN + (i % 2 ? 2 : -1), 1, i % 2 ? 'gehen2' : 'gehen', kind({ rucksack: farben[i] }), i === 2 ? { vorne: DING.stock } : {});
 			});
 			d += steht(R + 108, BODEN - 1, 1, 'gehen', leitung({ rucksack: '#3a5a40' }), {}, GROSS);
-			d +=
-				rucksackAmBoden(L + 26, BODEN + 3, '#e98a3a') +
-				sitzt([L - 4, BODEN - 1, 1], 'schneider', kind(), { vorne: DING.tasse });
+			d += rucksackAmBoden(L + 26, BODEN + 3, '#e98a3a') + sitzt([L - 4, BODEN - 1, 1], 'schneider', kind(), { vorne: DING.tasse });
 			return d;
 		}
 	},
@@ -628,9 +545,7 @@ const SZENEN = [
 		zeit: 'abend',
 		zeichne({ kind, leitung, sitze }) {
 			return (
-				[...sitze.links, ...sitze.rechts]
-					.map((s) => sitzt(s, 'sitzenHalten', kind(), { vorne: DING.schuessel }))
-					.join('') +
+				[...sitze.links, ...sitze.rechts].map((s) => sitzt(s, 'sitzenHalten', kind(), { vorne: DING.schuessel })).join('') +
 				kessel(L + 44, BODEN + 2) +
 				steht(L + 16, BODEN, 1, 'halten', leitung(), { vorne: DING.schoepfer }, GROSS) +
 				steht(R + 30, BODEN, -1, 'halten', kind(), { vorne: DING.schuessel })
@@ -642,9 +557,7 @@ const SZENEN = [
 		zeit: 'abend',
 		zeichne({ kind, leitung, sitze }) {
 			return (
-				[...sitze.links, ...sitze.rechts]
-					.map((s) => sitzt(s, 'sitzenStock', kind(), { vorne: zumFeuer }))
-					.join('') +
+				[...sitze.links, ...sitze.rechts].map((s) => sitzt(s, 'sitzenStock', kind(), { vorne: zumFeuer })).join('') +
 				steht(L, BODEN, 1, 'halten', kind(), { vorne: DING.schuessel }) +
 				steht(R + 24, BODEN, -1, 'halten', leitung(), { vorne: DING.tasse }, GROSS)
 			);
@@ -655,13 +568,12 @@ const SZENEN = [
 		zeit: 'abend',
 		zeichne({ kind, leitung, sitze }) {
 			const k = leitung();
-			const f = figur(sitze.rechts[0][0], sitze.rechts[0][1], GROSS, -1, POSE.sitzenGitarre, k);
+			const f = figur(sitze.rechts[0][0], sitze.rechts[0][1], GROSS, -1, POSE.sitzenGitarre, k, { vorKoerper: gitarre(k) });
 			return (
 				sitzt(sitze.links[0], 'sitzen', kind()) +
 				sitzt(sitze.links[1], 'sitzen', kind()) +
 				sitzt(sitze.rechts[1], 'sitzen', kind()) +
 				f.svg +
-				gitarre({ ...f, haut: k.haut }, GROSS, -1) +
 				sitzt([L, BODEN + 1, 1], 'schneider', kind()) +
 				sitzt([R + 20, BODEN + 1, -1], 'schneider', kind()) +
 				note(FX - 30, 196) +
@@ -680,11 +592,7 @@ const SZENEN = [
 				const f = figur(s[0], s[1], KIND, s[2], POSE[i === 1 ? 'sitzenZurueck' : 'sitzen'], k);
 				d += f.svg + (i !== 1 ? umhang(f, KIND, ['#8a5a2e', '#3f6b8f', '#7a4bc0'][i % 3]) : '');
 			});
-			return (
-				d +
-				steht(R - 20, BODEN, -1, 'zeigen', leitung(), { vorne: DING.buch }, GROSS) +
-				sitzt([L, BODEN + 1, 1], 'schneider', kind())
-			);
+			return d + steht(R - 20, BODEN, -1, 'zeigen', leitung(), { vorne: DING.buch }, GROSS) + sitzt([L, BODEN + 1, 1], 'schneider', kind());
 		}
 	},
 	{
@@ -749,9 +657,7 @@ const SZENEN = [
 			let d = '';
 			this.lampen = [];
 			for (const [x, r, pose, lampe, gross] of leute) {
-				const k = gross
-					? leitung()
-					: kind({ muetze: ['#c0392b', '#2f6b8f', '#3f8a4a'][Math.floor(x) % 3] });
+				const k = gross ? leitung() : kind({ muetze: ['#c0392b', '#2f6b8f', '#3f8a4a'][Math.floor(x) % 3] });
 				const s = gross ? GROSS : KIND;
 				const p = lampe ? { ...POSE[pose], arm: [[56, 66], POSE[pose].arm[1]] } : POSE[pose];
 				const f = figur(x, BODEN, s, r, p, k, lampe ? { vorne: DING.taschenlampe } : {});
@@ -797,8 +703,7 @@ const SZENEN = [
 				]
 			};
 			const f = figur(R - 14, BODEN, GROSS, -1, p, k, {
-				vorne: (h, s) =>
-					`<path d="M${r1(h[0])} ${r1(h[1] + 1.4 * s)}v${r1(-2.4 * s)}" stroke="#2f3b45" stroke-width="${r1(0.9 * s)}" stroke-linecap="round"/>`
+				vorne: (h, s) => `<path d="M${r1(h[0])} ${r1(h[1] + 1.4 * s)}v${r1(-2.4 * s)}" stroke="#2f3b45" stroke-width="${r1(0.9 * s)}" stroke-linecap="round"/>`
 			});
 			this.kopf = [f.kopf, f.hand[0]];
 			const angst = {
@@ -824,11 +729,7 @@ const SZENEN = [
 		},
 		licht() {
 			const [[kx, ky], h] = this.kopf;
-			return (
-				schein(kx, ky + 3, 26) +
-				schein(h[0], h[1] - 2, 8) +
-				`<circle cx="${r1(h[0])}" cy="${r1(h[1] - 3)}" r="1.6" fill="#fffbe6"/>`
-			);
+			return schein(kx, ky + 3, 26) + schein(h[0], h[1] - 2, 8) + `<circle cx="${r1(h[0])}" cy="${r1(h[1] - 3)}" r="1.6" fill="#fffbe6"/>`;
 		}
 	},
 
@@ -851,8 +752,7 @@ const SZENEN = [
 		zeit: 'nachmittag',
 		nur: { klar: true },
 		zeichne({ kind, leitung }) {
-			const reifen = (x, y, f) =>
-				`<ellipse cx="${x}" cy="${y}" rx="11" ry="3.6" fill="none" stroke="${f}" stroke-width="3.6"/>`;
+			const reifen = (x, y, f) => `<ellipse cx="${x}" cy="${y}" rx="11" ry="3.6" fill="none" stroke="${f}" stroke-width="3.6"/>`;
 			const matte = (h, s, r) =>
 				`<rect x="${r1(h[0] - 18)}" y="${r1(h[1] - 5)}" width="36" height="6" rx="3" fill="#ffd23f"/><path d="M${r1(h[0] - 14)} ${r1(h[1] - 2)}h28" stroke="#f2a33a" stroke-width="1"/>`;
 			return (
@@ -927,21 +827,12 @@ const SZENEN = [
 		zeit: 'nachmittag',
 		nur: { alm: true },
 		zeichne({ kind, leitung }) {
-			const milch = (h, s, r) =>
-				`<path d="M${r1(h[0] - 0.8 * s)} ${r1(h[1] - 2.4 * s)}h${r1(1.6 * s)}v${r1(2.4 * s)}h${r1(-1.6 * s)}z" fill="#ffffff"/>`;
+			const milch = (h, s, r) => `<path d="M${r1(h[0] - 0.8 * s)} ${r1(h[1] - 2.4 * s)}h${r1(1.6 * s)}v${r1(2.4 * s)}h${r1(-1.6 * s)}z" fill="#ffffff"/>`;
 			return (
 				sitzt([M + 96, 216, 1], 'sitzenHalten', kind(), { vorne: milch }) +
 				sitzt([M + 120, 216, 1], 'sitzenHalten', kind(), { vorne: DING.teller }) +
 				sitzt([M + 140, 216, -1], 'sitzenHalten', kind(), { vorne: milch }) +
-				steht(
-					M + 176,
-					224,
-					-1,
-					'halten',
-					leitung({ kappe: '#3a5a40' }),
-					{ vorne: DING.kanne },
-					GROSS
-				) +
+				steht(M + 176, 224, -1, 'halten', leitung({ kappe: '#3a5a40' }), { vorne: DING.kanne }, GROSS) +
 				steht(L, BODEN, 1, 'halten', kind(), { vorne: DING.teller })
 			);
 		}
@@ -955,13 +846,7 @@ const SZENEN = [
 			const tischX = FX + 80;
 			const tischY = FY - 6;
 			return (
-				sitzt(
-					[FX + 50, FY + 4, 1],
-					'sitzenHalten',
-					leitung({ haar: HAAR.grau }),
-					{ vorne: kuchen },
-					GROSS
-				) +
+				sitzt([FX + 50, FY + 4, 1], 'sitzenHalten', leitung({ haar: HAAR.grau }), { vorne: kuchen }, GROSS) +
 				sitzt([FX + 112, FY + 4, -1], 'sitzenHalten', leitung(), { vorne: DING.tasse }, GROSS) +
 				`<path d="M${tischX - 10} ${tischY}v-5h20v5z" fill="#f4f1ea"/><path d="M${tischX - 8} ${tischY - 5}h16v-5h-16z" fill="#8a4a1e"/><path d="M${tischX - 8} ${tischY - 10}h16v-2h-16z" fill="#f4f1ea"/>` +
 				steht(R + 40, BODEN, -1, 'halten', kind(), { vorne: kuchen }) +
@@ -1027,15 +912,9 @@ const SZENEN = [
 			this.lampen = [];
 			let d = steht(M - 330, BODEN - 2, -1, 'gehen', leitung(), {}, GROSS);
 			[M - 290, M - 248, M - 206, M - 164, M - 122].forEach((x, i) => {
-				const f = figur(
-					x,
-					BODEN + (i % 2 ? 2 : 0),
-					KIND,
-					-1,
-					{ ...POSE[i % 2 ? 'gehen2' : 'gehen'], arm: [[50, 40], POSE.gehen.arm[1]] },
-					kind(),
-					{ vorne: (h, s, r) => DING.laterne(h, s, r, farben[i]) }
-				);
+				const f = figur(x, BODEN + (i % 2 ? 2 : 0), KIND, -1, { ...POSE[i % 2 ? 'gehen2' : 'gehen'], arm: [[50, 40], POSE.gehen.arm[1]] }, kind(), {
+					vorne: (h, s, r) => DING.laterne(h, s, r, farben[i])
+				});
 				d += fussSchatten(x, BODEN + (i % 2 ? 2 : 0), KIND) + f.svg;
 				this.lampen.push([f.hand[0], farben[i]]);
 			});
@@ -1107,7 +986,5 @@ const ts =
 	`export type SzenenBild = ${bilder.map((b) => `'${b}'`).join(' | ')};\n\n` +
 	`export const SZENEN: Record<SzenenWelt, Record<Tageszeit, readonly Szene[]>> = ${JSON.stringify(liste)};\n`;
 writeFileSync(zielListe, ts);
-const zahl = Object.fromEntries(
-	WELTEN.map((w) => [w, ZEITEN.map((z) => liste[w][z].length).join('/')])
-);
+const zahl = Object.fromEntries(WELTEN.map((w) => [w, ZEITEN.map((z) => liste[w][z].length).join('/')]));
 console.log(dateien, 'Dateien', JSON.stringify(zahl));

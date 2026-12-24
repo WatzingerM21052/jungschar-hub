@@ -22,6 +22,25 @@ export const HAAR = {
 	rot: '#a5502a',
 	grau: '#77716a'
 };
+/**
+ * Die feste Besetzung: sechs Kinder, die in allen Bildern gleich aussehen
+ * (Jacke, Haar, Frisur, Hose), dazu eine Leiterin und ein Leiter mit Halstuch.
+ */
+export const KINDER = [
+	{ jacke: '#d5483c', haut: HAUT[0], haar: HAAR.braun, frisur: 'zopf', hose: '#46618a' },
+	{ jacke: '#3f8dbf', haut: HAUT[2], haar: HAAR.schwarz, frisur: 'locken', hose: '#5a4a3a' },
+	{ jacke: '#f2b53c', haut: HAUT[1], haar: HAAR.rot, frisur: 'kurz', hose: '#3f5a8a' },
+	{ jacke: '#2f8f86', haut: HAUT[0], haar: HAAR.dunkel, frisur: 'dutt', hose: '#6a4a5a' },
+	{ jacke: '#7a5ab0', haut: HAUT[1], haar: HAAR.braun, frisur: 'kurz', hose: '#4a5a4a' },
+	{ jacke: '#b84a7a', haut: HAUT[3], haar: HAAR.dunkel, frisur: 'lang', hose: '#3a4656' }
+];
+export const LEITENDE = [
+	{ jacke: '#6a7f3c', haut: HAUT[1], haar: HAAR.braun, frisur: 'kurz', hose: '#4a4238', tuch: '#f2c14e' },
+	{ jacke: '#1f5a6b', haut: HAUT[0], haar: HAAR.blond, frisur: 'lang', hose: '#3a4656', tuch: '#f2c14e' }
+];
+/** Kind aus der Besetzung, mit Zusätzen (Mütze, Rucksack …). */
+export const kindNr = (i, mehr = {}) => ({ ...KINDER[i % KINDER.length], ...mehr });
+
 const HOSE = '#3a4656';
 const SCHUH = '#2f2722';
 
@@ -35,33 +54,308 @@ export function ton(hex, f) {
 
 /* ── Posen: rumpf (Neigung), bein vorne/hinten [Oberschenkel, Unterschenkel], arm vorne/hinten [Oberarm, Unterarm] ── */
 export const POSE = {
-	stehen: { rumpf: 0, bein: [[4, 2], [-4, -2]], arm: [[8, 14], [-6, -2]] },
-	warten: { rumpf: -2, bein: [[6, 4], [-3, -3]], arm: [[22, 70], [-4, 6]] },
-	gehen: { rumpf: 4, bein: [[24, 6], [-20, -38]], arm: [[-22, -6], [24, 44]] },
-	gehen2: { rumpf: 4, bein: [[-6, -22], [16, 14]], arm: [[16, 34], [-14, -4]] },
-	laufen: { rumpf: 14, bein: [[50, -8], [-34, -92]], arm: [[-40, 40], [56, 110]] },
-	laufen2: { rumpf: 14, bein: [[-20, -70], [40, 10]], arm: [[52, 110], [-36, 30]] },
-	fangen: { rumpf: 10, bein: [[34, 4], [-24, -50]], arm: [[96, 104], [80, 90]] },
-	armeHoch: { rumpf: 0, bein: [[6, 2], [-6, -2]], arm: [[126, 152], [228, 206]] },
-	strecken: { rumpf: -6, bein: [[10, 4], [-10, -4]], arm: [[136, 156], [224, 204]] },
-	winken: { rumpf: 0, bein: [[4, 2], [-4, -2]], arm: [[122, 156], [-6, -2]] },
-	zeigen: { rumpf: 0, bein: [[6, 2], [-4, -2]], arm: [[100, 100], [-4, 4]] },
-	zeigenHoch: { rumpf: -4, bein: [[6, 2], [-4, -2]], arm: [[118, 126], [-4, 4]] },
-	halten: { rumpf: 0, bein: [[4, 2], [-4, -2]], arm: [[24, 92], [10, 70]] },
-	tragen: { rumpf: -4, bein: [[10, 4], [-8, -6]], arm: [[30, 96], [22, 92]] },
-	ziehen: { rumpf: -26, bein: [[34, 12], [-4, -4]], arm: [[74, 82], [66, 76]] },
-	buecken: { rumpf: 52, bein: [[10, -6], [-8, -10]], arm: [[50, 30], [40, 20]] },
-	graben: { rumpf: 34, bein: [[30, 2], [-12, -16]], arm: [[60, 30], [40, 60]] },
-	knien: { rumpf: 8, bein: [[80, 0], [-10, -96]], arm: [[40, 70], [30, 60]], kniet: true },
+	stehen: {
+		rumpf: 0,
+		bein: [
+			[4, 2],
+			[-4, -2]
+		],
+		arm: [
+			[8, 14],
+			[-6, -2]
+		]
+	},
+	warten: {
+		rumpf: -2,
+		bein: [
+			[6, 4],
+			[-3, -3]
+		],
+		arm: [
+			[22, 70],
+			[-4, 6]
+		]
+	},
+	gehen: {
+		rumpf: 4,
+		bein: [
+			[24, 6],
+			[-20, -38]
+		],
+		arm: [
+			[-22, -6],
+			[24, 44]
+		]
+	},
+	gehen2: {
+		rumpf: 4,
+		bein: [
+			[-6, -22],
+			[16, 14]
+		],
+		arm: [
+			[16, 34],
+			[-14, -4]
+		]
+	},
+	laufen: {
+		rumpf: 14,
+		bein: [
+			[50, -8],
+			[-34, -92]
+		],
+		arm: [
+			[-40, 40],
+			[56, 110]
+		]
+	},
+	laufen2: {
+		rumpf: 14,
+		bein: [
+			[-20, -70],
+			[40, 10]
+		],
+		arm: [
+			[52, 110],
+			[-36, 30]
+		]
+	},
+	fangen: {
+		rumpf: 10,
+		bein: [
+			[34, 4],
+			[-24, -50]
+		],
+		arm: [
+			[96, 104],
+			[80, 90]
+		]
+	},
+	armeHoch: {
+		rumpf: 0,
+		bein: [
+			[6, 2],
+			[-6, -2]
+		],
+		arm: [
+			[126, 152],
+			[228, 206]
+		]
+	},
+	strecken: {
+		rumpf: -6,
+		bein: [
+			[10, 4],
+			[-10, -4]
+		],
+		arm: [
+			[136, 156],
+			[224, 204]
+		]
+	},
+	winken: {
+		rumpf: 0,
+		bein: [
+			[4, 2],
+			[-4, -2]
+		],
+		arm: [
+			[122, 156],
+			[-6, -2]
+		]
+	},
+	zeigen: {
+		rumpf: 0,
+		bein: [
+			[6, 2],
+			[-4, -2]
+		],
+		arm: [
+			[100, 100],
+			[-4, 4]
+		]
+	},
+	zeigenHoch: {
+		rumpf: -4,
+		bein: [
+			[6, 2],
+			[-4, -2]
+		],
+		arm: [
+			[118, 126],
+			[-4, 4]
+		]
+	},
+	halten: {
+		rumpf: 0,
+		bein: [
+			[4, 2],
+			[-4, -2]
+		],
+		arm: [
+			[24, 92],
+			[10, 70]
+		]
+	},
+	tragen: {
+		rumpf: -4,
+		bein: [
+			[10, 4],
+			[-8, -6]
+		],
+		arm: [
+			[30, 96],
+			[22, 92]
+		]
+	},
+	ziehen: {
+		rumpf: -26,
+		bein: [
+			[34, 12],
+			[-4, -4]
+		],
+		arm: [
+			[74, 82],
+			[66, 76]
+		]
+	},
+	buecken: {
+		rumpf: 52,
+		bein: [
+			[10, -6],
+			[-8, -10]
+		],
+		arm: [
+			[50, 30],
+			[40, 20]
+		]
+	},
+	graben: {
+		rumpf: 34,
+		bein: [
+			[30, 2],
+			[-12, -16]
+		],
+		arm: [
+			[60, 30],
+			[40, 60]
+		]
+	},
+	knien: {
+		rumpf: 8,
+		bein: [
+			[80, 0],
+			[-10, -96]
+		],
+		arm: [
+			[40, 70],
+			[30, 60]
+		],
+		kniet: true
+	},
 	// sitzend (Ursprung = Sitzfläche)
-	sitzen: { rumpf: 4, bein: [[88, 6], [84, -2]], arm: [[22, 70], [10, 56]], sitzt: true },
-	sitzenHalten: { rumpf: 8, bein: [[88, 6], [84, -2]], arm: [[40, 96], [30, 90]], sitzt: true },
-	sitzenStock: { rumpf: 10, bein: [[88, 6], [84, -2]], arm: [[60, 76], [52, 70]], sitzt: true },
-	sitzenZurueck: { rumpf: -10, bein: [[80, 10], [86, 2]], arm: [[-30, -10], [-40, -20]], sitzt: true },
-	sitzenErzaehlen: { rumpf: 6, bein: [[88, 6], [84, -2]], arm: [[110, 130], [20, 60]], sitzt: true },
-	sitzenGitarre: { rumpf: 2, bein: [[88, 4], [80, -4]], arm: [[40, 100], [64, 120]], sitzt: true },
-	schneider: { rumpf: 4, bein: [[84, -70], [80, -96]], arm: [[30, 80], [20, 70]], sitzt: true },
-	sitzenGestreckt: { rumpf: 2, bein: [[90, 90], [88, 88]], arm: [[20, 40], [-20, -10]], sitzt: true }
+	sitzen: {
+		rumpf: 4,
+		bein: [
+			[88, 6],
+			[84, -2]
+		],
+		arm: [
+			[22, 70],
+			[10, 56]
+		],
+		sitzt: true
+	},
+	sitzenHalten: {
+		rumpf: 8,
+		bein: [
+			[88, 6],
+			[84, -2]
+		],
+		arm: [
+			[40, 96],
+			[30, 90]
+		],
+		sitzt: true
+	},
+	sitzenStock: {
+		rumpf: 10,
+		bein: [
+			[88, 6],
+			[84, -2]
+		],
+		arm: [
+			[60, 76],
+			[52, 70]
+		],
+		sitzt: true
+	},
+	sitzenZurueck: {
+		rumpf: -10,
+		bein: [
+			[80, 10],
+			[86, 2]
+		],
+		arm: [
+			[-30, -10],
+			[-40, -20]
+		],
+		sitzt: true
+	},
+	sitzenErzaehlen: {
+		rumpf: 6,
+		bein: [
+			[88, 6],
+			[84, -2]
+		],
+		arm: [
+			[110, 130],
+			[20, 60]
+		],
+		sitzt: true
+	},
+	// griff: Hände an festen Stellen (nach vorn, nach oben, ab Hüfte) statt nach Winkeln
+	sitzenGitarre: {
+		rumpf: -3,
+		bein: [
+			[88, 4],
+			[80, -4]
+		],
+		arm: [
+			[0, 0],
+			[0, 0]
+		],
+		griff: [
+			[2.5, 2.5],
+			[5.1, 4.5]
+		],
+		sitzt: true
+	},
+	schneider: {
+		rumpf: 3,
+		bein: [
+			[84, -70],
+			[80, -96]
+		],
+		arm: [
+			[26, 70],
+			[16, 60]
+		],
+		sitzt: true,
+		gekreuzt: true
+	},
+	sitzenGestreckt: {
+		rumpf: 2,
+		bein: [
+			[90, 90],
+			[88, 88]
+		],
+		arm: [
+			[20, 40],
+			[-20, -10]
+		],
+		sitzt: true
+	}
 };
 
 const L = { ober: 2.3, unter: 2.25, rumpf: 5.6, hals: 0.9, kopf: 2.65, oberarm: 2.7, unterarm: 2.55 };
@@ -85,9 +379,11 @@ export function figur(x, y, s, r, p, k, dazu = {}) {
 	const quer = vec(1, 90 - lean);
 
 	// Hüfte: sitzend am Ursprung, sonst so hoch, dass der tiefste Fuß den Boden berührt.
-	let H = [0, 0];
+	let H = p.gekreuzt ? [0, -1.1] : [0, 0];
+	// Sitzend muss der Oberschenkel vor der Jacke herausschauen.
+	const ober = p.sitzt ? 3.9 : L.ober;
 	const beine = p.bein.map(([a, b]) => {
-		const K = plus(H, vec(L.ober, a));
+		const K = plus(H, vec(ober, a));
 		return [K, plus(K, vec(L.unter, b))];
 	});
 	if (!p.sitzt) {
@@ -95,16 +391,30 @@ export function figur(x, y, s, r, p, k, dazu = {}) {
 		H = [0, -tief];
 	}
 	const bein = p.bein.map(([a, b], i) => {
+		if (p.gekreuzt)
+			return i === 0 ? [plus(H, [0.9 * r, 0.1]), plus(H, [4.3 * r, 0.1]), plus(H, [0.6 * r, 0.85])] : [plus(H, [-0.9 * r, 0.1]), plus(H, [-3.9 * r, 0.1]), plus(H, [1.4 * r, 0.6])];
 		const h = plus(H, mal(quer, i === 0 ? 0.45 : -0.45));
-		const K = plus(h, vec(L.ober, a));
+		const K = plus(h, vec(ober, a));
 		return [h, K, plus(K, vec(L.unter, b))];
 	});
 	const S = plus(H, mal(oben, L.rumpf));
 	const A = plus(H, mal(oben, L.rumpf - 0.6));
 	const N = plus(S, mal(oben, L.hals));
 	const KOPF = plus(N, mal(oben, L.kopf - 0.3));
+	/** Arm, dessen Hand genau am Ziel liegt; der Ellbogen hängt nach unten. */
+	const greife = (sch, z) => {
+		const d0 = Math.hypot(z[0] - sch[0], z[1] - sch[1]) || 0.01;
+		const d = Math.min(d0, L.oberarm + L.unterarm - 0.05);
+		const e = [(z[0] - sch[0]) / d0, (z[1] - sch[1]) / d0];
+		const a = Math.max(-L.oberarm, Math.min(L.oberarm, (L.oberarm ** 2 - L.unterarm ** 2 + d * d) / (2 * d)));
+		const h = Math.sqrt(Math.max(0, L.oberarm ** 2 - a * a));
+		const n = e[0] >= 0 ? [-e[1], e[0]] : [e[1], -e[0]];
+		return [sch, [sch[0] + e[0] * a + n[0] * h, sch[1] + e[1] * a + n[1] * h], [sch[0] + e[0] * d, sch[1] + e[1] * d]];
+	};
 	const arm = p.arm.map(([a, b], i) => {
 		const sch = plus(A, mal(quer, i === 0 ? 0.5 : -0.5));
+		const z = dazu.griff?.[i] ? [(dazu.griff[i][0] - x) / s, (dazu.griff[i][1] - y) / s] : p.griff?.[i] ? plus(H, [p.griff[i][0] * r, -p.griff[i][1]]) : null;
+		if (z) return greife(sch, z);
 		const E = plus(sch, vec(L.oberarm, a));
 		return [sch, E, plus(E, vec(L.unterarm, b))];
 	});
@@ -115,9 +425,11 @@ export function figur(x, y, s, r, p, k, dazu = {}) {
 		`<path d="M${P(pk[0])}L${P(pk[1])}L${P(pk[2])}" fill="none" stroke="${farbe}" stroke-width="${r1(breite * s)}" stroke-linecap="round" stroke-linejoin="round"/>`;
 	const schuh = (F, farbe) => {
 		const v = plus(F, [0.55 * r, -0.15]);
-		return `<ellipse cx="${r1(x + v[0] * s)}" cy="${r1(y + v[1] * s)}" rx="${r1(1.05 * s)}" ry="${r1(0.55 * s)}" fill="${farbe}"/>` +
+		return (
+			`<ellipse cx="${r1(x + v[0] * s)}" cy="${r1(y + v[1] * s)}" rx="${r1(1.05 * s)}" ry="${r1(0.55 * s)}" fill="${farbe}"/>` +
 			// Sohle und Lichtkante
-			`<path d="M${r1(x + (v[0] - 0.8) * s)} ${r1(y + (v[1] + 0.42) * s)}h${r1(1.6 * s)}" stroke="#b9ab94" stroke-width="${r2(0.22 * s)}" stroke-linecap="round"/><path d="M${r1(x + (v[0] + 0.1 * r - 0.3) * s)} ${r1(y + (v[1] - 0.25) * s)}h${r1(0.6 * s)}" stroke="#7d6c5a" stroke-width="${r2(0.18 * s)}" stroke-linecap="round"/>`;
+			`<path d="M${r1(x + (v[0] - 0.8) * s)} ${r1(y + (v[1] + 0.42) * s)}h${r1(1.6 * s)}" stroke="#b9ab94" stroke-width="${r2(0.22 * s)}" stroke-linecap="round"/><path d="M${r1(x + (v[0] + 0.1 * r - 0.3) * s)} ${r1(y + (v[1] - 0.25) * s)}h${r1(0.6 * s)}" stroke="#7d6c5a" stroke-width="${r2(0.18 * s)}" stroke-linecap="round"/>`
+		);
 	};
 	/** Falten und Licht auf einem Glied: feine Linie neben der Mitte, Bund am Ende. */
 	const naht = (pk, farbe, breite) => {
@@ -170,16 +482,13 @@ export function figur(x, y, s, r, p, k, dazu = {}) {
 		ruecken =
 			`<path d="M${P(ecke(-1.3, -2.3))}L${P(ecke(-1.4, 1.8))}Q${P(ecke(-0.2, 2.9))} ${P(ecke(1.1, 1.9))}L${P(ecke(1.1, -2.3))}Z" fill="${k.rucksack}"/>` +
 			`<path d="M${P(ecke(-1.3, -0.4))}L${P(ecke(1.1, -0.4))}" stroke="${ton(k.rucksack, 0.75)}" stroke-width="${r1(0.4 * s)}"/>` +
-			(k.isomatte
-				? `<path d="M${P(ecke(-0.9, -2.9))}L${P(ecke(0.9, -2.9))}" stroke="${k.isomatte}" stroke-width="${r1(1.4 * s)}" stroke-linecap="round"/>`
-				: '');
+			(k.isomatte ? `<path d="M${P(ecke(-0.9, -2.9))}L${P(ecke(0.9, -2.9))}" stroke="${k.isomatte}" stroke-width="${r1(1.4 * s)}" stroke-linecap="round"/>` : '');
 	}
 
 	// Kopf, Haare, Auge, Halstuch, Mütze
 	const [kx, ky] = ab(KOPF);
 	const kr = L.kopf * s;
-	const g = (inhalt) =>
-		`<g transform="translate(${r1(kx)} ${r1(ky)}) scale(${r1(r * s)} ${r1(s)})">${inhalt}</g>`;
+	const g = (inhalt) => `<g transform="translate(${r1(kx)} ${r1(ky)}) scale(${r1(r * s)} ${r1(s)})">${inhalt}</g>`;
 	const haarFarbe = k.haar;
 	let haar = '';
 	const kappe = `<path d="M-2.75 0.35A2.75 2.75 0 0 1 2.55 -1.15Q1.2 -1.55 0.1 -0.9Q-0.9 -0.25 -1.35 1.2Q-2.45 1.15 -2.75 0.35Z" fill="${haarFarbe}"/>`;
@@ -218,10 +527,21 @@ export function figur(x, y, s, r, p, k, dazu = {}) {
 		`<ellipse cx="-0.75" cy="0.35" rx="0.42" ry="0.58" fill="${ton(k.haut, 0.9)}"/><path d="M-0.85 0.1q0.35 0.2 0.05 0.5" fill="none" stroke="${ton(k.haut, 0.68)}" stroke-width="0.14"/>`;
 	// Strähnen im Haar, nur wo Haar liegt
 	const straehnen = `<path d="M-2.3 -0.35Q-1.5 -2.1 0.3 -2.2M-1.75 -0.1Q-1.1 -1.3 0.5 -1.65" fill="none" stroke="${ton(haarFarbe, 1.32)}" stroke-width="0.2" stroke-linecap="round" opacity=".75"/>`;
-	const mutzenDeko = k.muetze ? `<path d="M-1.9 -0.4V-1.9M-0.9 -0.4V-2.7M0.2 -0.4V-2.9M1.3 -0.4V-2.5" stroke="${ton(k.muetze, 0.78)}" stroke-width="0.2" stroke-linecap="round"/>` : k.kappe ? `<path d="M0 -2.9V-0.6M-1.3 -2.5Q-1.7 -1.5 -1.6 -0.4" fill="none" stroke="${ton(k.kappe, 0.76)}" stroke-width="0.18"/>` : '';
+	const mutzenDeko = k.muetze
+		? `<path d="M-1.9 -0.4V-1.9M-0.9 -0.4V-2.7M0.2 -0.4V-2.9M1.3 -0.4V-2.5" stroke="${ton(k.muetze, 0.78)}" stroke-width="0.2" stroke-linecap="round"/>`
+		: k.kappe
+			? `<path d="M0 -2.9V-0.6M-1.3 -2.5Q-1.7 -1.5 -1.6 -0.4" fill="none" stroke="${ton(k.kappe, 0.76)}" stroke-width="0.18"/>`
+			: '';
 	const kopf =
 		`<circle cx="${r1(kx)}" cy="${r1(ky)}" r="${r1(kr)}" fill="${k.haut}"/>` +
-		g(haar + straehnen + auge + kopfDeko + mutzenDeko + `<path d="M1.3 1.25q0.6 0.25 1.1 -0.05" fill="none" stroke="${ton(k.haut, 0.7)}" stroke-width="0.22" stroke-linecap="round"/>`);
+		g(
+			haar +
+				straehnen +
+				auge +
+				kopfDeko +
+				mutzenDeko +
+				`<path d="M1.3 1.25q0.6 0.25 1.1 -0.05" fill="none" stroke="${ton(k.haut, 0.7)}" stroke-width="0.22" stroke-linecap="round"/>`
+		);
 	let tuch = '';
 	if (k.tuch) {
 		const t1 = plus(S, mal(quer, 1.5));
@@ -231,34 +551,33 @@ export function figur(x, y, s, r, p, k, dazu = {}) {
 	}
 
 	const handV = ab(arm[0][2]);
+	const beinH = glied(bein[1], ton(hose, 0.8), 1.75) + schuh(bein[1][2], SCHUH);
+	const beinV = glied(bein[0], hose, 1.75) + naht(bein[0], hose, 1.75) + schuh(bein[0][2], SCHUH);
 	const handH = ab(arm[1][2]);
 	const svg =
 		(dazu.hinten ? dazu.hinten(handH, s, r) : '') +
 		glied(arm[1], jackeD, 1.45) +
 		hand(arm[1][2]) +
-		glied(bein[1], ton(hose, 0.8), 1.75) +
-		schuh(bein[1][2], SCHUH) +
+		(p.gekreuzt ? '' : beinH) +
 		ruecken +
-		glied(bein[0], hose, 1.75) +
-		naht(bein[0], hose, 1.75) +
-		schuh(bein[0][2], SCHUH) +
+		(p.gekreuzt ? '' : beinV) +
 		rumpf +
 		schatten +
 		kante +
 		jackenDetail +
+		(p.gekreuzt ? beinH + beinV : '') +
 		tuch +
 		kopf +
-		(dazu.vorKoerper ? dazu.vorKoerper(handV, s, r) : '') +
+		(dazu.vorKoerper ? dazu.vorKoerper(handV, s, r, handH, ab(H)) : '') +
 		glied(arm[0], jacke, 1.45) +
 		naht(arm[0], jacke, 1.45) +
 		hand(arm[0][2]) +
-		(dazu.vorne ? dazu.vorne(handV, s, r) : '');
+		(dazu.vorne ? dazu.vorne(handV, s, r, handH) : '');
 	return { svg, hand: [handV, handH], kopf: [kx, ky], schulter: ab(S), huefte: ab(H) };
 }
 
 /** Bodenschatten unter stehenden Figuren. */
-export const fussSchatten = (x, y, s, breite = 5) =>
-	`<ellipse cx="${r1(x)}" cy="${r1(y + 0.4)}" rx="${r1(breite * s)}" ry="${r1(0.9 * s)}" fill="#1d2a1a" opacity=".16"/>`;
+export const fussSchatten = (x, y, s, breite = 5) => `<ellipse cx="${r1(x)}" cy="${r1(y + 0.4)}" rx="${r1(breite * s)}" ry="${r1(0.9 * s)}" fill="#1d2a1a" opacity=".16"/>`;
 
 /** Liegende Figur im Schlafsack, Kopf in Richtung r. `wach`: richtet sich halb auf. */
 export function schlafsack(x, y, s, r, farbe, k, wach = false) {
@@ -368,3 +687,24 @@ export const DING = {
 	schoepfer: (h, s, r) =>
 		`<path d="M${r1(h[0])} ${r1(h[1])}l${r1(r * 2.6 * s)} ${r1(2.2 * s)}" stroke="#8f969c" stroke-width="${r1(0.4 * s)}" stroke-linecap="round"/><path d="M${r1(h[0] + r * 2.2 * s)} ${r1(h[1] + 2.2 * s)}a${r1(0.9 * s)} ${r1(0.7 * s)} 0 0 0 ${r1(r * 1.8 * s)} 0z" fill="#8f969c"/>`
 };
+
+/**
+ * Gitarre für die Pose `sitzenGitarre`: Korpus auf dem Schenkel vor dem Bauch,
+ * Hals schräg nach oben, hintere Hand am Hals, vordere über dem Schallloch.
+ * Aufruf: figur(…, POSE.sitzenGitarre, k, { vorKoerper: gitarre(k) })
+ */
+export const gitarre =
+	(k, holz = '#d9964c') =>
+	(h, s, r, hh, huefte) => {
+		const g = (inhalt) => `<g transform="translate(${r1(huefte[0] + r * 1.9 * s)} ${r1(huefte[1] - 2.3 * s)}) scale(${r2(r * s)} ${r2(s)}) rotate(-31)">${inhalt}</g>`;
+		return (
+			g(
+				`<path d="M1.500 -0.340H8.300V0.340H1.500z" fill="#5a3820"/><path d="M8.200 -0.520L10 -0.660V0.660L8.200 0.520z" fill="#3f2615"/>` +
+					`<path d="M8.700 -0.950v0.500M9.500 -1v0.500M8.700 0.950v-0.500M9.500 1v-0.500" stroke="#e8dcc0" stroke-width="0.360" stroke-linecap="round"/>` +
+					`<path d="M2.700 0C2.700 -1.600 1.300 -1.900 0.500 -1.350C-0.300 -2.350 -3 -2.300 -3 0C-3 2.300 -0.300 2.350 0.500 1.350C1.300 1.900 2.700 1.600 2.700 0z" fill="${holz}" stroke="#7a4a20" stroke-width="0.260"/>` +
+					`<circle cx="0.700" cy="0" r="0.720" fill="#3a2415"/><path d="M-1.900 -0.750v1.500" stroke="#5a3820" stroke-width="0.420" stroke-linecap="round"/>` +
+					`<path d="M-1.900 -0.180H9M-1.900 0.180H9" stroke="#f6ead0" stroke-width="0.090"/><path d="M-2.400 -0.900Q-1.900 -1.700 -0.700 -1.600" fill="none" stroke="#f7c98c" stroke-width="0.260" stroke-linecap="round"/>`
+			) +
+			`<circle cx="${r1(hh[0])}" cy="${r1(hh[1])}" r="${r1(0.8 * s)}" fill="${k.haut}"/><path d="M${r1(hh[0] - 0.3 * s)} ${r1(hh[1] - 0.6 * s)}v${r1(0.9 * s)}M${r1(hh[0] + 0.2 * s)} ${r1(hh[1] - 0.6 * s)}v${r1(0.9 * s)}" stroke="${ton(k.haut, 0.75)}" stroke-width="${r2(0.14 * s)}"/>`
+		);
+	};

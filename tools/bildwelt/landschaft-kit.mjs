@@ -1,5 +1,7 @@
 // Gemeinsame Zeichen-Helfer der Landschafts-Ebenen (Wald: landschaft.mjs,
 // Themes: landschaft-themes.mjs). Deterministisch: gleiche Saat, gleiche Form.
+import { saisonFarbe } from '../../apps/web/src/lib/landschaft/saison.ts';
+
 export const B = 2400;
 
 export function zufall(seed) {
@@ -27,14 +29,51 @@ export function punkte(f, schritt = 16) {
 export function mische(a, b, t) {
 	const k = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 	const [x, y] = [k(a), k(b)];
-	return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+	return `#${x
+		.map((v, i) =>
+			Math.round(v + (y[i] - v) * t)
+				.toString(16)
+				.padStart(2, '0')
+		)
+		.join('')}`;
 }
+
+/* Jahreszeit (24.12.): `SAISON=fruehling|herbst|winter node …` zeichnet dieselbe
+   Landschaft mit Blüten, buntem Laub oder Schnee. Ohne Angabe ist Sommer.
+   Farben, die schon zur Jahreszeit passen, stehen in Großbuchstaben: Die
+   Umfärbung am Ende (`svg`) fasst nur die kleingeschriebenen an. */
+export const SAISON = process.env.SAISON ?? 'sommer';
+const fest = (f) => f.toUpperCase();
+const HERBSTLAUB = [
+	['#a8461f', '#cf6a2a', '#eda052'],
+	['#b07a1c', '#dba734', '#f5d06c'],
+	['#8f3322', '#bd4c30', '#e08058'],
+	['#8a7a2c', '#b3a33e', '#d9cc6c']
+];
+const BLUETEN = [
+	['#d98aa8', '#f0b3c8', '#fde4ec'],
+	['#c9cdb0', '#eef0dc', '#ffffff']
+];
+/** Helligkeit 0–1: Ferne Bäume sind blasser gezeichnet und bleiben es auch bunt. */
+const hell01 = (h) => [1, 3, 5].reduce((q, i) => q + parseInt(h.slice(i, i + 2), 16), 0) / 765;
+function laubTon(x, y, farben) {
+	const w = Math.abs(Math.round(x * 3.7 + y * 1.3));
+	const dunst = Math.max(0, hell01(farben[0]) - 0.3) * 1.1;
+	const wahl = SAISON === 'herbst' ? HERBSTLAUB[w % 4] : SAISON === 'fruehling' && w % 3 === 0 ? BLUETEN[(w >> 2) % 2] : null;
+	if (wahl) return wahl.map((f) => fest(mische(f, '#e6ddd0', Math.min(0.5, dunst))));
+	if (SAISON === 'fruehling') return farben.map((f) => fest(mische(f, '#b4dc5a', 0.34)));
+	return farben;
+}
+const saisonText = (t) => (SAISON === 'sommer' ? t : t.replace(/#[0-9a-f]{6}(?![0-9a-fA-F])/g, (f) => (/[A-F]/.test(f) ? f : saisonFarbe(f, SAISON))));
 
 /* Vorlagen: Bäume werden je Farbe und Größenklasse in wenigen Spielarten einmal
    gezeichnet und mit <use> gesetzt. `svg()` schreibt sie in die Datei. */
 let vorlagen = new Map();
+let hoechstens = 5;
+/** Weniger Spielarten je Baum: hält kleine Bilder leicht. */
+export const spielartenHoechstens = (n) => (hoechstens = n);
 function setze(art, x, y, h, klasse, farben, zeichne, spielarten = 5) {
-	const wahl = Math.abs(Math.round(x * 7 + y * 13)) % spielarten;
+	const wahl = Math.abs(Math.round(x * 7 + y * 13)) % Math.min(spielarten, hoechstens);
 	const schluessel = [art, klasse, wahl, ...farben].join();
 	if (!vorlagen.has(schluessel)) {
 		const id = `t${vorlagen.size}`;
@@ -94,12 +133,7 @@ export function flaeche(f, h, farbe, extra = '') {
 /** Wiese des Lagerplatzes: Fläche mit Bodenwellen, Grasnestern und einzelnen Blüten. */
 export function wiesenflaeche(f, h, farbe) {
 	const z = zufall(611);
-	return (
-		flaeche(f, h, farbe) +
-		mulden(f, 104, 22, 0.06, z) +
-		mulden(f, 104, 12, 0.13, z, '#fbffdf') +
-		gras(f, 112, 120, 5, '#f4fbd6', 0.6, z, true)
-	);
+	return flaeche(f, h, farbe) + mulden(f, 104, 22, 0.06, z) + mulden(f, 104, 12, 0.13, z, '#fbffdf') + gras(f, 112, 120, 5, '#f4fbd6', 0.6, z, true);
 }
 
 let kanteNr = 0;
@@ -166,6 +200,7 @@ function fichtenbild(z, klasse, dunkel, hell, breite = 42) {
 	let licht = '';
 	let saum = '';
 	let glanz = '';
+	let schnee = '';
 	// Von unten nach oben: jedes Stockwerk liegt über dem nächsten.
 	for (let i = n - 1; i >= 0; i--) {
 		const e = ebenen[i];
@@ -179,8 +214,12 @@ function fichtenbild(z, klasse, dunkel, hell, breite = 42) {
 		};
 		schatten += `M0 ${r1(e.top)}${seite(1, e.r)}L${r1((mitteX * i) / n)} ${r1(e.bot)}L0 ${r1(e.top)}Z`;
 		licht += `M0 ${r1(e.top)}${seite(-1, e.l)}L${r1(mitteX * (i / n))} ${r1(e.bot)}Z`;
-		if (i < n - 1)
-			saum += `M${r1(-e.l * 0.8)} ${r1(e.bot + st * 0.1)}Q0 ${r1(e.bot + st * 2.2)} ${r1(e.r * 0.82)} ${r1(e.bot + st * 0.1)}L0 ${r1(e.bot - st)}Z`;
+		if (SAISON === 'winter') {
+			// Polster auf jedem Stockwerk, links dicker
+			const b = e.bot - st * 0.35;
+			schnee += `M0 ${r1(e.top)}Q${r1(-e.l * 0.34)} ${r1(b - st * 1.9)} ${r1(-e.l * 0.86)} ${r1(b)}Q${r1(-e.l * 0.6)} ${r1(b - st * 0.1)} ${r1(-e.l * 0.45)} ${r1(b - st * 0.75)}Q${r1(-e.l * 0.2)} ${r1(b - st * 0.3)} ${r1(e.r * 0.02)} ${r1(b - st * 1.15)}Q${r1(e.r * 0.2)} ${r1(b - st * 0.7)} ${r1(e.r * 0.5)} ${r1(b - st * 0.55)}Q${r1(e.r * 0.2)} ${r1(b - st * 1.7)} 0 ${r1(e.top)}Z`;
+		}
+		if (i < n - 1) saum += `M${r1(-e.l * 0.8)} ${r1(e.bot + st * 0.1)}Q0 ${r1(e.bot + st * 2.2)} ${r1(e.r * 0.82)} ${r1(e.bot + st * 0.1)}L0 ${r1(e.bot - st)}Z`;
 		if (klasse && i) {
 			// Ein paar Zweige fangen Licht, nicht jeder.
 			for (let k = 0; k < klasse; k++) {
@@ -192,12 +231,13 @@ function fichtenbild(z, klasse, dunkel, hell, breite = 42) {
 	}
 	return (
 		bild +
-		`<path d="${schatten}" fill="${dunkel}"/><path d="${licht}" fill="${hell}"/>` +
+		`<path d="${schatten}" fill="${dunkel}"/><path d="${licht}" fill="${hell}"/>${schnee ? `<path d="${schnee}" fill="#F4F8FC"/>` : ''}` +
 		`<path d="${saum}" fill="${mische(dunkel, '#04201f', 0.5)}" opacity=".26"/>` +
 		(glanz ? `<path d="${glanz}" stroke="${mische(hell, '#f4ffd8', 0.2)}" stroke-width="${[0, 1.1, 0.95, 0.75][klasse]}" stroke-linecap="round" fill="none" opacity=".7"/>` : '')
 	);
 }
-export function fichte(x, y, h, dunkel, hell, sammel) {
+export function fichte(x, y, h, dunkel0, hell0, sammel) {
+	const [dunkel, hell] = SAISON === 'winter' ? [fest(mische(dunkel0, '#4a6a78', 0.3)), fest(mische(hell0, '#8fb0b8', 0.35))] : [fest(dunkel0), fest(hell0)];
 	const klasse = h < 34 ? 0 : h < 72 ? 1 : h < 135 ? 2 : 3;
 	const bild = setze('f', x, y, h, klasse, [dunkel, hell], (z) => fichtenbild(z, klasse, dunkel, hell));
 	if (sammel) {
@@ -217,8 +257,7 @@ export const ausgabe = (sammel) =>
 function laubbild(z, klasse, dunkel, mittel, hell, stamm) {
 	const r = 30;
 	const cy = -62;
-	const kreis = (px, py, s) =>
-		`M${r1(px - s)} ${r1(py)}a${r1(s)} ${r1(s)} 0 1 0 ${r1(2 * s)} 0a${r1(s)} ${r1(s)} 0 1 0 ${r1(-2 * s)} 0`;
+	const kreis = (px, py, s) => `M${r1(px - s)} ${r1(py)}a${r1(s)} ${r1(s)} 0 1 0 ${r1(2 * s)} 0a${r1(s)} ${r1(s)} 0 1 0 ${r1(-2 * s)} 0`;
 	/** Masse mit unregelmäßig gebuckeltem Rand. */
 	const masse = (dx, dy, s) => {
 		const [px, py, g] = [dx * r, cy + dy * r, s * r];
@@ -263,37 +302,99 @@ function laubbild(z, klasse, dunkel, mittel, hell, stamm) {
 		strich(tupfen(m, -0.3, -0.45, 0.65, 0.5, g), mische(hell, '#ffffe8', 0.2), 0.6)
 	);
 }
+/** Kahler Laubbaum mit Schnee auf den Ästen, Höhe 100, Fuß bei 0/0. */
+function kahlbild(z, klasse, stamm) {
+	let holz = '';
+	let schnee = '';
+	let fein = '';
+	const ast = (x, y, w, l, b, t) => {
+		const ex = x + Math.sin(w) * l;
+		const ey = y - Math.cos(w) * l;
+		const mx = (x + ex) / 2 + Math.cos(w) * l * 0.08;
+		const my = (y + ey) / 2;
+		const d = `M${r1(x)} ${r1(y)}Q${r1(mx)} ${r1(my)} ${r1(ex)} ${r1(ey)}`;
+		if (t > 1) fein += d;
+		else holz += `<path d="${d}" stroke-width="${r1(b)}"/>`;
+		if (Math.abs(w) > 0.35 && t < 3) schnee += `M${r1(x + (ex - x) * 0.2)} ${r1(y + (ey - y) * 0.2 - b * 0.5)}Q${r1(mx)} ${r1(my - b * 0.62)} ${r1(ex)} ${r1(ey - b * 0.3)}`;
+		if (t >= [1, 2, 3, 3][klasse]) return;
+		const n = 2 + (z() < 0.5 ? 1 : 0);
+		for (let i = 0; i < n; i++) ast(ex, ey, w * 0.7 + (i - (n - 1) / 2) * (0.75 + z() * 0.3), l * (0.6 + z() * 0.16), b * 0.6, t + 1);
+	};
+	for (const [y, w, l] of [
+		[-34, -0.95, 24],
+		[-38, 0.9, 25],
+		[-46, -0.5, 26],
+		[-50, 0.12, 25],
+		[-44, 0.55, 23]
+	])
+		ast(0, y, w, l, 3.2, 0);
+	return (
+		(stamm
+			? '<path d="M-4.6 1Q-2.4-6-1.900-52H1.900Q2.400-6 4.600 1z" fill="#6E5A48"/><path d="M-4 1Q-2-8-1.700-48" fill="none" stroke="#F4F8FC" stroke-width="1.200" opacity=".7"/>'
+			: '') +
+		`<g fill="none" stroke="#6E5A48" stroke-linecap="round">${holz}<path d="${fein}" stroke-width="1.100"/></g><path d="${schnee}" fill="none" stroke="#F4F8FC" stroke-width="1.700" stroke-linecap="round"/>`
+	);
+}
 /** Laubbaum. Zählt `z` wie früher dreimal weiter, damit die Szene an ihrem Platz bleibt. */
 export function laubbaum(x, y, h, dunkel, mittel, hell, z, stamm = true) {
 	z();
 	z();
 	z();
 	const klasse = h < 40 ? 0 : h < 75 ? 1 : h < 125 ? 2 : 3;
-	return setze(stamm ? 'l' : 'k', x, y, h, klasse, [dunkel, mittel, hell], (q) => laubbild(q, klasse, dunkel, mittel, hell, stamm));
+	const farben = laubTon(x, y, [dunkel, mittel, hell]);
+	if (SAISON === 'winter') return setze(stamm ? 'l' : 'k', x, y, h, klasse, farben, (q) => kahlbild(q, klasse, stamm));
+	return setze(stamm ? 'l' : 'k', x, y, h, klasse, farben, (q) => laubbild(q, klasse, ...farben, stamm));
 }
 /* Werkstoffe: kleine Kacheln, die als zweite Lage über eine Fläche gelegt werden. */
 const WERKSTOFF = {
-	ziegel: ['12" height="8', '<path d="M0 0q3 6.5 6 0q3 6.5 6 0M-3 4q3 6.5 6 0q3 6.5 6 0q3 6.5 6 0" stroke="#3a0f08" stroke-width=".9" fill="none" opacity=".42"/><path d="M0 1.2q3 6.5 6 0M3 5.2q3 6.5 6 0" stroke="#ffd9b8" stroke-width=".6" fill="none" opacity=".4"/>'],
-	schindel: ['15" height="10', '<path d="M0 5h15M0 10h15M4 0v5M11 0v5M1 5v5M8 5v5" stroke="#1c120a" stroke-width=".9" fill="none" opacity=".45"/><path d="M4.6.7h5.6M8.6 5.7h7" stroke="#fff1d6" stroke-width=".7" opacity=".28"/>'],
-	stein: ['44" height="27', '<path d="M0 .5h44M0 9.5q22-1 44 0M0 18.5q22 1 44 0M9 0v9M24 0v9M37 0v9M3 9.5v9M17 9v9.5M31 9v9.5M11 19v8M26 19v8M40 19v8" stroke="#4c4434" stroke-width="1" fill="none" opacity=".38"/><path d="M10.5 2h11M25.5 2h9M4.5 11h10M19 11h10M12.5 20.5h11M27.5 20.5h10" stroke="#fffbea" stroke-width="1.1" opacity=".5"/><path d="M38 2h6v7h-7zM17.5 10h13v8h-13zM0 19h11v8H0z" fill="#3f3726" opacity=".1"/>'],
-	putz: ['46" height="38', '<path d="M4 6h3M17 3h2M31 9h4M41 4h2M9 17h2M24 20h3M38 24h3M3 29h3M16 33h2M30 34h4" stroke="#8a7a58" stroke-width=".9" stroke-linecap="round" opacity=".26"/>'],
-	holz: ['64" height="21', '<path d="M0 3.5q16 1.6 32 0t32 0M0 10.5q12-1.6 24 0t40 0M0 17.500q20 1.4 40 0t24 0M42 5.500q5-2.5 10 0q-5 2.5-10 0M10 13.500q4-2 8 0q-4 2-8 0" stroke="#3f2710" stroke-width=".7" fill="none" opacity=".32"/>'],
-	holzsenk: ['21" height="64', '<path d="M3.5 0q1.6 16 0 32t0 32M10.5 0q-1.6 12 0 24t0 40M17.5 0q1.4 20 0 40t0 24M5.5 42q-2.5 5 0 10q2.5-5 0-10M13.5 10q-2 4 0 8q2-4 0-8" stroke="#3f2710" stroke-width=".7" fill="none" opacity=".34"/>'],
-	stoff: ['26" height="60', '<path d="M4 0q3 30-1 60M15 0q-3 28 1 60" stroke="#5a4320" stroke-width="1.2" fill="none" opacity=".13"/><path d="M9 0q3 30-1 60M21 0q-3 28 1 60" stroke="#fff" stroke-width="1.2" fill="none" opacity=".22"/>'],
-	erde: ['120" height="40', '<path d="M8 7h2M31 15h3M52 5h2M70 22h3M88 10h2M108 18h3M18 30h3M44 33h2M96 34h3M62 13h1M80 36h1M114 5h1M3 20h1" stroke="#fff0cf" stroke-width="1.5" stroke-linecap="round" opacity=".22"/><path d="M14 13h2M40 24h3M60 31h2M78 6h3M101 26h2M24 4h2M116 32h2M34 36h2" stroke="#1d1004" stroke-width="1.6" stroke-linecap="round" opacity=".25"/>']
+	ziegel: [
+		'12" height="8',
+		'<path d="M0 0q3 6.5 6 0q3 6.5 6 0M-3 4q3 6.5 6 0q3 6.5 6 0q3 6.5 6 0" stroke="#3a0f08" stroke-width=".9" fill="none" opacity=".42"/><path d="M0 1.2q3 6.5 6 0M3 5.2q3 6.5 6 0" stroke="#ffd9b8" stroke-width=".6" fill="none" opacity=".4"/>'
+	],
+	schindel: [
+		'15" height="10',
+		'<path d="M0 5h15M0 10h15M4 0v5M11 0v5M1 5v5M8 5v5" stroke="#1c120a" stroke-width=".9" fill="none" opacity=".45"/><path d="M4.6.7h5.6M8.6 5.7h7" stroke="#fff1d6" stroke-width=".7" opacity=".28"/>'
+	],
+	stein: [
+		'44" height="27',
+		'<path d="M0 .5h44M0 9.5q22-1 44 0M0 18.5q22 1 44 0M9 0v9M24 0v9M37 0v9M3 9.5v9M17 9v9.5M31 9v9.5M11 19v8M26 19v8M40 19v8" stroke="#4c4434" stroke-width="1" fill="none" opacity=".38"/><path d="M10.5 2h11M25.5 2h9M4.5 11h10M19 11h10M12.5 20.5h11M27.5 20.5h10" stroke="#fffbea" stroke-width="1.1" opacity=".5"/><path d="M38 2h6v7h-7zM17.5 10h13v8h-13zM0 19h11v8H0z" fill="#3f3726" opacity=".1"/>'
+	],
+	putz: [
+		'46" height="38',
+		'<path d="M4 6h3M17 3h2M31 9h4M41 4h2M9 17h2M24 20h3M38 24h3M3 29h3M16 33h2M30 34h4" stroke="#8a7a58" stroke-width=".9" stroke-linecap="round" opacity=".26"/>'
+	],
+	holz: [
+		'64" height="21',
+		'<path d="M0 3.5q16 1.6 32 0t32 0M0 10.5q12-1.6 24 0t40 0M0 17.500q20 1.4 40 0t24 0M42 5.500q5-2.5 10 0q-5 2.5-10 0M10 13.500q4-2 8 0q-4 2-8 0" stroke="#3f2710" stroke-width=".7" fill="none" opacity=".32"/>'
+	],
+	holzsenk: [
+		'21" height="64',
+		'<path d="M3.5 0q1.6 16 0 32t0 32M10.5 0q-1.6 12 0 24t0 40M17.5 0q1.4 20 0 40t0 24M5.5 42q-2.5 5 0 10q2.5-5 0-10M13.5 10q-2 4 0 8q2-4 0-8" stroke="#3f2710" stroke-width=".7" fill="none" opacity=".34"/>'
+	],
+	stoff: [
+		'26" height="60',
+		'<path d="M4 0q3 30-1 60M15 0q-3 28 1 60" stroke="#5a4320" stroke-width="1.2" fill="none" opacity=".13"/><path d="M9 0q3 30-1 60M21 0q-3 28 1 60" stroke="#fff" stroke-width="1.2" fill="none" opacity=".22"/>'
+	],
+	erde: [
+		'120" height="40',
+		'<path d="M8 7h2M31 15h3M52 5h2M70 22h3M88 10h2M108 18h3M18 30h3M44 33h2M96 34h3M62 13h1M80 36h1M114 5h1M3 20h1" stroke="#fff0cf" stroke-width="1.5" stroke-linecap="round" opacity=".22"/><path d="M14 13h2M40 24h3M60 31h2M78 6h3M101 26h2M24 4h2M116 32h2M34 36h2" stroke="#1d1004" stroke-width="1.6" stroke-linecap="round" opacity=".25"/>'
+	]
 };
 let werkstoffe = new Set();
 /** Legt den Werkstoff `art` über die Fläche `d`. */
 export function material(d, art, deck = 1) {
+	// Im Winter liegt auf jedem Dach Schnee, unten schaut die Deckung heraus.
+	const dach = SAISON === 'winter' && (art === 'ziegel' || art === 'schindel') ? `<path d="${d}" fill="#F2F7FB" opacity=".88"/>` : '';
 	werkstoffe.add(art);
-	return `<path d="${d}" fill="url(#w-${art})"${deck < 1 ? ` opacity="${deck}"` : ''}/>`;
+	return `<path d="${d}" fill="url(#w-${art})"${deck < 1 ? ` opacity="${deck}"` : ''}/>${dach}`;
 }
 /** Weicher Schatten unter einem Dachvorsprung. */
 export const traufe = (x, y, b, h = 7) =>
 	`<path d="M${r1(x)} ${r1(y)}h${r1(b)}v${r1(h * 0.5)}h${r1(-b)}z" fill="#1a1208" opacity=".16"/><path d="M${r1(x)} ${r1(y)}h${r1(b)}v${r1(h)}h${r1(-b)}z" fill="#1a1208" opacity=".14"/>`;
 
 /** Lärche: schlank, gelbgrün, weiche Äste. */
-export function laerche(x, y, h, dunkel, hell) {
+export function laerche(x, y, h, dunkel0, hell0) {
+	const [dunkel, hell] = { herbst: ['#C98A1E', '#EDBE4C'], winter: ['#8A9AA0', '#C3D0D6'] }[SAISON] ?? [fest(dunkel0), fest(hell0)];
 	const klasse = h < 34 ? 0 : h < 72 ? 1 : 2;
 	return setze('a', x, y, h, klasse, [dunkel, hell], (z) => fichtenbild(z, klasse, dunkel, hell, 29), 4);
 }
@@ -361,18 +462,30 @@ export function sitzstamm(sx, sy, l = 50) {
 
 /** Einzelne Blume, `r` = Größe der Blüte: Stiel, fünf Blätter, Mitte. */
 export function blume(x, y, r, farbe) {
-	return setze('b', x, y, r * 10, 0, [farbe], (z) => {
-		let d = '';
-		const s = z() * 1.2;
-		for (let i = 0; i < 5; i++) {
-			const w = s + (i / 5) * Math.PI * 2;
-			d += `M${r1(Math.cos(w) * 6)} ${r1(Math.sin(w) * 5)}h0`;
-		}
-		return (
-			`<path d="M0 3Q2 14-1 26M0 17q6-1 8-6q-7 0-8 6" stroke="#4c8a3c" stroke-width="2.4" fill="#4c8a3c" stroke-linecap="round"/>` +
-			`<path d="${d}" stroke="${farbe}" stroke-width="8" stroke-linecap="round"/><circle r="3.2" fill="${farbe === '#fdc638' || farbe === '#ffd23f' ? '#b8741e' : '#f4c33a'}"/>`
-		);
-	}, 2);
+	if (SAISON === 'winter') return '';
+	if (SAISON === 'herbst')
+		return `<path transform="translate(${r1(x)} ${r1(y)}) rotate(${Math.abs(Math.round(x * 13)) % 360}) scale(${r1(r)})" d="M-2 0Q0-1.600 2.200 0Q0 1.600-2 0z" fill="${['#D1842E', '#BD5630', '#DFB13A'][Math.abs(Math.round(x)) % 3]}"/>`;
+	return setze(
+		'b',
+		x,
+		y,
+		r * 10,
+		0,
+		[farbe],
+		(z) => {
+			let d = '';
+			const s = z() * 1.2;
+			for (let i = 0; i < 5; i++) {
+				const w = s + (i / 5) * Math.PI * 2;
+				d += `M${r1(Math.cos(w) * 6)} ${r1(Math.sin(w) * 5)}h0`;
+			}
+			return (
+				`<path d="M0 3Q2 14-1 26M0 17q6-1 8-6q-7 0-8 6" stroke="#4c8a3c" stroke-width="2.4" fill="#4c8a3c" stroke-linecap="round"/>` +
+				`<path d="${d}" stroke="${farbe}" stroke-width="8" stroke-linecap="round"/><circle r="3.2" fill="${farbe === '#fdc638' || farbe === '#ffd23f' ? '#b8741e' : '#f4c33a'}"/>`
+			);
+		},
+		2
+	);
 }
 
 /** Grasbüschel entlang einer Kante, zwei Töne. */
@@ -438,12 +551,15 @@ export function wasserfein(oben, unten, von, bis, z, dichte = 1, spiegel = '#2f6
 export function wolke(x, y, s, deck = 1) {
 	return `<path transform="translate(${x} ${y}) scale(${s})" d="M-92 24c-24 0-26-30-2-32 0-24 30-32 44-17 11-28 55-32 67-4 21-13 47 0 45 21 28-2 32 32 4 32z" fill="url(#wolke)" opacity="${deck}"/>`;
 }
-export const svg = (h, inhalt, defs = '') => {
-	const alle = defs + [...werkstoffe].map((a) => `<pattern id="w-${a}" patternUnits="userSpaceOnUse" width="${WERKSTOFF[a][0]}">${WERKSTOFF[a][1]}</pattern>`).join('') + [...vorlagen.values()].map((v) => `<g id="${v.id}">${v.bild}</g>`).join('');
+export const svg = (h, inhalt, defs = '', b = B) => {
+	const alle =
+		defs +
+		[...werkstoffe].map((a) => `<pattern id="w-${a}" patternUnits="userSpaceOnUse" width="${WERKSTOFF[a][0]}">${WERKSTOFF[a][1]}</pattern>`).join('') +
+		[...vorlagen.values()].map((v) => `<g id="${v.id}">${v.bild}</g>`).join('');
 	vorlagen = new Map();
 	kanteNr = 0;
 	werkstoffe = new Set();
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B} ${h}" width="${B}" height="${h}">${alle ? `<defs>${alle}</defs>` : ''}${inhalt}</svg>\n`;
+	return saisonText(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${b} ${h}" width="${b}" height="${h}">${alle ? `<defs>${alle}</defs>` : ''}${inhalt}</svg>\n`);
 };
 
 export function pfadBand(oben, unten) {
@@ -452,3 +568,13 @@ export function pfadBand(oben, unten) {
 	for (let x = B; x >= 0; x -= 16) d += `L${x} ${r1(unten(x) + 0.6)}`;
 	return d + 'Z';
 }
+
+/** Äcker der Hügel-Ebene liegen im Winter unter Schnee; Häuser und Dächer bleiben. */
+export const verschneit = (t) =>
+	SAISON !== 'winter'
+		? t
+		: t.replace(/#[0-9a-f]{6}(?![0-9a-fA-F])/g, (f) => {
+				const [a, b, c] = [1, 3, 5].map((i) => parseInt(f.slice(i, i + 2), 16));
+				const acker = a > 150 && a >= b && b > c + 28 && b > a * 0.72 && a - c < 180;
+				return acker ? mische(f, '#eaf0f6', 0.8) : f;
+			});

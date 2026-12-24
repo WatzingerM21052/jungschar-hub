@@ -38,7 +38,11 @@
 	};
 </script>
 
-<ul class="karten" class:bildkarten={Object.keys(bilder).length > 0}>
+<ul
+	class="karten"
+	class:bildkarten={Object.keys(bilder).length > 0}
+	class:drei={eintraege.length === 3}
+>
 	{#each eintraege as e (e.id)}
 		<li>
 			<a
@@ -86,6 +90,11 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
+	@media (min-width: 1100px) {
+		.bildkarten.drei {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
 	.karte {
 		--ton-flaeche: var(--akzent-hell);
 		--ton-text: var(--text-stark);
@@ -128,7 +137,7 @@
 	}
 	/* Dunkel: taghelle Szenen gedämpft, wie auf `/aktivitaeten`. */
 	:global(:root[data-modus='dunkel']) .bild {
-		filter: brightness(0.8) saturate(0.9);
+		filter: brightness(0.78) saturate(1.12);
 	}
 	/* Das Symbol sitzt halb auf dem Bild. */
 	.mit-bild .icon {

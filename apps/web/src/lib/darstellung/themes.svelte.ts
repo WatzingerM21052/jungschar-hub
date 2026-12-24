@@ -94,7 +94,7 @@ export const THEMES = [
 		leisteDunkel: '#12304f',
 		name: 'Alm',
 		kurz: 'Enzianblau und Bergkamm',
-		text: 'Enzianblau, Almgrün, ein Bergkamm hinter dem Seitenkopf und die rot-weiß-rote Wanderweg-Markierung vor den Abschnitten.',
+		text: 'Enzianblau, Almgrün und ein Bergkamm hinter dem Seitenkopf.',
 		gruppe: 'neu',
 		muster: ['#12304f', '#1d4e89', '#3d7a3a', '#f5c542']
 	},

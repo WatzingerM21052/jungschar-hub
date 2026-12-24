@@ -215,7 +215,7 @@ export const DESIGNS = {
 		fuer: 'alle',
 		standard: 'bilder',
 		varianten: [
-			{ id: 'bilder', name: 'Bildkarten', text: 'Jedes Spiel mit Stimmungsbild und Eckdaten.' },
+			{ id: 'bilder', name: 'Karten', text: 'Farbiges Band und Eckdaten, auf Wunsch mit Bild.' },
 			{
 				id: 'kartei',
 				name: 'Karteikarten',

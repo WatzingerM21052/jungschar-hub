@@ -7,32 +7,33 @@
  */
 import type { Tageszeit } from '#lib/tageszeit.ts';
 import { mische } from './kit.ts';
+import { landInSaison, type Saison } from './saison.ts';
 
 const TAG = {
-	fern: '#d3e6d4',
-	waldFern: '#a9cbb0',
-	mitte: '#c6deba',
-	vorne: '#b6d4a2',
-	kante: '#f3f8ea',
-	weg: '#ead9b8',
-	baum: '#94b98a',
-	baumLicht: '#b2d0a0',
-	baumSchatten: '#7fa67a',
-	tanne: '#7fa88d',
-	tanneLicht: '#99bca2',
-	stamm: '#9a7f66',
-	zelt: '#f3e3bf',
-	zeltSchatten: '#dcc390',
-	zeltTuer: '#6f9a95',
-	zeltKlappe: '#e8d3a2',
-	zelt2: '#eab09a',
-	zelt2Schatten: '#d18f76',
-	schild: '#c9a676',
-	schildKante: '#ead7b0',
-	stein: '#b9bfb4',
-	linie: '#9a7f66',
-	zaun: '#b39d80',
-	gras: '#8fb27c'
+	fern: '#bfdcc2',
+	waldFern: '#86b695',
+	mitte: '#a9d08f',
+	vorne: '#8dc070',
+	kante: '#e3f1cf',
+	weg: '#e8cf9f',
+	baum: '#6fa863',
+	baumLicht: '#98c67c',
+	baumSchatten: '#578f55',
+	tanne: '#4f8a70',
+	tanneLicht: '#73a886',
+	stamm: '#86643f',
+	zelt: '#f6dc9f',
+	zeltSchatten: '#dfb766',
+	zeltTuer: '#4f827c',
+	zeltKlappe: '#efcd84',
+	zelt2: '#e8927a',
+	zelt2Schatten: '#c96f57',
+	schild: '#c0935a',
+	schildKante: '#ecd3a0',
+	stein: '#a3aba0',
+	linie: '#86643f',
+	zaun: '#a5855c',
+	gras: '#6ba154'
 };
 export type LagerLand = typeof TAG;
 
@@ -128,9 +129,11 @@ const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
  * Alle Farben als CSS-Eigenschaften (`--l-…`) für das Stil-Attribut des
  * Lagerplatzes; `dunkel` nimmt nachts die tiefe Palette.
  */
-export function lagerStil(zeit: Tageszeit, dunkel = false): string {
-	const land = dunkel && zeit === 'nacht' ? LAGER_TIEF : LAGER[zeit].land;
-	return Object.entries(land)
+export function lagerStil(zeit: Tageszeit, dunkel = false, saison: Saison = 'sommer'): string {
+	const tief = dunkel && zeit === 'nacht';
+	const land = tief ? LAGER_TIEF : LAGER[zeit].land;
+	// Die helle Nacht ist schon mondblau: Dort bleibt alles, wie es ist.
+	return Object.entries(zeit === 'nacht' && !tief ? land : landInSaison(land, saison, tief))
 		.map(([k, v]) => `--l-${kebab(k)}: ${v}`)
 		.join('; ');
 }

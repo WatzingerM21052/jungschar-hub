@@ -6,6 +6,7 @@
 	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import GemerktFilter from '#lib/components/GemerktFilter.svelte';
+	import { kartenbilder } from '#lib/darstellung/kartenbilder.svelte.ts';
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
 	import SpielEckdaten from '#lib/components/spiele/SpielEckdaten.svelte';
 	import { anzahlGemerkt, istGemerkt } from '#lib/spiele/merkliste.svelte.ts';
@@ -150,9 +151,12 @@
 	/*
 	 * Design „Karteikarten“ (Entwurfsrunde 30.11., wählbar seit 6.12.): jedes
 	 * Spiel als linierte Karteikarte mit Reiter nach Ort (drinnen, draußen,
-	 * abends), ohne Stimmungsbild. Standard bleiben die Bildkarten.
+	 * abends), ohne Stimmungsbild. Standard sind Karten mit farbigem Band;
+	 * mit Bild, wenn es in den Einstellungen eingeschaltet ist (24.12.).
 	 */
 	const kartei = $derived(design('spiele') === 'kartei');
+	const mitBild = $derived(kartenbilder() && !kartei);
+	const ORT_ICON = { drinnen: 'start', draussen: 'tree-pine', beides: 'entdecken' } as const;
 	const REITER = { drinnen: 'Drinnen', draussen: 'Draußen', beides: 'Überall' } as const;
 </script>
 
@@ -295,7 +299,7 @@
 		/>
 	{/if}
 {:else}
-	<ul class={['spiele', { kartei }]}>
+	<ul class={['spiele', { kartei, schlicht: !kartei && !mitBild }]}>
 		{#each sichtbar as s (s.id)}
 			<li class={['karte', { gezogen: gezogen === s.id }]} id="spiel-{s.id}">
 				<!-- Entwurfsrunde 30.11. (A): Stimmungsbild aus den Daten, Lesezeichen in der Ecke. -->
@@ -305,12 +309,21 @@
 							Klassiker{/if}</span
 					>
 				{/if}
-				<div class="bild">
-					<SpielBild spiel={s} />
-					{#if klassikerOrte(s.klassiker).length}<span class="klassiker"
-							>{klassikerKurz(klassikerOrte(s.klassiker))}</span
-						>{/if}
-				</div>
+				{#if mitBild}
+					<div class="bild">
+						<SpielBild spiel={s} />
+						{#if klassikerOrte(s.klassiker).length}<span class="klassiker"
+								>{klassikerKurz(klassikerOrte(s.klassiker))}</span
+							>{/if}
+					</div>
+				{:else if !kartei}
+					<span class={['band', s.abends ? 'abend' : s.ort]}>
+						<Icon name={s.abends ? 'moon' : ORT_ICON[s.ort]} groesse={18} />
+						{[s.abends ? 'Abends' : REITER[s.ort], klassikerKurz(klassikerOrte(s.klassiker))]
+							.filter(Boolean)
+							.join(' · ')}
+					</span>
+				{/if}
 				<div class="merkplatz"><MerkKnopf id={s.id} titel={s.titel} /></div>
 				{#if leitung}<div class="menueplatz"><SpielMenue spiel={s} /></div>{/if}
 				<div class="koerper">
@@ -564,6 +577,7 @@
 			flex: none;
 			width: 104px;
 			aspect-ratio: auto;
+			--kinder: 0.62;
 		}
 		.bild .klassiker {
 			display: none;
@@ -647,6 +661,49 @@
 		margin: 0;
 		color: var(--text-leise);
 	}
+	/* Ohne Bild (Standard seit 24.12.): Band nach Ort wie bei Ritualen und
+	   Stunden, Lesezeichen und ⋯ daneben in der Titelzeile. */
+	.band {
+		--ton: var(--akzent);
+		--ton-flaeche: var(--akzent-hell);
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		padding: var(--abstand-2) var(--abstand-4);
+		background: var(--ton-flaeche);
+		color: color-mix(in srgb, var(--ton) 78%, var(--text));
+		font-size: var(--text-etikett);
+		font-weight: 700;
+	}
+	.band.drinnen {
+		--ton: var(--zweit-text);
+		--ton-flaeche: var(--zweit-flaeche);
+	}
+	.band.draussen {
+		--ton: var(--erfolg);
+		--ton-flaeche: color-mix(in srgb, var(--erfolg) 14%, var(--flaeche));
+	}
+	.schlicht .karte {
+		flex-direction: column;
+	}
+	.schlicht .merkplatz {
+		top: 38px;
+		bottom: auto;
+	}
+	.schlicht .menueplatz {
+		top: 38px;
+		right: 48px;
+	}
+	.schlicht .menueplatz :global(.ausloeser) {
+		background: none;
+		box-shadow: none;
+	}
+	.schlicht .koerper {
+		padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
+	}
+	.schlicht h2 {
+		padding-right: 76px;
+	}
 	/* Karteikarten: liniert, roter Randstrich, Reiter nach Ort. */
 	.reiter {
 		display: none;
@@ -699,9 +756,6 @@
 	}
 	.reiter.abend {
 		background: #2c3d63;
-	}
-	.kartei .bild {
-		display: none;
 	}
 	.kartei .koerper {
 		padding: var(--abstand-3) 56px var(--abstand-4) var(--abstand-4);

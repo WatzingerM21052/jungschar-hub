@@ -112,20 +112,35 @@ export const sichtbarkeitKinder = (id: Sichtbarkeit) =>
  */
 export type AlbumFoto = { src: string; breite: number; hoehe: number; text?: string };
 
-/** Illustrationen als Platzhalter-Fotos der Testversion (Bildwelt, keine Personen). */
+/** Illustrationen als Platzhalter-Fotos der Testversion (Bildwelt, keine echten Personen). */
 const PLATZHALTER: AlbumFoto[] = [
-	{ src: 'bilder/alben/erntedank.svg', breite: 800, hoehe: 500, text: 'Erntekrone vor dem Altar' },
-	{ src: 'bilder/alben/start.svg', breite: 800, hoehe: 500, text: 'Wimpel am Pfarrheim' },
-	{ src: 'bilder/alben/lager-2026.svg', breite: 800, hoehe: 500, text: 'Zeltplatz am Morgen' },
+	{
+		src: 'bilder/alben/erntedank.svg',
+		breite: 800,
+		hoehe: 500,
+		text: 'Mit der Erntekrone zur Kirche'
+	},
+	{
+		src: 'bilder/alben/start.svg',
+		breite: 800,
+		hoehe: 500,
+		text: 'Kuchen und Musik vor dem Pfarrheim'
+	},
+	{ src: 'bilder/alben/lager-2026.svg', breite: 800, hoehe: 500, text: 'Abend am Lagerfeuer' },
 	{
 		src: 'bilder/aktionen/herbstausflug.svg',
 		breite: 600,
 		hoehe: 400,
-		text: 'Unterwegs zum Tierpark'
+		text: 'Bei den Hirschen im Tierpark'
 	},
-	{ src: 'bilder/alben/album.svg', breite: 800, hoehe: 500 },
-	{ src: 'bilder/aktionen/lager-2027.svg', breite: 600, hoehe: 400, text: 'Lagerfeuer' },
-	{ src: 'bilder/aktionen/sternsingen-2027.svg', breite: 600, hoehe: 400 }
+	{ src: 'bilder/alben/album.svg', breite: 800, hoehe: 500, text: 'Badetag am See' },
+	{ src: 'bilder/aktionen/lager-2027.svg', breite: 600, hoehe: 400, text: 'Am Lagerplatz' },
+	{
+		src: 'bilder/aktionen/sternsingen-2027.svg',
+		breite: 600,
+		hoehe: 400,
+		text: 'Sternsinger von Haus zu Haus'
+	}
 ];
 
 /**

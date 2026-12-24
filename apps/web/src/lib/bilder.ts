@@ -53,10 +53,10 @@ export function albumBild(id: string) {
 export const abzeichenMotive: readonly { id: (typeof abzeichen)[number]; name: string }[] = [
 	{ id: 'lager-1', name: 'Zelt' },
 	{ id: 'sternsingen', name: 'Stern' },
-	{ id: 'rallye', name: 'Wegweiser' },
+	{ id: 'rallye', name: 'Kompass' },
 	{ id: 'herbstwerkstatt', name: 'Blatt' },
 	{ id: 'martinsfest', name: 'Laterne' },
-	{ id: 'tierpark', name: 'Pfote' }
+	{ id: 'tierpark', name: 'Fuchs' }
 ];
 
 /** Aufnäher eines Abzeichens, sonst der leere Platz. */

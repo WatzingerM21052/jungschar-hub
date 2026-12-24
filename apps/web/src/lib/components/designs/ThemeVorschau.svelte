@@ -165,17 +165,6 @@
 		text-transform: uppercase;
 		color: var(--zweit-text);
 	}
-	/* Alm: Wanderweg-Markierung wie vor den Abschnitten der App */
-	.tv-huelle[data-theme='alm'] .tv-eti::before {
-		content: '';
-		display: inline-block;
-		width: 11px;
-		height: 7px;
-		margin-right: 5px;
-		vertical-align: 0;
-		background: linear-gradient(#c8102e 0 33%, #ffffff 33% 66%, #c8102e 66%);
-		box-shadow: 0 0 0 1px #c8102e;
-	}
 	.tv-aufgabe {
 		display: flex;
 		align-items: center;

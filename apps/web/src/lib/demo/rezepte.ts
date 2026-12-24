@@ -202,7 +202,9 @@ export const BILD_ARTEN = [
 	'fruehstueck',
 	'suess',
 	'salat',
-	'jause'
+	'jause',
+	'palatschinken',
+	'wuerstel'
 ] as const;
 export type BildArt = (typeof BILD_ARTEN)[number];
 export const BILD_NAMEN: Record<BildArt, string> = {
@@ -213,7 +215,9 @@ export const BILD_NAMEN: Record<BildArt, string> = {
 	fruehstueck: 'Frühstück',
 	suess: 'Süßes',
 	salat: 'Salat',
-	jause: 'Jause'
+	jause: 'Jause',
+	palatschinken: 'Palatschinken',
+	wuerstel: 'Würstel'
 };
 
 export const SCHWIERIGKEITEN = ['einfach', 'mittel', 'aufwendig'] as const;
@@ -379,13 +383,12 @@ export function rezeptBild(r: Pick<Rezept, 'name' | 'mahlzeiten'> & { bild?: Bil
 	const passt: [RegExp, BildArt][] = [
 		[/grill|bbq|spie(ß|ss)/, 'grill'],
 		[/spaghetti|nudel|pasta|lasagne|penne|spätzle|maccaroni|makkaroni/, 'nudeln'],
+		[/palatschinke|pfannkuchen|crêpe|crepe/, 'palatschinken'],
+		[/würstel|frankfurter|hot ?dog|bratwurst/, 'wuerstel'],
 		[/salat|bowl/, 'salat'],
 		[/suppe|eintopf|gulasch|curry|chili|dal|risotto|reis/, 'topf'],
-		[
-			/schmarrn|palatschinke|pfannkuchen|kuchen|waffel|muffin|kompott|pudding|kipferl|strudel/,
-			'suess'
-		],
-		[/laibchen|schnitzel|omelett|rösti|bratkartoffel|spiegelei|würstel|wurst/, 'pfanne'],
+		[/schmarrn|kuchen|waffel|muffin|kompott|pudding|kipferl|strudel/, 'suess'],
+		[/laibchen|schnitzel|omelett|rösti|bratkartoffel|spiegelei|wurst/, 'pfanne'],
 		[/jause|brot|semmel|sandwich|wander/, 'jause'],
 		[/frühstück|müsli|porridge|buffet/, 'fruehstueck']
 	];
