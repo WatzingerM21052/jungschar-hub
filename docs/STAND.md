@@ -14,6 +14,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Zuletzt erledigt
 
+- **24.12. (Zweiter Faktor):** Code-App und Notfallcodes für das eingeloggte Konto, unter „Konto & Sicherheit“ ([0008](entscheidungen/0008-zweiter-faktor.md)). Pflicht für die Leitung wird er mit den Rechten am Server.
 - **23.12. (Einloggen):** Testkonto mit E-Mail und Passwort, sichere Sitzung, Wartezeiten gegen Durchprobieren, Ausloggen auf allen Geräten ([0007](entscheidungen/0007-einloggen.md)). Ohne Konto läuft die Testversion wie bisher.
 - **23.12. (Umzug):** App und API liegen zusammen auf einem Cloudflare Worker ([0006](entscheidungen/0006-app-und-api-gemeinsam.md)), Grundlage für sichere Sitzungs-Cookies. GitHub Pages leitet nur noch weiter. Ausliefern mit `npm run ausliefern`.
 - **6.–8.12.:** Familienseiten, Designs-Werkstatt mit 14 Bereichen, Themes-Editor mit neun Themes, eigene Welt und Szenen je Theme, Fußzeilen-Kulisse, Hell/Dunkel mit Nachtfassung und Kontrast-Scan ([Verlauf](archiv/verlauf/designs-themes-dunkel.md)).

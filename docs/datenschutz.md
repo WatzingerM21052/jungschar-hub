@@ -26,7 +26,7 @@ Grundsätze:
 
 ## 2. Speicherung im Browser
 
-Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt ein einziges dazu, `__Host-sitzung`: ein zufälliger Schlüssel für die Sitzung, für Skripte nicht lesbar, höchstens 90 Tage gültig ([0007](entscheidungen/0007-einloggen.md)). Im `localStorage` liegen selbst gewählte Einstellungen und was fürs Einloggen nötig ist. Deshalb gibt es keinen Cookie-Banner (§ 165 Abs. 3 TKG 2021):
+Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt `__Host-sitzung` dazu: ein zufälliger Schlüssel für die Sitzung, für Skripte nicht lesbar, höchstens 90 Tage gültig ([0007](entscheidungen/0007-einloggen.md)). Mit zweitem Faktor gibt es zwischen Passwort und Code `__Host-halb`, höchstens 10 Minuten ([0008](entscheidungen/0008-zweiter-faktor.md)). Im `localStorage` liegen selbst gewählte Einstellungen und was fürs Einloggen nötig ist. Deshalb gibt es keinen Cookie-Banner (§ 165 Abs. 3 TKG 2021):
 
 | Schlüssel                      | Inhalt                                              |
 | ------------------------------ | --------------------------------------------------- |
@@ -41,11 +41,12 @@ Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt ein einziges dazu, 
 | `jh.druck`                     | Druckwahl: Farbe und Umfang                         |
 | `jungschar-hub:konto`          | E-Mail des eingeloggten Kontos, bis zum Ausloggen   |
 | `jungschar-hub:ansicht`        | zuletzt gewählte Test-Ansicht, nur mit Konto        |
+| `jungschar-hub:code-offen`     | bis wann der Code beim Einloggen fehlt, 10 Minuten  |
 | `jungschar-hub:testcode`       | Test-Code, nur in der Übergangszeit ohne Konto      |
 
 Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwindet mit dem Tab. Der Offline-Speicher für das Lager kommt später dazu und wird hier ergänzt.
 
-**Einloggen am Server:** Gespeichert werden E-Mail, ein Prüfwert zum Passwort (nie das Passwort) und Beginn und letzte Verwendung jeder Sitzung. Gegen Durchprobieren zählt der Server Versuche. E-Mail und IP-Adresse stehen dabei nur als nicht umkehrbarer Wert in der Datenbank. Nach einem Tag ohne Versuch löscht sie das nächste Einloggen. Die E-Mail des Testkontos ist die erste echte Personenangabe in der Datenbank.
+**Einloggen am Server:** Gespeichert werden E-Mail, ein Prüfwert zum Passwort (nie das Passwort) und Beginn und letzte Verwendung jeder Sitzung. Gegen Durchprobieren zählt der Server Versuche. E-Mail und IP-Adresse stehen dabei nur als nicht umkehrbarer Wert in der Datenbank. Nach einem Tag ohne Versuch löscht sie das nächste Einloggen. Beim zweiten Faktor kommen das verschlüsselte Geheimnis der Code-App und Prüfwerte der Notfallcodes dazu. Die E-Mail des Testkontos ist die erste echte Personenangabe in der Datenbank.
 
 ## 3. Aufbau der Datenschutzinformation
 

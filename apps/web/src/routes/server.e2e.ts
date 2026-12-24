@@ -2,6 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { expect, test as basis, type BrowserContext, type Page } from '@playwright/test';
 import { getPlatformProxy } from 'wrangler';
 import api, { type Env } from '../../../api/src/index';
+import { schrittVon, totp } from '../../../api/src/faktor';
 import { tabellenAnlegen } from '../../../api/test/datenbank';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
 import { glocke } from '#lib/e2e-hilfen.ts';
@@ -356,4 +357,82 @@ test('Sitzung beim Öffnen abgelaufen: neu einloggen, Daten da, Ausloggen im Pro
 	await page.getByText('Ausloggen', { exact: true }).filter({ visible: true }).click();
 	await expect(page.getByText('Oder ohne Konto ausprobieren:')).toBeVisible();
 	expect(await welt.db.prepare('SELECT count(*) AS n FROM sitzungen').first('n')).toBe(0);
+});
+
+/** Rechnet wie die Code-App am Handy. `versatz`: ein Code gilt nur einmal, der nächste schon vorher. */
+const appCode = (geheimnis: string, versatz = 0) => {
+	const bits = [...geheimnis.replace(/\s/g, '')]
+		.map((z) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(z).toString(2).padStart(5, '0'))
+		.join('');
+	const bytes = Uint8Array.from(bits.match(/.{8}/g)!, (x) => parseInt(x, 2));
+	return totp(bytes, schrittVon(Date.now()) + versatz);
+};
+
+test('Zweiter Faktor: einrichten, mit Code und Notfallcode einloggen, ausschalten', async ({
+	welt
+}) => {
+	test.setTimeout(150_000);
+	const a = (await welt.geraet(0)).page;
+	const b = (await welt.geraet(1)).page;
+	await verbinden(a);
+	await verbunden(a);
+	await a.getByLabel('E-Mail').fill(EMAIL);
+	await a.getByLabel('Neues Passwort').fill(PASSWORT);
+	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
+	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+
+	await a.goto('/konto');
+	await a.getByRole('button', { name: 'Zweiten Faktor einrichten' }).click();
+	const dialog = a.getByRole('dialog');
+	await dialog.getByLabel('Dein Passwort').fill('falsches Passwort');
+	await dialog.getByRole('button', { name: 'Weiter' }).click();
+	await expect(dialog.getByText('Dein Passwort stimmt nicht.')).toBeVisible({ timeout: 20_000 });
+	await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+	await dialog.getByRole('button', { name: 'Weiter' }).click();
+	const geheimnis = (await dialog.locator('code').textContent({ timeout: 20_000 }))!;
+	await dialog.getByLabel('Code aus der App').fill(await appCode(geheimnis));
+	await dialog.getByRole('button', { name: 'Einschalten' }).click();
+	const codes = dialog.getByRole('listitem');
+	await expect(codes).toHaveCount(10);
+	const [erster, zweiter] = await codes.allTextContents();
+	await dialog.getByRole('button', { name: 'Ich habe sie aufgehoben' }).click();
+	await expect(a.getByText('Noch 10 Notfallcodes übrig.')).toBeVisible();
+
+	// Zweites Gerät: Passwort allein reicht nicht, der Schritt übersteht das Neuladen.
+	await einloggen(b);
+	const feld = b.getByLabel('Code aus deiner Code-App');
+	await expect(feld).toBeFocused({ timeout: 20_000 });
+	expect((await b.evaluate(() => fetch('/api/testraum').then((r) => r.status))) as number).toBe(
+		401
+	);
+	await b.reload();
+	await feld.fill('000000');
+	await b.getByRole('button', { name: 'Code prüfen' }).click();
+	await expect(b.getByText('Dieser Code stimmt nicht.')).toBeVisible();
+	await feld.fill(await appCode(geheimnis, 1));
+	await b.getByRole('button', { name: 'Code prüfen' }).click();
+	await expect(b.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	await b.goto('/einstellungen');
+	await b.getByRole('button', { name: 'Ausloggen', exact: true }).last().click();
+	await expect(b.getByText('Oder ohne Konto ausprobieren:')).toBeVisible();
+
+	// Handy weg: Ein Notfallcode öffnet, aber nur einmal.
+	await einloggen(b);
+	await b.getByRole('button', { name: 'Notfallcode verwenden' }).click({ timeout: 20_000 });
+	await b.getByLabel('Notfallcode', { exact: true }).fill(erster.toLowerCase());
+	await b.getByRole('button', { name: 'Code prüfen' }).click();
+	await expect(b.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	await b.goto('/konto');
+	await expect(b.getByText('Noch 9 Notfallcodes übrig.')).toBeVisible();
+
+	await b.getByRole('button', { name: 'Ausschalten' }).click();
+	const aus = b.getByRole('dialog');
+	await aus.getByLabel('Dein Passwort').fill(PASSWORT);
+	await aus.getByLabel('Code aus der App oder Notfallcode').fill(zweiter);
+	await aus.getByRole('button', { name: 'Ausschalten' }).click();
+	await expect(b.getByRole('button', { name: 'Zweiten Faktor einrichten' })).toBeVisible({
+		timeout: 20_000
+	});
+	expect(await welt.db.prepare('SELECT count(*) AS n FROM notfallcodes').first('n')).toBe(0);
 });

@@ -313,7 +313,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'sliders-horizontal',
 				kurz: 'Keine Analyse, nur deine Einstellungen und beim Einloggen ein Cookie.',
 				absaetze: [
-					'Ohne Konto setzt die App keine Cookies. Loggst du dich ein, kommt ein einziges dazu: Es hält dich eingeloggt, höchstens 90 Tage, und verschwindet beim Ausloggen. Deine E-Mail-Adresse und die zuletzt gewählte Ansicht merkt sich der Browser bis dahin ebenfalls. Im Speicher des Browsers liegen sonst nur Einstellungen, die du selbst wählst, zum Beispiel Theme, hell oder dunkel und die Designs der Seiten. Weil das für die gewünschte Funktion nötig ist, braucht es dafür keine Einwilligung (§ 165 Abs. 3 Telekommunikationsgesetz 2021) und keinen Cookie-Hinweis.',
+					'Ohne Konto setzt die App keine Cookies. Loggst du dich ein, kommt eines dazu: Es hält dich eingeloggt, höchstens 90 Tage, und verschwindet beim Ausloggen. Mit zweitem Faktor gibt es zwischen Passwort und Code kurz ein zweites, höchstens 10 Minuten. Deine E-Mail-Adresse und die zuletzt gewählte Ansicht merkt sich der Browser bis dahin ebenfalls. Im Speicher des Browsers liegen sonst nur Einstellungen, die du selbst wählst, zum Beispiel Theme, hell oder dunkel und die Designs der Seiten. Weil das für die gewünschte Funktion nötig ist, braucht es dafür keine Einwilligung (§ 165 Abs. 3 Telekommunikationsgesetz 2021) und keinen Cookie-Hinweis.',
 					'Es gibt keine Analyse- oder Werbewerkzeuge. Schriften und Bilder liefert die App selbst aus, ohne Verbindung zu Google Fonts oder anderen fremden Diensten.',
 					'Ohne Konto bleibt die gewählte Ansicht nur, solange der Tab offen ist. [[prüfen: Offline-Speicher fürs Lager kommt später dazu]]'
 				]

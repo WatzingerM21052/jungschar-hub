@@ -117,7 +117,7 @@ describe('Profilseiten (Rework P4)', () => {
 		await expect.element(page.getByText('Pflicht für die Leitung')).toBeVisible();
 		await expect
 			.element(
-				page.getByText(/Ein Passkey zählt als zweiter Faktor, ein Gerät bleibt 30 Tage gemerkt\./)
+				page.getByText(/Ein Passkey zählt als zweiter Faktor\./)
 			)
 			.toBeVisible();
 	});
