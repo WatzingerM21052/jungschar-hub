@@ -115,11 +115,7 @@ describe('Profilseiten (Rework P4)', () => {
 			.element(page.getByRole('status').filter({ hasText: 'Kommt mit dem Echtbetrieb' }))
 			.toBeInTheDocument();
 		await expect.element(page.getByText('Pflicht für die Leitung')).toBeVisible();
-		await expect
-			.element(
-				page.getByText(/Ein Passkey zählt als zweiter Faktor\./)
-			)
-			.toBeVisible();
+		await expect.element(page.getByText(/Ein Passkey zählt als zweiter Faktor\./)).toBeVisible();
 	});
 
 	it('/konto als Eltern: kein Pflicht-Hinweis', async () => {
