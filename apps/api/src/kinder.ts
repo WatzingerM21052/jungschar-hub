@@ -118,6 +118,10 @@ async function warumNicht(c: C, id: string, recht: string) {
 	return da ? c.json({ fehler: 'inzwischen-geaendert' }, 409) : weg(c);
 }
 
+/** Eltern immer, ein Mitglied nur, wenn keine Eltern verbunden sind. */
+const DARF_DATUM = `(EXISTS (SELECT 1 FROM kind_konten x WHERE x.kind = k.id AND x.zugang = ?2 AND x.art = 'eltern')
+	OR NOT EXISTS (SELECT 1 FROM kind_konten x WHERE x.kind = k.id AND x.art = 'eltern'))`;
+
 export const kinder = eingeloggt;
 
 /** Alle Kinder, die dieses Konto sehen darf. Ohne Gesundheitsdaten, nur ob es eine Notfallkarte gibt. */
@@ -128,7 +132,7 @@ kinder.get('/', async (c) => {
 		db
 			.prepare(
 				`SELECT k.id, k.vorname, k.nachname, k.rufname, k.geburtsdatum, k.tshirt, k.status, k.stand,
-					${LEITET} AS leitung, ${FAMILIE} AS familie,
+					${LEITET} AS leitung, ${FAMILIE} AS familie, NOT ${DARF_DATUM} AS datumFest,
 					(SELECT json_group_array(gruppe) FROM kind_gruppen WHERE kind = k.id) AS gruppen,
 					EXISTS (SELECT 1 FROM notfallkarten n WHERE n.kind = k.id) AS karte
 				FROM kinder k WHERE k.id > ?5 AND (${LEITET} OR ${FAMILIE})
@@ -154,7 +158,8 @@ kinder.get('/', async (c) => {
 			gruppen: JSON.parse(k.gruppen) as string[],
 			leitung: !!k.leitung,
 			familie: !!k.familie,
-			karte: !!k.karte
+			karte: !!k.karte,
+			datumFest: !!k.datumFest
 		})),
 		weiter: liste.results.length === KINDER_SEITE ? liste.results.at(-1)!.id : null
 	});
@@ -252,9 +257,7 @@ kinder.post('/stammdaten', async (c) => {
 	const [r] = await c.env.DB.batch<{ stand: number }>([
 		c.env.DB.prepare(
 			`UPDATE kinder AS k SET rufname = ?6, tshirt = ?7, geburtsdatum = ?8, stand = stand + 1
-			WHERE k.id = ?5 AND k.stand = ?9 AND ${FAMILIE} AND (k.geburtsdatum IS ?8
-				OR EXISTS (SELECT 1 FROM kind_konten x WHERE x.kind = k.id AND x.zugang = ?2 AND x.art = 'eltern')
-				OR NOT EXISTS (SELECT 1 FROM kind_konten x WHERE x.kind = k.id AND x.art = 'eltern'))
+			WHERE k.id = ?5 AND k.stand = ?9 AND ${FAMILIE} AND (k.geburtsdatum IS ?8 OR ${DARF_DATUM})
 			RETURNING stand`
 		).bind(...wer(c.get('ich')), id, rufname, tshirt, geburtsdatum, Number(d.stand)),
 		protokoll(c, 'kind-bearbeitet', id)

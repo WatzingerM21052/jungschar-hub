@@ -212,11 +212,11 @@ konto.get('/', async (c) => {
 			.all<{ art: string; gruppe: string; gruppenname: string }>(),
 		db
 			.prepare(
-				`SELECT a.art, g.name AS gruppenname FROM anfragen a JOIN gruppen g ON g.id = a.gruppe
-				WHERE a.zugang = ?1 ORDER BY g.name`
+				`SELECT a.id, a.art, a.vorname, g.name AS gruppenname FROM anfragen a JOIN gruppen g ON g.id = a.gruppe
+				WHERE a.zugang = ?1 ORDER BY g.name, a.vorname, a.id`
 			)
 			.bind(z.id)
-			.all<{ art: string; gruppenname: string }>(),
+			.all<{ id: string; art: string; vorname: string; gruppenname: string }>(),
 		db
 			.prepare(
 				`SELECT k.id, k.vorname, kk.art FROM kind_konten kk JOIN kinder k ON k.id = kk.kind

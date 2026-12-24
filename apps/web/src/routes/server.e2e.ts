@@ -598,6 +598,16 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	expect(await b.evaluate(() => fetch('/api/testraum').then((r) => r.status))).toBe(403);
 	await mitPasskey(b);
 	await expect(b.getByRole('link', { name: 'Einladen und Anfragen' })).toBeVisible();
+	// Sie legt ein Kind in ihrer Gruppe an (Entscheidung 0011).
+	await b.getByRole('link', { name: 'Gruppen und Kinder' }).click();
+	await b.getByRole('button', { name: 'Kind anlegen' }).click();
+	const neu = b.getByRole('dialog', { name: 'Kind anlegen' });
+	await neu.getByLabel('Vorname').fill('Ida');
+	await neu.getByLabel('Nachname').fill('Echt');
+	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(b.getByRole('listitem').filter({ hasText: 'Ida Echt' })).toContainText(
+		'Notfallkarte fehlt'
+	);
 	await b.goto('/konto/einladen');
 	await expect(b.getByRole('heading', { name: 'Konten' })).toHaveCount(0);
 	await b.getByRole('button', { name: 'Code erstellen' }).click();
@@ -608,14 +618,72 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await expect(c.getByText(/^Diese Einladung gilt nicht/)).toBeVisible();
 	await c.getByLabel('Code oder Link').fill(kurz.toLowerCase());
 	await c.getByRole('button', { name: 'Weiter' }).click();
+	await c.getByLabel('Vorname deines Kindes').fill('Ida');
+	await c.getByLabel('Nachname deines Kindes').fill('Echt');
 	await anlegen(c, 'Eva', 'eva@example.org');
-	await expect(c.getByText('Elternteil, Adler: wartet auf Bestätigung')).toBeVisible();
+	await expect(c.getByText('Ida, Adler: wartet auf Bestätigung')).toBeVisible();
+	// Zweites Kind, dieselbe Gruppe: Beide Anfragen warten nebeneinander.
+	await c.goto('/einladung');
+	await c.getByLabel('Code oder Link').fill(kurz);
+	await c.getByRole('button', { name: 'Weiter' }).click();
+	await c.getByLabel('Vorname deines Kindes').fill('Max');
+	await c.getByLabel('Nachname deines Kindes').fill('Echt');
+	await c.getByRole('button', { name: 'Einladung annehmen' }).click();
+	await expect(c.getByText(/^(Ida|Max), Adler: wartet auf Bestätigung$/)).toHaveCount(2);
 
 	await b.reload();
-	await b.getByRole('button', { name: 'Bestätigen: Eva' }).click();
+	const bestaetigen = b.getByRole('dialog', { name: 'Anfrage bestätigen' });
+	await b.getByRole('button', { name: 'Bestätigen: Eva für Max Echt' }).click();
+	await bestaetigen.getByRole('button', { name: 'Bestätigen' }).click();
+	await expect(b.getByRole('button', { name: 'Bestätigen: Eva für Max Echt' })).toHaveCount(0);
+	// „Ida Echt“ gibt es schon: nie von selbst verbinden.
+	await b.getByRole('button', { name: 'Bestätigen: Eva für Ida Echt' }).click();
+	await bestaetigen.getByRole('button', { name: 'Bestätigen' }).click();
+	await expect(bestaetigen.getByRole('alert')).toHaveText('Bitte wähle, um welches Kind es geht.');
+	await bestaetigen.getByRole('combobox', { name: 'Kind' }).click();
+	await b.getByRole('option', { name: 'Gibt es schon: Ida Echt' }).click();
+	await bestaetigen.getByRole('button', { name: 'Bestätigen' }).click();
 	await expect(b.getByRole('heading', { name: 'Anfragen' })).toHaveCount(0);
+	expect(await welt.db.prepare('SELECT count(*) AS n FROM kinder').first('n')).toBe(2);
+
+	// Die Familie braucht dafür keine Testperson und füllt die Notfallkarte aus.
+	await c.addInitScript(() => sessionStorage.clear());
+	await c.goto('/konto/kinder');
+	await expect(c.getByRole('heading', { level: 2 })).toHaveText(['Ida Echt', 'Max Echt']);
+	await c.getByRole('button', { name: 'Notfallkarte ausfüllen: Ida' }).click();
+	const karte = c.getByRole('dialog', { name: 'Notfallkarte von Ida' });
+	const kontakt = karte.getByRole('group', { name: 'Kontakt 1' });
+	await kontakt.getByLabel('Name').fill('Oma Test');
+	await kontakt.getByLabel('Telefon').fill('+43 660 000');
+	await karte.getByLabel('Erdnüsse').check();
+	await karte.getByRole('button', { name: 'Speichern' }).click();
+	await expect(karte.getByRole('alert')).toContainText('Ohne deine Einwilligung');
+	await karte.getByLabel(/^Ich willige ein/).check();
+	await karte.getByRole('button', { name: 'Speichern' }).click();
+	await expect(c.getByText('Ausgefüllt')).toBeVisible();
+
+	// Die Liste allein öffnet keine Karte, der Tipp schon, und er steht im Protokoll.
+	const blicke = () =>
+		welt.db
+			.prepare("SELECT count(*) AS n FROM zugriffe WHERE aktion = 'notfallkarte-geoeffnet'")
+			.first('n');
+	await b.goto('/konto/gruppen');
+	await expect(b.getByRole('listitem').filter({ hasText: 'Max Echt' })).toBeVisible();
+	expect(await blicke()).toBe(0);
+	await b.getByRole('button', { name: 'Notfallkarte: Ida Echt' }).click();
+	await expect(b.getByRole('dialog')).toContainText('Erdnüsse');
+	expect(await blicke()).toBe(1);
+	// Echte Kinder kommen nie in die Testversion.
+	await b.goto('/leitung/gruppe');
+	await expect(b.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(b.getByText('Echt', { exact: false })).toHaveCount(0);
+
+	await c.addInitScript(
+		([k]) => sessionStorage.setItem(k, JSON.stringify('leitung')),
+		[ANMELDUNG_SCHLUESSEL]
+	);
 	await c.goto('/konto');
-	await expect(c.getByText('Elternteil, Adler', { exact: true })).toBeVisible();
+	await expect(c.getByText('Elternteil von Ida', { exact: true })).toBeVisible();
 	await expect(c.getByRole('link', { name: 'Einladen und Anfragen' })).toHaveCount(0);
 	// Ohne Rechte zeigt die Seite nichts, auch mit direkter Adresse.
 	await c.goto('/konto/einladen');

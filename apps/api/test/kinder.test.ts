@@ -561,6 +561,16 @@ describe('Einladung für ein Kind', () => {
 		// Keine Rolle in der Gruppe: Nur die Verknüpfung zählt.
 		expect(await zahl("rollen WHERE zugang = 'z-ohneRolle'")).toBe(0);
 	});
+	it('ohne Kind gibt es für Familien und Mitglieder keinen Link, auch alte öffnen nichts', async () => {
+		for (const rolle of ['eltern', 'jugend'])
+			expect((await w.gl.ruf('/api/leitung/einladen', { rolle, gruppe: 'fuechse' })).d.fehler).toBe(
+				'kind-waehlen'
+			);
+		const { code } = (await link(w.gl, 'anna')).d;
+		await db.prepare('UPDATE einladungen SET kind = NULL').run();
+		expect((await annehmen(w.ohneRolle, code)).status).toBe(404);
+		expect(await zahl("rollen WHERE zugang = 'z-ohneRolle'")).toBe(0);
+	});
 	it('nur für Kinder der eigenen Gruppe', async () => {
 		await kind('fremdkind', ['fremd'], { raum: 'anderer' });
 		for (const [von, k, g] of [

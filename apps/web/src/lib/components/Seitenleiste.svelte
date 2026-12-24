@@ -56,15 +56,15 @@
 	const startPfad = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].start);
 
 	/*
-	 * Betritt man eine Kategorie, öffnet sie sich (Brief §5.2). Der Effekt hängt
-	 * nur vom Pfad ab: Läse er `leiste.zu` mit, klappte jedes Zuklappen sofort
-	 * wieder auf, und der Pfeil wäre ohne Wirkung.
+	 * Von selbst ist nur die Kategorie der aktuellen Seite offen (User 24.12.).
+	 * Der Effekt hängt nur vom Pfad ab: Läse er `leiste.offen` mit, klappte jedes
+	 * Zuklappen sofort wieder auf, und der Pfeil wäre ohne Wirkung.
 	 */
 	$effect(() => {
 		const pfad = pfadOhneBasis;
 		untrack(() => {
-			for (const b of bloecke)
-				if (b.art === 'kategorie' && kategorieAktiv(b, pfad)) kategorieBetreten(b.id);
+			const hier = bloecke.find((b) => b.art === 'kategorie' && kategorieAktiv(b, pfad));
+			kategorieBetreten(hier?.art === 'kategorie' ? hier.id : null);
 		});
 	});
 

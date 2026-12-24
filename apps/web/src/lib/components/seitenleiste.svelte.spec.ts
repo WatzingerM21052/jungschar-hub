@@ -2,6 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Seitenleiste from './Seitenleiste.svelte';
+import {
+	kategorieBetreten,
+	kategorieOffen,
+	kategorieUmschalten
+} from '#lib/shell/leiste.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import {
@@ -16,6 +21,35 @@ import {
  * kompakt als Icon-Leiste. Der Zustand liegt im Store, deshalb vor jedem Test
  * zurücksetzen (auch den Speicher), sonst wirkt ein Fall in den nächsten.
  */
+/** Auf einer Seite ohne Kategorie ist alles zu (User 24.12.). */
+const aufklappen = (name: string) =>
+	page.getByRole('button', { name: `${name} aufklappen` }).click();
+
+describe('Aufgeklappt ist nur, wo man ist (24.12.)', () => {
+	beforeEach(() => leisteZuruecksetzen());
+	const offen = () => [...leiste.offen];
+
+	it('zu Beginn und auf der Startseite alles zu, beim Wechsel nur die neue Kategorie offen', () => {
+		expect(offen()).toEqual([]);
+		kategorieBetreten('entdecken');
+		expect(offen()).toEqual(['entdecken']);
+		kategorieBetreten('aktivitaeten');
+		expect(offen()).toEqual(['aktivitaeten']);
+		kategorieBetreten(null);
+		expect(offen()).toEqual([]);
+	});
+	it('von Hand Geklapptes bleibt, bis man die Kategorie wechselt', () => {
+		kategorieBetreten('entdecken');
+		kategorieUmschalten('entdecken');
+		kategorieUmschalten('aktivitaeten');
+		kategorieBetreten('entdecken');
+		expect(kategorieOffen('entdecken')).toBe(false);
+		expect(kategorieOffen('aktivitaeten')).toBe(true);
+		kategorieBetreten(null);
+		expect(offen()).toEqual([]);
+	});
+});
+
 describe('Seitenleiste (Rework P3)', () => {
 	beforeEach(async () => {
 		demoZuruecksetzen();
@@ -35,6 +69,10 @@ describe('Seitenleiste (Rework P3)', () => {
 		for (const name of ['Aktivitäten', 'Mein Bereich', 'Entdecken'])
 			await expect.element(nav.getByRole('link', { name, exact: true })).toBeVisible();
 		expect(nav.getByRole('link', { name: 'Organisation' }).elements()).toHaveLength(0);
+		await expect
+			.element(nav.getByRole('button', { name: 'Entdecken aufklappen' }))
+			.toHaveAttribute('aria-expanded', 'false');
+		await aufklappen('Entdecken');
 		const pfeil = nav.getByRole('button', { name: 'Entdecken zuklappen' });
 		await expect.element(pfeil).toHaveAttribute('aria-expanded', 'true');
 		await expect.element(pfeil).toHaveAttribute('aria-controls', 'kat-entdecken');
@@ -45,14 +83,15 @@ describe('Seitenleiste (Rework P3)', () => {
 		await expect.element(nav.getByRole('button', { name: 'Als Icon-Leiste zeigen' })).toBeVisible();
 	});
 
-	it('Klick auf den Pfeil klappt zu und wieder auf, gemerkt im Store', async () => {
+	it('Klick auf den Pfeil klappt auf, zu und wieder auf', async () => {
 		anmelden('eltern');
 		await render(Seitenleiste);
+		await aufklappen('Entdecken');
 		await page.getByRole('button', { name: 'Entdecken zuklappen' }).click();
 		await expect.element(page.getByRole('link', { name: 'Galerie' })).not.toBeInTheDocument();
 		const auf = page.getByRole('button', { name: 'Entdecken aufklappen' });
 		await expect.element(auf).toHaveAttribute('aria-expanded', 'false');
-		expect(leiste.zu.has('entdecken')).toBe(true);
+		expect(leiste.offen.has('entdecken')).toBe(false);
 		await auf.click();
 		await expect.element(page.getByRole('link', { name: 'Galerie' })).toBeVisible();
 	});
@@ -86,6 +125,7 @@ describe('Seitenleiste (Rework P3)', () => {
 	it('reine Navigation (Rework P4): kein Kontoblock, kein Rollenschalter, keine Fuß-Links', async () => {
 		anmelden('eltern');
 		await render(Seitenleiste);
+		await aufklappen('Entdecken');
 		const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
 		await expect.element(nav.getByRole('link', { name: 'Galerie' })).toBeVisible();
 		expect(nav.getByText('Familie Berger').elements()).toHaveLength(0);
@@ -114,6 +154,7 @@ describe('Seitenleiste (Rework P3)', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Organisation', exact: true }))
 			.toHaveAttribute('href', expect.stringMatching(/\/organisation$/));
+		await aufklappen('Organisation');
 		await expect.element(page.getByRole('link', { name: 'Verwaltung' })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Leitungsraum' })).toBeVisible();
 		expect(page.getByRole('link', { name: 'Mein Bereich' }).elements()).toHaveLength(0);
@@ -125,6 +166,7 @@ describe('Seitenleiste (Rework P3)', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Mein Bereich', exact: true }))
 			.toBeVisible();
+		await aufklappen('Mein Bereich');
 		await expect.element(page.getByRole('link', { name: 'Meine Kinder' })).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Organisation', exact: true }))

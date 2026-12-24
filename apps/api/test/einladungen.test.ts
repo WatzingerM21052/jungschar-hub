@@ -90,7 +90,11 @@ const registrieren = (g: Geraet, code: string, name: string, mehr = {}) =>
 		...mehr
 	});
 const link = async (von: Geraet, rolle: string, gruppe = ''): Promise<string> => {
-	const r = await von.ruf('/api/leitung/einladen', { rolle, gruppe });
+	// Familien und Mitglieder werden immer für ein bestimmtes Kind eingeladen (0011).
+	let kind: string | undefined;
+	if (rolle === 'eltern' || rolle === 'jugend')
+		kind = (await von.ruf('/api/kinder/anlegen', { ...KIND, gruppe })).d.id;
+	const r = await von.ruf('/api/leitung/einladen', { rolle, gruppe, kind });
 	expect(r.status).toBe(200);
 	return r.d.code;
 };
@@ -160,7 +164,10 @@ describe('Persönlicher Link', () => {
 			['Ada', 'Bea', 'Cleo', 'Dora'].map((n) => registrieren(geraet(), code, n))
 		);
 		expect(r.map((x) => x.status).sort()).toEqual([200, 404, 404, 404]);
-		expect([await zahl('zugaenge'), await zahl('rollen')]).toEqual([2, 2]);
+		// Testkonto und Familie; die Familie ist mit dem Kind verbunden und hat keine Rolle.
+		expect([await zahl('zugaenge'), await zahl('rollen'), await zahl('kind_konten')]).toEqual([
+			2, 1, 1
+		]);
 	});
 	it('eine vergebene E-Mail verbraucht die Einladung nicht', async () => {
 		const a = await admin();
@@ -192,7 +199,10 @@ describe('Persönlicher Link', () => {
 		expect((await a.ruf('/api/einladung/annehmen', { code })).d.fehler).toBe('testkonto');
 		expect((await geraet().ruf('/api/einladung/annehmen', { code })).status).toBe(401);
 		expect((await g.ruf('/api/einladung/annehmen', { code })).status).toBe(200);
-		expect((await g.ruf('/api/konto')).d.rollen).toHaveLength(2);
+		expect((await g.ruf('/api/konto')).d).toMatchObject({
+			rollen: [{ art: 'gl', gruppe: 'wichtel' }],
+			kinder: [{ vorname: 'Lena', art: 'eltern' }]
+		});
 		const doppelt = await link(a, 'gl', 'wichtel');
 		expect((await g.ruf('/api/einladung/annehmen', { code: doppelt })).d.fehler).toBe(
 			'schon-dabei'
@@ -232,7 +242,7 @@ describe('Gruppen-Code', () => {
 		).toBe(200);
 		expect((await g.ruf('/api/konto')).d).toMatchObject({
 			rollen: [],
-			anfragen: [{ art: 'eltern', gruppenname: 'Füchse' }]
+			anfragen: [{ art: 'eltern', vorname: 'Lena', gruppenname: 'Füchse' }]
 		});
 		const { anfragen } = (await gl.ruf('/api/leitung')).d;
 		expect(anfragen).toMatchObject([{ name: 'Eva', email: 'eva@example.org', gruppe: 'fuechse' }]);
@@ -254,7 +264,7 @@ describe('Gruppen-Code', () => {
 			expect((await a.ruf('/api/leitung/anfrage', { id: x.id, annehmen: false })).status).toBe(200);
 		expect((await neu.ruf('/api/konto')).status).toBe(401);
 		expect((await alt.ruf('/api/konto')).d).toMatchObject({
-			rollen: [{ art: 'eltern', gruppe: 'wichtel' }],
+			kinder: [{ vorname: 'Lena' }],
 			anfragen: []
 		});
 	});

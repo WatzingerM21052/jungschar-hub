@@ -32,7 +32,9 @@
 	let passwort = $state('');
 	let nochmal = $state('');
 	let als = $state<Als>('eltern');
-	type Felder = 'code' | 'name' | 'email' | 'passwort' | 'nochmal' | 'alles';
+	let kind = $state({ vorname: '', nachname: '' });
+	type Felder =
+		'code' | 'vorname' | 'nachname' | 'name' | 'email' | 'passwort' | 'nochmal' | 'alles';
 	let fehler = $state<Partial<Record<Felder, string>>>({});
 	let beschaeftigt = $state(false);
 
@@ -40,7 +42,9 @@
 		!einladung
 			? ''
 			: einladung.art === 'person' && einladung.rolle
-				? rolleText(einladung.rolle, einladung.gruppenname)
+				? einladung.kindname
+					? `${einladung.rolle === 'jugend' ? 'Mitglied' : 'Elternteil von'} ${einladung.kindname}, ${einladung.gruppenname}`
+					: rolleText(einladung.rolle, einladung.gruppenname)
 				: `Gruppe ${einladung.gruppenname}`
 	);
 	const tag = (ms: number) =>
@@ -76,10 +80,24 @@
 
 	const alsWer = () => (einladung?.art === 'gruppe' ? als : undefined);
 
+	const umWen = () =>
+		einladung?.art === 'gruppe'
+			? { vorname: kind.vorname.trim(), nachname: kind.nachname.trim() }
+			: undefined;
+	const kindFehler = () => {
+		const k = umWen();
+		return {
+			vorname: !k || k.vorname ? undefined : 'Bitte gib den Vornamen ein.',
+			nachname: !k || k.nachname ? undefined : 'Bitte gib den Nachnamen ein.'
+		};
+	};
+
 	async function annehmen() {
 		if (beschaeftigt) return;
+		fehler = kindFehler();
+		if (Object.values(fehler).some(Boolean)) return;
 		beschaeftigt = true;
-		const e = await einladungAnnehmen(code, alsWer());
+		const e = await einladungAnnehmen(code, alsWer(), umWen());
 		beschaeftigt = false;
 		if (e.art === 'ok') schritt = 'fertig';
 		else fehler = { alles: fehlerText(e) };
@@ -89,6 +107,7 @@
 		ereignis.preventDefault();
 		if (beschaeftigt) return;
 		fehler = {
+			...kindFehler(),
 			name: name.trim() ? undefined : 'Bitte gib deinen Namen ein.',
 			email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 				? undefined
@@ -101,7 +120,7 @@
 		};
 		if (Object.values(fehler).some(Boolean)) return;
 		beschaeftigt = true;
-		const e = await registrieren({ code, name, email, passwort, als: alsWer() });
+		const e = await registrieren({ code, name, email, passwort, als: alsWer(), kind: umWen() });
 		if (e.art === 'ok') {
 			passwort = nochmal = '';
 			// War das Gerät mit dem Testraum verbunden, lädt die App neu: dann gleich dort, wo es weitergeht.
@@ -175,6 +194,37 @@
 				]}
 				bind:wert={als}
 			/>
+			<div class="zwei">
+				<Feld
+					id="kind-vorname"
+					label={als === 'eltern' ? 'Vorname deines Kindes' : 'Dein Vorname'}
+					pflicht
+					fehler={fehler.vorname}
+				>
+					{#snippet children(a)}
+						<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={kind.vorname} />
+					{/snippet}
+				</Feld>
+				<Feld
+					id="kind-nachname"
+					label={als === 'eltern' ? 'Nachname deines Kindes' : 'Dein Nachname'}
+					pflicht
+					fehler={fehler.nachname}
+				>
+					{#snippet children(a)}
+						<input
+							{...a}
+							type="text"
+							autocomplete="off"
+							maxlength="40"
+							bind:value={kind.nachname}
+						/>
+					{/snippet}
+				</Feld>
+			</div>
+			{#if als === 'eltern'}
+				<p class="leise">Mehrere Kinder? Gib den Code danach einfach noch einmal ein.</p>
+			{/if}
 		{/if}
 		{#if server.konto}
 			<p>Du bist als <strong>{server.konto}</strong> eingeloggt. Das kommt zu deinem Konto dazu.</p>
@@ -267,6 +317,11 @@
 		background: var(--papier, var(--flaeche));
 		color: var(--papier-text, var(--text));
 		box-shadow: 0 0 0 1px var(--farbe-linie);
+	}
+	.zwei {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+		gap: var(--abstand-3);
 	}
 	form {
 		display: flex;

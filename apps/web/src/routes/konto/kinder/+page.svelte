@@ -1,0 +1,394 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Feld from '#lib/components/Feld.svelte';
+	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import RueckLink from '#lib/components/RueckLink.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import NotfallkarteFelder from '#lib/components/meinkind/NotfallkarteFelder.svelte';
+	import { allergene, type AllergenId } from '#lib/allergene.ts';
+	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import {
+		absageText,
+		karteOeffnen,
+		karteSpeichern,
+		karteWiderrufen,
+		kinderHolen,
+		name,
+		stammdatenSpeichern,
+		type Bestand,
+		type EchtesKind
+	} from '#lib/testraum/kinder.ts';
+	import type { KindErnaehrung, Kontaktperson } from '#lib/verwaltung/modell.ts';
+	import { fehlerFokus, kontakteFertig, kontaktFehler } from '#lib/verwaltung/notfallForm.ts';
+	import { kindUntertitel } from '#lib/verwaltung/stammblatt.ts';
+
+	/*
+	 * Kinder am echten Konto (Entscheidung 0011): Daten und Notfallkarte, direkt
+	 * vom Server und nur im Speicher dieser Seite. Die Notfallkarte kommt erst
+	 * beim Öffnen.
+	 */
+	let daten = $state<Bestand>();
+	let absage = $state('');
+	const heute = tagSchluessel(new Date());
+	const kinder = $derived(daten?.kinder.filter((k) => k.familie) ?? []);
+	const gruppen = (k: EchtesKind) =>
+		(daten?.gruppen ?? []).filter((g) => k.gruppen.includes(g.id)).map((g) => g.name);
+
+	async function laden() {
+		const e = await kinderHolen();
+		if (e.art === 'ok') daten = e.daten;
+		absage = absageText(e) ?? '';
+	}
+	onMount(laden);
+	async function fertig(text: string) {
+		melden(text);
+		await laden();
+	}
+
+	let kind = $state<EchtesKind>();
+
+	let datenOffen = $state(false);
+	let rufname = $state('');
+	let geburtsdatum = $state('');
+	let tshirt = $state('');
+	function datenOeffnen(k: EchtesKind) {
+		kind = k;
+		rufname = k.rufname;
+		geburtsdatum = k.geburtsdatum ?? '';
+		tshirt = k.tshirt;
+		datenOffen = true;
+	}
+	async function datenSenden() {
+		if (!kind) return;
+		const { id, stand } = kind;
+		const e = await stammdatenSpeichern({
+			id,
+			stand,
+			rufname,
+			tshirt,
+			geburtsdatum: geburtsdatum || null
+		});
+		if (e.art !== 'ok') {
+			// Beim nächsten Öffnen steht der neue Stand da, nie überschreiben wir ihn von selbst.
+			if (e.art === 'inzwischen-geaendert') await laden();
+			return absageText(e);
+		}
+		await fertig('Gespeichert.');
+	}
+
+	const leer = (): Kontaktperson => ({ name: '', beziehung: '', telefon: '' });
+	let karteOffen = $state(false);
+	let karteStand = $state(0);
+	let kontakte = $state<Kontaktperson[]>([leer(), leer()]);
+	let auswahl = $state<AllergenId[]>([]);
+	let medikamente = $state('');
+	let ernaehrung = $state<KindErnaehrung | ''>('');
+	let hinweis = $state('');
+	let einwilligung = $state(false);
+	let versucht = $state(false);
+	const fehler = $derived(versucht ? kontaktFehler(kontakte) : []);
+	let beschaeftigt = $state(false);
+
+	async function karteZeigen(k: EchtesKind) {
+		if (beschaeftigt) return;
+		beschaeftigt = true;
+		const e = await karteOeffnen(k.id);
+		beschaeftigt = false;
+		if (e.art !== 'ok') {
+			melden(absageText(e)!);
+			return;
+		}
+		const n = e.daten.karte;
+		kind = k;
+		karteStand = e.daten.stand;
+		kontakte = [n?.kontakte[0] ?? leer(), n?.kontakte[1] ?? leer()];
+		auswahl = n?.allergene ?? [];
+		medikamente = n?.medikamente ?? '';
+		ernaehrung = n?.ernaehrung ?? '';
+		hinweis = n?.hinweis ?? '';
+		einwilligung = !!n;
+		versucht = false;
+		karteOffen = true;
+	}
+	function kartePruefen() {
+		versucht = true;
+		return !kind || !fehlerFokus(kontaktFehler(kontakte), kind.id);
+	}
+	async function karteSenden() {
+		if (!kind) return;
+		if (!einwilligung) return 'Ohne deine Einwilligung wird nichts gespeichert.';
+		const e = await karteSpeichern({
+			id: kind.id,
+			stand: karteStand,
+			karte: {
+				kontakte: kontakteFertig(kontakte),
+				allergene: allergene.map((a) => a.id).filter((id) => auswahl.includes(id)),
+				medikamente: medikamente.trim(),
+				ernaehrung,
+				hinweis: hinweis.trim()
+			}
+		});
+		if (e.art !== 'ok') return absageText(e);
+		await fertig('Notfallkarte gespeichert.');
+	}
+
+	let widerrufOffen = $state(false);
+	async function widerrufen() {
+		if (!kind) return;
+		const e = await karteWiderrufen(kind.id);
+		if (e.art !== 'ok') return absageText(e);
+		await fertig('Einwilligung widerrufen. Die Notfallkarte ist gelöscht.');
+	}
+</script>
+
+<svelte:head><title>Daten und Notfallkarte · Jungschar-Hub</title></svelte:head>
+
+<RueckLink
+	href={resolve(sitzung.angemeldet ? '/konto' : '/einloggen')}
+	text={sitzung.angemeldet ? 'Konto & Sicherheit' : 'Dein Konto'}
+/>
+<SeitenKopf
+	titel="Daten und Notfallkarte"
+	untertitel="Alle, die mit deinem Konto verbunden sind."
+/>
+
+<div class="seite">
+	{#if absage}
+		<div class="karte">
+			<p role="alert">{absage}</p>
+			<Knopf onclick={() => void laden()}>Noch einmal versuchen</Knopf>
+		</div>
+	{/if}
+	{#if daten}
+		<InfoBox>Noch läuft alles zum Testen. Trag bitte nur erfundene Personen und Daten ein.</InfoBox>
+		{#each kinder as k (k.id)}
+			<section class="karte" aria-labelledby="kind-{k.id}">
+				<div>
+					<h2 id="kind-{k.id}">{name(k)}</h2>
+					<p class="leise">{kindUntertitel(k.geburtsdatum ?? undefined, heute, gruppen(k))}</p>
+				</div>
+				{#if k.status === 'gesperrt'}
+					<p class="marke offen">Nicht mehr dabei</p>
+				{/if}
+				<dl>
+					<div>
+						<dt>Rufname</dt>
+						<dd>{k.rufname || 'offen'}</dd>
+					</div>
+					<div>
+						<dt>T-Shirt</dt>
+						<dd>{k.tshirt || 'offen'}</dd>
+					</div>
+					<div>
+						<dt>Notfallkarte</dt>
+						<dd>
+							<span class="marke" class:offen={!k.karte}>{k.karte ? 'Ausgefüllt' : 'Fehlt'}</span>
+						</dd>
+					</div>
+				</dl>
+				<div class="knoepfe">
+					<Knopf aria-label="Daten ändern: {k.vorname}" onclick={() => datenOeffnen(k)}
+						>Daten ändern</Knopf
+					>
+					<Knopf
+						variante={k.karte ? undefined : 'haupt'}
+						disabled={beschaeftigt}
+						aria-label="{k.karte ? 'Notfallkarte öffnen' : 'Notfallkarte ausfüllen'}: {k.vorname}"
+						onclick={() => void karteZeigen(k)}
+						>{k.karte ? 'Notfallkarte öffnen' : 'Notfallkarte ausfüllen'}</Knopf
+					>
+					{#if k.karte}
+						<Knopf
+							variante="gefahr"
+							aria-label="Einwilligung widerrufen: {k.vorname}"
+							onclick={() => {
+								kind = k;
+								widerrufOffen = true;
+							}}>Einwilligung widerrufen</Knopf
+						>
+					{/if}
+				</div>
+			</section>
+		{:else}
+			<Leer
+				titel="Noch niemand verbunden."
+				text="Mit einer Einladung oder dem Gruppen-Code eurer Jungschar erscheint dein Kind hier."
+			/>
+		{/each}
+	{:else if !absage}
+		<p role="status">Einen Moment …</p>
+	{/if}
+</div>
+
+<Bestaetigung
+	bind:offen={datenOffen}
+	titel="Daten von {kind?.vorname}"
+	bestaetigenText="Speichern"
+	absenden={datenSenden}
+>
+	<div class="formular">
+		<Feld id="k-rufname" label="Rufname" hilfe="Wenn alle einen anderen Namen verwenden.">
+			{#snippet children(a)}
+				<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={rufname} />
+			{/snippet}
+		</Feld>
+		<Feld
+			id="k-datum"
+			label="Geburtsdatum"
+			hilfe={kind?.datumFest ? 'Das ändern deine Eltern.' : undefined}
+		>
+			{#snippet children(a)}
+				<input
+					{...a}
+					type="date"
+					max={heute}
+					disabled={kind?.datumFest}
+					bind:value={geburtsdatum}
+				/>
+			{/snippet}
+		</Feld>
+		<Feld id="k-tshirt" label="T-Shirt-Größe" hilfe="z. B. 128 oder S">
+			{#snippet children(a)}
+				<input {...a} type="text" autocomplete="off" maxlength="10" bind:value={tshirt} />
+			{/snippet}
+		</Feld>
+	</div>
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={karteOffen}
+	titel="Notfallkarte von {kind?.vorname}"
+	bestaetigenText="Speichern"
+	pruefen={kartePruefen}
+	absenden={karteSenden}
+>
+	<div class="formular">
+		<NotfallkarteFelder
+			id={kind?.id ?? ''}
+			{fehler}
+			bind:kontakte
+			bind:auswahl
+			bind:medikamente
+			bind:ernaehrung
+		/>
+		<Feld id="k-hinweis" label="Hinweis" hilfe="Was die Leitung im Notfall noch wissen soll.">
+			{#snippet children(a)}
+				<textarea {...a} rows="2" maxlength="200" bind:value={hinweis}></textarea>
+			{/snippet}
+		</Feld>
+		{#if karteStand === 0}
+			<label class="haken">
+				<input type="checkbox" bind:checked={einwilligung} />
+				<span
+					>Ich willige ein, dass diese Gesundheitsdaten für den Notfall gespeichert werden. Das kann
+					ich jederzeit widerrufen. <a href={resolve('/datenschutz')} target="_blank">Datenschutz</a
+					></span
+				>
+			</label>
+		{/if}
+	</div>
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={widerrufOffen}
+	titel="Einwilligung widerrufen?"
+	bestaetigenText="Widerrufen und löschen"
+	gefaehrlich
+	absenden={widerrufen}
+>
+	Die Notfallkarte von {kind?.vorname} wird sofort gelöscht. Das lässt sich nicht rückgängig machen.
+</Bestaetigung>
+
+<style>
+	.seite {
+		margin-top: var(--abstand-4);
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-4);
+		max-width: 720px;
+	}
+	.karte {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--abstand-3);
+		min-width: 0;
+		padding: var(--abstand-4) var(--abstand-5);
+		border-radius: var(--radius-gross);
+		background: var(--papier);
+		color: var(--papier-text);
+		box-shadow: 0 0 0 1px var(--farbe-linie);
+	}
+	h2 {
+		margin: 0;
+		font-family: var(--schrift-anzeige);
+		font-weight: 400;
+		font-size: var(--text-h2);
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+	p {
+		margin: 0;
+		line-height: 1.5;
+	}
+	.leise {
+		color: var(--text-leise);
+		font-size: var(--text-mittel);
+	}
+	dl {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2) var(--abstand-5);
+	}
+	dt {
+		color: var(--text-leise);
+		font-size: var(--text-etikett);
+	}
+	dd {
+		margin: 0;
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+	.marke {
+		padding: 1px var(--abstand-2);
+		border-radius: var(--radius-pille);
+		background: var(--erfolg-flaeche);
+		color: var(--text);
+		font-size: var(--text-etikett);
+		font-weight: 700;
+	}
+	.offen {
+		background: var(--hinweis-flaeche);
+		color: var(--hinweis-text);
+	}
+	.knoepfe {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+	}
+	.formular {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+	}
+	.haken {
+		display: flex;
+		gap: var(--abstand-2);
+		align-items: flex-start;
+		line-height: 1.5;
+	}
+	.haken input {
+		flex: none;
+		width: 22px;
+		height: 22px;
+		margin: 1px 0 0;
+		accent-color: var(--akzent);
+	}
+</style>

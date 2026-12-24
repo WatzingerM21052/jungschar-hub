@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
+	import KontoRollen from '#lib/components/konto/KontoRollen.svelte';
 	import LoginFormular from '#lib/components/LoginFormular.svelte';
 	import { eingeloggt, server } from '#lib/testraum/abgleich.svelte.ts';
 	import { kontoMerken } from '#lib/testraum/konto.ts';
@@ -80,6 +81,13 @@
 					</p>
 				</header>
 
+				{#if server.konto && !abgelaufen}
+					<section aria-labelledby="dein-konto">
+						<h2 id="dein-konto">Dein Konto</h2>
+						<KontoRollen />
+					</section>
+					<p class="ohne">Oder die Testversion ansehen:</p>
+				{/if}
 				{#if hatServer && (!server.konto || abgelaufen)}
 					<section aria-labelledby="konto-titel">
 						<h2 id="konto-titel">Mit Konto</h2>

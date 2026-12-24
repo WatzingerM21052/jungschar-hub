@@ -94,7 +94,7 @@ type Gefunden = {
 };
 const GILT = 'einloesung IS NULL AND bis > ?2';
 /** Seit dem Einladen kann das Kind gesperrt, in einer anderen Gruppe oder schon verbunden sein. */
-const KIND_GILT = `(kind IS NULL OR EXISTS (
+const KIND_GILT = `((kind IS NULL AND rolle NOT IN ('eltern', 'jugend')) OR EXISTS (
 	SELECT 1 FROM kinder k JOIN kind_gruppen kg ON kg.kind = k.id
 	WHERE k.id = einladungen.kind AND k.raum = einladungen.raum AND k.status = 'aktiv'
 		AND kg.gruppe = einladungen.gruppe AND (einladungen.rolle <> 'jugend'
@@ -335,11 +335,19 @@ leitung.get('/', async (c) => {
 			? db
 					.prepare(
 						`SELECT z.id, z.name, z.email, z.testkonto,
-							(SELECT json_group_array(json_object('art', art, 'gruppe', gruppe)) FROM rollen WHERE zugang = z.id) AS rollen
+							(SELECT json_group_array(json_object('art', art, 'gruppe', gruppe)) FROM rollen WHERE zugang = z.id) AS rollen,
+							(SELECT json_group_array(k.vorname) FROM kind_konten kk JOIN kinder k ON k.id = kk.kind WHERE kk.zugang = z.id) AS kinder
 						FROM zugaenge z WHERE z.raum = ?1 ORDER BY z.name LIMIT 1000`
 					)
 					.bind(raum)
-					.all<{ id: string; name: string; email: string; testkonto: number; rollen: string }>()
+					.all<{
+						id: string;
+						name: string;
+						email: string;
+						testkonto: number;
+						rollen: string;
+						kinder: string;
+					}>()
 			: null
 	]);
 	return c.json({
@@ -352,7 +360,8 @@ leitung.get('/', async (c) => {
 				...k,
 				testkonto: !!k.testkonto,
 				ich: k.id === id,
-				rollen: JSON.parse(k.rollen) as Rolle[]
+				rollen: JSON.parse(k.rollen) as Rolle[],
+				kinder: JSON.parse(k.kinder) as string[]
 			})) ?? []
 	});
 });
@@ -372,9 +381,12 @@ leitung.post('/einladen', async (c) => {
 	const db = c.env.DB;
 	const { id: von, raum } = c.get('ich');
 	const kind = d.kind === undefined ? null : String(d.kind);
+	const familie = rolle === 'eltern' || rolle === 'jugend';
+	// Ohne Kind gäbe es nur eine Rolle, die nichts öffnet (Entscheidung 0011).
+	if (familie && kind === null) return c.json({ fehler: 'kind-waehlen' }, 409);
 	if (kind !== null) {
 		const k =
-			(rolle === 'eltern' || rolle === 'jugend') &&
+			familie &&
 			(await db
 				.prepare(
 					`SELECT k.geburtsdatum FROM kinder k JOIN kind_gruppen kg ON kg.kind = k.id

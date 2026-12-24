@@ -1,9 +1,9 @@
 import { browser } from '$app/env';
 import { resolve } from '$app/paths';
 import { redirect } from '@sveltejs/kit';
-import { istFrei } from '#lib/demo/freieSeiten.ts';
+import { istFrei, nurMitKonto } from '#lib/demo/freieSeiten.ts';
 import { sitzung, sitzungWiederherstellen } from '#lib/demo/sitzung.svelte.ts';
-import { serverStarten, sitzungAbgelaufen } from '#lib/testraum/abgleich.svelte.ts';
+import { server, serverStarten, sitzungAbgelaufen } from '#lib/testraum/abgleich.svelte.ts';
 import type { LayoutLoad } from './$types';
 
 // Reine Client-App: alles wird vorab als statische Dateien gebaut (Cloudflare, Entscheidung 0006).
@@ -25,6 +25,7 @@ export const load: LayoutLoad = ({ url, route }) => {
 		// Sitzung abgelaufen: nie mit den Startdaten weiterarbeiten, als wären es die eigenen (0007).
 		if (sitzungAbgelaufen() && !istFrei(id)) redirect(307, resolve('/einloggen'));
 		if (sitzung.angemeldet || sitzungWiederherstellen() || istFrei(id)) return;
+		if (nurMitKonto(id, server.konto)) return;
 		redirect(307, resolve('/einloggen'));
 	};
 	return serverStarten()?.then(waechter) ?? waechter();

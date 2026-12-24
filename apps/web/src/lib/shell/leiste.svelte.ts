@@ -1,6 +1,6 @@
 /**
- * Zustand der PC-Seitenleiste (Rework P3, Spez. §3.1): drei Modi und die vom
- * Nutzer zugeklappten Kategorien, am Gerät gemerkt (`localStorage`, nie im Konto).
+ * Zustand der PC-Seitenleiste (Rework P3, Spez. §3.1): drei Modi, am
+ * Gerät gemerkt (`localStorage`, nie im Konto), und die aufgeklappten Kategorien.
  * Ohne eigene Wahl folgt der Modus der Breite: ab 1200 px offen, darunter die
  * Icon-Leiste. Ohne Speicher gelten die Standardwerte, und nichts bricht.
  */
@@ -18,19 +18,23 @@ const zustand = $state<{
 	/** Hat der Nutzer selbst einen Modus gewählt? Sonst folgt er der Breite. */
 	gewaehlt: boolean;
 }>({ modus: 'offen', zuletzt: 'offen', gewaehlt: false });
-/** Vom Nutzer zugeklappte Kategorie-IDs (reaktiv, wird an Ort und Stelle geändert). */
-const zu = new SvelteSet<string>();
+/**
+ * Aufgeklappte Kategorien (User 24.12.): Von selbst ist nur die offen, in der
+ * man gerade ist. Von Hand geöffnete schließen sich beim Wechsel in eine andere.
+ */
+const offen = new SvelteSet<string>();
+let betreten: string | null = null;
 
 export const leiste = {
 	get modus(): LeistenModus {
 		return zustand.modus;
 	},
-	get zu(): ReadonlySet<string> {
-		return zu;
+	get offen(): ReadonlySet<string> {
+		return offen;
 	}
 };
 
-type Gespeichert = { modus?: unknown; zuletzt?: unknown; zu?: unknown };
+type Gespeichert = { modus?: unknown; zuletzt?: unknown };
 
 function lesen(): Gespeichert {
 	try {
@@ -45,11 +49,7 @@ function schreiben(): void {
 	try {
 		localStorage.setItem(
 			SPEICHER_SCHLUESSEL,
-			JSON.stringify({
-				// Den Modus nur speichern, wenn er gewählt wurde: Sonst folgt er weiter der Breite.
-				...(zustand.gewaehlt ? { modus: zustand.modus, zuletzt: zustand.zuletzt } : {}),
-				zu: [...zu]
-			})
+			JSON.stringify({ modus: zustand.modus, zuletzt: zustand.zuletzt })
 		);
 	} catch {
 		// Ohne Speicher gilt die Wahl nur bis zum Neuladen.
@@ -66,15 +66,12 @@ export function leisteLaden(breitPc: boolean): void {
 	zustand.gewaehlt = istModus(s.modus);
 	zustand.modus = istModus(s.modus) ? s.modus : standard;
 	zustand.zuletzt = istSichtbar(s.zuletzt) ? s.zuletzt : istSichtbar(s.modus) ? s.modus : standard;
-	zu.clear();
-	if (Array.isArray(s.zu)) for (const x of s.zu) if (typeof x === 'string') zu.add(x);
 }
 
 /**
  * Das Fenster wurde breiter oder schmaler (über 1200 px hinweg). Liest den
  * Speicher nicht neu: Ohne eigene Wahl folgt nur der Modus der Breite,
- * zugeklappte Kategorien und eine Wahl dieser Sitzung bleiben, auch wenn der
- * Speicher gesperrt ist (Fix-Runde 1, M1).
+ * eine Wahl dieser Sitzung bleibt, auch wenn der Speicher gesperrt ist (Fix-Runde 1, M1).
  */
 export function breiteGeaendert(breitPc: boolean): void {
 	if (zustand.gewaehlt) return;
@@ -102,31 +99,33 @@ export function leisteUmschalten(): void {
 	schreiben();
 }
 
-/** Kategorie auf- bzw. zuklappen, gemerkt. */
+/** Kategorie von Hand auf- bzw. zuklappen. */
 export function kategorieUmschalten(id: string): void {
-	if (zu.has(id)) zu.delete(id);
-	else zu.add(id);
-	schreiben();
+	if (offen.has(id)) offen.delete(id);
+	else offen.add(id);
 }
 
 export function kategorieOffen(id: string): boolean {
-	return !zu.has(id);
+	return offen.has(id);
 }
 
 /**
- * Brief §5.2: Betritt man eine Kategorie, öffnet sie sich automatisch (gemerkt).
- * Danach lässt sie sich normal wieder zuklappen, kein Knopf bleibt ohne Wirkung.
+ * Nach jedem Seitenwechsel: Kommt man in eine andere Kategorie, ist danach nur
+ * sie offen (`null`: Seite ohne Kategorie, alles zu). Innerhalb derselben
+ * Kategorie bleibt, was von Hand auf- oder zugeklappt wurde.
  */
-export function kategorieBetreten(id: string): void {
-	if (!zu.has(id)) return;
-	zu.delete(id);
-	schreiben();
+export function kategorieBetreten(id: string | null): void {
+	if (id === betreten) return;
+	betreten = id;
+	offen.clear();
+	if (id) offen.add(id);
 }
 
 /** Nur für Tests: zurück auf die Standardwerte, ohne den Speicher anzufassen. */
 export function leisteZuruecksetzen(): void {
 	zustand.modus = 'offen';
 	zustand.zuletzt = 'offen';
-	zu.clear();
+	offen.clear();
+	betreten = null;
 	zustand.gewaehlt = false;
 }

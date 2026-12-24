@@ -103,6 +103,12 @@ type Absage =
 	| 'kein-zutritt'
 	| 'zweiter-faktor'
 	| 'zu-viele-einladungen'
+	| 'nicht-gefunden'
+	| 'inzwischen-geaendert'
+	| 'einwilligung-fehlt'
+	| 'kind-waehlen'
+	| 'zu-jung'
+	| 'schon-verbunden'
 	/** Nur mit Passwort eingeloggt, obwohl es für die Leitung schon einen Passkey gibt. */
 	| 'passkey-noetig'
 	/** Vom Server abgelehnt: unbekannt, gelöscht oder abgelaufen. */
@@ -128,6 +134,12 @@ const VOM_SERVER: readonly string[] = [
 	'kein-zutritt',
 	'zweiter-faktor',
 	'zu-viele-einladungen',
+	'nicht-gefunden',
+	'inzwischen-geaendert',
+	'einwilligung-fehlt',
+	'kind-waehlen',
+	'zu-jung',
+	'schon-verbunden',
 	'passkey-noetig',
 	'passkey-falsch'
 ] satisfies Absage[];
@@ -203,7 +215,9 @@ export type KontoStand = {
 	stark: boolean;
 	faktor: FaktorStand;
 	rollen: { art: RollenArt; gruppe: string; gruppenname: string }[];
-	anfragen: { art: 'eltern' | 'jugend'; gruppenname: string }[];
+	anfragen: { id: string; art: 'eltern' | 'jugend'; vorname: string; gruppenname: string }[];
+	/** Mit diesem Konto verbunden: eigene Kinder oder man selbst als Mitglied. */
+	kinder: { id: string; vorname: string; art: 'eltern' | 'selbst' }[];
 };
 /** `null`: ausgeloggt oder nicht erreichbar. */
 export async function kontoHolen(): Promise<KontoStand | null> {
@@ -346,11 +360,19 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 			'Zu dieser E-Mail gibt es schon ein Konto. Logg dich damit ein und öffne die Einladung noch einmal.',
 		'einladung-ungueltig':
 			'Diese Einladung gilt nicht (mehr). Prüfe die Schreibweise oder bitte um eine neue.',
-		'schon-dabei': 'Das hast du schon: Dein Konto hat diese Rolle oder eine offene Anfrage dafür.',
+		'schon-dabei':
+			'Das hast du schon: Es ist schon mit deinem Konto verbunden oder wartet auf Bestätigung.',
 		testkonto: 'Das Testkonto darf schon alles. Öffne die Einladung in einem anderen Browser.',
 		'kein-zutritt': 'Dafür fehlt deinem Konto die Berechtigung.',
 		'zweiter-faktor': 'Dafür musst du mit Passkey oder zweitem Faktor eingeloggt sein.',
 		'zu-viele-einladungen': 'Du hast zu viele offene Einladungen. Zieh zuerst alte zurück.',
+		'nicht-gefunden': 'Das gibt es nicht mehr, oder dein Konto darf es nicht. Lade die Seite neu.',
+		'inzwischen-geaendert':
+			'Jemand anderes hat das gerade geändert. Schließ das Fenster und schau dir den neuen Stand an.',
+		'einwilligung-fehlt': 'Ohne deine Einwilligung wird nichts gespeichert.',
+		'kind-waehlen': 'Bitte wähle, um welches Kind es geht.',
+		'zu-jung': 'Ein eigenes Konto gibt es erst ab 14 Jahren.',
+		'schon-verbunden': 'Dieses Mitglied hat schon ein eigenes Konto.',
 		'passkey-noetig':
 			'Für dieses Konto gibt es schon einen Passkey. Logg dich zuerst damit ein, dann geht es.',
 		'passkey-falsch':

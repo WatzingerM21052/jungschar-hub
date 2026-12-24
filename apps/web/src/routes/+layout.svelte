@@ -15,7 +15,9 @@
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
 	import { bereichDerRoute } from '#lib/demo/bereich.svelte.ts';
-	import { istFrei } from '#lib/demo/freieSeiten.ts';
+	import { istFrei, nurMitKonto } from '#lib/demo/freieSeiten.ts';
+	import { server } from '#lib/testraum/abgleich.svelte.ts';
+	import Meldungen from '#lib/components/Meldungen.svelte';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { pwaStarten } from '#lib/pwa/zustand.svelte.ts';
@@ -34,6 +36,10 @@
 	import { dunkel, modus, modusAmDokument } from '#lib/darstellung/modus.svelte.ts';
 
 	let { children }: LayoutProps = $props();
+	/** Ohne Testperson erreichbar: freie Seiten und, mit echtem Konto, dessen eigene Seiten. */
+	const offenOhnePerson = $derived(
+		istFrei(page.route.id) || nurMitKonto(page.route.id, server.konto)
+	);
 
 	// PWA (Rework P9e2): Verbindung, neue Version und Installation beobachten.
 	$effect(() => pwaStarten());
@@ -118,7 +124,7 @@
 	// `children()`, damit nichts Geschütztes zwischen Ausloggen und Ankunft auf
 	// /einloggen aufblitzt.
 	$effect(() => {
-		if (!sitzung.angemeldet && !istFrei(page.route.id)) {
+		if (!sitzung.angemeldet && !offenOhnePerson) {
 			goto(resolve('/einloggen'), { replaceState: true });
 		}
 	});
@@ -147,12 +153,15 @@
 		passiert, darf kein geschützter Inhalt im abgemeldeten Rahmen aufblitzen
 		(Race Browser-Zurück beim Ausloggen).
 	-->
-	{#if istFrei(page.route.id)}
+	{#if offenOhnePerson}
 		<div class="schlank-rahmen">
 			<main id="inhalt" class="schlank" tabindex="-1">
 				{@render children()}
-				<a class="zum-login" href={resolve('/einloggen')}>Zum {wortschatz.einloggen.name}</a>
+				<a class="zum-login" href={resolve('/einloggen')}
+					>{server.konto ? 'Zur Auswahl' : `Zum ${wortschatz.einloggen.name}`}</a
+				>
 			</main>
+			<Meldungen />
 			<Fusszeile />
 		</div>
 	{/if}
