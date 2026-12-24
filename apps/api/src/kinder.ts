@@ -37,7 +37,7 @@ function textForm(x: unknown, hoechstens: number, pflicht = false): string | nul
 export const kindName = (x: unknown) => textForm(x, NAME_MAX, true);
 
 /** `undefined`: ungültig, `null`: nicht angegeben. */
-function geburtstagForm(x: unknown): string | null | undefined {
+export function geburtstagForm(x: unknown): string | null | undefined {
 	if (x === null || x === undefined || x === '') return null;
 	if (typeof x !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(x)) return undefined;
 	const d = new Date(`${x}T00:00:00Z`);

@@ -449,6 +449,55 @@ test('Zweiter Faktor: einrichten, mit Code und Notfallcode einloggen, ausschalte
 	expect(await welt.db.prepare('SELECT count(*) AS n FROM notfallcodes').first('n')).toBe(0);
 });
 
+test('Passwort ändern und Geräte ausloggen', async ({ welt }) => {
+	test.setTimeout(150_000);
+	const [a, b] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	await verbinden(a);
+	await verbunden(a);
+	await a.getByLabel('E-Mail').fill(EMAIL);
+	await a.getByLabel('Neues Passwort').fill(PASSWORT);
+	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
+	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	const login = async (passwort: string) => {
+		await b.goto('/einloggen');
+		await b.getByLabel('E-Mail').fill(EMAIL);
+		await b.getByLabel('Passwort', { exact: true }).fill(passwort);
+		await b.getByRole('button', { name: 'Einloggen', exact: true }).click();
+	};
+	const status = () => b.evaluate(() => fetch('/api/konto').then((r) => r.status));
+
+	await login(PASSWORT);
+	await expect(b.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	await a.goto('/konto');
+	const zeilen = a.getByRole('listitem').filter({ hasText: /Eingeloggt seit|Zuletzt aktiv/ });
+	await expect(zeilen).toHaveCount(2, { timeout: 20_000 });
+	await expect(zeilen.first()).toContainText('dieses Gerät');
+	await a.getByRole('button', { name: /^Ausloggen: / }).click();
+	await expect(zeilen).toHaveCount(1);
+	expect(await status()).toBe(401);
+
+	await login(PASSWORT);
+	await expect.poll(status, { timeout: 30_000 }).toBe(200);
+	await a.getByRole('button', { name: 'Passwort ändern' }).click();
+	const dialog = a.getByRole('dialog');
+	const neu = 'ganz neue lange Wörter 7';
+	await dialog.getByLabel('Aktuelles Passwort').fill('das stimmt sicher nicht');
+	await dialog.getByLabel('Neues Passwort', { exact: true }).fill(neu);
+	await dialog.getByLabel('Neues Passwort wiederholen').fill(neu);
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog.getByText('Dein Passwort stimmt nicht.')).toBeVisible({ timeout: 20_000 });
+	await dialog.getByLabel('Aktuelles Passwort').fill(PASSWORT);
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog).toBeHidden({ timeout: 20_000 });
+	await expect(zeilen).toHaveCount(1);
+	expect(await status()).toBe(401);
+	await login(PASSWORT);
+	await expect(b.getByText('E-Mail oder Passwort stimmt nicht.')).toBeVisible({ timeout: 20_000 });
+	await login(neu);
+	await expect.poll(status, { timeout: 30_000 }).toBe(200);
+});
+
 /** Ein Gerät mit Fingerabdrucksensor, das immer „erkannt“ meldet. */
 async function sensor(page: Page) {
 	const cdp = await page.context().newCDPSession(page);
@@ -632,7 +681,32 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await c.getByRole('button', { name: 'Einladung annehmen' }).click();
 	await expect(c.getByText(/^(Ida|Max), Adler: wartet auf Bestätigung$/)).toHaveCount(2);
 
+	// Mitglied ab 14: Name nur einmal, dafür mit Geburtsdatum. Zu jung geht nicht.
+	const vorJahren = (n: number) => `${new Date().getFullYear() - n}-01-01`;
+	await c.goto('/einladung');
+	await c.getByLabel('Code oder Link').fill(kurz);
+	await c.getByRole('button', { name: 'Weiter' }).click();
+	await expect(c.getByLabel('Dein Geburtsdatum')).toHaveCount(0);
+	await c.getByRole('radio', { name: 'Mitglied ab 14' }).click();
+	await expect(c.getByLabel('Dein Name')).toHaveCount(0);
+	await c.getByLabel('Dein Vorname').fill('Eva');
+	await c.getByLabel('Dein Nachname').fill('Echt');
+	await c.getByLabel('Dein Geburtsdatum').fill(vorJahren(12));
+	await c.getByRole('button', { name: 'Einladung annehmen' }).click();
+	await expect(c.getByText(/erst ab 14 Jahren\. Bitte deine Eltern/)).toBeVisible();
+	await c.getByLabel('Dein Geburtsdatum').fill(vorJahren(20));
+	await c.getByRole('button', { name: 'Einladung annehmen' }).click();
+	await expect(c.getByText('Eva, Adler: wartet auf Bestätigung')).toBeVisible();
+
 	await b.reload();
+	await b.getByRole('button', { name: 'Bestätigen: Eva für Eva Echt' }).click();
+	await expect(b.getByRole('dialog', { name: 'Anfrage bestätigen' })).toContainText(
+		'also 20 Jahre'
+	);
+	await b.keyboard.press('Escape');
+	await b.getByRole('button', { name: 'Ablehnen: Eva für Eva Echt' }).click();
+	await b.getByRole('dialog').getByRole('button', { name: 'Ablehnen' }).click();
+	await expect(b.getByRole('button', { name: 'Ablehnen: Eva für Eva Echt' })).toHaveCount(0);
 	const bestaetigen = b.getByRole('dialog', { name: 'Anfrage bestätigen' });
 	await b.getByRole('button', { name: 'Bestätigen: Eva für Max Echt' }).click();
 	await bestaetigen.getByRole('button', { name: 'Bestätigen' }).click();

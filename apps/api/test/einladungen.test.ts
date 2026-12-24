@@ -275,7 +275,15 @@ describe('Gruppen-Code', () => {
 		expect((await registrieren(geraet(), alt, 'Eva', { als: 'eltern', ...KIND })).status).toBe(404);
 		expect((await registrieren(geraet(), neu, 'Eva')).status).toBe(400);
 		expect((await registrieren(geraet(), neu, 'Eva', { als: 'admin', ...KIND })).status).toBe(400);
-		expect((await registrieren(geraet(), neu, 'Eva', { als: 'jugend', ...KIND })).status).toBe(200);
+		expect(
+			(
+				await registrieren(geraet(), neu, 'Eva', {
+					als: 'jugend',
+					...KIND,
+					geburtsdatum: '2008-05-01'
+				})
+			).status
+		).toBe(200);
 	});
 	it('mehr als die Höchstzahl offener Anfragen geht nicht', async () => {
 		const code = await gruppencode(await admin());

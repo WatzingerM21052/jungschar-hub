@@ -21,7 +21,8 @@ Passwörter brauchen eine absichtlich langsame Prüfung (Argon2id). Der Gratis-T
 **Sitzung**
 
 - Zufälliger Schlüssel im Cookie `__Host-sitzung` (`HttpOnly`, `Secure`, `SameSite=Strict`). In der Datenbank liegt nur seine Prüfsumme.
-- Endet nach 14 Tagen ohne Verwendung, spätestens nach 90 Tagen. Ausloggen geht auch für alle Geräte.
+- Endet nach 14 Tagen ohne Verwendung, spätestens nach 90 Tagen. Ausloggen geht auch für alle Geräte oder einzeln unter „Konto & Sicherheit“. Für diese Liste merkt sich der Server nur eine grobe Bezeichnung wie „Firefox auf Windows“.
+- **Passwort ändern** braucht das alte Passwort und, wenn eingeschaltet, den zweiten Faktor. Danach sind alle anderen Geräte ausgeloggt.
 - Alles, was etwas ändert, braucht die eigene Adresse als `Origin`.
 
 **Bremse gegen Durchprobieren**

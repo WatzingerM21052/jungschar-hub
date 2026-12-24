@@ -18,6 +18,8 @@
 		type Als,
 		type Einladung
 	} from '#lib/testraum/einladungen.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 	import { fehlerText, PASSWORT_MINDESTENS } from '#lib/testraum/konto.ts';
 
 	/*
@@ -33,8 +35,24 @@
 	let nochmal = $state('');
 	let als = $state<Als>('eltern');
 	let kind = $state({ vorname: '', nachname: '' });
+	let geburtsdatum = $state('');
+	const heute = tagSchluessel(new Date());
+	/** Mitglieder ab 14 geben ihr Geburtsdatum an, Eltern fragen wir nicht. */
+	const mitDatum = $derived(
+		einladung?.art === 'gruppe' ? als === 'jugend' : !!einladung?.datumFehlt
+	);
+	/** Mitglieder mit Gruppen-Code haben ihren Namen schon oben eingegeben. */
+	const selbst = $derived(einladung?.art === 'gruppe' && als === 'jugend');
 	type Felder =
-		'code' | 'vorname' | 'nachname' | 'name' | 'email' | 'passwort' | 'nochmal' | 'alles';
+		| 'code'
+		| 'vorname'
+		| 'nachname'
+		| 'geburtsdatum'
+		| 'name'
+		| 'email'
+		| 'passwort'
+		| 'nochmal'
+		| 'alles';
 	let fehler = $state<Partial<Record<Felder, string>>>({});
 	let beschaeftigt = $state(false);
 
@@ -84,11 +102,19 @@
 		einladung?.art === 'gruppe'
 			? { vorname: kind.vorname.trim(), nachname: kind.nachname.trim() }
 			: undefined;
+	const datum = () => (mitDatum ? geburtsdatum : undefined);
 	const kindFehler = () => {
 		const k = umWen();
 		return {
 			vorname: !k || k.vorname ? undefined : 'Bitte gib den Vornamen ein.',
-			nachname: !k || k.nachname ? undefined : 'Bitte gib den Nachnamen ein.'
+			nachname: !k || k.nachname ? undefined : 'Bitte gib den Nachnamen ein.',
+			geburtsdatum: !mitDatum
+				? undefined
+				: !geburtsdatum || geburtsdatum > heute
+					? 'Bitte gib dein Geburtsdatum ein.'
+					: alterAm(geburtsdatum, heute) < 14
+						? 'Ein eigenes Konto gibt es erst ab 14 Jahren. Bitte deine Eltern, sich anzumelden.'
+						: undefined
 		};
 	};
 
@@ -97,7 +123,7 @@
 		fehler = kindFehler();
 		if (Object.values(fehler).some(Boolean)) return;
 		beschaeftigt = true;
-		const e = await einladungAnnehmen(code, alsWer(), umWen());
+		const e = await einladungAnnehmen(code, alsWer(), umWen(), datum());
 		beschaeftigt = false;
 		if (e.art === 'ok') schritt = 'fertig';
 		else fehler = { alles: fehlerText(e) };
@@ -108,7 +134,7 @@
 		if (beschaeftigt) return;
 		fehler = {
 			...kindFehler(),
-			name: name.trim() ? undefined : 'Bitte gib deinen Namen ein.',
+			name: selbst || name.trim() ? undefined : 'Bitte gib deinen Namen ein.',
 			email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 				? undefined
 				: 'Bitte gib eine gültige E-Mail-Adresse ein.',
@@ -120,7 +146,15 @@
 		};
 		if (Object.values(fehler).some(Boolean)) return;
 		beschaeftigt = true;
-		const e = await registrieren({ code, name, email, passwort, als: alsWer(), kind: umWen() });
+		const e = await registrieren({
+			code,
+			name: selbst ? `${kind.vorname.trim()} ${kind.nachname.trim()}`.slice(0, 80) : name,
+			email,
+			passwort,
+			als: alsWer(),
+			kind: umWen(),
+			geburtsdatum: datum()
+		});
 		if (e.art === 'ok') {
 			passwort = nochmal = '';
 			// War das Gerät mit dem Testraum verbunden, lädt die App neu: dann gleich dort, wo es weitergeht.
@@ -226,6 +260,19 @@
 				<p class="leise">Mehrere Kinder? Gib den Code danach einfach noch einmal ein.</p>
 			{/if}
 		{/if}
+		{#if mitDatum}
+			<Feld
+				id="geburtsdatum"
+				label="Dein Geburtsdatum"
+				hilfe="Ein eigenes Konto gibt es ab 14 Jahren."
+				pflicht
+				fehler={fehler.geburtsdatum}
+			>
+				{#snippet children(a)}
+					<input {...a} type="date" autocomplete="bday" max={heute} bind:value={geburtsdatum} />
+				{/snippet}
+			</Feld>
+		{/if}
 		{#if server.konto}
 			<p>Du bist als <strong>{server.konto}</strong> eingeloggt. Das kommt zu deinem Konto dazu.</p>
 			{#if fehler.alles}<p class="fehler" role="alert">{fehler.alles}</p>{/if}
@@ -234,17 +281,17 @@
 			>
 		{:else}
 			<form onsubmit={absenden} novalidate>
-				<Feld
-					id="reg-name"
-					label="Dein Name"
-					hilfe="So sieht dich die Leitung."
-					pflicht
-					fehler={fehler.name}
-				>
-					{#snippet children(a)}
-						<input {...a} type="text" autocomplete="name" maxlength="80" bind:value={name} />
-					{/snippet}
-				</Feld>
+				{#if !selbst}<Feld
+						id="reg-name"
+						label="Dein Name"
+						hilfe="So sieht dich die Leitung."
+						pflicht
+						fehler={fehler.name}
+					>
+						{#snippet children(a)}
+							<input {...a} type="text" autocomplete="name" maxlength="80" bind:value={name} />
+						{/snippet}
+					</Feld>{/if}
 				<Feld id="reg-email" label="E-Mail" pflicht fehler={fehler.email}>
 					{#snippet children(a)}
 						<input

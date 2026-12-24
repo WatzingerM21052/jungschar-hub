@@ -21,6 +21,7 @@ import {
 	notfallcodeVerbrauchen,
 	vorbereiten
 } from './faktor';
+import { geraetAus } from './geraet';
 import type { App } from './index';
 import { istLeitung, rollenVon } from './rollen';
 import {
@@ -135,8 +136,14 @@ export async function sitzungBeginnen(
 	const jetzt = Date.now();
 	await c.env.DB.batch([
 		c.env.DB.prepare(
-			'INSERT INTO sitzungen (abdruck, zugang, erstellt, gesehen, stark) VALUES (?1, ?2, ?3, ?3, ?4)'
-		).bind(alsBase64(await abdruck(token)), zugang, jetzt, stark ? 1 : 0),
+			'INSERT INTO sitzungen (abdruck, zugang, erstellt, gesehen, stark, geraet) VALUES (?1, ?2, ?3, ?3, ?4, ?5)'
+		).bind(
+			alsBase64(await abdruck(token)),
+			zugang,
+			jetzt,
+			stark ? 1 : 0,
+			geraetAus(c.req.header('User-Agent'))
+		),
 		// Bei der Gelegenheit aufräumen: Abgelaufenes bleibt nicht liegen.
 		c.env.DB.prepare('DELETE FROM sitzungen WHERE gesehen <= ?1 OR erstellt <= ?2').bind(
 			jetzt - RUHE_MS,
@@ -491,6 +498,71 @@ export async function starkBestaetigt(c: Context<MitPfeffer>): Promise<
 	const absage = (await faktorStand(c.env.DB, z.id)).aktiv && (await codePruefen(c, z.id, d.code));
 	return absage || { z, d };
 }
+/** Neues Passwort. Danach gilt nur noch diese Sitzung: Vielleicht kannte jemand das alte. */
+konto.post('/passwort', async (c) => {
+	const r = await starkBestaetigt(c);
+	if (r instanceof Response) return r;
+	const salz = ausBase64(r.d.neuSalz, SALZ_BYTES);
+	const neu = ausBase64(r.d.neuSchluessel, SCHLUESSEL_BYTES);
+	if (!salz || !neu) return c.json({ fehler: 'ungültig' }, 400);
+	const db = c.env.DB;
+	const wert = alsBase64(await pruefwert(c.get('pfeffer'), r.z.id, neu));
+	await db.batch([
+		db
+			.prepare(
+				'UPDATE zugaenge SET salz = ?2, verfahren = ?3, pruefwert = ?4, pfeffer = ?5 WHERE id = ?1'
+			)
+			.bind(r.z.id, alsBase64(salz), JSON.stringify(VERFAHREN), wert, PFEFFER_FASSUNG),
+		...(await andereBeenden(c, r.z.id))
+	]);
+	return c.json({ ok: true });
+});
+
+const hierAbdruck = async (c: Context<MitPfeffer>) =>
+	alsBase64(await abdruck(getCookie(c, COOKIE, 'host')!));
+/** Alles außer dieser Sitzung, auch angefangene Anmeldungen. */
+const andereBeenden = async (c: Context<MitPfeffer>, zugang: string) => [
+	c.env.DB.prepare('DELETE FROM halbe_anmeldungen WHERE zugang = ?1').bind(zugang),
+	c.env.DB.prepare('DELETE FROM sitzungen WHERE zugang = ?1 AND abdruck <> ?2').bind(
+		zugang,
+		await hierAbdruck(c)
+	)
+];
+const sitzungenVon = async (c: Context<MitPfeffer>, zugang: string) => {
+	const jetzt = Date.now();
+	const r = await c.env.DB.prepare(
+		`SELECT abdruck AS id, geraet, erstellt, gesehen, abdruck = ?2 AS hier FROM sitzungen
+		WHERE zugang = ?1 AND gesehen > ?3 AND erstellt > ?4 ORDER BY hier DESC, gesehen DESC LIMIT 100`
+	)
+		.bind(zugang, await hierAbdruck(c), jetzt - RUHE_MS, jetzt - HOECHSTENS_MS)
+		.all<{ id: string; geraet: string; erstellt: number; gesehen: number; hier: number }>();
+	return r.results.map((s) => ({ ...s, hier: !!s.hier }));
+};
+
+/** `id` ist nur der Abdruck: Damit kann sich niemand einloggen. */
+konto.get('/sitzungen', async (c) => {
+	const z = await zugangAus(c as unknown as Context<App>);
+	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	return c.json({ sitzungen: await sitzungenVon(c, z.id) });
+});
+
+/** Ein anderes Gerät ausloggen, ohne `id` alle anderen. Nimmt nur Zugang weg, darum ohne Passwort. */
+konto.post('/sitzungen/beenden', async (c) => {
+	const z = await zugangAus(c as unknown as Context<App>);
+	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	const { id } = await daten(c as unknown as Context<App>);
+	await c.env.DB.batch(
+		id === undefined
+			? await andereBeenden(c, z.id)
+			: [
+					c.env.DB.prepare(
+						'DELETE FROM sitzungen WHERE abdruck = ?1 AND zugang = ?2 AND abdruck <> ?3'
+					).bind(String(id), z.id, await hierAbdruck(c))
+				]
+	);
+	return c.json({ sitzungen: await sitzungenVon(c, z.id) });
+});
+
 /** Die eigene Adresse, von `index.ts` schon geprüft. Passkeys gelten nur für sie. */
 const herkunft = (c: Context<MitPfeffer>) => c.req.header('Origin')!;
 

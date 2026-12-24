@@ -221,7 +221,11 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				punkte: [
 					{
 						titel: 'Konto',
-						text: 'Name, E-Mail-Adresse, Kontoart, Rollen und offene Anfragen an eine Gruppe. Das Passwort nur als Prüfwert (Hash), nie im Klartext. Bei einer Einladung kann die Leitung dazuschreiben, für wen sie ist.'
+						text: 'Name, E-Mail-Adresse, Kontoart, Rollen und offene Anfragen an eine Gruppe. Das Passwort nur als Prüfwert (Hash), nie im Klartext. Bei einer Einladung kann die Leitung dazuschreiben, für wen sie ist. Mitglieder, die sich ab 14 selbst registrieren, geben ihr Geburtsdatum an.'
+					},
+					{
+						titel: 'Eingeloggte Geräte',
+						text: 'Seit wann und zuletzt wann ein Gerät eingeloggt ist, mit grober Bezeichnung wie „Firefox auf Windows“. So kannst du fremde Geräte erkennen und ausloggen.'
 					},
 					{
 						titel: 'Kinder und Jugendliche',
