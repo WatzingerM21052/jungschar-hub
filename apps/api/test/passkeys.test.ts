@@ -349,11 +349,14 @@ describe('Löschen', () => {
 		expect([await b.drin(), await c.drin()]).toEqual([true, false]);
 		expect((await rein(browser(), g)).status).toBe(401);
 	});
-	it('mit dem Test-Code neu angelegt: Alte Passkeys gelten nicht mehr', async () => {
-		const { g } = await mitPasskey();
-		await konto('neu@example.org');
-		expect((await rein(browser(), g)).status).toBe(401);
-	});
+	// Auch mit derselben E-Mail: So setzt man ein vergessenes Passwort neu.
+	for (const email of ['test@example.org', 'neu@example.org'])
+		it(`mit dem Test-Code neu angelegt (${email}): Alte Passkeys gelten nicht mehr`, async () => {
+			const { g } = await mitPasskey();
+			const b = await konto(email);
+			expect((await rein(browser(), g)).status).toBe(401);
+			expect((await b.ruf('/passkeys')).d.passkeys).toEqual([]);
+		});
 	it('Namen bleiben kurz und lesbar', () => {
 		expect(nameForm('  PC\u0000\u202e im Büro ')).toBe('PC im Büro');
 		expect(nameForm('x'.repeat(99))).toHaveLength(40);

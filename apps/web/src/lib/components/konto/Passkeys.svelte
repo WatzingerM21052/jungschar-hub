@@ -64,6 +64,7 @@
 		mitCode = faktor.aktiv;
 		ziel = p;
 		name = geraeteName(navigator.userAgent);
+		fehler = '';
 		schritt = s;
 		dialog?.showModal();
 	}

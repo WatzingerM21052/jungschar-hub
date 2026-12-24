@@ -489,9 +489,23 @@ test('Passkey: einrichten, am zweiten Gerät ohne Passwort einloggen, löschen',
 	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
 
 	await a.goto('/konto');
-	await a.getByRole('button', { name: 'Passkey einrichten' }).click();
+	// Mit eingeschaltetem zweitem Faktor, wie bei echten Konten.
+	await a.getByRole('button', { name: 'Zweiten Faktor einrichten' }).click();
 	const dialog = a.getByRole('dialog');
 	await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+	await dialog.getByRole('button', { name: 'Weiter' }).click();
+	const geheimnis = (await dialog.locator('code').textContent({ timeout: 20_000 }))!;
+	await dialog.getByLabel('Code aus der App').fill(await appCode(geheimnis));
+	await dialog.getByRole('button', { name: 'Einschalten' }).click();
+	await expect(dialog.getByRole('listitem')).toHaveCount(10);
+	const notfall = (await dialog.getByRole('listitem').first().textContent())!;
+	await dialog.getByRole('button', { name: 'Ich habe sie aufgehoben' }).click();
+
+	await a.getByRole('button', { name: 'Passkey einrichten' }).click();
+	await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+	await dialog.getByRole('button', { name: 'Weiter' }).click();
+	await expect(dialog.getByText('Bitte gib Passwort und Code ein.')).toBeVisible();
+	await dialog.getByLabel('Code aus der App oder Notfallcode').fill(await appCode(geheimnis, 1));
 	await dialog.getByRole('button', { name: 'Weiter' }).click();
 	await dialog.getByLabel('Name').fill('Mein Gerät', { timeout: 20_000 });
 	// Finger nicht erkannt: Man kann es gleich noch einmal versuchen.
@@ -509,6 +523,7 @@ test('Passkey: einrichten, am zweiten Gerät ohne Passwort einloggen, löschen',
 	// Derselbe Passkey aus dem Passwortmanager am zweiten Gerät.
 	const [passkey] = await sa.kopieVon();
 	await sb.dazu(passkey);
+	// Kein Schritt für den Code: Der Passkey zählt als beides.
 	await knopf.click();
 	await expect(b.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
 	await b.goto('/konto');
@@ -517,6 +532,7 @@ test('Passkey: einrichten, am zweiten Gerät ohne Passwort einloggen, löschen',
 	await b.getByRole('button', { name: 'Löschen: Mein Gerät' }).click();
 	const weg = b.getByRole('dialog');
 	await weg.getByLabel('Dein Passwort').fill(PASSWORT);
+	await weg.getByLabel('Code aus der App oder Notfallcode').fill(notfall);
 	await weg.getByRole('button', { name: 'Löschen' }).click();
 	await expect(b.getByRole('button', { name: 'Passkey einrichten', exact: true })).toBeVisible({
 		timeout: 20_000
