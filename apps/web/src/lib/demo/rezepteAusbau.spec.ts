@@ -99,6 +99,8 @@ describe('Bild und Ähnliche', () => {
 		expect(bild('Grillabend mit Kartoffelsalat')).toBe('grill');
 		expect(bild('Kaiserschmarrn mit Apfelmus')).toBe('suess');
 		expect(bild('Gemüsecurry mit Reis')).toBe('topf');
+		expect(bild('Palatschinken mit Marmelade')).toBe('palatschinken');
+		expect(bild('Würstel mit Semmel')).toBe('wuerstel');
 		expect(bild('Wanderjause')).toBe('jause');
 		expect(bild('Irgendwas', ['Frühstück' as never])).toBe('fruehstueck');
 		expect(bild('Irgendwas')).toBe('topf');
