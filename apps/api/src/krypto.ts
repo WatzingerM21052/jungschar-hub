@@ -34,7 +34,8 @@ export async function gleicherText(a: string, b: string): Promise<boolean> {
 }
 
 /** Für jeden Zweck ein eigenes Etikett, damit kein Wert für etwas anderes gilt. */
-export type Zweck = 'passwort' | 'salz' | 'bremse' | 'faktor' | 'notfall' | 'aufgabe' | 'einladung';
+export type Zweck =
+	'passwort' | 'salz' | 'bremse' | 'faktor' | 'notfall' | 'aufgabe' | 'einladung' | 'notfallkarte';
 export type Pfeffer = (zweck: Zweck, inhalt: string) => Promise<Uint8Array>;
 
 /** HMAC-SHA-256 mit dem Geheimnis PFEFFER. `null`: nicht oder falsch eingerichtet. */
@@ -52,4 +53,41 @@ export async function pfefferAus(geheimnis: string | undefined): Promise<Pfeffer
 		new Uint8Array(
 			await crypto.subtle.sign('HMAC', schluessel, text.encode(`${zweck}\n${inhalt}`))
 		);
+}
+
+const IV_BYTES = 12;
+const aesKey = async (pfeffer: Pfeffer, zweck: Zweck, id: string) =>
+	crypto.subtle.importKey('raw', new Uint8Array(await pfeffer(zweck, id)), 'AES-GCM', false, [
+		'encrypt',
+		'decrypt'
+	]);
+const gebunden = (iv: Uint8Array<ArrayBuffer>, id: string) => ({
+	name: 'AES-GCM',
+	iv,
+	additionalData: text.encode(id)
+});
+
+/** AES-256-GCM. Schlüssel und Inhalt hängen an `id`: In einer anderen Zeile ist der Wert unlesbar. */
+export async function verschluesseln(
+	pfeffer: Pfeffer,
+	zweck: Zweck,
+	id: string,
+	klar: Uint8Array<ArrayBuffer>
+): Promise<string> {
+	const iv = zufall(IV_BYTES);
+	const zu = await crypto.subtle.encrypt(gebunden(iv, id), await aesKey(pfeffer, zweck, id), klar);
+	return `${alsBase64(iv)}.${alsBase64(new Uint8Array(zu))}`;
+}
+/** Wirft, wenn der Wert verändert wurde oder zu einer anderen `id` gehört. */
+export async function entschluesseln(
+	pfeffer: Pfeffer,
+	zweck: Zweck,
+	id: string,
+	wert: string
+): Promise<Uint8Array<ArrayBuffer>> {
+	const [iv, zu] = wert.split('.').map((x) => Uint8Array.from(atob(x), (z) => z.charCodeAt(0)));
+	if (iv?.length !== IV_BYTES || !zu) throw new Error('unlesbar');
+	return new Uint8Array(
+		await crypto.subtle.decrypt(gebunden(iv, id), await aesKey(pfeffer, zweck, id), zu)
+	);
 }

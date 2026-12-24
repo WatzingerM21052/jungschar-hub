@@ -2,6 +2,8 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { Hono, type Context } from 'hono';
 import { anschluss, EINLADUNG, versuchen, zuruecknehmen } from './bremse';
 import type { App } from './index';
+import { kindName } from './kinder';
+import { tagVor } from './kindrechte';
 import {
 	daten as datenAus,
 	emailForm,
@@ -85,9 +87,18 @@ type Gefunden = {
 	rolle: RollenArt | '';
 	gruppe: string;
 	gruppenname: string;
+	/** Gilt die Einladung für ein bestimmtes Kind? */
+	kind: string | null;
+	kindname: string;
 	bis: number;
 };
 const GILT = 'einloesung IS NULL AND bis > ?2';
+/** Seit dem Einladen kann das Kind gesperrt, in einer anderen Gruppe oder schon verbunden sein. */
+const KIND_GILT = `(kind IS NULL OR EXISTS (
+	SELECT 1 FROM kinder k JOIN kind_gruppen kg ON kg.kind = k.id
+	WHERE k.id = einladungen.kind AND k.raum = einladungen.raum AND k.status = 'aktiv'
+		AND kg.gruppe = einladungen.gruppe AND (einladungen.rolle <> 'jugend'
+			OR NOT EXISTS (SELECT 1 FROM kind_konten s WHERE s.kind = k.id AND s.art = 'selbst'))))`;
 
 /** Sucht hinter der Bremse. Unbekannt, abgelaufen und schon verwendet klingen gleich. */
 async function suchen(c: Context<MitPfeffer>, eingabe: unknown): Promise<Gefunden | Response> {
@@ -105,8 +116,9 @@ async function suchen(c: Context<MitPfeffer>, eingabe: unknown): Promise<Gefunde
 		code &&
 		(await db
 			.prepare(
-				`SELECT e.pruefwert, e.raum, e.art, e.rolle, e.gruppe, coalesce(g.name, '') AS gruppenname, e.bis
-				FROM einladungen e LEFT JOIN gruppen g ON g.id = e.gruppe
+				`SELECT e.pruefwert, e.raum, e.art, e.rolle, e.gruppe, coalesce(g.name, '') AS gruppenname, e.bis,
+					e.kind, coalesce(k.vorname, '') AS kindname
+				FROM einladungen e LEFT JOIN gruppen g ON g.id = e.gruppe LEFT JOIN kinder k ON k.id = e.kind
 				WHERE e.pruefwert = ?1 AND e.${GILT.replace(' AND ', ' AND e.')}`
 			)
 			.bind(await wertVon(c.get('pfeffer'), code), jetzt)
@@ -120,19 +132,32 @@ async function suchen(c: Context<MitPfeffer>, eingabe: unknown): Promise<Gefunde
  * Schritte zum Einlösen für `zugang`. Alles Weitere hängt am ersten Schritt:
  * Kommen zwei gleichzeitig, bekommt nur einer etwas.
  */
-function einloesen(db: D1Database, e: Gefunden, wer: string, als: string, jetzt: number) {
+function einloesen(
+	db: D1Database,
+	e: Gefunden,
+	wer: string,
+	als: Als | null,
+	kind: KindName,
+	jetzt: number
+) {
 	const einloesung = crypto.randomUUID();
 	if (e.art === 'person')
 		return {
 			anspruch: db
-				.prepare(`UPDATE einladungen SET einloesung = ?3 WHERE pruefwert = ?1 AND ${GILT}`)
+				.prepare(
+					`UPDATE einladungen SET einloesung = ?3 WHERE pruefwert = ?1 AND ${GILT} AND ${KIND_GILT}`
+				)
 				.bind(e.pruefwert, jetzt, einloesung),
 			quelle: 'FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2',
 			werte: [e.pruefwert, einloesung] as const,
 			danach: db
 				.prepare(
-					`INSERT OR IGNORE INTO rollen (zugang, art, gruppe, erstellt)
-					SELECT ?3, rolle, gruppe, ?4 FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2`
+					e.kind
+						? `INSERT OR IGNORE INTO kind_konten (kind, zugang, art, erstellt)
+							SELECT kind, ?3, CASE rolle WHEN 'jugend' THEN 'selbst' ELSE 'eltern' END, ?4
+							FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2`
+						: `INSERT OR IGNORE INTO rollen (zugang, art, gruppe, erstellt)
+							SELECT ?3, rolle, gruppe, ?4 FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2`
 				)
 				.bind(e.pruefwert, einloesung, wer, jetzt)
 		};
@@ -143,16 +168,24 @@ function einloesen(db: D1Database, e: Gefunden, wer: string, als: string, jetzt:
 		werte: [e.pruefwert, jetzt] as const,
 		danach: db
 			.prepare(
-				`INSERT OR IGNORE INTO anfragen (id, zugang, art, gruppe, erstellt)
-				SELECT ?3, ?4, ?5, gruppe, ?2 FROM einladungen
+				`INSERT OR IGNORE INTO anfragen (id, zugang, art, gruppe, erstellt, vorname, nachname)
+				SELECT ?3, ?4, ?5, gruppe, ?2, ?6, ?7 FROM einladungen
 				WHERE pruefwert = ?1 AND ${GILT} AND ${platz}
 					AND EXISTS (SELECT 1 FROM zugaenge WHERE id = ?4)`
 			)
-			.bind(e.pruefwert, jetzt, crypto.randomUUID(), wer, als)
+			.bind(e.pruefwert, jetzt, crypto.randomUUID(), wer, als, kind.vorname, kind.nachname)
 	};
 }
 /** Mit Gruppen-Code sagt die Person selbst, ob sie Elternteil oder ab 14 selbst dabei ist. */
-const alsAus = (x: unknown) => (x === 'eltern' || x === 'jugend' ? x : null);
+type Als = 'eltern' | 'jugend';
+const alsAus = (x: unknown): Als | null => (x === 'eltern' || x === 'jugend' ? x : null);
+type KindName = { vorname: string; nachname: string };
+/** Beim Gruppen-Code gehört dazu, um wen es geht. Die Leitung ordnet danach zu, nie der Server. */
+const kindAus = (d: Record<string, unknown>): KindName | null => {
+	const [vorname, nachname] = [kindName(d.vorname), kindName(d.nachname)];
+	return vorname && nachname ? { vorname, nachname } : null;
+};
+const OHNE_KIND: KindName = { vorname: '', nachname: '' };
 
 export const einladung = new Hono<MitPfeffer>();
 einladung.use('*', klein, mitPfeffer);
@@ -160,8 +193,8 @@ einladung.use('*', klein, mitPfeffer);
 einladung.post('/ansehen', async (c) => {
 	const e = await suchen(c, (await daten(c)).code);
 	if (e instanceof Response) return e;
-	const { art, rolle, gruppenname, bis } = e;
-	return c.json({ art, rolle, gruppenname, bis });
+	const { art, rolle, gruppenname, kindname, bis } = e;
+	return c.json({ art, rolle, gruppenname, kindname, bis });
 });
 
 einladung.post('/registrieren', async (c) => {
@@ -171,10 +204,11 @@ einladung.post('/registrieren', async (c) => {
 	const salz = ausBase64(d.salz, SALZ_BYTES);
 	const schluessel = ausBase64(d.schluessel, SCHLUESSEL_BYTES);
 	const als = alsAus(d.als);
+	const kind = kindAus(d);
 	if (!email || !name || !salz || !schluessel) return c.json({ fehler: 'ungültig' }, 400);
 	const e = await suchen(c, d.code);
 	if (e instanceof Response) return e;
-	if (e.art === 'gruppe' && !als) return c.json({ fehler: 'ungültig' }, 400);
+	if (e.art === 'gruppe' && !(als && kind)) return c.json({ fehler: 'ungültig' }, 400);
 
 	const db = c.env.DB;
 	const vergeben = () => db.prepare('SELECT 1 FROM zugaenge WHERE email = ?1').bind(email).first();
@@ -182,7 +216,7 @@ einladung.post('/registrieren', async (c) => {
 	const jetzt = Date.now();
 	const id = crypto.randomUUID();
 	const wert = alsBase64(await pruefwert(c.get('pfeffer'), id, schluessel));
-	const s = einloesen(db, e, id, als ?? '', jetzt);
+	const s = einloesen(db, e, id, als, kind ?? OHNE_KIND, jetzt);
 	const konto = db
 		.prepare(
 			`INSERT INTO zugaenge (id, email, name, raum, salz, verfahren, pruefwert, pfeffer, erstellt)
@@ -222,17 +256,28 @@ einladung.post('/annehmen', async (c) => {
 	const e = await suchen(c, d.code);
 	if (e instanceof Response) return e;
 	const als = alsAus(d.als);
-	if (e.art === 'gruppe' && !als) return c.json({ fehler: 'ungültig' }, 400);
+	const kind = kindAus(d);
+	if (e.art === 'gruppe' && !(als && kind)) return c.json({ fehler: 'ungültig' }, 400);
 	const db = c.env.DB;
 	const schon = await db
 		.prepare(
-			`SELECT 1 FROM rollen WHERE zugang = ?1 AND art = ?2 AND gruppe = ?3
-			UNION ALL SELECT 1 FROM anfragen WHERE zugang = ?1 AND art = ?2 AND gruppe = ?3`
+			e.kind
+				? 'SELECT 1 FROM kind_konten WHERE zugang = ?1 AND kind = ?2'
+				: e.art === 'person'
+					? 'SELECT 1 FROM rollen WHERE zugang = ?1 AND art = ?2 AND gruppe = ?3'
+					: `SELECT 1 FROM anfragen
+						WHERE zugang = ?1 AND art = ?2 AND gruppe = ?3 AND vorname = ?4 AND nachname = ?5`
 		)
-		.bind(z.id, e.art === 'person' ? e.rolle : als, e.gruppe)
+		.bind(
+			...(e.kind
+				? [z.id, e.kind]
+				: e.art === 'person'
+					? [z.id, e.rolle, e.gruppe]
+					: [z.id, als, e.gruppe, kind!.vorname, kind!.nachname])
+		)
 		.first();
 	if (schon) return c.json({ fehler: 'schon-dabei' }, 409);
-	const s = einloesen(db, e, z.id, als ?? '', Date.now());
+	const s = einloesen(db, e, z.id, als, kind ?? OHNE_KIND, Date.now());
 	const r = await db.batch([...(s.anspruch ? [s.anspruch] : []), s.danach]);
 	return r.at(-1)!.meta.changes
 		? c.json({ ok: true })
@@ -270,15 +315,16 @@ leitung.get('/', async (c) => {
 	const [einladungen, anfragen, konten] = await Promise.all([
 		db
 			.prepare(
-				`SELECT id, art, rolle, gruppe, fuer, bis FROM einladungen
-				WHERE raum = ?1 AND ${GILT} AND (?3 OR von = ?4 OR (art = 'gruppe' AND gruppe IN (SELECT value FROM json_each(?5))))
+				`SELECT id, art, rolle, gruppe, fuer, bis,
+					coalesce((SELECT vorname || ' ' || nachname FROM kinder WHERE id = kind), '') AS kindname
+				FROM einladungen WHERE raum = ?1 AND ${GILT} AND (?3 OR von = ?4 OR (art = 'gruppe' AND gruppe IN (SELECT value FROM json_each(?5))))
 				ORDER BY erstellt DESC LIMIT 300`
 			)
 			.bind(raum, Date.now(), admin ? 1 : 0, id, ids)
 			.all(),
 		db
 			.prepare(
-				`SELECT a.id, a.art, a.gruppe, a.erstellt, z.name, z.email FROM anfragen a
+				`SELECT a.id, a.art, a.gruppe, a.erstellt, a.vorname, a.nachname, z.name, z.email FROM anfragen a
 				JOIN zugaenge z ON z.id = a.zugang
 				WHERE z.raum = ?1 AND a.gruppe IN (SELECT value FROM json_each(?2))
 				ORDER BY a.erstellt LIMIT 300`
@@ -325,14 +371,29 @@ leitung.post('/einladen', async (c) => {
 	if (gruppe && !(await gruppenVon(c)).some((g) => g.id === gruppe)) return nein(c);
 	const db = c.env.DB;
 	const { id: von, raum } = c.get('ich');
+	const kind = d.kind === undefined ? null : String(d.kind);
+	if (kind !== null) {
+		const k =
+			(rolle === 'eltern' || rolle === 'jugend') &&
+			(await db
+				.prepare(
+					`SELECT k.geburtsdatum FROM kinder k JOIN kind_gruppen kg ON kg.kind = k.id
+					WHERE k.id = ?1 AND k.raum = ?2 AND k.status = 'aktiv' AND kg.gruppe = ?3`
+				)
+				.bind(kind, raum, gruppe)
+				.first<{ geburtsdatum: string | null }>());
+		if (!k) return nein(c);
+		if (rolle === 'jugend' && k.geburtsdatum && k.geburtsdatum > tagVor(14))
+			return c.json({ fehler: 'zu-jung' }, 409);
+	}
 	const code = alsUrl(zufall(32));
 	const jetzt = Date.now();
 	const r = await db.batch([
 		aufraeumen(db, jetzt),
 		db
 			.prepare(
-				`INSERT INTO einladungen (id, raum, pruefwert, art, rolle, gruppe, fuer, von, erstellt, bis)
-				SELECT ?1, ?2, ?3, 'person', ?4, ?5, ?6, ?7, ?8, ?9
+				`INSERT INTO einladungen (id, raum, pruefwert, art, rolle, gruppe, fuer, von, erstellt, bis, kind)
+				SELECT ?1, ?2, ?3, 'person', ?4, ?5, ?6, ?7, ?8, ?9, ?10
 				WHERE (SELECT count(*) FROM einladungen WHERE von = ?7) < ${EINLADUNGEN_HOECHSTENS}`
 			)
 			.bind(
@@ -344,7 +405,8 @@ leitung.post('/einladen', async (c) => {
 				fuer,
 				von,
 				jetzt,
-				jetzt + GUELTIG_MS
+				jetzt + GUELTIG_MS,
+				kind
 			)
 	]);
 	return r[1].meta.changes
@@ -381,7 +443,10 @@ leitung.post('/gruppencode', async (c) => {
 				jetzt + GUELTIG_MS
 			)
 	]);
-	return c.json({ code: code.replace(/(.{5})(?=.)/g, '$1-'), bis: jetzt + GUELTIG_MS });
+	return c.json({
+		code: code.replace(/(.{5})(?=.)/g, '$1-'),
+		bis: jetzt + GUELTIG_MS
+	});
 });
 
 leitung.post('/zurueckziehen', async (c) => {
@@ -402,44 +467,91 @@ leitung.post('/zurueckziehen', async (c) => {
 	return c.json({ ok: true });
 });
 
-/** Bestätigen gibt die Rolle. Ablehnen löscht ein Konto, das sonst nichts hat: Niemand braucht es. */
+/**
+ * Bestätigen verbindet das Konto mit einem Kind: mit einem, das die Leitung aus
+ * ihrer Gruppe auswählt, sonst wird es neu angelegt. Ablehnen löscht ein Konto,
+ * das sonst nichts hat: Niemand braucht es.
+ */
 leitung.post('/anfrage', async (c) => {
 	const d = await daten(c as unknown as Context<MitPfeffer>);
 	const db = c.env.DB;
 	const id = String(d.id);
+	const { raum } = c.get('ich');
 	const a = await db
 		.prepare(
-			`SELECT a.zugang, a.gruppe FROM anfragen a JOIN zugaenge z ON z.id = a.zugang
+			`SELECT a.zugang, a.art, a.gruppe, a.vorname FROM anfragen a JOIN zugaenge z ON z.id = a.zugang
 			WHERE a.id = ?1 AND z.raum = ?2`
 		)
-		.bind(id, c.get('ich').raum)
-		.first<{ zugang: string; gruppe: string }>();
+		.bind(id, raum)
+		.first<{ zugang: string; art: Als; gruppe: string; vorname: string }>();
 	if (!a || !darfGruppe(c.get('rollen'), a.gruppe)) return nein(c);
 	if (typeof d.annehmen !== 'boolean') return c.json({ fehler: 'ungültig' }, 400);
 	const weg = db.prepare('DELETE FROM anfragen WHERE id = ?1').bind(id);
-	await db.batch(
-		d.annehmen
+	if (!d.annehmen) {
+		await db.batch([
+			weg,
+			db
+				.prepare(
+					`DELETE FROM zugaenge WHERE id = ?1 AND testkonto = 0
+						AND NOT EXISTS (SELECT 1 FROM rollen WHERE zugang = ?1)
+						AND NOT EXISTS (SELECT 1 FROM kind_konten WHERE zugang = ?1)
+						AND NOT EXISTS (SELECT 1 FROM anfragen WHERE zugang = ?1)`
+				)
+				.bind(a.zugang)
+		]);
+		return c.json({ ok: true });
+	}
+	const jetzt = Date.now();
+	const kind = d.kind === undefined ? crypto.randomUUID() : String(d.kind);
+	if (d.kind !== undefined) {
+		const k = await db
+			.prepare(
+				`SELECT k.geburtsdatum, EXISTS (SELECT 1 FROM kind_konten s WHERE s.kind = k.id AND s.art = 'selbst') AS selbst
+				FROM kinder k JOIN kind_gruppen kg ON kg.kind = k.id
+				WHERE k.id = ?1 AND k.raum = ?2 AND k.status = 'aktiv' AND kg.gruppe = ?3`
+			)
+			.bind(kind, raum, a.gruppe)
+			.first<{ geburtsdatum: string | null; selbst: number }>();
+		if (!k) return nein(c);
+		if (a.art === 'jugend' && k.selbst) return c.json({ fehler: 'schon-verbunden' }, 409);
+		if (a.art === 'jugend' && k.geburtsdatum && k.geburtsdatum > tagVor(14))
+			return c.json({ fehler: 'zu-jung' }, 409);
+	} else if (!a.vorname) return c.json({ fehler: 'kind-waehlen' }, 409);
+	// Alles hängt an der Anfrage: Beantworten zwei sie gleichzeitig, entsteht nur ein Kind.
+	const neu =
+		d.kind === undefined
 			? [
 					db
 						.prepare(
-							`INSERT OR IGNORE INTO rollen (zugang, art, gruppe, erstellt)
-							SELECT zugang, art, gruppe, ?2 FROM anfragen WHERE id = ?1`
+							`INSERT INTO kinder (id, raum, vorname, nachname, erstellt)
+							SELECT ?2, ?3, vorname, nachname, ?4 FROM anfragen WHERE id = ?1`
 						)
-						.bind(id, Date.now()),
-					weg
-				]
-			: [
-					weg,
+						.bind(id, kind, raum, jetzt),
 					db
 						.prepare(
-							`DELETE FROM zugaenge WHERE id = ?1 AND testkonto = 0
-								AND NOT EXISTS (SELECT 1 FROM rollen WHERE zugang = ?1)
-								AND NOT EXISTS (SELECT 1 FROM anfragen WHERE zugang = ?1)`
+							`INSERT INTO kind_gruppen (kind, gruppe) SELECT ?2, gruppe FROM anfragen WHERE id = ?1`
 						)
-						.bind(a.zugang)
+						.bind(id, kind)
 				]
-	);
-	return c.json({ ok: true });
+			: [];
+	await db.batch([
+		...neu,
+		db
+			.prepare(
+				`INSERT OR IGNORE INTO kind_konten (kind, zugang, art, erstellt)
+				SELECT ?2, zugang, CASE art WHEN 'jugend' THEN 'selbst' ELSE 'eltern' END, ?3
+				FROM anfragen WHERE id = ?1`
+			)
+			.bind(id, kind, jetzt),
+		db
+			.prepare(
+				`INSERT INTO zugriffe (id, raum, zugang, aktion, kind, am)
+				SELECT ?2, ?3, ?4, 'anmeldung-bestaetigt', ?5, ?6 FROM anfragen WHERE id = ?1`
+			)
+			.bind(id, crypto.randomUUID(), raum, c.get('ich').id, kind, jetzt),
+		weg
+	]);
+	return c.json({ ok: true, kind });
 });
 
 /** Konto löschen: nur der Admin, mit Passwort und Code. Sitzungen, Rollen und Passkeys gehen mit. */

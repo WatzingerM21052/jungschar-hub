@@ -201,7 +201,7 @@ konto.get('/', async (c) => {
 	const z = await zugangAus(c as unknown as Context<App>);
 	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
 	const db = c.env.DB;
-	const [faktor, rollen, anfragen] = await Promise.all([
+	const [faktor, rollen, anfragen, kinder] = await Promise.all([
 		faktorStand(db, z.id),
 		db
 			.prepare(
@@ -216,7 +216,14 @@ konto.get('/', async (c) => {
 				WHERE a.zugang = ?1 ORDER BY g.name`
 			)
 			.bind(z.id)
-			.all<{ art: string; gruppenname: string }>()
+			.all<{ art: string; gruppenname: string }>(),
+		db
+			.prepare(
+				`SELECT k.id, k.vorname, kk.art FROM kind_konten kk JOIN kinder k ON k.id = kk.kind
+				WHERE kk.zugang = ?1 ORDER BY k.vorname, k.id`
+			)
+			.bind(z.id)
+			.all<{ id: string; vorname: string; art: string }>()
 	]);
 	const { email, name, testkonto, stark } = z;
 	return c.json({
@@ -226,7 +233,8 @@ konto.get('/', async (c) => {
 		stark,
 		faktor,
 		rollen: rollen.results,
-		anfragen: anfragen.results
+		anfragen: anfragen.results,
+		kinder: kinder.results
 	});
 });
 

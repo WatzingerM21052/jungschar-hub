@@ -25,7 +25,9 @@ afterAll(() => schliessen());
 beforeEach(async () => {
 	vi.useRealTimers();
 	await db.batch(
-		['zugaenge', 'fehlversuche', 'saetze', 'raeume'].map((t) => db.prepare(`DELETE FROM ${t}`))
+		['zugaenge', 'fehlversuche', 'saetze', 'raeume', 'kinder', 'zugriffe'].map((t) =>
+			db.prepare(`DELETE FROM ${t}`)
+		)
 	);
 });
 
@@ -64,13 +66,17 @@ const staerken = (email: string) =>
 		)
 		.bind(email)
 		.run();
+/** Um wen es geht: Pflicht beim Gruppen-Code. */
+const KIND = { vorname: 'Lena', nachname: 'Muster' };
 const zahl = (tabelle: string) =>
 	db.prepare(`SELECT count(*) AS n FROM ${tabelle}`).first<number>('n');
 
 async function admin(): Promise<Geraet> {
 	const g = geraet();
 	const daten = { email: 'admin@example.org', salz: b64(3, 16), schluessel: b64(1) };
-	await g.ruf('/api/konto/einrichten', daten, { Authorization: `Bearer ${CODE}` });
+	await g.ruf('/api/konto/einrichten', daten, {
+		Authorization: `Bearer ${CODE}`
+	});
 	await staerken('admin@example.org');
 	return g;
 }
@@ -216,7 +222,14 @@ describe('Gruppen-Code', () => {
 		const gl = await person(a, 'gl', 'Gabi', 'fuechse');
 		const code = await gruppencode(gl);
 		const g = geraet();
-		expect((await registrieren(g, code.toLowerCase(), 'Eva', { als: 'eltern' })).status).toBe(200);
+		expect(
+			(
+				await registrieren(g, code.toLowerCase(), 'Eva', {
+					als: 'eltern',
+					...KIND
+				})
+			).status
+		).toBe(200);
 		expect((await g.ruf('/api/konto')).d).toMatchObject({
 			rollen: [],
 			anfragen: [{ art: 'eltern', gruppenname: 'Füchse' }]
@@ -225,7 +238,8 @@ describe('Gruppen-Code', () => {
 		expect(anfragen).toMatchObject([{ name: 'Eva', email: 'eva@example.org', gruppe: 'fuechse' }]);
 		await gl.ruf('/api/leitung/anfrage', { id: anfragen[0].id, annehmen: true });
 		expect((await g.ruf('/api/konto')).d).toMatchObject({
-			rollen: [{ art: 'eltern', gruppe: 'fuechse' }],
+			rollen: [],
+			kinder: [{ vorname: 'Lena', art: 'eltern' }],
 			anfragen: []
 		});
 	});
@@ -233,9 +247,9 @@ describe('Gruppen-Code', () => {
 		const a = await admin();
 		const code = await gruppencode(a);
 		const neu = geraet();
-		await registrieren(neu, code, 'Eva', { als: 'eltern' });
+		await registrieren(neu, code, 'Eva', { als: 'eltern', ...KIND });
 		const alt = await person(a, 'eltern', 'Karl', 'wichtel');
-		await alt.ruf('/api/einladung/annehmen', { code, als: 'eltern' });
+		await alt.ruf('/api/einladung/annehmen', { code, als: 'eltern', ...KIND });
 		for (const x of (await a.ruf('/api/leitung')).d.anfragen)
 			expect((await a.ruf('/api/leitung/anfrage', { id: x.id, annehmen: false })).status).toBe(200);
 		expect((await neu.ruf('/api/konto')).status).toBe(401);
@@ -248,10 +262,10 @@ describe('Gruppen-Code', () => {
 		const a = await admin();
 		const alt = await gruppencode(a);
 		const neu = await gruppencode(a);
-		expect((await registrieren(geraet(), alt, 'Eva', { als: 'eltern' })).status).toBe(404);
+		expect((await registrieren(geraet(), alt, 'Eva', { als: 'eltern', ...KIND })).status).toBe(404);
 		expect((await registrieren(geraet(), neu, 'Eva')).status).toBe(400);
-		expect((await registrieren(geraet(), neu, 'Eva', { als: 'admin' })).status).toBe(400);
-		expect((await registrieren(geraet(), neu, 'Eva', { als: 'jugend' })).status).toBe(200);
+		expect((await registrieren(geraet(), neu, 'Eva', { als: 'admin', ...KIND })).status).toBe(400);
+		expect((await registrieren(geraet(), neu, 'Eva', { als: 'jugend', ...KIND })).status).toBe(200);
 	});
 	it('mehr als die Höchstzahl offener Anfragen geht nicht', async () => {
 		const code = await gruppencode(await admin());
@@ -266,11 +280,13 @@ describe('Gruppen-Code', () => {
 			.run();
 		await db
 			.prepare(
-				"INSERT INTO anfragen SELECT 'a' || id, id, 'eltern', 'fuechse', 0 FROM zugaenge WHERE id <> ?1"
+				"INSERT INTO anfragen (id, zugang, art, gruppe, erstellt) SELECT 'a' || id, id, 'eltern', 'fuechse', 0 FROM zugaenge WHERE id <> ?1"
 			)
 			.bind(id)
 			.run();
-		expect((await registrieren(geraet(), code, 'Eva', { als: 'eltern' })).status).toBe(404);
+		expect((await registrieren(geraet(), code, 'Eva', { als: 'eltern', ...KIND })).status).toBe(
+			404
+		);
 		expect(await zahl('anfragen')).toBe(ANFRAGEN_HOECHSTENS);
 	});
 	it('Durchprobieren wird gebremst, richtige Codes zählen nicht mit', async () => {
@@ -348,7 +364,7 @@ describe('Wer darf was', () => {
 			geraet(),
 			(await a.ruf('/api/leitung/gruppencode', { gruppe: 'wichtel' })).d.code,
 			'Eva',
-			{ als: 'eltern' }
+			{ als: 'eltern', ...KIND }
 		);
 		await link(a, 'eltern', 'fuechse');
 		const alles = (await a.ruf('/api/leitung')).d;
