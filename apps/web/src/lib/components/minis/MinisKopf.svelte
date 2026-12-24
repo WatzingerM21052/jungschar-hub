@@ -162,6 +162,18 @@
 		.text {
 			flex-basis: 0;
 		}
+		/* Der Satz bricht vor den Figuren um. */
+		.minis-kopf:not(.glas) .text > p {
+			max-width: 13.5rem;
+		}
+		.schleier {
+			background: linear-gradient(
+				90deg,
+				var(--flaeche-zart) 50%,
+				color-mix(in srgb, var(--flaeche-zart) 25%, transparent) 80%,
+				transparent 100%
+			);
+		}
 		/* Bild unten, nach oben weich auslaufend statt mit harter Kante. */
 		.band {
 			height: 90px;

@@ -481,7 +481,7 @@
 		height: 100%;
 		min-height: 60px;
 		box-sizing: border-box;
-		padding: 6px;
+		padding: 6px 2px;
 		border-radius: var(--radius-klein);
 		font-size: var(--text-etikett);
 		text-align: center;
@@ -579,8 +579,8 @@
 			background: linear-gradient(
 				90deg,
 				color-mix(in srgb, var(--papier) 0%, transparent) 0,
-				color-mix(in srgb, var(--papier) 0%, transparent) 210px,
-				var(--papier) 330px
+				color-mix(in srgb, var(--papier) 0%, transparent) 180px,
+				/* Ab hier stehen Name und Abzeichen: die Szene ist da schon weg. */ var(--papier) 296px
 			);
 		}
 		.initiale,

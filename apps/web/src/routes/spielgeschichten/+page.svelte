@@ -437,6 +437,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--abstand-2);
+		margin-bottom: var(--abstand-2);
 	}
 	.anzahl {
 		margin: var(--abstand-2) 0 var(--abstand-3);
