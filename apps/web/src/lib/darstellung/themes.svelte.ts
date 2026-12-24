@@ -2,7 +2,7 @@ import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 import { zeitAm, type Zeit } from '#lib/minis/kirchenjahr.ts';
 
 /**
- * Themes (Themes-Editor, Entwurf 6.12.): neun Farbkleider für die ganze App.
+ * Themes (Themes-Editor, Entwurf 6.12.): zwölf Farbkleider für die ganze App.
  * Die Werte stehen in `design/tokens.css` (Wald) und `design/themes.css`.
  * Die Wahl gilt für dieses Gerät (`localStorage`), ohne Speicher nur für die
  * Sitzung. Sie steht als `data-theme` am <html>; damit beim Laden nichts
@@ -11,7 +11,7 @@ import { zeitAm, type Zeit } from '#lib/minis/kirchenjahr.ts';
  * Das Theme „Kirchenjahr“ braucht die Zeit des Kirchenjahrs: Sie steht als
  * `data-kirchenzeit` am <html> und wird für den nächsten Start mitgespeichert.
  */
-export type ThemeGruppe = 'favorit' | 'neu';
+export type ThemeGruppe = 'favorit' | 'ruhig' | 'neu';
 
 type Eintrag = {
 	id: string;
@@ -117,6 +117,36 @@ export const THEMES = [
 		text: 'Alles wie Sticker im Heft: dicke Kontur, harter Schatten, die Sonne in der Ecke. Für alle, die es lustig mögen.',
 		gruppe: 'neu',
 		muster: ['#3a1f5c', '#c0265f', '#ffd23f', '#2bb673']
+	},
+	{
+		id: 'schlicht',
+		leiste: '#ffffff',
+		leisteDunkel: '#171c25',
+		name: 'Schlicht',
+		kurz: 'Grau und Tintenblau, ohne Bilder',
+		text: 'Zurückhaltend und elegant: ruhige Grautöne, nur Tintenblau als Akzent und hinten eine zarte Hügellinie statt der Landschaft.',
+		gruppe: 'ruhig',
+		muster: ['#ffffff', '#23457a', '#e3e9f3', '#7b8592']
+	},
+	{
+		id: 'kontrast',
+		leiste: '#000000',
+		leisteDunkel: '#000000',
+		name: 'Kontrast',
+		kurz: 'Besonders gut lesbar',
+		text: 'Schwarz auf Weiß, deutliche Ränder und etwas größere Schrift. Hilft bei Sehschwäche und am Handy in der prallen Sonne.',
+		gruppe: 'ruhig',
+		muster: ['#000000', '#003c96', '#ffd400', '#ffffff']
+	},
+	{
+		id: 'sternenlager',
+		leiste: '#1a2150',
+		leisteDunkel: '#0f1538',
+		name: 'Sternenlager',
+		kurz: 'Nachtblau und Laternengelb',
+		text: 'Wie ein Abend am Lagerplatz: tiefes Nachtblau, warmes Laternenlicht und kleine Sterne in der Navigation.',
+		gruppe: 'neu',
+		muster: ['#1a2150', '#3a45a0', '#ffc65c', '#f3f4fb']
 	}
 ] as const satisfies readonly Eintrag[];
 

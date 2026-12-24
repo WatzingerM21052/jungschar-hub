@@ -31,7 +31,9 @@
 
 <footer class="fusszeile">
 	{#if szene}
-		{#if theme() === 'wald'}<Wiesenkulisse />{:else}<WeltKulisse welt={theme()} />{/if}
+		{#if theme() === 'wald' || theme() === 'sternenlager'}<Wiesenkulisse />{:else}<WeltKulisse
+				welt={theme()}
+			/>{/if}
 	{/if}
 	<!--
 		Teil C (#145): drei Hügel mit Dunst nach hinten und Lichtkanten wie in den

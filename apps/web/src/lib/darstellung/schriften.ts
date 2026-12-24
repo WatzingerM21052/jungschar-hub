@@ -9,12 +9,12 @@
  * Die Wald-Schriften (DM Sans, DM Serif Display) lädt das Layout.
  */
 
-// Klar, Wald-Bento
+// Klar, Wald-Bento, Kontrast
 import '@fontsource/barlow/latin-400.css';
 import '@fontsource/barlow/latin-500.css';
 import '@fontsource/barlow/latin-700.css';
 import '@fontsource/barlow-semi-condensed/latin-700.css';
-// Kirchenjahr
+// Kirchenjahr; Plex auch für Schlicht
 import '@fontsource/cormorant-garamond/latin-700.css';
 import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-500.css';
@@ -25,7 +25,7 @@ import '@fontsource/patrick-hand/latin-400.css';
 import '@fontsource/zilla-slab/latin-700.css';
 import '@fontsource/nunito-sans/latin-400.css';
 import '@fontsource/nunito-sans/latin-700.css';
-// Alm
+// Alm; Fraunces auch für Sternenlager
 import '@fontsource/fraunces/latin-600.css';
 import '@fontsource/source-sans-3/latin-400.css';
 import '@fontsource/source-sans-3/latin-700.css';

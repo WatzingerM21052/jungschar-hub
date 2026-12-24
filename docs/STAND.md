@@ -14,6 +14,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Zuletzt erledigt
 
+- **25.12. (Drei neue Themes):** **Schlicht** (Grau und Tintenblau) und **Kontrast** (Schwarz auf Weiß, größere Schrift) zeigen statt Landschaft und Himmel nur eine zarte Hügellinie; **Sternenlager** (Nachtblau, Laternengelb) nutzt die Landschaft des Waldes. Damit gibt es zwölf Themes.
 - **24.12. (Rechte: Gruppen und Kinder):** Der Server prüft bei jeder Anfrage, wer welche Kinder sehen und ändern darf ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md)). Neue Seiten: `/konto/gruppen` für die Leitung, `/konto/kinder` für Familien mit verschlüsselter Notfallkarte. Beide zeigen nur Daten vom Server, nie die Testdaten.
 - **24.12. (Seitenleiste):** Am PC ist nur die Kategorie der aktuellen Seite offen, auf der Startseite keine. Beim Wechsel klappt die Leiste mit, von Hand geht es weiterhin.
 - **24.12. (Einladungen):** Eigene Konten mit Einladung per Link, QR-Code oder Gruppen-Code, Rollen am Server, Leitungsrechte nur mit Code oder Passkey ([0010](entscheidungen/0010-einladungen-und-rollen.md)). Seiten `/einladung` und `/konto/einladen`. Eingeladene Konten sehen vorerst nur die Testdaten.

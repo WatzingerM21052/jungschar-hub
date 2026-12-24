@@ -100,8 +100,55 @@ const THEMES = {
 	zelt: { grund: '#23361f', akzent: '#2f5d2a', zweit: '#c0501a', leisteAktiv: '#f2c14e' },
 	alm: { grund: '#12304f', akzent: '#1d4e89', zweit: '#3d7a3a' },
 	hofkirchen: { grund: '#1f4a2a', akzent: '#a32a26', zweit: '#3b7a3f' },
-	wiese: { grund: '#3a1f5c', akzent: '#c0265f', zweit: '#b8620a', leisteAktiv: '#ffd23f' }
+	wiese: { grund: '#3a1f5c', akzent: '#c0265f', zweit: '#b8620a', leisteAktiv: '#ffd23f' },
+	// Von Hand abgestimmt (25.12.): `eigen` gewinnt über die gerechnete Palette.
+	schlicht: {
+		grund: '#16294a', akzent: '#23457a', zweit: '#7b8592',
+		eigen: {
+			grund: '#12161d', flaeche: '#1b212b', text: '#e2e6ec', leise: '#a5afbc', linie: '#323b48',
+			akzent: '#9db8e4', aufAkzent: '#0d1726', akzentStark: '#c3d5f2', zart: '#26344b', zart2: '#222a36',
+			tief: '#2d4a78', zweit: '#2a313c', zweitText: '#c3cad4', hinweis: '#c9d1dd', leiste: '#171c25',
+			dazu: { '--hinweis-flaeche': '#2a3342', '--hinweis-text': '#e2e6ec', '--gruppe-minis': '#9aa6b6' }
+		}
+	},
+	kontrast: {
+		grund: '#00265e', akzent: '#003c96', zweit: '#7a4a00',
+		eigen: {
+			grund: '#000000', flaeche: '#0d0d0d', text: '#ffffff', leise: '#dedede', linie: '#a0a0a0',
+			akzent: '#ffd400', aufAkzent: '#000000', akzentStark: '#ffe666', zart: '#3a3200', zart2: '#1c1c1c',
+			tief: '#262626', zweit: '#2e2e2e', zweitText: '#ffe9b0', hinweis: '#ffd400', leiste: '#000000'
+		}
+	},
+	sternenlager: {
+		grund: '#1a2150', akzent: '#3a45a0', zweit: '#b0701a',
+		eigen: {
+			grund: '#0d1230', flaeche: '#181e44', text: '#e8eafa', leise: '#b0b6d8', linie: '#343c72',
+			akzent: '#ffc65c', aufAkzent: '#241600', akzentStark: '#ffdc9a', zart: '#2b3268', zart2: '#212856',
+			tief: '#38439a', zweit: '#4a3416', zweitText: '#ffd694', hinweis: '#ffc65c', leiste: '#0f1538'
+		}
+	}
 };
+/* Alle Rollen einer von Hand abgestimmten dunklen Fassung. */
+const vonHand = (d) => ({
+	'--hintergrund': d.grund, '--farbe-grund': d.grund,
+	'--flaeche': d.flaeche, '--farbe-flaeche': d.flaeche,
+	'--text': d.text, '--farbe-tinte': d.text,
+	'--text-leise': d.leise, '--farbe-text-2': d.leise,
+	'--farbe-linie': d.linie, '--karte-rand': d.linie,
+	'--akzent': d.akzent, '--farbe-petrol-500': d.akzent, '--akzent-text': d.aufAkzent,
+	'--akzent-dunkel': d.akzentStark, '--text-stark': d.akzentStark,
+	'--akzent-hell': d.zart, '--farbe-petrol-100': d.zart, '--akzent-tief': d.tief,
+	'--flaeche-zart': d.zart2,
+	'--zweit-flaeche': d.zweit, '--farbe-ocker-hell': d.zweit,
+	'--zweit-text': d.zweitText, '--zweit-akzent': d.zweitText,
+	'--glas': d.flaeche, '--glas-rand': d.linie,
+	'--hinweis': d.hinweis,
+	'--navigation': d.leiste, '--leiste': d.leiste,
+	'--leiste-text': d.text, '--leiste-leise': d.leise, '--leiste-stark': '#ffffff',
+	'--leiste-linie': d.linie, '--leiste-rand': d.linie, '--leiste-hover': 'rgba(255, 255, 255, 0.08)',
+	'--leiste-aktiv': d.zart, '--leiste-aktiv-text': d.akzentStark, '--leiste-marke': d.akzent,
+	...d.dazu
+});
 /* Kirchenjahr: Der Akzent folgt der liturgischen Zeit (wie hell). */
 const KIRCHENZEITEN = {
 	violett: { zeiten: ['advent', 'fastenzeit'], akzent: '#5b3a8a' },
@@ -174,6 +221,7 @@ function palette(e, akzentHex = e.akzent) {
 			'--leiste-rand': p['--farbe-linie']
 		});
 	}
+	if (e.eigen) Object.assign(p, vonHand(e.eigen));
 	// Papier (Stempel, Brief, Ausweis) außerhalb von .hell-bleiben: wie Nachtpapier.
 	p['--papier'] = p['--flaeche-zart'];
 	p['--papier-tief'] = p['--flaeche'];
