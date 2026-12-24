@@ -22,6 +22,7 @@ const seiten: [string, Ansicht, Record<string, string>?][] = [
 	['/mehr/pass', 'eltern'],
 	['/mehr/pass', 'eltern', { 'jh.pass.ansicht': 'sternbild' }],
 	['/einstellungen', 'eltern'],
+	['/einstellungen#benachrichtigungen', 'eltern'],
 	['/einladung', 'eltern'],
 	['/neues-passwort', 'eltern'],
 	['/leitung', 'leitung', { 'jh.design.leitungsraum': 'uebersicht' }],

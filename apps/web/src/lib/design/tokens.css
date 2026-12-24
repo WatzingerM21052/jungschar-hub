@@ -641,3 +641,13 @@ h3 {
 		transition: none !important;
 	}
 }
+
+/* Schriftgröße aus den Einstellungen (24.12.), Papier bleibt bei der normalen. */
+@media screen {
+	:root[data-schrift='gross'] {
+		--schrift: 1.12;
+	}
+	:root[data-schrift='sehr-gross'] {
+		--schrift: 1.25;
+	}
+}

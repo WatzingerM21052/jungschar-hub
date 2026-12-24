@@ -33,6 +33,10 @@
 		themeAnwenden,
 		themeEintrag
 	} from '#lib/darstellung/themes.svelte.ts';
+	import {
+		schriftgroesse,
+		schriftgroesseAnwenden
+	} from '#lib/darstellung/schriftgroesse.svelte.ts';
 	import { dunkel, modus, modusAmDokument } from '#lib/darstellung/modus.svelte.ts';
 
 	let { children }: LayoutProps = $props();
@@ -50,6 +54,7 @@
 	$effect(() => themeAmDokument());
 	// Hell/Dunkel (7.12.): eigener Schalter, „Wie das Gerät“ folgt dem Gerät.
 	$effect(() => modusAmDokument(modus()));
+	$effect(() => schriftgroesseAnwenden(schriftgroesse()));
 
 	// Schwebender Scrollstrich statt Balken mit Rinne (Design-Audit).
 	$effect(() => scrollStrichStarten());

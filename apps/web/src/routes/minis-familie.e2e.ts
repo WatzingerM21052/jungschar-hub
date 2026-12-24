@@ -43,7 +43,7 @@ test('Plan: „Meine Dienste in den Kalender“ steht im Menü (P9e)', async ({ 
 });
 
 test('Einstellungen: Minis-Erinnerungen einzeln abschaltbar (P9e)', async ({ page }) => {
-	await page.goto('/einstellungen');
+	await page.goto('/einstellungen#benachrichtigungen');
 	const woche = page.getByRole('switch', { name: /Minis: eine Woche vorher/ });
 	const vortag = page.getByRole('switch', { name: /Minis: am Vortag/ });
 	await expect(woche).toBeChecked();
@@ -51,6 +51,6 @@ test('Einstellungen: Minis-Erinnerungen einzeln abschaltbar (P9e)', async ({ pag
 	await woche.click();
 	await expect(woche).not.toBeChecked();
 	await expect(vortag).toBeChecked();
-	await expect(page.getByRole('switch', { name: /Gruppenstunden: am Vortag/ })).toBeVisible();
+	await expect(page.getByRole('switch', { name: /Termine und Gruppenstunden/ })).toBeVisible();
 	await expect(page.getByText('Erinnerungen erscheinen derzeit in der Glocke')).toBeVisible();
 });

@@ -69,7 +69,7 @@ const test = basis.extend<{ welt: Welt }>({
 });
 
 async function verbinden(page: Page, code = CODE) {
-	await page.goto('/einstellungen');
+	await page.goto('/einstellungen#geraet');
 	await page.getByLabel('Test-Code').fill(code);
 	await page.getByRole('button', { name: 'Verbinden' }).click();
 }
@@ -166,7 +166,7 @@ test('Zwei Geräte: anlegen, ändern, löschen, Rückgängig und Zurücksetzen',
 	await expect.poll(tot).toBe(0);
 
 	// Zurücksetzen gilt für beide.
-	await a.page.goto('/einstellungen');
+	await a.page.goto('/einstellungen#geraet');
 	await a.page.getByRole('button', { name: 'Testdaten zurücksetzen' }).click();
 	await a.page.getByRole('dialog').getByRole('button', { name: 'Zurücksetzen' }).click();
 	await expect.poll(() => zahl(db, 'Murmelkette')).toBe(0);
@@ -295,7 +295,7 @@ test('Testkonto: anlegen, am zweiten Gerät einloggen, überall ausloggen', asyn
 	await b.page.goto('/spiele');
 	await expect(spiel(b.page, 'Zwirbelzack')).toBeVisible();
 
-	await b.page.goto('/einstellungen');
+	await b.page.goto('/einstellungen#geraet');
 	await b.page.getByRole('button', { name: 'Auf allen Geräten ausloggen' }).click();
 	await expect(b.page).toHaveURL(/einloggen/);
 	await expect(b.page.getByText('Oder ohne Konto ausprobieren:')).toBeVisible();
@@ -311,7 +311,7 @@ test('Testkonto: anlegen, am zweiten Gerät einloggen, überall ausloggen', asyn
 	await expect(a.page.getByRole('button', { name: /^Nicht verbunden/ })).toBeVisible();
 	expect(await zahl(welt.db, 'Murmelkette')).toBe(0);
 	await a.page.evaluate(() => {
-		const l = Object.assign(document.createElement('a'), { href: '/einstellungen' });
+		const l = Object.assign(document.createElement('a'), { href: '/einstellungen#geraet' });
 		document.body.append(l);
 		l.click();
 	});
@@ -425,7 +425,7 @@ test('Zweiter Faktor: einrichten, mit Code und Notfallcode einloggen, ausschalte
 	await feld.fill(await appCode(geheimnis, 1));
 	await b.getByRole('button', { name: 'Code prüfen' }).click();
 	await expect(b.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
-	await b.goto('/einstellungen');
+	await b.goto('/einstellungen#geraet');
 	await b.getByRole('button', { name: 'Ausloggen', exact: true }).last().click();
 	await expect(b.getByText('Oder ohne Konto ausprobieren:')).toBeVisible();
 
@@ -781,7 +781,7 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await c.goto('/konto/einladen');
 	await expect(c.getByText('Dafür fehlt deinem Konto die Berechtigung.')).toBeVisible();
 	// Das eingeladene Konto sieht die Testdaten und kann sich ausloggen.
-	await c.goto('/einstellungen');
+	await c.goto('/einstellungen#geraet');
 	await expect(c.getByText(/^Als eva@example\.org/)).toBeVisible();
 
 	// Eva hat ihr Passwort vergessen: Der Admin erstellt einen Link, sie setzt es selbst neu.

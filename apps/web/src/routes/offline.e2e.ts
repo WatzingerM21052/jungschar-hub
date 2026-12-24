@@ -28,7 +28,7 @@ test('ohne Netz: Startseite, Minis-Plan und Marke „Offline“ (P9e2)', async (
 	await expect(page.getByRole('heading', { level: 1, name: /Minis/ })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'In meinen Kalender' })).toBeVisible();
 
-	await page.goto('/einstellungen');
+	await page.goto('/einstellungen#geraet');
 	await expect(page.getByRole('heading', { name: 'App installieren' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Offline. Was heißt das?' }).click();
@@ -46,7 +46,7 @@ test.describe('Service Worker gesperrt', () => {
 	test('die App startet ohne Seitenfehler (P9e2)', async ({ page }) => {
 		const fehler: string[] = [];
 		page.on('pageerror', (e) => fehler.push(e.message));
-		await page.goto('/einstellungen');
+		await page.goto('/einstellungen#geraet');
 		await expect(page.getByRole('heading', { name: 'App installieren' })).toBeVisible();
 		// Die Anmeldung des Service Workers läuft nach dem ersten Bild weiter.
 		await page.waitForTimeout(500);

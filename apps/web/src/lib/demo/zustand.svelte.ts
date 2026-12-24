@@ -2,6 +2,7 @@
  * Gemeinsamer Zustand der Testversion. Lebt nur im Browser-Tab und wird beim
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
+import type { Benachrichtigung } from '../benachrichtigung/modell';
 import { startGewaender } from './sakristeiStart';
 import type { Gewand } from '../minis/sakristei';
 import {
@@ -379,6 +380,8 @@ function startzustand() {
 		 * `meineKennung()`). Fehlt ein Eintrag, sind beide an.
 		 */
 		minisErinnerung: {} as Record<string, { wocheVorher: boolean; vortag: boolean }>,
+		/** Benachrichtigungen je Benutzerkonto (24.12.). Fehlt ein Eintrag, gilt der Standard. */
+		benachrichtigung: {} as Record<string, Benachrichtigung>,
 		/** Termine, die die Leitung selbst angelegt hat (nur die darf sie löschen). */
 		eigeneTermine: [] as string[]
 	};
