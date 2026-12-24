@@ -878,9 +878,9 @@ Object.assign(SZENEN, {
 	// Weltraum
 	weltraum: () =>
 		`${schatten(232, 132, 26)}<path d="M206 131l8-26 6 20zM258 131l-8-26-6 20z" fill="#d5483c"/><path d="M212 118Q208 56 232 26Q256 56 252 118z" fill="#eef2f4"/><path d="M232 26Q256 56 252 118h-9Q248 60 232 26z" fill="#c3ced6"/><path d="M220 44Q225 34 232 26q7 8 12 18z" fill="#d5483c"/><circle cx="231" cy="68" r="8.500" fill="#3f8dbf" stroke="#f2c14e" stroke-width="3"/><path d="M212 104h40v6h-40z" fill="#2f8f86"/>` +
-		mitHut(118, 129, 1, 'winken', 1, HUT.helm, {}, { jacke: '#dfe6ea', hose: '#b9c4cc' }) +
-		mitHut(172, 131, 1, 'zeigenHoch', 0, HUT.helm, {}, { jacke: '#dfe6ea', hose: '#b9c4cc' }) +
-		mitHut(70, 123, 1, 'gehen', 4, HUT.helm, {}, { jacke: '#dfe6ea', hose: '#b9c4cc' }, 2.9) +
+		mitHut(118, 129, 1, 'winken', 1, HUT.helm, {}, { jacke: '#b9cbd9', hose: '#8fa5b6' }) +
+		mitHut(172, 131, 1, 'zeigenHoch', 0, HUT.helm, {}, { jacke: '#b9cbd9', hose: '#8fa5b6' }) +
+		mitHut(70, 123, 1, 'gehen', 4, HUT.helm, {}, { jacke: '#b9cbd9', hose: '#8fa5b6' }, 2.9) +
 		'<path d="M92 34l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM150 24l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500zM186 44l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500z" fill="#ffd34e"/>',
 	// Sternwarte
 	sternwarte: () =>
@@ -891,7 +891,7 @@ Object.assign(SZENEN, {
 		'<path d="M112 30l2.500 6.500 6.500 2.500-6.500 2.500-2.500 6.500-2.500-6.500-6.500-2.500 6.500-2.500zM264 24l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM170 34l1.500 4 4 1.500-4 1.500-1.500 4-1.500-4-4-1.500 4-1.500z" fill="#ffe08a"/><path d="M60 34l24-10 20 8" stroke="#ffe08a" stroke-width="1" fill="none" opacity=".7"/><path d="M60 34h0M84 24h0M104 32h0" stroke="#ffe08a" stroke-width="4" stroke-linecap="round"/>',
 	// Unter Wasser
 	tauchen: () =>
-		'<path d="M52 20h216q10 0 10 10v102H42V30q0-10 10-10z" fill="#3f9dbd" opacity=".5"/><path d="M42 126q30-9 60-2t60-1 58 0 58-1v11H42z" fill="#e6d3a4"/><path d="M212 128l6-34h44l10 34z" fill="#7a5a36"/><path d="M216 104h50M214 114h54" stroke="#543b1e" stroke-width="1.500"/><path d="M238 94V62M238 66l18 8-18 7" stroke="#543b1e" stroke-width="3" fill="#d9cba8"/><circle cx="232" cy="108" r="4.500" fill="#23465a"/><path d="M58 128q-7-14 0-24t0-22M70 128q6-12 0-20t0-16" stroke="#2f8f5f" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+		'<path d="M52 20h216q10 0 10 10v102H42V30q0-10 10-10z" fill="#8fcbdc"/><path d="M42 126q30-9 60-2t60-1 58 0 58-1v11H42z" fill="#e6d3a4"/><path d="M212 128l6-34h44l10 34z" fill="#7a5a36"/><path d="M216 104h50M214 114h54" stroke="#543b1e" stroke-width="1.500"/><path d="M238 94V62M238 66l18 8-18 7" stroke="#543b1e" stroke-width="3" fill="#d9cba8"/><circle cx="232" cy="108" r="4.500" fill="#23465a"/><path d="M58 128q-7-14 0-24t0-22M70 128q6-12 0-20t0-16" stroke="#2f8f5f" stroke-width="4" fill="none" stroke-linecap="round"/>' +
 		mitHut(116, 126, 1, 'strecken', 0, HUT.taucher) +
 		mitHut(172, 128, 1, 'zeigen', 1, HUT.taucher) +
 		fisch(196, 44, 1, '#f28c38') +

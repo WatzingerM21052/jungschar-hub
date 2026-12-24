@@ -528,7 +528,7 @@
 		{/if}
 		{#if spiel.ort === 'beides'}
 			<!-- Drinnen und draußen: das Jungscharheim ganz im Bild, die Tür steht offen (H-GRA-01). -->
-			<g transform="translate({breit ? -18 : 0} 0)">
+			<g transform="translate({breit ? (mitte ? 150 : -18) : 0} 0)">
 				<path d="M250 113 q-6 14 -26 24 t-34 60 h62 q-8 -40 10 -58 t8 -26z" fill={f('#e6d3a4')} />
 				<rect x="276" y="38" width="9" height="20" fill={f('#a8765a')} />
 				<rect x="274.5" y="36" width="12" height="4" rx="1" fill={f('#8f5f47')} />
@@ -610,8 +610,9 @@
 				<ellipse cx="11" cy="14.5" rx="13" ry="1.8" fill="#1c3a28" opacity=".22" />
 			</g>
 		{:else}
-			<path d="M60 112 l6 -14 l6 14" stroke={f('#8a6a3c')} stroke-width="2" fill="none" />
-			<path d="M66 98 l10 3 l-10 3z" fill={f('#b8312f')} />
+			<ellipse cx="68" cy="116" rx="7" ry="1.4" fill="#1c3a28" opacity=".22" />
+			<path d="M66 116V84" stroke={f('#8a6a3c')} stroke-width="2" stroke-linecap="round" />
+			<path d="M67 84.500q6 -2.500 10 0t8 0v9q-4 2.500 -8 0t-10 0z" fill={f('#b8312f')} />
 		{/if}
 	{/if}
 	<!-- Tageszeit-Ebene (Paket 2): leichter Farbton je nach Uhrzeit. -->

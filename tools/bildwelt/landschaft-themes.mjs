@@ -2114,7 +2114,7 @@ const wiese = {
 		for (let i = 0; i < 30; i++) {
 			const x = z() * B;
 			const y = vorn(x) + 14 + z() * 36;
-			streifen += `<path d="M${r1(x)} ${r1(y)}l${r1(50 + z() * 60)} ${r1((z() - 0.5) * 6)}l-6 ${r1(7 + z() * 5)}h${r1(-46)}z" fill="${['#ffe27a', '#f6b6cf', '#c9a8ef', '#bfe6a8'][i % 4]}" opacity=".85"/>`;
+			streifen += `<path d="M${r1(x)} ${r1(y)}l${r1(50 + z() * 60)} ${r1((z() - 0.5) * 6)}l-6 ${r1(7 + z() * 5)}h${r1(-46)}z" fill="${(SAISON === 'winter' ? ['#e6eef4', '#dbe6ee', '#eef3f7', '#d3dfe8'] : ['#ffe27a', '#f6b6cf', '#c9a8ef', '#bfe6a8'])[i % 4]}" opacity=".85"/>`;
 		}
 		const inhalt =
 			bergkette({ saat: 561, oben: 8, unten: 114, berg: '#b3d3dc', licht: '#dcecec' }) +

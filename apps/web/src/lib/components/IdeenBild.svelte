@@ -49,7 +49,7 @@
 	}
 	.kopfbild {
 		aspect-ratio: auto;
-		height: clamp(150px, 19vw, 250px);
+		height: clamp(160px, 24vw, 260px);
 		margin: calc(-1 * var(--abstand-4)) calc(-1 * var(--abstand-5)) var(--abstand-4);
 		border-radius: calc(var(--radius-gross) - 5px) calc(var(--radius-gross) - 5px) 0 0;
 	}
