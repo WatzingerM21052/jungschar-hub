@@ -143,6 +143,8 @@
 	)}px; --ton: {ton.farbe}; --ton-anteil: {ton.anteil}%; --wiese-oben: {wiese.oben}; --wiese-mitte: {wiese.mitte}; --wiese-unten: {wiese.unten}; --wiese-licht: {wiese.licht}"
 	style:background={himmel}
 	style:--horizont={horizont}
+	style:--ton-ab={horizont ? '-340px' : undefined}
+	style:--ton-weich={horizont ? '240px' : undefined}
 >
 	{#if zeit === 'nacht'}
 		<svg class="sterne" width="100%" height="260">
@@ -261,11 +263,11 @@
 	/* Ton der Tageszeit ab den Hügeln abwärts, oben weich eingeblendet. */
 	.ton {
 		position: absolute;
-		inset: calc(90px + var(--horizont, 0px)) 0 0;
+		inset: calc(var(--ton-ab, 90px) + var(--horizont, 0px)) 0 0;
 		z-index: 5;
 		background: color-mix(in oklab, var(--ton) var(--ton-anteil), transparent);
 		mix-blend-mode: multiply;
-		mask-image: linear-gradient(transparent, #000 90px);
+		mask-image: linear-gradient(transparent, #000 var(--ton-weich, 90px));
 	}
 	/* Mondlicht über Himmel und Hügeln, damit die Nacht blau statt grau wirkt (23.12.). */
 	.mondlicht {
@@ -285,6 +287,11 @@
 	}
 	[data-tageszeit='nacht'] .wolken {
 		opacity: 0.18;
+	}
+	/* Kinder der Szene über dem Nachtton, sonst verschwinden sie im Dunkel (24.12.). */
+	[data-tageszeit='nacht'] .szene:not(.licht) {
+		z-index: 6;
+		filter: brightness(0.74) saturate(0.85);
 	}
 	.sterne {
 		position: absolute;

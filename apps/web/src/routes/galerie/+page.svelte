@@ -409,25 +409,34 @@
 	/* Pinnwand: Korkwand, je Album ein Polaroid mit Klebestreifen. */
 	.pinnwand {
 		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-3);
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: var(--abstand-3) var(--abstand-6);
+		/* Nur so breit wie die Zettel: kein leeres Brett bei einem Album (24.12.). */
+		width: fit-content;
+		max-width: 100%;
+		box-sizing: border-box;
 		padding: var(--abstand-4) var(--abstand-5) var(--abstand-6);
 		border-radius: var(--radius-gross);
 		background: #c99d64 radial-gradient(rgb(110 82 38 / 0.25) 1px, transparent 1.5px) 0 0 / 9px 9px;
 		box-shadow: inset 0 0 0 6px #a77b45;
 	}
 	.kork-jahr {
+		flex-basis: 100%;
 		font-family: var(--schrift-anzeige);
 		font-size: 1.6rem;
 		color: #fff;
 		text-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
 	}
 	.pinnwand .alben {
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--abstand-6) var(--abstand-5);
 		padding-top: var(--abstand-2);
 	}
 	.pinnwand .album {
+		box-sizing: border-box;
+		width: 230px;
 		gap: 0;
 		padding: 8px 8px 12px;
 		background: var(--papier);
@@ -481,9 +490,12 @@
 		font-size: var(--text-etikett);
 	}
 	.pinnwand .bald {
-		align-self: flex-start;
-		max-width: 260px;
+		aspect-ratio: auto;
+		box-sizing: border-box;
+		width: 250px;
+		max-width: 100%;
 		margin-top: var(--abstand-3);
+		padding: var(--abstand-5) var(--abstand-4);
 		border: 0;
 		border-radius: 2px;
 		background: #fffdf6 repeating-linear-gradient(transparent 0 21px, #eadfc6 21px 22px);
@@ -495,8 +507,15 @@
 			padding: var(--abstand-3) var(--abstand-3) var(--abstand-5);
 		}
 		.pinnwand .alben {
+			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: var(--abstand-5) var(--abstand-3);
+		}
+		.pinnwand .album {
+			width: auto;
+		}
+		.pinnwand .bald {
+			width: 100%;
 		}
 	}
 	/* Dunkel (Runde 7.12.): dunkler Knopf auf dem Bild, Icon bleibt sichtbar. */

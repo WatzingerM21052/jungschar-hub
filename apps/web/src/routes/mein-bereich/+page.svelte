@@ -43,6 +43,12 @@
 	const abzeichen = $derived(
 		kinder.reduce((summe, k) => summe + (demo.abzeichen[k.id]?.length ?? 0), 0)
 	);
+	/* Bilder wie auf „Entdecken“ (24.12.): Kinder, Post der Leitung, Lager-Erlebnisse. */
+	const bilder = {
+		kinder: 'bilder/alben/start.svg',
+		infos: 'bilder/briefe/erinnerung.svg',
+		pass: 'bilder/alben/lager-2026.svg'
+	} as const;
 	const vorschau = $derived({
 		kinder: mehrzahl(kinder.length, 'Kind', 'Kinder'),
 		infos: ungelesen > 0 ? mehrzahl(ungelesen, 'neue Info', 'neue Infos') : 'Alles gelesen',
@@ -55,7 +61,7 @@
 <SeitenKopf titel="Mein Bereich" />
 
 {#if kategorie?.art === 'kategorie'}
-	<UebersichtKarten eintraege={kategorie.eintraege} {vorschau} />
+	<UebersichtKarten eintraege={kategorie.eintraege} {vorschau} {bilder} />
 {:else}
 	<Leer
 		titel="Hier gibt es für dein Konto nichts."

@@ -43,12 +43,12 @@
 							<strong class="name">{f.was}</strong>
 							{#if f.wo}<span class="wo">{f.wo}</span>{/if}
 						</span>
-						<span class="ding" aria-hidden="true">
+						<span class="ding">
 							<img src={asset(fundBild(f.bild))} alt="" width="200" height="200" />
 							<span class="podest"></span>
-						</span>
-						<span class="anhaenger" style:--neigung="{NEIGUNG[i % NEIGUNG.length]}deg">
-							{liegtSeit(f.gefunden, heute)}
+							<span class="anhaenger" style:--neigung="{NEIGUNG[i % NEIGUNG.length]}deg">
+								{liegtSeit(f.gefunden, heute)}
+							</span>
 						</span>
 						{#if gemeldet(f)}
 							<span class="gemeldet">
@@ -237,11 +237,11 @@
 			);
 		box-shadow: 0 8px 10px -4px rgb(0 0 0 / 0.35);
 	}
-	/* Anhänger am Bindfaden, oben rechts vom Ding. */
+	/* Anhänger am Podest, damit er das Ding nie verdeckt (24.12.). */
 	.anhaenger {
 		position: absolute;
 		z-index: 2;
-		top: 64px;
+		bottom: 12px;
 		right: 0;
 		padding: 3px 9px 3px 14px;
 		border-radius: 2px 8px 8px 2px;
@@ -272,9 +272,9 @@
 		left: 6px;
 		bottom: 100%;
 		width: 1px;
-		height: 30px;
+		height: 9px;
 		background: #8a6a3c;
-		rotate: -38deg;
+		rotate: -30deg;
 		transform-origin: bottom;
 	}
 	/* Tischkärtchen vor dem Podest: gefaltete Karte mit Name und Fundort. */
@@ -287,7 +287,7 @@
 		width: 88%;
 		min-height: 56px;
 		align-content: center;
-		margin-top: -6px;
+		margin-top: 0;
 		padding: 6px 14px 7px;
 		border-radius: 3px;
 		background: linear-gradient(rgb(0 0 0 / 0.06), transparent 6px), var(--papier);

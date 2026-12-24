@@ -38,7 +38,11 @@
 	};
 </script>
 
-<ul class="karten" class:bildkarten={Object.keys(bilder).length > 0}>
+<ul
+	class="karten"
+	class:bildkarten={Object.keys(bilder).length > 0}
+	class:drei={eintraege.length === 3}
+>
 	{#each eintraege as e (e.id)}
 		<li>
 			<a
@@ -84,6 +88,11 @@
 	@media (min-width: 760px) {
 		.bildkarten {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.bildkarten.drei {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
 	.karte {

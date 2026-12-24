@@ -299,7 +299,8 @@
 	}
 	.baendchen {
 		position: absolute;
-		right: 22%;
+		/* Im Seitenrand, nie über dem Text (24.12.). */
+		right: 5px;
 		top: -10px;
 		bottom: -36px;
 		width: 12px;
