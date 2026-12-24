@@ -356,19 +356,3 @@
 	z-index: 40;
 	pointer-events: none;
 }
-/*
- * Alm: rot-weiß-rote Wanderweg-Markierung vor den Abschnitten. Nur vor
- * Abschnittsüberschriften (direkt im Abschnitt), nicht vor Kartentiteln.
- */
-:root[data-theme='alm'] main :is(section, .worum) > h2::before {
-	content: '';
-	display: inline-block;
-	width: 18px;
-	height: 12px;
-	margin-right: 8px;
-	vertical-align: 0.1em;
-	border-radius: 2px;
-	background: linear-gradient(#c8102e 0 33%, #ffffff 33% 66%, #c8102e 66%);
-	box-shadow: 0 0 0 1px #c8102e;
-	flex: none;
-}
