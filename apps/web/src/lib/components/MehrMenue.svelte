@@ -223,6 +223,7 @@
 		border-radius: var(--radius-pille);
 		background: transparent;
 		color: var(--text-leise);
+		font-family: inherit;
 		font-size: var(--text-h2);
 		line-height: 1;
 		cursor: pointer;

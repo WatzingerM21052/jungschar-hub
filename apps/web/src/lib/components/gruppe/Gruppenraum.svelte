@@ -451,22 +451,22 @@
 						im Schnitt</span
 					></span
 				>
-				<span
-					class="k-bild balken"
-					role="img"
-					aria-label="Letzte {mehrzahl(
-						proStunde.length,
-						'Gruppenstunde',
-						'Gruppenstunden'
-					)}: {proStunde.join(', ')} Kinder da"
-				>
-					{#each proStunde as n, i (stunden[i].id)}
-						<i
-							class:letzte={i === proStunde.length - 1}
-							style:height="{Math.max(12, (n / balkenMax) * 100)}%"
-						></i>
-					{/each}
-				</span>
+				{#if proStunde.length > 1}<span
+						class="k-bild balken"
+						role="img"
+						aria-label="Letzte {mehrzahl(
+							proStunde.length,
+							'Gruppenstunde',
+							'Gruppenstunden'
+						)}: {proStunde.join(', ')} Kinder da"
+					>
+						{#each proStunde as n, i (stunden[i].id)}
+							<i
+								class:letzte={i === proStunde.length - 1}
+								style:height="{Math.max(12, (n / balkenMax) * 100)}%"
+							></i>
+						{/each}
+					</span>{:else}<span class="k-bild leise klein">aus einer Stunde</span>{/if}
 			{:else}
 				<span class="k-zahl leer">–</span>
 				<span class="k-bild leise klein">noch nichts eingetragen</span>
@@ -630,7 +630,7 @@
 	.szene {
 		position: absolute;
 		left: calc(var(--abstand-5) * -1);
-		bottom: -14px;
+		bottom: -6px;
 		width: calc(100% + 2 * var(--abstand-5));
 		height: 170px;
 		z-index: -1;
@@ -1279,11 +1279,12 @@
 	@media (max-width: 520px) {
 		/* Das Heim steht am Handy frei unter den Knöpfen, nicht hinter der Schrift. */
 		.held-oben {
-			padding-bottom: 88px;
+			padding-bottom: 104px;
 		}
 		.szene {
 			left: calc(var(--abstand-4) * -1);
 			width: calc(100% + 2 * var(--abstand-4));
+			bottom: 4px;
 			height: 104px;
 		}
 		.held {
@@ -1302,6 +1303,116 @@
 		}
 		.legende {
 			display: none;
+		}
+	}
+	/*
+	 * Hell ist Tag (24.12.): Himmel, Sonne und grüne Hügel statt Nacht. Die
+	 * Schrift steht dunkel auf hellem Himmel, der Himmel nimmt den Akzent des Themes auf.
+	 */
+	:global(:root:not([data-modus='dunkel'])) .held {
+		--wiese: color-mix(in srgb, var(--navigation) 10%, #9cc06e);
+		background: linear-gradient(
+			to top,
+			var(--wiese) 130px,
+			color-mix(in srgb, var(--akzent) 10%, #eef7fb) 131px,
+			color-mix(in srgb, var(--akzent) 22%, #d6ebf6)
+		);
+		color: var(--text-stark);
+
+		.ueberzeile {
+			color: var(--akzent-dunkel);
+		}
+		.held-info {
+			color: var(--text);
+		}
+		.held-knopf {
+			border-color: var(--farbe-linie);
+			background: var(--flaeche);
+			color: var(--text);
+		}
+		.held-knopf:hover {
+			border-color: var(--akzent);
+		}
+		.held-knopf.haupt {
+			border-color: transparent;
+			background: var(--akzent);
+			color: var(--akzent-text);
+		}
+		.held-knopf.haupt:hover {
+			background: var(--akzent-dunkel);
+		}
+		.held-titel:focus-visible,
+		.held-knopf:focus-visible {
+			outline-color: var(--akzent);
+		}
+		.sterne,
+		.krater,
+		.schein,
+		.rauch {
+			display: none;
+		}
+		.gestirn {
+			fill: #ffd970;
+			opacity: 1;
+		}
+		.hof {
+			fill: #ffe9a8;
+			opacity: 0.55;
+		}
+		.huegel-0 {
+			fill: color-mix(in srgb, var(--navigation) 14%, #bcd6bd);
+		}
+		.fernwald {
+			fill: color-mix(in srgb, var(--navigation) 24%, #7fa886);
+		}
+		.huegel-1 {
+			fill: color-mix(in srgb, var(--navigation) 10%, #b4d18a);
+		}
+		.huegel-2 {
+			fill: var(--wiese);
+		}
+		.wand {
+			fill: #f5e8cd;
+		}
+		.wandschatten {
+			opacity: 0.09;
+		}
+		.sockel {
+			fill: #b8aa93;
+		}
+		.dach {
+			fill: #b9583e;
+		}
+		.first {
+			stroke: #83392a;
+		}
+		.licht {
+			fill: #cde5ee;
+		}
+		.rahmen,
+		.tuer,
+		.kreuz {
+			fill: #7a5232;
+			stroke: #7a5232;
+		}
+		.stamm {
+			fill: #6b4a2c;
+		}
+		.baum {
+			fill: color-mix(in srgb, var(--navigation) 20%, #3f7a52);
+		}
+		.baumlicht {
+			fill: color-mix(in srgb, var(--navigation) 10%, #61a06c);
+		}
+		.weg {
+			fill: #ead6a8;
+			opacity: 1;
+		}
+		.zaun {
+			stroke: #a17d49;
+		}
+		.halme {
+			stroke: #6d9647;
 		}
 	}
 	/* Dunkel (Runde 7.12.): auf der dunklen Heldenfläche bleibt das helle Ocker. */

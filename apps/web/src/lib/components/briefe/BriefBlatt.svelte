@@ -632,6 +632,7 @@
 		display: grid;
 		grid-template-columns: 1.4em 1fr;
 		column-gap: 0.4em;
+		align-content: start;
 		align-items: start;
 	}
 	.eck-icon {
@@ -903,21 +904,47 @@
 	@media print {
 		@page {
 			size: A4;
-			margin: 18mm;
+			margin: 14mm 16mm;
 		}
 		.blatt {
 			min-height: 0;
 			padding: 0;
-			font-size: 11pt;
+			font-size: 10pt;
+			line-height: 1.4;
 			box-shadow: none !important;
 			background: #fff !important;
 			background-image: none !important;
 		}
 		.baustein {
-			margin-inline: 0;
-			padding-inline: 0;
+			margin: 0 0 0.55em;
+			padding: 0;
 			background: none !important;
 			box-shadow: none !important;
+		}
+		.pack {
+			columns: 3;
+		}
+		.pack-gruppe {
+			margin-bottom: 0.4em;
+		}
+		.abschnitt {
+			margin-top: 0.3em;
+			padding-top: 1.4em;
+		}
+		/* Die Schnittlinie bleibt im Abschnitt, sonst zerteilt sie der Seitenrand. */
+		.schnitt {
+			margin: -0.7em 0 0.9em;
+		}
+		.tage {
+			grid-template-columns: repeat(auto-fit, minmax(7.6em, 1fr));
+		}
+		.termine {
+			columns: 2;
+			column-gap: 2em;
+		}
+		.termine li {
+			grid-template-columns: 5.6em 1fr;
+			padding: 0.3em 0;
 		}
 		.waehlen,
 		.leer-hinweis {
@@ -932,6 +959,7 @@
 		.eck,
 		.pack-gruppe,
 		.abschnitt,
+		.gruss,
 		.termine li {
 			break-inside: avoid;
 		}

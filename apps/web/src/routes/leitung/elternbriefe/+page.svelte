@@ -424,6 +424,11 @@
 		background: var(--flaeche);
 		color: var(--text-leise);
 	}
+	@media (max-width: 639px) {
+		.suche {
+			flex: 1 1 100%;
+		}
+	}
 	.suche:focus-within {
 		border-color: var(--akzent);
 		outline: 2px solid color-mix(in srgb, var(--akzent) 30%, transparent);

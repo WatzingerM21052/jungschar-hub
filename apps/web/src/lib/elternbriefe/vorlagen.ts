@@ -35,6 +35,7 @@ export type Roh = Baustein extends infer B ? (B extends Baustein ? Omit<B, 'k'> 
 type Entwurf = { titel: string; bausteine: Roh[] };
 
 const anrede = (rest: string) => `Liebe Eltern der {Gruppe},\n\n${rest}`;
+/** Der Gruß steht vor dem Abschnitt zum Abtrennen, sonst bliebe er am Zettel hängen. */
 const gruss = (satz: string): Roh => ({ art: 'gruss', text: `${satz}\n\n{Leitung}` });
 const text = (t: string): Roh => ({ art: 'text', text: t });
 
@@ -65,8 +66,8 @@ function entwurf(v: BriefVorlageId, bezug: Bezug['art'], heute: string): Entwurf
 					text(
 						'**Gut zu wissen**\n- Allergien, Medikamente und Besonderheiten tragt ihr bitte im Stammblatt im Hub ein, dann weiß auch unser Küchenteam Bescheid.\n- Wenn der Beitrag für eure Familie gerade schwierig ist, sprecht uns bitte an. Niemand soll deshalb zu Hause bleiben.'
 					),
-					{ art: 'rueckmeldung', frage: 'Mein Kind fährt mit auf das {Aktion}.' },
-					gruss('Wir freuen uns auf eine unvergessliche Woche!')
+					gruss('Wir freuen uns auf eine unvergessliche Woche!'),
+					{ art: 'rueckmeldung', frage: 'Mein Kind fährt mit auf das {Aktion}.' }
 				]
 			};
 		case 'aktion':
@@ -82,8 +83,8 @@ function entwurf(v: BriefVorlageId, bezug: Bezug['art'], heute: string): Entwurf
 					{ art: 'ablauf' },
 					text('**Bitte mitnehmen**'),
 					{ art: 'packliste' },
-					{ art: 'rueckmeldung', frage: 'Mein Kind ist bei {Aktion} dabei.' },
-					gruss('Wir freuen uns auf euer Kind!')
+					gruss('Wir freuen uns auf euer Kind!'),
+					{ art: 'rueckmeldung', frage: 'Mein Kind ist bei {Aktion} dabei.' }
 				]
 			};
 		case 'erinnerung':
@@ -153,8 +154,8 @@ function entwurf(v: BriefVorlageId, bezug: Bezug['art'], heute: string): Entwurf
 					text(
 						'Gebt uns bitte kurz Bescheid, ob ihr kommt. Für Getränke und eine Kleinigkeit zum Knabbern ist gesorgt.'
 					),
-					{ art: 'zusage' },
-					gruss('Wir freuen uns auf euch!')
+					gruss('Wir freuen uns auf euch!'),
+					{ art: 'zusage' }
 				]
 			};
 		case 'protokoll':
@@ -187,8 +188,8 @@ function entwurf(v: BriefVorlageId, bezug: Bezug['art'], heute: string): Entwurf
 					text(
 						'**Der Jungschar-Hub**\nTermine, Infos, Anmeldungen und Fotos findet ihr im Jungschar-Hub. Wer lieber Papier hat, bekommt alles weiterhin ausgedruckt, niemand wird ausgeschlossen.'
 					),
-					{ art: 'foto' },
-					gruss('Auf ein tolles Jungscharjahr!')
+					gruss('Auf ein tolles Jungscharjahr!'),
+					{ art: 'foto' }
 				]
 			};
 		case 'foto':
@@ -203,8 +204,8 @@ function entwurf(v: BriefVorlageId, bezug: Bezug['art'], heute: string): Entwurf
 					text(
 						'**Gut zu wissen**\n- Möchtet ihr etwas nicht, schreibt es einfach dazu. Wir halten uns daran.\n- Ihr könnt die Zustimmung jederzeit im Hub oder bei uns widerrufen. Das gilt ab dann für neue Fotos; was schon gedruckt oder veröffentlicht ist, bleibt.'
 					),
-					{ art: 'foto' },
-					gruss('Danke für euer Vertrauen!')
+					gruss('Danke für euer Vertrauen!'),
+					{ art: 'foto' }
 				]
 			};
 	}

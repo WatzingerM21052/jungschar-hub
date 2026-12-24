@@ -51,3 +51,17 @@ for (const farbe of ['sw', 'bunt'])
 			}
 			expect(zuLang).toEqual([]);
 		});
+
+/* Elternbriefe: der Lagerbrief mit Packliste darf den Abschnitt auf Seite 2 haben. */
+test('Druck: Elternbriefe bleiben kurz', async ({ page }, info) => {
+	test.skip(info.project.name !== 'pc', 'Papier ist am Handy gleich');
+	await direktAls(page, 'leitung', '/leitung/elternbriefe');
+	const gezaehlt: Record<string, number> = {};
+	for (const id of ['b-elternabend', 'b-jahr', 'b-lager']) {
+		await page.goto(`/leitung/elternbriefe/${id}`);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await page.evaluate(() => document.fonts.ready);
+		gezaehlt[id] = await seiten(page);
+	}
+	expect(gezaehlt).toEqual({ 'b-elternabend': 1, 'b-jahr': 1, 'b-lager': 2 });
+});
