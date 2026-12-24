@@ -7,6 +7,7 @@
 	 * (12.12.) ist Nacht: Nachthimmel, Mond statt Sonne, keine Wolken, jede
 	 * Farbe dunkler bei gleichem Farbton (`nachtTon`, farbig, nicht grau), Fenster warm.
 	 */
+	import { asset } from '$app/paths';
 	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { halme, laubbaum, nachtTon, tanne } from '#lib/landschaft/kit.ts';
 	let { art, ausschnitt = '0 30 240 240' }: { art: 'wald' | 'kirche'; ausschnitt?: string } =
@@ -160,6 +161,7 @@
 			fill="none"
 			stroke-linecap="round"
 		/>
+		<image class:nacht href={asset('bilder/szenen/ausweis-wald.svg')} width="240" height="240" />
 		<path d="M0 300V230C80 220 160 238 240 226V300Z" fill={f('#2f6b45')} />
 	{:else}
 		<circle cx="56" cy="58" r="46" fill="url(#{schein})" />
@@ -238,6 +240,7 @@
 			fill={f('#efe3c8')}
 			opacity=".9"
 		/>
+		<image class:nacht href={asset('bilder/szenen/ausweis-kirche.svg')} width="240" height="240" />
 		<path d="M0 300V228C80 218 160 236 240 224V300Z" fill={f('#4d8456')} />
 	{/if}
 </svg>
@@ -249,5 +252,8 @@
 		width: 100%;
 		height: 100%;
 		display: block;
+	}
+	.nacht {
+		filter: brightness(0.72) saturate(0.85);
 	}
 </style>

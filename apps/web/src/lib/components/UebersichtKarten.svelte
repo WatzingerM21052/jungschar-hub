@@ -128,7 +128,7 @@
 	}
 	/* Dunkel: taghelle Szenen gedämpft, wie auf `/aktivitaeten`. */
 	:global(:root[data-modus='dunkel']) .bild {
-		filter: brightness(0.8) saturate(0.9);
+		filter: brightness(0.78) saturate(1.12);
 	}
 	/* Das Symbol sitzt halb auf dem Bild. */
 	.mit-bild .icon {

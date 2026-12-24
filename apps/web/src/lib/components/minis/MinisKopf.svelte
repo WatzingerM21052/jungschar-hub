@@ -117,7 +117,7 @@
 	}
 	/* Dunkel: Das Bild ist taghell, darum gedämpft wie die Aktionsbilder. */
 	:global(:root[data-modus='dunkel']) .band {
-		filter: brightness(0.55) saturate(0.8);
+		filter: brightness(0.6) saturate(1.1);
 	}
 	/* Links deckend, nach rechts frei: Text immer auf (fast) reiner Fläche. */
 	.schleier {

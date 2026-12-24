@@ -52,6 +52,6 @@
 		}
 	}
 	:global(:root[data-modus='dunkel']) .rezeptbild {
-		filter: brightness(0.8) saturate(0.9);
+		filter: brightness(0.78) saturate(1.12);
 	}
 </style>

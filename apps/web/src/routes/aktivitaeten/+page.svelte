@@ -140,7 +140,7 @@
 	/* Bildkachel (Paket 5): breites Bild oben, unten im Bild verankert. */
 	/* Dunkel (Sichtung 8.12.): taghelle Szenen gedämpft, auf Papier wie hell. */
 	:global(:root[data-modus='dunkel']) img.bild {
-		filter: brightness(0.8) saturate(0.9);
+		filter: brightness(0.78) saturate(1.12);
 	}
 	:global(:root[data-modus='dunkel'] .hell-bleiben) img.bild {
 		filter: none;
