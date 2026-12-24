@@ -274,6 +274,15 @@ export const icons = {
 		{ kreis: { cx: 9, cy: 12, r: 3 } },
 		{ rechteck: { x: 2, y: 5, width: 20, height: 14, rx: 2 } }
 	],
+	smartphone: [
+		'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z',
+		'M12 18h.01'
+	],
+	monitor: [
+		'M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z',
+		'M8 21h8',
+		'M12 17v4'
+	],
 	fingerprint: [
 		'M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4',
 		'M14 13.12c0 2.38 0 6.38-1 8.88',

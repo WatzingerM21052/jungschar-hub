@@ -266,6 +266,43 @@ export const faktorNotfallcodes = (email: string, passwort: string, code: string
 export const faktorAusschalten = (email: string, passwort: string, code: string) =>
 	mitPasswort<{ ok: true }>('/faktor/ausschalten', email, passwort, code);
 
+export async function passwortAendern(
+	email: string,
+	passwort: string,
+	neu: string,
+	code?: string
+): Promise<Antwort<{ ok: true }>> {
+	const n = await neuesPasswort(neu);
+	if (!n) return { art: 'geraet' };
+	const mehr = { neuSalz: n.salz, neuSchluessel: n.schluessel };
+	return mitPasswort<{ ok: true }>('/passwort', email, passwort, code, mehr);
+}
+
+export type Sitzung = {
+	id: string;
+	/** Zum Beispiel „Firefox auf Windows“, leer bei älteren Anmeldungen. */
+	geraet: string;
+	erstellt: number;
+	gesehen: number;
+	hier: boolean;
+};
+/** `null`: ausgeloggt oder nicht erreichbar. */
+export async function sitzungenHolen(): Promise<Sitzung[] | null> {
+	try {
+		const r = await fetch(`${API}/api/konto/sitzungen`, {
+			credentials: 'same-origin',
+			cache: 'no-store',
+			signal: AbortSignal.timeout(15_000)
+		});
+		return r.ok ? ((await r.json()) as { sitzungen: Sitzung[] }).sitzungen : null;
+	} catch {
+		return null;
+	}
+}
+/** Ohne `id` alle anderen Geräte. */
+export const sitzungBeenden = (id?: string) =>
+	ruf<{ sitzungen: Sitzung[] }>('/sitzungen/beenden', { id });
+
 /** Öffnet die Code-App am selben Gerät. */
 export const otpLink = (geheimnis: string, email: string): string =>
 	`otpauth://totp/${encodeURIComponent('Jungschar-Hub')}:${encodeURIComponent(email)}?secret=${geheimnis}&issuer=${encodeURIComponent('Jungschar-Hub')}`;

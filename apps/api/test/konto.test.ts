@@ -164,6 +164,66 @@ describe('Einloggen', () => {
 		await post('/api/konto/ausloggen', { ueberall: true }, { cookie: b });
 		expect([(await wer(b)).status, (await wer(c)).status]).toEqual([401, 401]);
 	});
+	const geraete = async (cookie: string) => {
+		const kopf = { headers: { Cookie: cookie } };
+		const r = await app.request(`${B}/api/konto/sitzungen`, kopf, env);
+		const d = (await r.json()) as { sitzungen?: { id: string; geraet: string; hier: boolean }[] };
+		return { status: r.status, liste: d.sitzungen };
+	};
+	it('Geräte: eigene Liste ohne ganze Browser-Kennung, einzeln und alle anderen ausloggen', async () => {
+		await einrichten();
+		const ua = 'Mozilla/5.0 (Windows NT 10.0; Win64) Gecko/20100101 Firefox/140.0';
+		const a = cookieAus(await einloggen(RICHTIG, { kopf: { 'User-Agent': ua } }));
+		const [b, c] = [cookieAus(await einloggen()), cookieAus(await einloggen())];
+		expect((await geraete('')).status).toBe(401);
+		const liste = (await geraete(a)).liste!;
+		expect(liste).toHaveLength(4);
+		expect([liste[0].hier, liste[0].geraet]).toEqual([true, 'Firefox auf Windows']);
+		expect(liste.filter((s) => s.hier)).toHaveLength(1);
+		// Der Abdruck aus der Liste taugt nicht zum Einloggen.
+		expect((await wer(`__Host-sitzung=${encodeURIComponent(liste[0].id)}`)).status).toBe(401);
+		const idB = (await geraete(b)).liste![0].id;
+		await post('/api/konto/sitzungen/beenden', { id: idB }, { cookie: a });
+		expect([(await wer(a)).status, (await wer(b)).status, (await wer(c)).status]).toEqual([
+			200, 401, 200
+		]);
+		await post('/api/konto/sitzungen/beenden', {}, { cookie: a });
+		expect([(await wer(a)).status, (await wer(c)).status]).toEqual([200, 401]);
+	});
+	it('Geräte: Ein fremdes Konto lässt sich nicht ausloggen', async () => {
+		await einrichten();
+		const a = cookieAus(await einloggen());
+		const idA = (await geraete(a)).liste![0].id;
+		await db
+			.prepare(
+				`INSERT INTO zugaenge (id, email, name, raum, salz, verfahren, pruefwert, pfeffer, erstellt)
+				SELECT 'fremd', 'fremd@example.org', 'F', raum, salz, verfahren, pruefwert, pfeffer, 1 FROM zugaenge`
+			)
+			.run();
+		await db.prepare("UPDATE sitzungen SET zugang = 'fremd' WHERE abdruck <> ?1").bind(idA).run();
+		const fremd = cookieAus(await einloggen());
+		const idF = (await geraete(fremd)).liste![0].id;
+		await db.prepare("UPDATE sitzungen SET zugang = 'fremd' WHERE abdruck = ?1").bind(idF).run();
+		await post('/api/konto/sitzungen/beenden', { id: idA }, { cookie: fremd });
+		await post('/api/konto/sitzungen/beenden', {}, { cookie: fremd });
+		expect([(await wer(a)).status, (await wer(fremd)).status]).toEqual([200, 200]);
+	});
+	it('Passwort ändern: nur mit dem alten, danach gilt nur noch dieses Gerät und das neue', async () => {
+		await einrichten();
+		const [a, b] = [cookieAus(await einloggen()), cookieAus(await einloggen())];
+		const neu = { neuSalz: b64(5, 16), neuSchluessel: b64(6) };
+		const aendern = (d: object, cookie = a) => post('/api/konto/passwort', d, { cookie });
+		expect((await aendern({ ...neu, schluessel: RICHTIG }, '')).status).toBe(401);
+		expect((await aendern({ ...neu, schluessel: FALSCH })).status).toBe(401);
+		expect((await aendern({ schluessel: RICHTIG })).status).toBe(400);
+		expect((await wer(b)).status).toBe(200);
+		expect((await aendern({ ...neu, schluessel: RICHTIG })).status).toBe(200);
+		expect([(await wer(a)).status, (await wer(b)).status]).toEqual([200, 401]);
+		expect((await einloggen(RICHTIG)).status).toBe(401);
+		expect((await einloggen(b64(6))).status).toBe(200);
+		const salz = await post('/api/konto/salz', { email: EMAIL });
+		expect(((await salz.json()) as { salz: string }).salz).toBe(b64(5, 16));
+	});
 	it('Sitzungen laufen ab: ohne Verwendung und spätestens nach 90 Tagen', async () => {
 		await einrichten();
 		const cookie = cookieAus(await einloggen());

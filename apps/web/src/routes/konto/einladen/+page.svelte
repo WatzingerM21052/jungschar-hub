@@ -497,8 +497,10 @@
 	{#if bestaetigen}
 		<div class="waehlen">
 			<p>
-				<strong>{bestaetigen.name}</strong> sieht danach Daten und Notfallkarte des Kindes. Bestätige
-				nur, wenn du die Person kennst.
+				<strong>{bestaetigen.name}</strong> sieht danach {bestaetigen.art === 'eltern'
+					? 'Daten und Notfallkarte des Kindes'
+					: 'die eigenen Daten und die eigene Notfallkarte'}. Bestätige nur, wenn du die Person
+				kennst.
 			</p>
 			<div class="feld">
 				<label for="zu-kind">{bestaetigen.art === 'eltern' ? 'Kind' : 'Mitglied'}</label>
@@ -518,8 +520,8 @@
 				<p>
 					Geboren am {geboren(bestaetigen.geburtsdatum)}, also {alter(bestaetigen)} Jahre. Das hat die
 					Person selbst angegeben.
-					{#if (alter(bestaetigen) ?? 0) >= 18}Ab 18 entscheidet sie allein, verbundene Eltern sehen
-						dann nichts mehr.{/if}
+					{#if (alter(bestaetigen) ?? 0) >= 18 && !anderesDatum}Ab 18 entscheidet sie allein,
+						verbundene Eltern sehen dann nichts mehr.{/if}
 				</p>
 			{/if}
 			{#if anderesDatum}
@@ -529,7 +531,7 @@
 				</p>
 			{/if}
 			{#if gleicherName(bestaetigen)}
-				<p class="leise">Diesen Namen gibt es in der Gruppe schon. Ist es dasselbe Kind?</p>
+				<p class="leise">Diesen Namen gibt es in der Gruppe schon. Ist es dieselbe Person?</p>
 			{/if}
 		</div>
 	{/if}

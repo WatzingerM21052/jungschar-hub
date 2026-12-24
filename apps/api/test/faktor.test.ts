@@ -273,6 +273,15 @@ describe('Ändern', () => {
 		for (const t of ['zweite_faktoren', 'notfallcodes', 'halbe_anmeldungen'])
 			expect(await db.prepare(`SELECT count(*) AS n FROM ${t}`).first('n')).toBe(0);
 	});
+	it('Passwort ändern braucht auch den Code, der zweite Faktor bleibt', async () => {
+		const { a, geheimnis } = await mitFaktor();
+		const d = { schluessel: RICHTIG, neuSalz: b64(5, 16), neuSchluessel: b64(6) };
+		expect((await a.ruf('/api/konto/passwort', d)).d.fehler).toBe('code-falsch');
+		const code = await appCode(geheimnis);
+		expect((await a.ruf('/api/konto/passwort', { ...d, code })).status).toBe(200);
+		const stand = (await a.ruf('/api/konto')).d;
+		expect([stand.stark, (stand.faktor as { aktiv: boolean }).aktiv]).toEqual([true, true]);
+	});
 	it('mit dem Test-Code neu angelegt: Der alte Faktor ist weg', async () => {
 		await mitFaktor();
 		await konto();

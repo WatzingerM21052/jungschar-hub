@@ -7,6 +7,8 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import EmailAendern from '#lib/components/konto/EmailAendern.svelte';
 	import KontoRollen from '#lib/components/konto/KontoRollen.svelte';
+	import Geraete from '#lib/components/konto/Geraete.svelte';
+	import PasswortAendern from '#lib/components/konto/PasswortAendern.svelte';
 	import Passkeys from '#lib/components/konto/Passkeys.svelte';
 	import ZweiterFaktor from '#lib/components/konto/ZweiterFaktor.svelte';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
@@ -17,7 +19,7 @@
 	 * Konto & Sicherheit (Rework P13, Brief §15; E3, E4, E10): vier Abschnitte in
 	 * fester Reihenfolge: Kontodaten, Passwort, Anmeldemethoden, Gefahrenbereich.
 	 * Links steht, worum es geht, rechts die Karte dazu. In der Testversion
-	 * lässt sich nichts ändern (außer Passkeys und zweitem Faktor, wenn man mit
+	 * lässt sich nichts ändern (außer Passwort, Passkeys, zweitem Faktor und Geräten, wenn man mit
 	 * einem Konto eingeloggt ist, Entscheidungen 0008 und 0009); „E-Mail ändern“ zeigt als Attrappe den
 	 * Ablauf mit der Rückfrage „Stimmt diese Adresse?“ (E4). Für die Leitung
 	 * ist der zweite Faktor Pflicht (E3), maßgeblich ist die Hauptrolle.
@@ -26,10 +28,11 @@
 	const leitung = $derived(konto.rolle === 'leitung');
 	const hinweis = $derived(
 		server.konto
-			? `Echt sind schon „Dein Konto“, Passkeys und zweiter Faktor: Sie gelten für ${server.konto}. Alles andere zeigt die Testperson und kommt mit dem Echtbetrieb.`
+			? `Echt sind schon „Dein Konto“, Passwort ändern, Passkeys, zweiter Faktor und deine Geräte: Sie gelten für ${server.konto}. Alles andere zeigt die Testperson und kommt mit dem Echtbetrieb.`
 			: 'In der Testversion lässt sich hier nichts ändern. Mit dem Echtbetrieb verwaltest du hier deine Adresse, dein Passwort und die Anmeldung selbst.'
 	);
 	let emailOffen = $state(false);
+	let geraete = $state<ReturnType<typeof Geraete>>();
 </script>
 
 <svelte:head><title>Konto & Sicherheit · Jungschar-Hub</title></svelte:head>
@@ -94,14 +97,18 @@
 		</div>
 		<div class="karte">
 			<div class="zeile">
-				<div class="inhalt">
-					<span class="etikett">Passwort ändern</span>
-					<span class="leise"
-						>Du gibst das aktuelle Passwort ein und zweimal das neue. Danach bekommst du eine
-						Nachricht, dass es geändert wurde.</span
-					>
-				</div>
-				<GesperrtKnopf>Passwort ändern</GesperrtKnopf>
+				{#if server.konto}
+					<PasswortAendern email={server.konto} fertig={() => void geraete?.laden()} />
+				{:else}
+					<div class="inhalt">
+						<span class="etikett">Passwort ändern</span>
+						<span class="leise"
+							>Du gibst das aktuelle Passwort ein und zweimal das neue. Danach bekommst du eine
+							Nachricht, dass es geändert wurde.</span
+						>
+					</div>
+					<GesperrtKnopf>Passwort ändern</GesperrtKnopf>
+				{/if}
 			</div>
 			<div class="zeile">
 				<div class="inhalt">
@@ -152,15 +159,19 @@
 				{/if}
 			</div>
 			<div class="zeile">
-				<span class="geraet" aria-hidden="true"><Icon name="shield-check" groesse={20} /></span>
-				<div class="inhalt">
-					<span class="etikett">Dieses Gerät <span class="marke">jetzt aktiv</span></span>
-					<span class="leise"
-						>Hier stehen im Echtbetrieb alle Geräte, auf denen du eingeloggt bist. Einzelne kannst
-						du dann abmelden.</span
-					>
-				</div>
-				<GesperrtKnopf>Andere Geräte abmelden</GesperrtKnopf>
+				{#if server.konto}
+					<Geraete bind:this={geraete} />
+				{:else}
+					<span class="geraet" aria-hidden="true"><Icon name="shield-check" groesse={20} /></span>
+					<div class="inhalt">
+						<span class="etikett">Dieses Gerät <span class="marke">jetzt aktiv</span></span>
+						<span class="leise"
+							>Hier stehen im Echtbetrieb alle Geräte, auf denen du eingeloggt bist. Einzelne kannst
+							du dann abmelden.</span
+						>
+					</div>
+					<GesperrtKnopf>Andere Geräte abmelden</GesperrtKnopf>
+				{/if}
 			</div>
 		</div>
 	</section>

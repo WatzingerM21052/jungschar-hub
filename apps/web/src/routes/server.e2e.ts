@@ -449,6 +449,55 @@ test('Zweiter Faktor: einrichten, mit Code und Notfallcode einloggen, ausschalte
 	expect(await welt.db.prepare('SELECT count(*) AS n FROM notfallcodes').first('n')).toBe(0);
 });
 
+test('Passwort ändern und Geräte ausloggen', async ({ welt }) => {
+	test.setTimeout(150_000);
+	const [a, b] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	await verbinden(a);
+	await verbunden(a);
+	await a.getByLabel('E-Mail').fill(EMAIL);
+	await a.getByLabel('Neues Passwort').fill(PASSWORT);
+	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
+	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	const login = async (passwort: string) => {
+		await b.goto('/einloggen');
+		await b.getByLabel('E-Mail').fill(EMAIL);
+		await b.getByLabel('Passwort', { exact: true }).fill(passwort);
+		await b.getByRole('button', { name: 'Einloggen', exact: true }).click();
+	};
+	const status = () => b.evaluate(() => fetch('/api/konto').then((r) => r.status));
+
+	await login(PASSWORT);
+	await expect(b.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	await a.goto('/konto');
+	const zeilen = a.getByRole('listitem').filter({ hasText: /Eingeloggt seit|Zuletzt aktiv/ });
+	await expect(zeilen).toHaveCount(2, { timeout: 20_000 });
+	await expect(zeilen.first()).toContainText('dieses Gerät');
+	await a.getByRole('button', { name: /^Ausloggen: / }).click();
+	await expect(zeilen).toHaveCount(1);
+	expect(await status()).toBe(401);
+
+	await login(PASSWORT);
+	await expect.poll(status, { timeout: 30_000 }).toBe(200);
+	await a.getByRole('button', { name: 'Passwort ändern' }).click();
+	const dialog = a.getByRole('dialog');
+	const neu = 'ganz neue lange Wörter 7';
+	await dialog.getByLabel('Aktuelles Passwort').fill('das stimmt sicher nicht');
+	await dialog.getByLabel('Neues Passwort', { exact: true }).fill(neu);
+	await dialog.getByLabel('Neues Passwort wiederholen').fill(neu);
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog.getByText('Dein Passwort stimmt nicht.')).toBeVisible({ timeout: 20_000 });
+	await dialog.getByLabel('Aktuelles Passwort').fill(PASSWORT);
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog).toBeHidden({ timeout: 20_000 });
+	await expect(zeilen).toHaveCount(1);
+	expect(await status()).toBe(401);
+	await login(PASSWORT);
+	await expect(b.getByText('E-Mail oder Passwort stimmt nicht.')).toBeVisible({ timeout: 20_000 });
+	await login(neu);
+	await expect.poll(status, { timeout: 30_000 }).toBe(200);
+});
+
 /** Ein Gerät mit Fingerabdrucksensor, das immer „erkannt“ meldet. */
 async function sensor(page: Page) {
 	const cdp = await page.context().newCDPSession(page);
