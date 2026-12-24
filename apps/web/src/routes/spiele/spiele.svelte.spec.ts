@@ -101,7 +101,7 @@ describe('Design „Karteikarten“ (User 6.12.)', () => {
 		);
 		expect(reiter.length).toBeGreaterThan(0);
 		expect(reiter.every((t) => /^(Drinnen|Draußen|Überall|Abends)/.test(t))).toBe(true);
-		expect(getComputedStyle(document.querySelector('.kartei .bild')!).display).toBe('none');
+		expect(document.querySelector('.kartei .bild')).toBeNull();
 	});
 });
 

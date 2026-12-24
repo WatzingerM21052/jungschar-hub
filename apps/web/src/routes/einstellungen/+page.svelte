@@ -13,6 +13,7 @@
 	import ThemeVorschau from '#lib/components/designs/ThemeVorschau.svelte';
 	import ThemeWerkstatt from '#lib/components/designs/ThemeWerkstatt.svelte';
 	import { THEMES, theme, themeEintrag } from '#lib/darstellung/themes.svelte.ts';
+	import { kartenbilder, kartenbilderSetzen } from '#lib/darstellung/kartenbilder.svelte.ts';
 	import { filterZu, filterZuSetzen } from '#lib/darstellung/filterwahl.svelte.ts';
 	import {
 		JAHRESZEIT_NAME,
@@ -144,7 +145,6 @@
 			</div>
 			<!-- Jahreszeiten (24.12.): Landschaften mit Blüten, Laub oder Schnee. -->
 			<div class="modus jahreszeit">
-				<strong>Jahreszeit der Landschaft</strong>
 				<FilterChips
 					bezeichnung="Jahreszeit der Landschaft"
 					umbrechen
@@ -152,6 +152,14 @@
 					bind:wert={() => jahreszeitWahl(), (w) => jahreszeitSetzen(w)}
 				/>
 				<span>Automatisch folgt dem Kalender: Schnee ab Dezember, Blüten ab März.</span>
+			</div>
+			<div class="bilderwahl">
+				<Schalter
+					id="kartenbilder"
+					label="Bilder auf den Karten"
+					beschreibung="In den Listen der Ideenkiste. Beim Öffnen siehst du das Bild immer."
+					bind:an={() => kartenbilder(), (an) => kartenbilderSetzen(an)}
+				/>
 			</div>
 			<div class="filterwahl">
 				<Schalter
@@ -275,6 +283,7 @@
 		color: var(--text-leise);
 		font-size: var(--text-klein);
 	}
+	.bilderwahl,
 	.filterwahl {
 		grid-column: 1 / -1;
 	}
