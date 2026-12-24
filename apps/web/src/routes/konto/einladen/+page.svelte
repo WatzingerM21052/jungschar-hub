@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import Bestaetigen from '#lib/components/konto/Bestaetigen.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -18,6 +19,7 @@
 		gruppenCodeErstellen,
 		JE_GRUPPE,
 		kontoEntfernen,
+		passwortLink,
 		LEITUNG,
 		ROLLE_TEXT,
 		rolleText,
@@ -29,7 +31,12 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
-	import { faktorHolen, fehlerText, type RollenArt } from '#lib/testraum/konto.ts';
+	import {
+		fehlerText,
+		nachweiseHolen,
+		type Nachweise,
+		type RollenArt
+	} from '#lib/testraum/konto.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
 
 	/*
@@ -84,7 +91,7 @@
 
 	type Ergebnis = { titel: string; code?: string; link: string; bis: number; einmal: boolean };
 	let ergebnis = $state<Ergebnis>();
-	let fehler = $state<{ link?: string; code?: string; konto?: string }>({});
+	let fehler = $state<{ link?: string; code?: string }>({});
 	const tag = (ms: number) =>
 		new Date(ms).toLocaleDateString('de-AT', { day: 'numeric', month: 'long', year: 'numeric' });
 	const zuLink = (code: string) =>
@@ -197,34 +204,53 @@
 		(daten?.konten ?? []).filter((k) => klein(`${k.name} ${k.email}`).includes(klein(suche.trim())))
 	);
 
-	let weg = $state<Uebersicht['konten'][number]>();
+	/* Konto löschen oder Link für ein vergessenes Passwort: beides nur mit eigener Bestätigung. */
+	let ziel = $state<Uebersicht['konten'][number]>();
+	let was = $state<'loeschen' | 'link'>('loeschen');
 	let dialog = $state<HTMLDialogElement>();
-	let mitCode = $state(false);
-	let passwort = $state('');
-	let code = $state('');
-	async function loeschenOeffnen(k: Uebersicht['konten'][number]) {
-		mitCode = !!(await faktorHolen())?.aktiv;
-		weg = k;
-		fehler = {};
-		dialog?.showModal();
-	}
-	async function loeschen(ereignis: SubmitEvent) {
-		ereignis.preventDefault();
-		if (beschaeftigt || !weg || !server.konto) return;
-		if (!passwort || (mitCode && !code.trim())) {
-			fehler = {
-				konto: mitCode ? 'Bitte gib Passwort und Code ein.' : 'Bitte gib dein Passwort ein.'
-			};
+	let bestaetigung = $state<Bestaetigen>();
+	let nachweise = $state<Nachweise | null>(null);
+	let neuerLink = $state<{ link: string; bis: number }>();
+	const zeit = (ms: number) =>
+		new Date(ms).toLocaleString('de-AT', {
+			day: 'numeric',
+			month: 'long',
+			hour: '2-digit',
+			minute: '2-digit'
+		});
+	async function oeffnen(k: Uebersicht['konten'][number], w: typeof was) {
+		if (beschaeftigt) return;
+		beschaeftigt = true;
+		nachweise = await nachweiseHolen();
+		beschaeftigt = false;
+		if (!nachweise) {
+			melden('Das geht gerade nicht. Prüfe deine Verbindung oder logg dich neu ein.');
 			return;
 		}
+		ziel = k;
+		was = w;
+		dialog?.showModal();
+	}
+	async function ausfuehren(ereignis: SubmitEvent) {
+		ereignis.preventDefault();
+		if (beschaeftigt || !ziel || !server.konto) return;
 		beschaeftigt = true;
-		const e = await kontoEntfernen(weg.id, server.konto, passwort, mitCode ? code : undefined);
+		const beweis = await bestaetigung?.holen();
+		if (beweis && was === 'link') {
+			const e = await passwortLink(ziel.id, server.konto, beweis);
+			if (e.art === 'ok') {
+				const seite = new URL(resolve('/neues-passwort'), location.href).href;
+				neuerLink = { link: einladungsLink(seite, e.daten.code), bis: e.daten.bis };
+			} else bestaetigung?.absage(e);
+		} else if (beweis) {
+			const e = await kontoEntfernen(ziel.id, server.konto, beweis);
+			if (e.art === 'ok') {
+				dialog?.close();
+				melden('Konto gelöscht.');
+				await laden();
+			} else bestaetigung?.absage(e);
+		}
 		beschaeftigt = false;
-		if (e.art === 'ok') {
-			dialog?.close();
-			melden('Konto gelöscht.');
-			await laden();
-		} else fehler = { konto: e.art === 'falsch' ? 'Dein Passwort stimmt nicht.' : fehlerText(e) };
 	}
 </script>
 
@@ -446,11 +472,17 @@
 								>
 							</div>
 							{#if !k.testkonto && !k.ich}
-								<Knopf
-									variante="gefahr"
-									aria-label="Löschen: {k.name}"
-									onclick={() => void loeschenOeffnen(k)}>Löschen</Knopf
-								>
+								<div class="knoepfe">
+									<Knopf
+										aria-label="Passwort vergessen: {k.name}"
+										onclick={() => void oeffnen(k, 'link')}>Passwort vergessen</Knopf
+									>
+									<Knopf
+										variante="gefahr"
+										aria-label="Löschen: {k.name}"
+										onclick={() => void oeffnen(k, 'loeschen')}>Löschen</Knopf
+									>
+								</div>
 							{/if}
 						</li>
 					{/each}
@@ -539,56 +571,61 @@
 
 <dialog
 	bind:this={dialog}
-	aria-labelledby="t-loeschen"
+	aria-labelledby="t-konto"
 	onclose={() => {
-		passwort = code = '';
-		weg = undefined;
+		ziel = neuerLink = undefined;
 	}}
 >
-	{#if weg}
-		<form class="blatt" onsubmit={loeschen} novalidate>
-			<h2 id="t-loeschen">Konto löschen</h2>
-			<p>
-				Das Konto von <strong>{weg.name}</strong> wird endgültig gelöscht und auf allen Geräten ausgeloggt.
-				Zum Zurückkommen braucht es eine neue Einladung.
-			</p>
-			<Feld
-				id="weg-passwort"
-				label="Dein Passwort"
-				pflicht
-				fehler={mitCode ? undefined : fehler.konto}
-			>
-				{#snippet children(a)}
-					<input
-						{...a}
-						type="password"
-						autocomplete="current-password"
-						maxlength="200"
-						bind:value={passwort}
-					/>
-				{/snippet}
-			</Feld>
-			{#if mitCode}
-				<Feld id="weg-code" label="Code aus der App oder Notfallcode" pflicht fehler={fehler.konto}>
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="text"
-							autocomplete="one-time-code"
-							autocapitalize="characters"
-							spellcheck="false"
-							maxlength="20"
-							bind:value={code}
-						/>
-					{/snippet}
-				</Feld>
+	{#if ziel}
+		<form class="blatt" onsubmit={ausfuehren} novalidate>
+			<h2 id="t-konto">{was === 'link' ? 'Link für ein neues Passwort' : 'Konto löschen'}</h2>
+			{#if neuerLink}
+				<p>
+					Schick den Link nur <strong>{ziel.name}</strong> selbst. Er gilt einmal, bis
+					{zeit(neuerLink.bis)} Uhr. Du siehst ihn nur jetzt.
+				</p>
+				<div class="qr mitte"><QrCode text={neuerLink.link} name="QR-Code zum Link" /></div>
+				<code>{neuerLink.link}</code>
+				<div class="knoepfe">
+					<Knopf onclick={() => dialog?.close()}>Fertig</Knopf>
+					<Knopf variante="haupt" onclick={() => void kopieren(neuerLink!.link, 'Link kopiert.')}
+						>Link kopieren</Knopf
+					>
+				</div>
+			{:else}
+				{#if was === 'link'}
+					<p>
+						Damit setzt <strong>{ziel.name}</strong> das vergessene Passwort selbst neu. Ein älterer Link
+						gilt dann nicht mehr. Erstell ihn nur, wenn du sicher bist, dass die Person selbst gefragt
+						hat.
+					</p>
+				{:else}
+					<p>
+						Das Konto von <strong>{ziel.name}</strong> wird endgültig gelöscht und auf allen Geräten ausgeloggt.
+						Zum Zurückkommen braucht es eine neue Einladung.
+					</p>
+				{/if}
+				<Bestaetigen
+					bind:this={bestaetigung}
+					email={server.konto ?? ''}
+					aktion={was === 'link' ? 'passwort-link' : 'konto-loeschen'}
+					passkeys={nachweise?.passkeys}
+					mitCode={nachweise?.aktiv}
+				/>
+				<div class="knoepfe">
+					<Knopf onclick={() => dialog?.close()}>Abbrechen</Knopf>
+					<Knopf
+						variante={was === 'link' ? 'haupt' : 'gefahr'}
+						type="submit"
+						disabled={beschaeftigt}
+						>{beschaeftigt
+							? 'Einen Moment …'
+							: was === 'link'
+								? 'Link erstellen'
+								: 'Löschen'}</Knopf
+					>
+				</div>
 			{/if}
-			<div class="knoepfe">
-				<Knopf onclick={() => dialog?.close()}>Abbrechen</Knopf>
-				<Knopf variante="gefahr" type="submit" disabled={beschaeftigt}
-					>{beschaeftigt ? 'Einen Moment …' : 'Löschen'}</Knopf
-				>
-			</div>
 		</form>
 	{/if}
 </dialog>
@@ -724,6 +761,9 @@
 	.qr {
 		flex: none;
 		width: 180px;
+	}
+	.mitte {
+		align-self: center;
 	}
 	code {
 		padding: var(--abstand-2) var(--abstand-3);

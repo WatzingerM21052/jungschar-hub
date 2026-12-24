@@ -58,3 +58,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0009](0009-passkeys.md) | Passkeys | angenommen |
 | [0010](0010-einladungen-und-rollen.md) | Einladungen und Rollen | angenommen |
 | [0011](0011-rechte-gruppen-und-kinder.md) | Rechte am Server: Gruppen und Kinder | angenommen |
+| [0012](0012-bestaetigen-und-passwort-vergessen.md) | Bestätigen mit Passkey und Passwort vergessen | angenommen |

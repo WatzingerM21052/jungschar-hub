@@ -113,9 +113,12 @@
 			<div class="zeile">
 				<div class="inhalt">
 					<span class="etikett">Passwort vergessen?</span>
-					<span class="leise">Du bekommst einen Link per E-Mail und vergibst ein neues.</span>
+					<span class="leise"
+						>{server.konto
+							? 'Vergib oben mit deinem Passkey ein neues. Ohne Passkey schickt dir der Admin eurer Jungschar einen Link.'
+							: 'Mit einem Passkey vergibst du selbst ein neues. Sonst schickt dir der Admin einen Link.'}</span
+					>
 				</div>
-				<GesperrtKnopf>Link schicken</GesperrtKnopf>
 			</div>
 		</div>
 	</section>

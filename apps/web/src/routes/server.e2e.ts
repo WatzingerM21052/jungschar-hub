@@ -579,8 +579,25 @@ test('Passkey: einrichten, am zweiten Gerät ohne Passwort einloggen, löschen',
 	await b.goto('/konto');
 	await expect(b.getByText(/, zuletzt verwendet am/)).toBeVisible();
 
+	// Passwort vergessen: ohne das alte und ohne Code, nur mit dem Passkey.
+	await b.getByRole('button', { name: 'Passwort ändern' }).click();
+	const aendern = b.getByRole('dialog');
+	await expect(aendern.getByLabel('Aktuelles Passwort')).toBeHidden();
+	await aendern.getByLabel('Neues Passwort', { exact: true }).fill(PASSWORT);
+	await aendern.getByLabel('Neues Passwort wiederholen').fill(PASSWORT);
+	await sb.erkannt(false);
+	await aendern.getByRole('button', { name: 'Speichern' }).click();
+	await expect(aendern.getByText(/^Abgebrochen oder zu lange gewartet/)).toBeVisible();
+	await sb.erkannt(true);
+	await aendern.getByRole('button', { name: 'Speichern' }).click();
+	await expect(aendern).toBeHidden({ timeout: 20_000 });
+	await expect.poll(() => a.evaluate(() => fetch('/api/konto').then((r) => r.status))).toBe(401);
+
 	await b.getByRole('button', { name: 'Löschen: Mein Gerät' }).click();
 	const weg = b.getByRole('dialog');
+	// Mit Passkey bestätigen ist die Vorgabe, Passwort und Code bleiben der zweite Weg.
+	await expect(weg.getByLabel('Dein Passwort')).toBeHidden();
+	await weg.getByRole('button', { name: 'Lieber mit Passwort und Code' }).click();
 	await weg.getByLabel('Dein Passwort').fill(PASSWORT);
 	await weg.getByLabel('Code aus der App oder Notfallcode').fill(notfall);
 	await weg.getByRole('button', { name: 'Löschen' }).click();
@@ -767,10 +784,49 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await c.goto('/einstellungen');
 	await expect(c.getByText(/^Als eva@example\.org/)).toBeVisible();
 
+	// Eva hat ihr Passwort vergessen: Der Admin erstellt einen Link, sie setzt es selbst neu.
 	await a.reload();
+	await a.getByRole('button', { name: 'Passwort vergessen: Eva' }).click();
+	const fuerEva = a.getByRole('dialog', { name: 'Link für ein neues Passwort' });
+	await fuerEva.getByRole('button', { name: 'Link erstellen' }).click();
+	const passwortLink = (await fuerEva
+		.locator('code')
+		.filter({ hasText: '/neues-passwort#' })
+		.textContent({ timeout: 20_000 }))!;
+	await fuerEva.getByRole('button', { name: 'Fertig' }).click();
+	await c.goto(passwortLink);
+	await expect(c.getByLabel('E-Mail')).toHaveValue('eva@example.org');
+	expect(c.url()).toBe(`${adresse}/neues-passwort`);
+	const neuesPasswort = 'ganz neue lange Wörter 7';
+	await c.getByLabel('Neues Passwort', { exact: true }).fill(neuesPasswort);
+	await c.getByLabel('Neues Passwort wiederholen').fill(neuesPasswort);
+	await c.getByRole('button', { name: 'Passwort speichern' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 20_000 });
+	expect(await c.evaluate(() => fetch('/api/konto').then((r) => r.status))).toBe(401);
+	expect(
+		await c.evaluate(
+			([code]) =>
+				fetch('/api/neues-passwort/ansehen', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ code })
+				}).then((r) => r.status),
+			[passwortLink.split('#')[1]]
+		)
+	).toBe(404);
+
+	// Am selben Gerät war sie noch eingeloggt: Sie muss sich gleich neu einloggen können.
+	await c.getByRole('link', { name: 'Zum Einloggen' }).click();
+	await expect(c.getByRole('link', { name: 'Passwort vergessen?' })).toBeVisible();
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(neuesPasswort);
+	await c.getByRole('button', { name: 'Einloggen', exact: true }).click();
+	await expect
+		.poll(() => c.evaluate(() => fetch('/api/konto').then((r) => r.status)), { timeout: 30_000 })
+		.toBe(200);
+
 	await a.getByRole('button', { name: 'Löschen: Eva' }).click();
 	const weg = a.getByRole('dialog', { name: 'Konto löschen' });
-	await weg.getByLabel('Dein Passwort').fill(PASSWORT);
 	await weg.getByRole('button', { name: 'Löschen' }).click();
 	await expect(a.getByRole('button', { name: 'Löschen: Eva' })).toHaveCount(0, { timeout: 20_000 });
 	expect(await welt.db.prepare('SELECT count(*) AS n FROM zugaenge').first('n')).toBe(2);

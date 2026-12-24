@@ -221,7 +221,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				punkte: [
 					{
 						titel: 'Konto',
-						text: 'Name, E-Mail-Adresse, Kontoart, Rollen und offene Anfragen an eine Gruppe. Das Passwort nur als Prüfwert (Hash), nie im Klartext. Bei einer Einladung kann die Leitung dazuschreiben, für wen sie ist. Mitglieder, die sich ab 14 selbst registrieren, geben ihr Geburtsdatum an.'
+						text: 'Name, E-Mail-Adresse, Kontoart, Rollen und offene Anfragen an eine Gruppe. Das Passwort nur als Prüfwert (Hash), nie im Klartext. Bei einer Einladung kann die Leitung dazuschreiben, für wen sie ist. Mitglieder, die sich ab 14 selbst registrieren, geben ihr Geburtsdatum an. Hilft dir der Admin bei einem vergessenen Passwort mit einem Link, halten wir das fest. Nach einem Jahr löscht es der nächste solche Link.'
 					},
 					{
 						titel: 'Eingeloggte Geräte',

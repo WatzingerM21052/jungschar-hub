@@ -338,6 +338,118 @@ describe('Falsches wird abgelehnt', () => {
 	});
 });
 
+describe('Mit Passkey statt Passwort und Code bestätigen', () => {
+	const NEU = { neuSalz: b64(4, 16), neuSchluessel: b64(5) };
+	const frage = (b: Browser, aktion: string) => b.ruf('/passkeys/bestaetigen', { aktion });
+	const frisch = async (b: Browser, g: Geraet, aktion: string, x: Abweichung = {}) =>
+		g.einloggen((await frage(b, aktion)).d.optionen, x);
+	const faktorAn = async () => {
+		const id = await db.prepare('SELECT id FROM zugaenge').first<string>('id');
+		await db.prepare("INSERT INTO zweite_faktoren VALUES (?1, 'g', 1, 0, 3, 3)").bind(id).run();
+	};
+
+	it('neues Passwort ohne das alte: beendet andere Sitzungen, Passkey gilt weiter', async () => {
+		const { b, g } = await mitPasskey();
+		await faktorAn();
+		const c = browser('10.0.0.2');
+		await rein(c, g);
+		expect((await frage(c, 'passwort')).d.optionen).toMatchObject({
+			userVerification: 'required',
+			allowCredentials: [{ id: g.id }]
+		});
+		const antwort = await frisch(c, g, 'passwort');
+		expect((await c.ruf('/passwort', { antwort, ...NEU })).status).toBe(200);
+		expect([await b.drin(), await c.drin()]).toEqual([false, true]);
+		const login = (schluessel: string) =>
+			browser('10.0.0.3').ruf('/einloggen', { email: 'test@example.org', schluessel });
+		expect((await login(RICHTIG)).status).toBe(401);
+		expect((await login(NEU.neuSchluessel)).d).toEqual({ weiter: 'code' });
+		expect((await rein(browser(), g)).status).toBe(200);
+		// Dieselbe Bestätigung gilt kein zweites Mal.
+		expect((await c.ruf('/passwort', { antwort, ...NEU })).status).toBe(401);
+	});
+	it('gilt nur für die eine Aktion und nie zum Einloggen, auch umgekehrt', async () => {
+		const { b, g } = await mitPasskey();
+		const login = await g.einloggen(await aufgabe(b));
+		expect((await b.ruf('/passwort', { antwort: login, ...NEU })).status).toBe(401);
+		const andere = await frisch(b, g, 'passkey-loeschen');
+		expect((await b.ruf('/passwort', { antwort: andere, ...NEU })).status).toBe(401);
+		const passwort = await frisch(b, g, 'passwort');
+		expect((await browser().ruf('/passkeys/einloggen', { antwort: passwort })).status).toBe(401);
+		const ungeprueft = await frisch(b, g, 'passwort', { geprueft: false });
+		expect((await b.ruf('/passwort', { antwort: ungeprueft, ...NEU })).status).toBe(401);
+		expect((await frage(b, 'alles')).status).toBe(400);
+	});
+	it('ein falscher Passkey fällt nie auf das Passwort zurück', async () => {
+		const { b } = await mitPasskey();
+		const r = await b.ruf('/passwort', { antwort: null, schluessel: RICHTIG, ...NEU });
+		expect(r.d.fehler).toBe('passkey-falsch');
+	});
+	it('nur eingeloggt und nur mit dem Passkey des eigenen Kontos', async () => {
+		const { b, g } = await mitPasskey();
+		expect((await frage(browser(), 'passwort')).status).toBe(401);
+		const antwort = await frisch(b, g, 'passwort');
+		expect((await browser().ruf('/passwort', { antwort, ...NEU })).status).toBe(401);
+		// Der Passkey gehört inzwischen einem anderen Konto.
+		await db.batch([
+			db.prepare(
+				`INSERT INTO zugaenge (id, email, raum, salz, verfahren, pruefwert, pfeffer, erstellt)
+				VALUES ('x', 'x@example.org', 'testdaten', 's', '{}', 'p', 1, 5)`
+			),
+			db.prepare("UPDATE passkeys SET zugang = 'x'")
+		]);
+		expect((await b.ruf('/passwort', { antwort, ...NEU })).status).toBe(401);
+		expect((await frage(b, 'passwort')).status).toBe(409);
+	});
+	it('Leitung, nur mit Passwort eingeloggt: Bestätigen macht die Sitzung stark', async () => {
+		const { b, g } = await mitPasskey();
+		await db.prepare('UPDATE sitzungen SET stark = 0').run();
+		expect((await b.ruf('/passkeys/beginnen', { schluessel: RICHTIG })).d.fehler).toBe(
+			'passkey-noetig'
+		);
+		const antwort = await frisch(b, g, 'passkey-anlegen');
+		const { optionen } = (await b.ruf('/passkeys/beginnen', { antwort })).d;
+		const zweiter = await geraet();
+		const r = await b.ruf('/passkeys/anlegen', { antwort: await zweiter.anlegen(optionen) });
+		expect(r.d.passkeys).toHaveLength(2);
+	});
+	it('zweiter Faktor: neue Notfallcodes nur, wenn er eingeschaltet ist, und ausschalten', async () => {
+		const { b, g } = await mitPasskey();
+		const codes = async () =>
+			b.ruf('/faktor/notfallcodes', { antwort: await frisch(b, g, 'faktor-notfallcodes') });
+		expect((await codes()).status).toBe(401);
+		await faktorAn();
+		expect((await codes()).d.notfallcodes).toHaveLength(10);
+		const antwort = await frisch(b, g, 'faktor-ausschalten');
+		expect((await b.ruf('/faktor/ausschalten', { antwort })).status).toBe(200);
+		expect((await b.ruf('')).d).toMatchObject({ faktor: { aktiv: false }, passkeys: 1 });
+		const an = await frisch(b, g, 'faktor-einrichten');
+		expect((await b.ruf('/faktor/beginnen', { antwort: an })).d.geheimnis).toBeTruthy();
+	});
+	it('den letzten Passkey mit sich selbst löschen: Leitungsrechte gelten dann nicht mehr', async () => {
+		const { b, g } = await mitPasskey();
+		const antwort = await frisch(b, g, 'passkey-loeschen');
+		expect((await b.ruf('/passkeys/loeschen', { antwort, id: g.id })).d.passkeys).toEqual([]);
+		expect((await b.ruf('')).d.stark).toBe(false);
+	});
+	it('auch große Antworten kommen an, bei der Leitung und beim Konto', async () => {
+		const { b, g } = await mitPasskey('RS256');
+		const mehr = { polster: 'x'.repeat(4_000) };
+		const r = await app.request(
+			`${B}/api/leitung/passwort-link`,
+			{
+				method: 'POST',
+				headers: { Origin: B, 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.0.0.1' },
+				body: JSON.stringify(mehr)
+			},
+			env
+		);
+		expect(r.status).toBe(401);
+		const antwort = await frisch(b, g, 'passwort');
+		expect((await b.ruf('/passwort', { antwort, ...NEU, ...mehr })).status).toBe(200);
+	});
+});
+
 describe('Löschen', () => {
 	it('braucht das Passwort, beendet andere Sitzungen, der Passkey öffnet nichts mehr', async () => {
 		const { b, g } = await mitPasskey();

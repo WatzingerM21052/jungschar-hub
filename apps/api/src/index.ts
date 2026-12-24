@@ -5,6 +5,7 @@ import { cors } from 'hono/cors';
 import konto, { bremse, einrichten, zugangAus } from './konto';
 import { einladung, leitung } from './einladungen';
 import { kinder } from './kinder';
+import { neuesPasswort } from './neues-passwort';
 import { gleicherText } from './krypto';
 import {
 	formFehler,
@@ -95,6 +96,8 @@ app.post('/api/konto/einrichten', mitCode, einrichten);
 app.route('/api/konto', konto);
 app.use('/api/einladung/*', bremse);
 app.route('/api/einladung', einladung);
+app.use('/api/neues-passwort/*', bremse);
+app.route('/api/neues-passwort', neuesPasswort);
 app.use('/api/leitung/*', bremse);
 app.route('/api/leitung', leitung);
 app.use('/api/kinder/*', bremse);

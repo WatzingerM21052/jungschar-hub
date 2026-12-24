@@ -98,6 +98,7 @@ type Absage =
 	| 'zu-viele'
 	| 'email-vergeben'
 	| 'einladung-ungueltig'
+	| 'link-ungueltig'
 	| 'schon-dabei'
 	| 'testkonto'
 	| 'kein-zutritt'
@@ -129,6 +130,7 @@ const VOM_SERVER: readonly string[] = [
 	'zu-viele',
 	'email-vergeben',
 	'einladung-ungueltig',
+	'link-ungueltig',
 	'schon-dabei',
 	'testkonto',
 	'kein-zutritt',
@@ -168,7 +170,7 @@ export async function post(
 		signal: AbortSignal.timeout(15_000)
 	});
 }
-type Nein = Exclude<Ergebnis, { art: 'ok' | 'code' }>;
+export type Nein = Exclude<Ergebnis, { art: 'ok' | 'code' }>;
 export function absage(status: number, d: { fehler?: string; sekunden?: number }): Nein {
 	if (status === 429) return { art: 'warten', sekunden: d.sekunden ?? 60 };
 	if (d.fehler && VOM_SERVER.includes(d.fehler)) return { art: d.fehler as Absage };
@@ -214,6 +216,8 @@ export type KontoStand = {
 	/** Mit Code oder Passkey eingeloggt: Nur dann gelten Leitungsrechte. */
 	stark: boolean;
 	faktor: FaktorStand;
+	/** Wie viele Passkeys das Konto hat. */
+	passkeys: number;
 	rollen: { art: RollenArt; gruppe: string; gruppenname: string }[];
 	anfragen: { id: string; art: 'eltern' | 'jugend'; vorname: string; gruppenname: string }[];
 	/** Mit diesem Konto verbunden: eigene Kinder oder man selbst als Mitglied. */
@@ -232,8 +236,12 @@ export async function kontoHolen(): Promise<KontoStand | null> {
 		return null;
 	}
 }
-export const faktorHolen = async (): Promise<FaktorStand | null> =>
-	(await kontoHolen())?.faktor ?? null;
+/** Womit man sich bestätigen kann, siehe `Bestaetigen.svelte`. */
+export type Nachweise = FaktorStand & { passkeys: number };
+export async function nachweiseHolen(): Promise<Nachweise | null> {
+	const k = await kontoHolen();
+	return k && { ...k.faktor, passkeys: k.passkeys ?? 0 };
+}
 
 export type Antwort<T> = { art: 'ok'; daten: T } | Nein;
 export async function ruf<T>(pfad: string, daten: unknown, bereich?: string): Promise<Antwort<T>> {
@@ -245,37 +253,49 @@ export async function ruf<T>(pfad: string, daten: unknown, bereich?: string): Pr
 		return { art: 'netz' };
 	}
 }
-/** Heikle Änderungen brauchen das Passwort noch einmal, auch wenn man eingeloggt ist. */
-export async function mitPasswort<T>(
+/** Passwort (und Code) oder die Unterschrift eines Passkeys (Entscheidung 0012). */
+export type Beweis = { passwort: string; code?: string } | { antwort: unknown };
+/** Heikle Änderungen brauchen eine frische Bestätigung, auch wenn man eingeloggt ist. */
+export async function mitBeweis<T>(
 	pfad: string,
 	email: string,
-	passwort: string,
-	code?: string,
+	beweis: Beweis,
 	mehr: Record<string, unknown> = {},
 	bereich?: string
 ): Promise<Antwort<T>> {
-	const s = await schluesselZu(email, passwort);
-	return typeof s === 'string' ? ruf<T>(pfad, { ...mehr, schluessel: s, code }, bereich) : s;
+	if ('antwort' in beweis) return ruf<T>(pfad, { ...mehr, antwort: beweis.antwort }, bereich);
+	const s = await schluesselZu(email, beweis.passwort);
+	return typeof s === 'string'
+		? ruf<T>(pfad, { ...mehr, schluessel: s, code: beweis.code }, bereich)
+		: s;
 }
-export const faktorBeginnen = (email: string, passwort: string) =>
-	mitPasswort<{ geheimnis: string }>('/faktor/beginnen', email, passwort);
+export const faktorBeginnen = (email: string, beweis: Beweis) =>
+	mitBeweis<{ geheimnis: string }>('/faktor/beginnen', email, beweis);
 export const faktorEinschalten = (code: string) =>
 	ruf<{ notfallcodes: string[] }>('/faktor/einschalten', { code });
-export const faktorNotfallcodes = (email: string, passwort: string, code: string) =>
-	mitPasswort<{ notfallcodes: string[] }>('/faktor/notfallcodes', email, passwort, code);
-export const faktorAusschalten = (email: string, passwort: string, code: string) =>
-	mitPasswort<{ ok: true }>('/faktor/ausschalten', email, passwort, code);
+export const faktorNotfallcodes = (email: string, beweis: Beweis) =>
+	mitBeweis<{ notfallcodes: string[] }>('/faktor/notfallcodes', email, beweis);
+export const faktorAusschalten = (email: string, beweis: Beweis) =>
+	mitBeweis<{ ok: true }>('/faktor/ausschalten', email, beweis);
 
 export async function passwortAendern(
 	email: string,
-	passwort: string,
-	neu: string,
-	code?: string
+	beweis: Beweis,
+	neu: string
 ): Promise<Antwort<{ ok: true }>> {
 	const n = await neuesPasswort(neu);
 	if (!n) return { art: 'geraet' };
-	const mehr = { neuSalz: n.salz, neuSchluessel: n.schluessel };
-	return mitPasswort<{ ok: true }>('/passwort', email, passwort, code, mehr);
+	return mitBeweis('/passwort', email, beweis, { neuSalz: n.salz, neuSchluessel: n.schluessel });
+}
+/** Link vom Admin für ein vergessenes Passwort: zu welchem Konto er gehört. */
+export const linkAnsehen = (code: string) =>
+	ruf<{ email: string }>('/ansehen', { code }, 'neues-passwort');
+export async function linkPasswortSetzen(
+	code: string,
+	passwort: string
+): Promise<Antwort<{ ok: true }>> {
+	const n = await neuesPasswort(passwort);
+	return n ? ruf('/setzen', { code, ...n }, 'neues-passwort') : { art: 'geraet' };
 }
 
 export type Sitzung = {
@@ -397,6 +417,7 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 			'Zu dieser E-Mail gibt es schon ein Konto. Logg dich damit ein und öffne die Einladung noch einmal.',
 		'einladung-ungueltig':
 			'Diese Einladung gilt nicht (mehr). Prüfe die Schreibweise oder bitte um eine neue.',
+		'link-ungueltig': 'Dieser Link gilt nicht (mehr). Bitte um einen neuen.',
 		'schon-dabei':
 			'Das hast du schon: Es ist schon mit deinem Konto verbunden oder wartet auf Bestätigung.',
 		testkonto: 'Das Testkonto darf schon alles. Öffne die Einladung in einem anderen Browser.',
@@ -411,9 +432,8 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		'zu-jung': 'Ein eigenes Konto gibt es erst ab 14 Jahren. Bis dahin machen das die Eltern.',
 		'schon-verbunden': 'Dieses Mitglied hat schon ein eigenes Konto.',
 		'passkey-noetig':
-			'Für dieses Konto gibt es schon einen Passkey. Logg dich zuerst damit ein, dann geht es.',
-		'passkey-falsch':
-			'Dieser Passkey gilt hier nicht. Logg dich mit E-Mail und Passwort ein oder nimm einen anderen.',
+			'Für dieses Konto gibt es schon einen Passkey. Bestätige damit statt mit dem Passwort.',
+		'passkey-falsch': 'Dieser Passkey gilt hier nicht. Nimm einen anderen oder dein Passwort.',
 		'passkey-neu': 'Das hat nicht geklappt. Bitte bestätige noch einmal, dass du es bist.',
 		'passkey-abgebrochen':
 			'Abgebrochen oder zu lange gewartet. Du kannst es gleich noch einmal versuchen.',
