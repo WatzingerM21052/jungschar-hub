@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import QrCode from '#lib/components/QrCode.svelte';
 	import NotfallcodeListe from './NotfallcodeListe.svelte';
 	import {
 		faktorAusschalten,
@@ -156,10 +157,14 @@
 				{:else if schritt === 'verbinden'}
 					<ol>
 						<li>
-							Öffne deine Code-App und füge ein Konto mit diesem Schlüssel hinzu:
-							<code class="schluessel">{geheimnis.match(/.{4}/g)?.join(' ')}</code>
+							<span class="breit">Scanne den Code mit deiner Code-App am Handy.</span>
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- öffnet die Code-App, keine Seite -->
-							<a href={otpLink(geheimnis, email)}>In der Code-App an diesem Gerät öffnen</a>
+							<a class="schmal" href={otpLink(geheimnis, email)}>In deiner Code-App öffnen</a>
+							<div class="qr breit">
+								<QrCode text={otpLink(geheimnis, email)} name="QR-Code für die Code-App" />
+							</div>
+							<span class="leise">Geht das nicht? Gib in der App diesen Schlüssel ein:</span>
+							<code class="schluessel">{geheimnis.match(/.{4}/g)?.join(' ')}</code>
 						</li>
 						<li>Gib den Code ein, den die App jetzt zeigt.</li>
 					</ol>
@@ -307,6 +312,31 @@
 		display: grid;
 		gap: var(--abstand-2);
 		line-height: 1.5;
+	}
+	/* Am Handy liegt die Code-App meist auf demselben Gerät: Link statt QR-Code. */
+	.schmal {
+		display: none;
+	}
+	.qr {
+		width: 200px;
+		margin: var(--abstand-2) auto;
+	}
+	@media (max-width: 599px) {
+		.breit {
+			display: none;
+		}
+		.schmal {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 44px;
+			margin-bottom: var(--abstand-2);
+			border-radius: var(--radius-knopf);
+			border: 1.5px solid var(--akzent);
+			color: var(--akzent);
+			font-weight: 700;
+			text-decoration: none;
+		}
 	}
 	.schluessel {
 		display: block;

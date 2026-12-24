@@ -391,6 +391,12 @@ test('Zweiter Faktor: einrichten, mit Code und Notfallcode einloggen, ausschalte
 	await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
 	await dialog.getByRole('button', { name: 'Weiter' }).click();
 	const geheimnis = (await dialog.locator('code').textContent({ timeout: 20_000 }))!;
+	// Am PC scannt man, am Handy öffnet ein Link die Code-App am selben Gerät.
+	const schmal = a.viewportSize()!.width < 600;
+	await expect(dialog.getByRole('img', { name: 'QR-Code' })).toBeVisible({ visible: !schmal });
+	await expect(dialog.getByRole('link', { name: 'In deiner Code-App öffnen' })).toBeVisible({
+		visible: schmal
+	});
 	await dialog.getByLabel('Code aus der App').fill(await appCode(geheimnis));
 	await dialog.getByRole('button', { name: 'Einschalten' }).click();
 	const codes = dialog.getByRole('listitem');
