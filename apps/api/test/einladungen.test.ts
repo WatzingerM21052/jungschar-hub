@@ -1,0 +1,403 @@
+import type { D1Database } from '@cloudflare/workers-types';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getPlatformProxy } from 'wrangler';
+import { ANFRAGEN_HOECHSTENS, codeAus, GUELTIG_MS } from '../src/einladungen';
+import app, { type Env } from '../src/index';
+import { darfEinladen, type Rolle } from '../src/rollen';
+import { tabellenAnlegen } from './datenbank';
+
+const CODE = 'nur-fuer-diese-tests-1234';
+const B = 'https://app.example';
+const b64 = (n: number, laenge = 32) =>
+	btoa(String.fromCharCode(...new Uint8Array(laenge).fill(n)));
+let db: D1Database;
+let env: Env;
+let schliessen: () => Promise<void>;
+
+beforeAll(async () => {
+	const p = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
+	db = p.env.DB;
+	schliessen = p.dispose;
+	env = { ALLOWED_ORIGIN: '', DB: db, TESTCODE: CODE, PFEFFER: b64(9) };
+	await tabellenAnlegen(db);
+}, 60_000);
+afterAll(() => schliessen());
+beforeEach(async () => {
+	vi.useRealTimers();
+	await db.batch(
+		['zugaenge', 'fehlversuche', 'saetze', 'raeume'].map((t) => db.prepare(`DELETE FROM ${t}`))
+	);
+});
+
+type Antwort = { status: number; d: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+/** Ein Gerät mit eigenem Cookie. */
+function geraet(ip = '10.0.0.1') {
+	let cookie = '';
+	const ruf = async (pfad: string, daten?: unknown, kopf = {}): Promise<Antwort> => {
+		const r = await app.request(
+			B + pfad,
+			{
+				method: daten === undefined ? 'GET' : 'POST',
+				headers: {
+					Origin: B,
+					'Content-Type': 'application/json',
+					'CF-Connecting-IP': ip,
+					...(cookie ? { Cookie: cookie } : {}),
+					...kopf
+				},
+				body: daten === undefined ? undefined : JSON.stringify(daten)
+			},
+			env
+		);
+		const neu = r.headers.get('set-cookie');
+		if (neu) cookie = neu.split(';')[0];
+		return { status: r.status, d: (await r.json()) as Antwort['d'] };
+	};
+	return { ruf };
+}
+type Geraet = ReturnType<typeof geraet>;
+/** Wie nach dem Einloggen mit Code oder Passkey. */
+const staerken = (email: string) =>
+	db
+		.prepare(
+			'UPDATE sitzungen SET stark = 1 WHERE zugang = (SELECT id FROM zugaenge WHERE email = ?1)'
+		)
+		.bind(email)
+		.run();
+const zahl = (tabelle: string) =>
+	db.prepare(`SELECT count(*) AS n FROM ${tabelle}`).first<number>('n');
+
+async function admin(): Promise<Geraet> {
+	const g = geraet();
+	const daten = { email: 'admin@example.org', salz: b64(3, 16), schluessel: b64(1) };
+	await g.ruf('/api/konto/einrichten', daten, { Authorization: `Bearer ${CODE}` });
+	await staerken('admin@example.org');
+	return g;
+}
+const registrieren = (g: Geraet, code: string, name: string, mehr = {}) =>
+	g.ruf('/api/einladung/registrieren', {
+		code,
+		name,
+		email: `${name.toLowerCase()}@example.org`,
+		salz: b64(4, 16),
+		schluessel: b64(2),
+		...mehr
+	});
+const link = async (von: Geraet, rolle: string, gruppe = ''): Promise<string> => {
+	const r = await von.ruf('/api/leitung/einladen', { rolle, gruppe });
+	expect(r.status).toBe(200);
+	return r.d.code;
+};
+/** Eingeladen, registriert und mit zweitem Faktor eingeloggt. */
+async function person(a: Geraet, rolle: string, name: string, gruppe = ''): Promise<Geraet> {
+	const g = geraet();
+	expect((await registrieren(g, await link(a, rolle, gruppe), name)).status).toBe(200);
+	await staerken(`${name.toLowerCase()}@example.org`);
+	return g;
+}
+
+describe('Testraum bleibt dem Testkonto vorbehalten', () => {
+	it('ein eingeladenes Konto darf weder lesen noch schreiben noch zurücksetzen', async () => {
+		const a = await admin();
+		expect((await a.ruf('/api/testraum')).status).toBe(200);
+		for (const [rolle, gruppe] of [
+			['eltern', 'fuechse'],
+			['verantwortlich', '']
+		]) {
+			const g = await person(a, rolle, rolle, gruppe);
+			const satz = { s: 'spiele', id: 'x', pos: 1, j: '{}', basis: 0 };
+			for (const r of [
+				await g.ruf('/api/testraum'),
+				await g.ruf('/api/testraum', { epoche: 1, aenderungen: [satz] }),
+				await g.ruf('/api/testraum/zuruecksetzen', {})
+			])
+				expect([r.status, r.d.fehler]).toEqual([403, 'kein-zutritt']);
+		}
+		expect(await zahl('saetze')).toBe(0);
+	});
+	it('das Testkonto neu anlegen lässt eingeladene Konten in Ruhe', async () => {
+		const g = await person(await admin(), 'eltern', 'Eva', 'fuechse');
+		await admin();
+		expect((await g.ruf('/api/konto')).d).toMatchObject({ name: 'Eva', testkonto: false });
+		const r = await geraet().ruf(
+			'/api/konto/einrichten',
+			{ email: 'eva@example.org', salz: b64(3, 16), schluessel: b64(1) },
+			{ Authorization: `Bearer ${CODE}` }
+		);
+		expect([r.status, r.d.fehler]).toEqual([409, 'email-vergeben']);
+		expect(await zahl('zugaenge')).toBe(2);
+	});
+});
+
+describe('Persönlicher Link', () => {
+	it('gibt die Rolle und gilt genau einmal', async () => {
+		const a = await admin();
+		const code = await link(a, 'gl', 'fuechse');
+		const g = geraet();
+		expect((await g.ruf('/api/einladung/ansehen', { code })).d).toMatchObject({
+			art: 'person',
+			rolle: 'gl',
+			gruppenname: 'Füchse'
+		});
+		expect((await registrieren(g, code, 'Gabi')).status).toBe(200);
+		expect((await g.ruf('/api/konto')).d).toMatchObject({
+			name: 'Gabi',
+			stark: false,
+			rollen: [{ art: 'gl', gruppe: 'fuechse', gruppenname: 'Füchse' }]
+		});
+		expect((await registrieren(geraet(), code, 'Karl')).d.fehler).toBe('einladung-ungueltig');
+		expect((await g.ruf('/api/einladung/ansehen', { code })).status).toBe(404);
+	});
+	it('gleichzeitig eingelöst entsteht genau ein Konto', async () => {
+		const code = await link(await admin(), 'eltern', 'fuechse');
+		const r = await Promise.all(
+			['Ada', 'Bea', 'Cleo', 'Dora'].map((n) => registrieren(geraet(), code, n))
+		);
+		expect(r.map((x) => x.status).sort()).toEqual([200, 404, 404, 404]);
+		expect([await zahl('zugaenge'), await zahl('rollen')]).toEqual([2, 2]);
+	});
+	it('eine vergebene E-Mail verbraucht die Einladung nicht', async () => {
+		const a = await admin();
+		const code = await link(a, 'eltern', 'fuechse');
+		const r = await registrieren(geraet(), code, 'Eva', { email: 'ADMIN@example.org' });
+		expect([r.status, r.d.fehler]).toEqual([409, 'email-vergeben']);
+		expect((await registrieren(geraet(), code, 'Eva')).status).toBe(200);
+	});
+	it('gilt nicht mehr, wenn er abgelaufen oder zurückgezogen ist', async () => {
+		const a = await admin();
+		const alt = await link(a, 'eltern', 'fuechse');
+		await db.prepare('UPDATE einladungen SET bis = ?1').bind(Date.now()).run();
+		expect((await registrieren(geraet(), alt, 'Eva')).status).toBe(404);
+		const weg = await link(a, 'eltern', 'fuechse');
+		const { id } = (await a.ruf('/api/leitung')).d.einladungen[0];
+		expect((await a.ruf('/api/leitung/zurueckziehen', { id })).status).toBe(200);
+		expect((await registrieren(geraet(), weg, 'Eva')).status).toBe(404);
+		expect(await zahl('zugaenge')).toBe(1);
+	});
+	it('liegt nur als Prüfwert in der Datenbank', async () => {
+		const code = await link(await admin(), 'eltern', 'fuechse');
+		const alles = JSON.stringify((await db.prepare('SELECT * FROM einladungen').all()).results);
+		expect(alles).not.toContain(code);
+	});
+	it('gibt einem bestehenden Konto die Rolle dazu, aber nicht dem Testkonto', async () => {
+		const a = await admin();
+		const g = await person(a, 'eltern', 'Eva', 'fuechse');
+		const code = await link(a, 'gl', 'wichtel');
+		expect((await a.ruf('/api/einladung/annehmen', { code })).d.fehler).toBe('testkonto');
+		expect((await geraet().ruf('/api/einladung/annehmen', { code })).status).toBe(401);
+		expect((await g.ruf('/api/einladung/annehmen', { code })).status).toBe(200);
+		expect((await g.ruf('/api/konto')).d.rollen).toHaveLength(2);
+		const doppelt = await link(a, 'gl', 'wichtel');
+		expect((await g.ruf('/api/einladung/annehmen', { code: doppelt })).d.fehler).toBe(
+			'schon-dabei'
+		);
+		// Nicht verbraucht: Eine andere Person kann ihn noch verwenden.
+		expect((await registrieren(geraet(), doppelt, 'Karl')).status).toBe(200);
+	});
+	it('lehnt falsche Namen und Formen ab', async () => {
+		const code = await link(await admin(), 'eltern', 'fuechse');
+		for (const mehr of [
+			{ name: ' ' },
+			{ name: 'x'.repeat(81) },
+			{ name: 'Eva\u202e' },
+			{ email: 'keine' },
+			{ schluessel: b64(1, 31) }
+		])
+			expect((await registrieren(geraet(), code, 'Eva', mehr)).status).toBe(400);
+	});
+});
+
+describe('Gruppen-Code', () => {
+	const gruppencode = async (g: Geraet, gruppe = 'fuechse') =>
+		(await g.ruf('/api/leitung/gruppencode', { gruppe })).d.code as string;
+
+	it('führt nur zu einer Anfrage, erst die Leitung gibt die Rolle', async () => {
+		const a = await admin();
+		const gl = await person(a, 'gl', 'Gabi', 'fuechse');
+		const code = await gruppencode(gl);
+		const g = geraet();
+		expect((await registrieren(g, code.toLowerCase(), 'Eva', { als: 'eltern' })).status).toBe(200);
+		expect((await g.ruf('/api/konto')).d).toMatchObject({
+			rollen: [],
+			anfragen: [{ art: 'eltern', gruppenname: 'Füchse' }]
+		});
+		const { anfragen } = (await gl.ruf('/api/leitung')).d;
+		expect(anfragen).toMatchObject([{ name: 'Eva', email: 'eva@example.org', gruppe: 'fuechse' }]);
+		await gl.ruf('/api/leitung/anfrage', { id: anfragen[0].id, annehmen: true });
+		expect((await g.ruf('/api/konto')).d).toMatchObject({
+			rollen: [{ art: 'eltern', gruppe: 'fuechse' }],
+			anfragen: []
+		});
+	});
+	it('Ablehnen löscht ein Konto ohne andere Rolle, sonst nur die Anfrage', async () => {
+		const a = await admin();
+		const code = await gruppencode(a);
+		const neu = geraet();
+		await registrieren(neu, code, 'Eva', { als: 'eltern' });
+		const alt = await person(a, 'eltern', 'Karl', 'wichtel');
+		await alt.ruf('/api/einladung/annehmen', { code, als: 'eltern' });
+		for (const x of (await a.ruf('/api/leitung')).d.anfragen)
+			expect((await a.ruf('/api/leitung/anfrage', { id: x.id, annehmen: false })).status).toBe(200);
+		expect((await neu.ruf('/api/konto')).status).toBe(401);
+		expect((await alt.ruf('/api/konto')).d).toMatchObject({
+			rollen: [{ art: 'eltern', gruppe: 'wichtel' }],
+			anfragen: []
+		});
+	});
+	it('ein neuer ersetzt den alten, und ohne Angabe „als wer“ geht es nicht', async () => {
+		const a = await admin();
+		const alt = await gruppencode(a);
+		const neu = await gruppencode(a);
+		expect((await registrieren(geraet(), alt, 'Eva', { als: 'eltern' })).status).toBe(404);
+		expect((await registrieren(geraet(), neu, 'Eva')).status).toBe(400);
+		expect((await registrieren(geraet(), neu, 'Eva', { als: 'admin' })).status).toBe(400);
+		expect((await registrieren(geraet(), neu, 'Eva', { als: 'jugend' })).status).toBe(200);
+	});
+	it('mehr als die Höchstzahl offener Anfragen geht nicht', async () => {
+		const code = await gruppencode(await admin());
+		const id = await db.prepare('SELECT id FROM zugaenge').first<string>('id');
+		await db
+			.prepare(
+				`WITH RECURSIVE z(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM z WHERE n < ?1)
+					INSERT INTO zugaenge (id, email, raum, salz, verfahren, pruefwert, pfeffer, erstellt)
+					SELECT 'z' || n, n || '@example.org', 'testdaten', '', '{}', '', 1, 0 FROM z`
+			)
+			.bind(ANFRAGEN_HOECHSTENS)
+			.run();
+		await db
+			.prepare(
+				"INSERT INTO anfragen SELECT 'a' || id, id, 'eltern', 'fuechse', 0 FROM zugaenge WHERE id <> ?1"
+			)
+			.bind(id)
+			.run();
+		expect((await registrieren(geraet(), code, 'Eva', { als: 'eltern' })).status).toBe(404);
+		expect(await zahl('anfragen')).toBe(ANFRAGEN_HOECHSTENS);
+	});
+	it('Durchprobieren wird gebremst, richtige Codes zählen nicht mit', async () => {
+		const code = await gruppencode(await admin());
+		const g = geraet('10.0.0.7');
+		for (let i = 0; i < 25; i++)
+			expect((await g.ruf('/api/einladung/ansehen', { code })).status).toBe(200);
+		let r = await g.ruf('/api/einladung/ansehen', { code: 'AAAAA-AAAAA' });
+		for (let i = 0; i < 25 && r.status === 404; i++)
+			r = await g.ruf('/api/einladung/ansehen', { code: 'AAAAA-AAAAA' });
+		expect([r.status, r.d.sekunden]).toEqual([429, 30]);
+		expect((await geraet('10.0.0.8').ruf('/api/einladung/ansehen', { code })).status).toBe(200);
+	}, 20_000);
+	it('Schreibweise', () => {
+		expect(codeAus(' abcde-fghjk ')).toBe('ABCDEFGHJK');
+		expect(codeAus('ABCDE-FGHJ0')).toBeNull();
+		expect(codeAus(null)).toBeNull();
+	});
+});
+
+describe('Wer darf was', () => {
+	it('Regeln zum Einladen', () => {
+		const gl: Rolle[] = [{ art: 'gl', gruppe: 'fuechse' }];
+		const alle = (art: Rolle['art']): Rolle[] => [{ art, gruppe: '' }];
+		expect(darfEinladen(gl, 'eltern', 'fuechse')).toBe(true);
+		expect(darfEinladen(gl, 'eltern', 'wichtel')).toBe(false);
+		expect(darfEinladen(gl, 'gl', 'fuechse')).toBe(false);
+		expect(darfEinladen(alle('verantwortlich'), 'jugend', 'wichtel')).toBe(true);
+		expect(darfEinladen(alle('verantwortlich'), 'verantwortlich', '')).toBe(false);
+		expect(darfEinladen(alle('minis'), 'eltern', 'fuechse')).toBe(false);
+		expect(darfEinladen(alle('admin'), 'verantwortlich', '')).toBe(true);
+		expect(darfEinladen(alle('admin'), 'admin', '')).toBe(false);
+		expect(darfEinladen(alle('admin'), 'gl', '')).toBe(false);
+	});
+	it('ohne Login, als Familie oder nur mit Passwort gibt es keine Leitungsrechte', async () => {
+		const a = await admin();
+		const eva = await person(a, 'eltern', 'Eva', 'fuechse');
+		const gabi = geraet();
+		await registrieren(gabi, await link(a, 'gl', 'fuechse'), 'Gabi');
+		// Ein Passkey am Konto reicht nicht: Diese Sitzung wurde nur mit Passwort geöffnet.
+		await db
+			.prepare(
+				"INSERT INTO passkeys SELECT 'p', id, 's', 0, '[]', 'Handy', 0, NULL FROM zugaenge WHERE name = 'Gabi'"
+			)
+			.run();
+		for (const [g, status, fehler] of [
+			[geraet(), 401, 'ausgeloggt'],
+			[eva, 403, 'kein-zutritt'],
+			[gabi, 403, 'zweiter-faktor']
+		] as const) {
+			const pfade: [string, unknown?][] = [
+				[''],
+				['/einladen', { rolle: 'eltern', gruppe: 'fuechse' }],
+				['/gruppencode', { gruppe: 'fuechse' }],
+				['/zurueckziehen', { id: 'x' }],
+				['/anfrage', { id: 'x', annehmen: true }],
+				['/entfernen', { id: 'x', schluessel: b64(2) }]
+			];
+			for (const [p, d] of pfade) {
+				const r = await g.ruf(`/api/leitung${p}`, d);
+				expect([p, r.status, r.d.fehler]).toEqual([p, status, fehler]);
+			}
+		}
+		// Und mit dem Passwort allein lässt sich kein eigener zweiter Faktor unterschieben.
+		for (const p of ['/faktor/beginnen', '/passkeys/beginnen', '/passkeys/loeschen'])
+			expect((await gabi.ruf(`/api/konto${p}`, { id: 'p', schluessel: b64(2) })).d.fehler).toBe(
+				'passkey-noetig'
+			);
+		expect(await zahl('passkeys')).toBe(1);
+	});
+	it('eine Gruppenleitung bleibt in ihrer Gruppe', async () => {
+		const a = await admin();
+		const gl = await person(a, 'gl', 'Gabi', 'fuechse');
+		await registrieren(
+			geraet(),
+			(await a.ruf('/api/leitung/gruppencode', { gruppe: 'wichtel' })).d.code,
+			'Eva',
+			{ als: 'eltern' }
+		);
+		await link(a, 'eltern', 'fuechse');
+		const alles = (await a.ruf('/api/leitung')).d;
+		const wichtel = alles.einladungen.find((e: { gruppe: string }) => e.gruppe === 'wichtel');
+		const vomAdmin = alles.einladungen.find((e: { art: string }) => e.art === 'person');
+		const eva = alles.konten.find((k: { name: string }) => k.name === 'Eva');
+		for (const [p, d] of [
+			['/einladen', { rolle: 'gl', gruppe: 'fuechse' }],
+			['/einladen', { rolle: 'verantwortlich' }],
+			['/einladen', { rolle: 'admin' }],
+			['/einladen', { rolle: 'eltern', gruppe: 'wichtel' }],
+			['/gruppencode', { gruppe: 'wichtel' }],
+			['/zurueckziehen', { id: wichtel.id }],
+			['/zurueckziehen', { id: vomAdmin.id }],
+			['/anfrage', { id: alles.anfragen[0].id, annehmen: true }],
+			['/entfernen', { id: eva.id, schluessel: b64(2) }]
+		] as const) {
+			const r = await gl.ruf(`/api/leitung${p}`, d);
+			expect([p, r.status]).toEqual([p, 403]);
+		}
+		const sicht = (await gl.ruf('/api/leitung')).d;
+		expect(sicht).toMatchObject({
+			admin: false,
+			gruppen: [{ id: 'fuechse' }],
+			einladungen: [],
+			anfragen: [],
+			konten: []
+		});
+	});
+	it('niemand lädt für eine erfundene Gruppe oder als Admin ein', async () => {
+		const a = await admin();
+		for (const d of [{ rolle: 'gl', gruppe: 'gibt-es-nicht' }, { rolle: 'admin' }, { rolle: 'x' }])
+			expect((await a.ruf('/api/leitung/einladen', d)).status).toBe(403);
+	});
+	it('Konto löschen: nur mit Passwort, nie das Testkonto, danach ist die Sitzung weg', async () => {
+		const a = await admin();
+		const eva = await person(a, 'eltern', 'Eva', 'fuechse');
+		const { konten } = (await a.ruf('/api/leitung')).d;
+		const id = (n: string) => konten.find((k: { name: string }) => k.name === n).id;
+		const weg = (wer: string, schluessel: string) =>
+			a.ruf('/api/leitung/entfernen', { id: id(wer), schluessel });
+		expect((await weg('Eva', b64(7))).status).toBe(401);
+		expect((await weg('Testkonto', b64(1))).status).toBe(403);
+		expect((await weg('Eva', b64(1))).status).toBe(200);
+		expect((await eva.ruf('/api/konto')).status).toBe(401);
+		expect(await zahl('rollen')).toBe(1);
+	});
+	it('Einladungen gelten 14 Tage', async () => {
+		const r = await (await admin()).ruf('/api/leitung/einladen', { rolle: 'minis' });
+		expect(Math.abs(r.d.bis - Date.now() - GUELTIG_MS)).toBeLessThan(10_000);
+	});
+});

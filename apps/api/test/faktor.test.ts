@@ -132,7 +132,7 @@ describe('Einrichten', () => {
 		const falsch = await appCode(d.geheimnis as string, 500);
 		expect((await a.ruf('/api/konto/faktor/einschalten', { code: falsch })).status).toBe(401);
 		// Noch nicht eingeschaltet: Das Passwort allein reicht weiter.
-		expect((await geraet().login()).d).toEqual({ email: EMAIL });
+		expect((await geraet().login()).d).toEqual({ email: EMAIL, testkonto: true });
 	});
 	it('beendet andere Sitzungen, zeigt zehn verschiedene Notfallcodes', async () => {
 		const a = await konto();
@@ -181,7 +181,7 @@ describe('Einloggen mit zweitem Faktor', () => {
 		b.cookies.set('__Host-sitzung', b.cookies.get('__Host-halb')!);
 		expect(await b.drin()).toBe(false);
 		b.cookies.delete('__Host-sitzung');
-		expect((await b.code(await appCode(geheimnis))).d).toEqual({ email: EMAIL });
+		expect((await b.code(await appCode(geheimnis))).d).toEqual({ email: EMAIL, testkonto: true });
 		expect([...b.cookies.keys()]).toEqual(['__Host-sitzung']);
 		expect(await b.drin()).toBe(true);
 	});
@@ -268,7 +268,7 @@ describe('Ändern', () => {
 		expect(
 			(await a.ruf('/api/konto/faktor/ausschalten', { schluessel: RICHTIG, code: codes[0] })).status
 		).toBe(200);
-		expect((await geraet('10.0.0.4').login()).d).toEqual({ email: EMAIL });
+		expect((await geraet('10.0.0.4').login()).d).toEqual({ email: EMAIL, testkonto: true });
 		for (const t of ['zweite_faktoren', 'notfallcodes', 'halbe_anmeldungen'])
 			expect(await db.prepare(`SELECT count(*) AS n FROM ${t}`).first('n')).toBe(0);
 	});

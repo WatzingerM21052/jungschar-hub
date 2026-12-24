@@ -113,7 +113,7 @@ describe('Einloggen', () => {
 		const c = r.headers.get('set-cookie')!;
 		for (const teil of [/^__Host-sitzung=/, /HttpOnly/, /Secure/, /SameSite=Strict/, /Path=\//])
 			expect(c).toMatch(teil);
-		expect(await (await wer(cookieAus(r))).json()).toEqual({
+		expect(await (await wer(cookieAus(r))).json()).toMatchObject({
 			email: EMAIL,
 			faktor: { aktiv: false, notfallcodes: 0 }
 		});
