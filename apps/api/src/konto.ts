@@ -27,9 +27,10 @@ import { istLeitung, rollenVon } from './rollen';
 import {
 	anlegen,
 	anlegenBeginnen,
+	bestaetigenBeginnen,
 	einloggenBeginnen,
-	einloggenMitPasskey,
 	nameForm,
+	passkeyPruefen,
 	passkeysVon
 } from './passkeys';
 import {
@@ -192,10 +193,9 @@ const konto = new Hono<MitPfeffer>();
 const zuGross = (c: Context) => c.json({ fehler: 'ungültig' }, 413);
 export const klein = bodyLimit({ maxSize: 2_000, onError: zuGross });
 /** Die Antwort eines Geräts enthält Schlüssel und Nachweise, Windows Hello braucht am meisten. */
-const passkeyGross = bodyLimit({ maxSize: 16_000, onError: zuGross });
-konto.use('*', (c, next) =>
-	(c.req.path.startsWith('/api/konto/passkeys') ? passkeyGross : klein)(c, next)
-);
+export const passkeyGross = bodyLimit({ maxSize: 16_000, onError: zuGross });
+const MIT_PASSKEY = /^\/api\/konto\/(passkeys|faktor|passwort)(\/|$)/;
+konto.use('*', (c, next) => (MIT_PASSKEY.test(c.req.path) ? passkeyGross : klein)(c, next));
 export const mitPfeffer: MiddlewareHandler<MitPfeffer> = async (c, next) => {
 	const pfeffer = await pfefferAus(c.env.PFEFFER);
 	if (!pfeffer) return c.json({ fehler: 'nicht-eingerichtet' }, 503);
@@ -208,8 +208,9 @@ konto.get('/', async (c) => {
 	const z = await zugangAus(c as unknown as Context<App>);
 	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
 	const db = c.env.DB;
-	const [faktor, rollen, anfragen, kinder] = await Promise.all([
+	const [faktor, passkeys, rollen, anfragen, kinder] = await Promise.all([
 		faktorStand(db, z.id),
+		passkeysVon(db, z.id),
 		db
 			.prepare(
 				`SELECT r.art, r.gruppe, coalesce(g.name, '') AS gruppenname FROM rollen r
@@ -239,6 +240,7 @@ konto.get('/', async (c) => {
 		testkonto,
 		stark,
 		faktor,
+		passkeys: passkeys.length,
 		rollen: rollen.results,
 		anfragen: anfragen.results,
 		kinder: kinder.results
@@ -269,6 +271,20 @@ const gebremst = (c: Context, ms: number) => {
 	return c.json({ fehler: 'warten', sekunden }, 429, { 'Retry-After': String(sekunden) });
 };
 
+/** Unter diesen Schlüsseln zählt die Bremse. Sie verraten weder E-Mail noch Anschluss. */
+export async function bremsSchluessel(c: Context<MitPfeffer>, email: string) {
+	const pfeffer = c.get('pfeffer');
+	const ort = anschluss(c.req.header('CF-Connecting-IP'));
+	const [kontoOrt, nurOrt, konto] = (
+		await Promise.all([
+			pfeffer('bremse', `konto-anschluss\n${email}\n${ort}`),
+			pfeffer('bremse', `anschluss\n${ort}`),
+			pfeffer('bremse', `konto\n${email}`)
+		])
+	).map(alsBase64);
+	return { kontoOrt, nurOrt, konto };
+}
+
 /** Prüft das Passwort hinter der Bremse. Ergebnis: Kennung des Zugangs oder die fertige Absage. */
 async function passwortPruefen(
 	c: Context<MitPfeffer>,
@@ -277,14 +293,7 @@ async function passwortPruefen(
 ): Promise<string | Response> {
 	const db: D1Database = c.env.DB;
 	const pfeffer = c.get('pfeffer');
-	const ort = anschluss(c.req.header('CF-Connecting-IP'));
-	const [kKontoOrt, kOrt, kKonto] = (
-		await Promise.all([
-			pfeffer('bremse', `konto-anschluss\n${email}\n${ort}`),
-			pfeffer('bremse', `anschluss\n${ort}`),
-			pfeffer('bremse', `konto\n${email}`)
-		])
-	).map(alsBase64);
+	const { kontoOrt: kKontoOrt, nurOrt: kOrt, konto: kKonto } = await bremsSchluessel(c, email);
 	const jetzt = Date.now();
 	const schon = await wartezeit(db, [kKontoOrt, kOrt, kKonto], jetzt);
 	if (schon) return gebremst(c, schon);
@@ -393,17 +402,59 @@ konto.post('/einloggen/code', async (c) => {
 	return c.json(await wer(db, z.id));
 });
 
-/** Für Änderungen am zweiten Faktor: eingeloggt und das Passwort noch einmal eingegeben. */
-async function bestaetigt(
-	c: Context<MitPfeffer>,
-	d: Record<string, unknown>
-): Promise<Zugang | Response> {
+/** Alles, was eine eigene Bestätigung braucht. Welche gilt, sagt immer der Endpunkt, nie das Gerät. */
+const AKTIONEN = [
+	'passwort',
+	'passkey-anlegen',
+	'passkey-loeschen',
+	'faktor-einrichten',
+	'faktor-notfallcodes',
+	'faktor-ausschalten',
+	'konto-loeschen',
+	'passwort-link'
+] as const;
+export type Aktion = (typeof AKTIONEN)[number];
+
+konto.post('/passkeys/bestaetigen', async (c) => {
 	const z = await zugangAus(c as unknown as Context<App>);
 	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	const { aktion } = await daten(c as unknown as Context<App>);
+	if (!AKTIONEN.includes(aktion as Aktion)) return c.json({ fehler: 'ungültig' }, 400);
+	const optionen = await bestaetigenBeginnen(
+		c.env.DB,
+		c.get('pfeffer'),
+		herkunft(c),
+		z.id,
+		aktion as Aktion
+	);
+	return optionen ? c.json({ optionen }) : c.json({ fehler: 'passkey-falsch' }, 409);
+});
+
+type Bestaetigt = { z: Zugang; d: Record<string, unknown>; mitPasskey: boolean };
+/**
+ * Eingeloggt und eben noch einmal bestätigt: mit dem Passwort oder mit einem
+ * Passkey. Eine offene Sitzung allein reicht nie.
+ */
+async function bestaetigt(c: Context<MitPfeffer>, aktion: Aktion): Promise<Bestaetigt | Response> {
+	const d = await daten(c as unknown as Context<App>);
+	const z = await zugangAus(c as unknown as Context<App>);
+	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	if (d.antwort !== undefined) {
+		const zweck = `bestaetigen:${aktion}:${z.id}` as const;
+		const db = c.env.DB;
+		const p = await passkeyPruefen(db, c.get('pfeffer'), herkunft(c), d.antwort, zweck);
+		if (p?.id !== z.id) return c.json({ fehler: 'passkey-falsch' }, 401);
+		// Wie beim Einloggen mit Passkey: Das Gerät hat die Person eben geprüft.
+		await db
+			.prepare('UPDATE sitzungen SET stark = 1 WHERE abdruck = ?1')
+			.bind(await hierAbdruck(c))
+			.run();
+		return { z: { ...z, stark: true }, d, mitPasskey: true };
+	}
 	const schluessel = ausBase64(d.schluessel, SCHLUESSEL_BYTES);
 	if (!schluessel) return c.json({ fehler: 'ungültig' }, 400);
 	const id = await passwortPruefen(c, z.email, schluessel);
-	return typeof id === 'string' ? z : id;
+	return typeof id === 'string' ? { z, d, mitPasskey: false } : id;
 }
 
 /**
@@ -417,8 +468,9 @@ async function nurSchwach(db: D1Database, z: Zugang): Promise<boolean> {
 const passkeyNoetig = (c: Context) => c.json({ fehler: 'passkey-noetig' }, 403);
 
 konto.post('/faktor/beginnen', async (c) => {
-	const z = await bestaetigt(c, await daten(c as unknown as Context<App>));
-	if (z instanceof Response) return z;
+	const r = await bestaetigt(c, 'faktor-einrichten');
+	if (r instanceof Response) return r;
+	const { z } = r;
 	if (await nurSchwach(c.env.DB, z)) return passkeyNoetig(c);
 	const geheimnis = await vorbereiten(c.env.DB, c.get('pfeffer'), z.id);
 	return geheimnis ? c.json({ geheimnis }) : c.json({ fehler: 'schon-aktiv' }, 409);
@@ -448,10 +500,11 @@ konto.post('/faktor/einschalten', async (c) => {
 });
 
 konto.post('/faktor/notfallcodes', async (c) => {
-	const d = await daten(c as unknown as Context<App>);
-	const z = await bestaetigt(c, d);
-	if (z instanceof Response) return z;
-	const absage = await codePruefen(c, z.id, d.code);
+	const r = await bestaetigt(c, 'faktor-notfallcodes');
+	if (r instanceof Response) return r;
+	const { z } = r;
+	if (!(await faktorStand(c.env.DB, z.id)).aktiv) return c.json({ fehler: 'code-falsch' }, 401);
+	const absage = !r.mitPasskey && (await codePruefen(c, z.id, r.d.code));
 	if (absage) return absage;
 	const { codes, schritte } = await neueNotfallcodes(c.get('pfeffer'), c.env.DB, z.id);
 	await c.env.DB.batch(schritte);
@@ -469,10 +522,11 @@ const schwaechen = (db: D1Database, id: string) =>
 		.bind(id);
 
 konto.post('/faktor/ausschalten', async (c) => {
-	const d = await daten(c as unknown as Context<App>);
-	const z = await bestaetigt(c, d);
-	if (z instanceof Response) return z;
-	const absage = await codePruefen(c, z.id, d.code);
+	const r = await bestaetigt(c, 'faktor-ausschalten');
+	if (r instanceof Response) return r;
+	const { z } = r;
+	if (!(await faktorStand(c.env.DB, z.id)).aktiv) return c.json({ fehler: 'code-falsch' }, 401);
+	const absage = !r.mitPasskey && (await codePruefen(c, z.id, r.d.code));
 	if (absage) return absage;
 	await c.env.DB.batch([
 		...['zweite_faktoren', 'notfallcodes', 'halbe_anmeldungen'].map((t) =>
@@ -483,40 +537,49 @@ konto.post('/faktor/ausschalten', async (c) => {
 	return c.json({ ok: true });
 });
 
-/** Passwort und, wenn eingeschaltet, der zweite Faktor: für alles, was neue Wege ins Konto öffnet. */
-export async function starkBestaetigt(c: Context<MitPfeffer>): Promise<
-	| {
-			z: Zugang;
-			d: Record<string, unknown>;
-	  }
-	| Response
-> {
-	const d = await daten(c as unknown as Context<App>);
-	const z = await bestaetigt(c, d);
-	if (z instanceof Response) return z;
-	if (await nurSchwach(c.env.DB, z)) return passkeyNoetig(c);
-	const absage = (await faktorStand(c.env.DB, z.id)).aktiv && (await codePruefen(c, z.id, d.code));
-	return absage || { z, d };
+/** Passkey, oder Passwort und (wenn eingeschaltet) Code: für alles, was neue Wege ins Konto öffnet. */
+export async function starkBestaetigt(
+	c: Context<MitPfeffer>,
+	aktion: Aktion
+): Promise<Bestaetigt | Response> {
+	const r = await bestaetigt(c, aktion);
+	if (r instanceof Response || r.mitPasskey) return r;
+	if (await nurSchwach(c.env.DB, r.z)) return passkeyNoetig(c);
+	const aktiv = (await faktorStand(c.env.DB, r.z.id)).aktiv;
+	return (aktiv && (await codePruefen(c, r.z.id, r.d.code))) || r;
 }
-/** Neues Passwort. Danach gilt nur noch diese Sitzung: Vielleicht kannte jemand das alte. */
+
+/**
+ * Neues Passwort. Danach gilt nur noch diese Sitzung: Vielleicht kannte jemand
+ * das alte. Mit einem Passkey geht es auch, wenn man es vergessen hat (0012).
+ */
 konto.post('/passwort', async (c) => {
-	const r = await starkBestaetigt(c);
-	if (r instanceof Response) return r;
-	const salz = ausBase64(r.d.neuSalz, SALZ_BYTES);
-	const neu = ausBase64(r.d.neuSchluessel, SCHLUESSEL_BYTES);
+	const r = await starkBestaetigt(c, 'passwort');
+	return r instanceof Response ? r : neuSetzen(c, r.z.id, r.d);
+});
+
+/** Speichert das neue Passwort und beendet alles andere. Wer das darf, ist hier schon geprüft. */
+async function neuSetzen(
+	c: Context<MitPfeffer>,
+	zugang: string,
+	d: Record<string, unknown>
+): Promise<Response> {
+	const salz = ausBase64(d.neuSalz, SALZ_BYTES);
+	const neu = ausBase64(d.neuSchluessel, SCHLUESSEL_BYTES);
 	if (!salz || !neu) return c.json({ fehler: 'ungültig' }, 400);
 	const db = c.env.DB;
-	const wert = alsBase64(await pruefwert(c.get('pfeffer'), r.z.id, neu));
+	const wert = alsBase64(await pruefwert(c.get('pfeffer'), zugang, neu));
 	await db.batch([
 		db
 			.prepare(
 				'UPDATE zugaenge SET salz = ?2, verfahren = ?3, pruefwert = ?4, pfeffer = ?5 WHERE id = ?1'
 			)
-			.bind(r.z.id, alsBase64(salz), JSON.stringify(VERFAHREN), wert, PFEFFER_FASSUNG),
-		...(await andereBeenden(c, r.z.id))
+			.bind(zugang, alsBase64(salz), JSON.stringify(VERFAHREN), wert, PFEFFER_FASSUNG),
+		db.prepare('DELETE FROM passwort_links WHERE zugang = ?1').bind(zugang),
+		...(await andereBeenden(c, zugang))
 	]);
 	return c.json({ ok: true });
-});
+}
 
 const hierAbdruck = async (c: Context<MitPfeffer>) =>
 	alsBase64(await abdruck(getCookie(c, COOKIE, 'host')!));
@@ -573,13 +636,13 @@ konto.get('/passkeys', async (c) => {
 });
 
 konto.post('/passkeys/beginnen', async (c) => {
-	const r = await starkBestaetigt(c);
+	const r = await starkBestaetigt(c, 'passkey-anlegen');
 	if (r instanceof Response) return r;
 	const optionen = await anlegenBeginnen(c.env.DB, c.get('pfeffer'), herkunft(c), r.z);
 	return optionen ? c.json({ optionen }) : c.json({ fehler: 'zu-viele' }, 409);
 });
 
-/** Die Aufgabe ist an das Konto gebunden, das eben Passwort und Code gezeigt hat. */
+/** Die Aufgabe ist an das Konto gebunden, das sich eben bestätigt hat. */
 konto.post('/passkeys/anlegen', async (c) => {
 	const z = await zugangAus(c as unknown as Context<App>);
 	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
@@ -597,7 +660,7 @@ konto.post('/passkeys/anlegen', async (c) => {
 
 /** Beendet auch alle anderen Sitzungen: Meist geht es um ein verlorenes Gerät. */
 konto.post('/passkeys/loeschen', async (c) => {
-	const r = await starkBestaetigt(c);
+	const r = await starkBestaetigt(c, 'passkey-loeschen');
 	if (r instanceof Response) return r;
 	const db = c.env.DB;
 	const hier = alsBase64(await abdruck(getCookie(c, COOKIE, 'host')!));
@@ -617,7 +680,7 @@ konto.post('/passkeys/einloggen/beginnen', async (c) =>
 /** Ein Passkey ersetzt Passwort und Code: Das Gerät hat die Person selbst geprüft. */
 konto.post('/passkeys/einloggen', async (c) => {
 	const { antwort } = await daten(c as unknown as Context<App>);
-	const z = await einloggenMitPasskey(c.env.DB, c.get('pfeffer'), herkunft(c), antwort);
+	const z = await passkeyPruefen(c.env.DB, c.get('pfeffer'), herkunft(c), antwort);
 	if (!z) return c.json({ fehler: 'passkey-falsch' }, 401);
 	await sitzungBeginnen(c as unknown as Context<App>, z.id, true);
 	return c.json(await wer(c.env.DB, z.id));

@@ -16,7 +16,7 @@ Passwort und Code sind sicher, aber umständlich. Ein Passkey geht schneller und
 - **SimpleWebAuthn** (MIT) prüft am Server und spricht im Browser mit dem Gerät. Erlaubt sind ES256 und RS256 (ältere PCs mit Windows Hello).
 - **Der Server speichert nur** den öffentlichen Schlüssel, Kennung, Zähler, Name und Zeiten. Hersteller und Modell fragt er nicht ab.
 - **Aufgaben tragen Ablauf und HMAC in sich** (5 Minuten, Schlüssel aus `PFEFFER`, an den Zweck und beim Anlegen an das Konto gebunden). Das Anfordern schreibt nichts in die Datenbank, sonst könnte jeder ihr Tageslimit aufbrauchen. Jede Aufgabe gilt einmal.
-- **Anlegen und Löschen** brauchen Passwort und, wenn eingeschaltet, den Code. Löschen loggt alle anderen Geräte aus.
+- **Anlegen und Löschen** brauchen eine frische Bestätigung: einen vorhandenen Passkey oder Passwort und, wenn eingeschaltet, den Code ([0012](0012-bestaetigen-und-passwort-vergessen.md)). Löschen loggt alle anderen Geräte aus.
 
 ## Folgen
 

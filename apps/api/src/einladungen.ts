@@ -8,6 +8,7 @@ import {
 	daten as datenAus,
 	emailForm,
 	klein,
+	passkeyGross,
 	mitPfeffer,
 	PFEFFER_FASSUNG,
 	pruefwert,
@@ -21,6 +22,7 @@ import {
 	type Zugang
 } from './konto';
 import { alsBase64, ausBase64, zufall, type Pfeffer } from './krypto';
+import { LINK_MS, linkWert } from './neues-passwort';
 import { alsUrl } from './passkeys';
 import {
 	darfEinladen,
@@ -342,7 +344,7 @@ einladung.post('/annehmen', async (c) => {
 
 type MitLeitung = MitPfeffer & { Variables: { ich: Zugang; rollen: Rolle[] } };
 export const leitung = new Hono<MitLeitung>();
-leitung.use('*', klein, mitPfeffer, async (c, next) => {
+leitung.use('*', passkeyGross, mitPfeffer, async (c, next) => {
 	const ich = await zugang(c as unknown as Context<MitPfeffer>);
 	if (!ich) return c.json({ fehler: 'ausgeloggt' }, 401);
 	const rollen = await rollenVon(c.env.DB, ich.id);
@@ -630,10 +632,41 @@ leitung.post('/anfrage', async (c) => {
 	return c.json({ ok: true, kind });
 });
 
+/** So lange bleibt festgehalten, wer für wen einen Link erstellt hat. */
+const PROTOKOLL_MS = 365 * 24 * 60 * 60_000;
+/** Link für ein vergessenes Passwort: nur der Admin, nie für sich selbst. Ein neuer ersetzt den alten. */
+leitung.post('/passwort-link', async (c) => {
+	if (!istAdmin(c.get('rollen'))) return nein(c);
+	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'passwort-link');
+	if (r instanceof Response) return r;
+	const db = c.env.DB;
+	const code = alsUrl(zufall(32));
+	const jetzt = Date.now();
+	const bis = jetzt + LINK_MS;
+	const [, , neu] = await db.batch([
+		db.prepare('DELETE FROM passwort_links WHERE bis <= ?1').bind(jetzt),
+		db.prepare('DELETE FROM konto_protokoll WHERE am < ?1').bind(jetzt - PROTOKOLL_MS),
+		db
+			.prepare(
+				`INSERT INTO passwort_links (zugang, pruefwert, von, bis)
+				SELECT id, ?3, ?4, ?5 FROM zugaenge WHERE id = ?1 AND raum = ?2 AND id <> ?4
+				ON CONFLICT (zugang) DO UPDATE SET pruefwert = excluded.pruefwert, von = excluded.von, bis = excluded.bis`
+			)
+			.bind(String(r.d.id), r.z.raum, await linkWert(c.get('pfeffer'), code), r.z.id, bis),
+		db
+			.prepare(
+				`INSERT INTO konto_protokoll (id, raum, zugang, von, aktion, am)
+				SELECT ?1, raum, id, ?4, 'link-erstellt', ?5 FROM zugaenge WHERE id = ?2 AND raum = ?3 AND id <> ?4`
+			)
+			.bind(crypto.randomUUID(), String(r.d.id), r.z.raum, r.z.id, jetzt)
+	]);
+	return neu.meta.changes ? c.json({ code, bis }) : nein(c);
+});
+
 /** Konto löschen: nur der Admin, mit Passwort und Code. Sitzungen, Rollen und Passkeys gehen mit. */
 leitung.post('/entfernen', async (c) => {
 	if (!istAdmin(c.get('rollen'))) return nein(c);
-	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>);
+	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'konto-loeschen');
 	if (r instanceof Response) return r;
 	const weg = await c.env.DB.prepare(
 		'DELETE FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3'

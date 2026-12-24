@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Bestaetigen from './Bestaetigen.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import QrCode from '#lib/components/QrCode.svelte';
@@ -8,17 +9,17 @@
 		faktorAusschalten,
 		faktorBeginnen,
 		faktorEinschalten,
-		faktorHolen,
+		nachweiseHolen,
 		faktorNotfallcodes,
 		fehlerText,
 		otpLink,
-		type FaktorStand
+		type Nachweise
 	} from '#lib/testraum/konto.ts';
 	import { kontoLaden } from '#lib/testraum/kontoStand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	/*
-	 * Zweiter Faktor für das eingeloggte Konto (Entscheidung 0008): Passwort,
+	 * Zweiter Faktor für das eingeloggte Konto (Entscheidung 0008): bestätigen,
 	 * Code-App verbinden, mit einem Code einschalten, Notfallcodes aufheben.
 	 */
 	let { email }: { email: string } = $props();
@@ -33,10 +34,10 @@
 		ausschalten: 'Zweiten Faktor ausschalten'
 	};
 
-	let stand = $state<FaktorStand | null | undefined>();
+	let stand = $state<Nachweise | null | undefined>();
 	let dialog = $state<HTMLDialogElement>();
 	let schritt = $state<Schritt | null>(null);
-	let passwort = $state('');
+	let bestaetigung = $state<Bestaetigen>();
 	let code = $state('');
 	let geheimnis = $state('');
 	let codes = $state<string[]>([]);
@@ -44,14 +45,20 @@
 	let beschaeftigt = $state(false);
 
 	const laden = async () => {
-		stand = await faktorHolen();
+		stand = await nachweiseHolen();
 		void kontoLaden();
 	};
 	onMount(laden);
 
-	function oeffnen(s: Schritt) {
+	async function oeffnen(s: Schritt) {
+		if (beschaeftigt) return;
+		// Frisch holen: Passkeys können auf derselben Seite dazugekommen oder weg sein.
+		beschaeftigt = true;
+		stand = await nachweiseHolen();
+		beschaeftigt = false;
+		if (!stand) return;
 		schritt = s;
-		passwort = code = geheimnis = fehler = '';
+		code = geheimnis = fehler = '';
 		codes = [];
 		dialog?.showModal();
 	}
@@ -65,55 +72,53 @@
 		aufgehoben = false;
 		// Nichts Geheimes bleibt im Dokument zurück.
 		schritt = null;
-		passwort = code = geheimnis = fehler = '';
+		code = geheimnis = fehler = '';
 		codes = [];
 		void laden();
 	}
 
-	async function absenden(e: SubmitEvent) {
-		e.preventDefault();
+	const AKTION = {
+		einrichten: 'faktor-einrichten',
+		erneuern: 'faktor-notfallcodes',
+		ausschalten: 'faktor-ausschalten'
+	} as const;
+	function codesZeigen(neue: string[]) {
+		codes = neue;
+		code = geheimnis = '';
+		schritt = 'codes';
+	}
+	async function absenden(ereignis: SubmitEvent) {
+		ereignis.preventDefault();
 		if (beschaeftigt) return;
-		const brauchtPasswort = schritt !== 'verbinden';
-		const brauchtCode = schritt !== 'einrichten';
-		if ((brauchtPasswort && !passwort) || (brauchtCode && !code.trim())) {
-			fehler =
-				brauchtPasswort && brauchtCode
-					? 'Bitte gib Passwort und Code ein.'
-					: brauchtCode
-						? 'Bitte gib den Code ein.'
-						: 'Bitte gib dein Passwort ein.';
-			return;
-		}
-		fehler = '';
+		fehler = schritt === 'verbinden' && !code.trim() ? 'Bitte gib den Code ein.' : '';
+		if (fehler) return;
 		beschaeftigt = true;
-		if (schritt === 'einrichten') {
-			const e = await faktorBeginnen(email, passwort);
-			if (e.art === 'ok') {
-				geheimnis = e.daten.geheimnis;
-				passwort = '';
-				schritt = 'verbinden';
-			} else fehler = text(e);
-		} else if (schritt === 'ausschalten') {
-			const e = await faktorAusschalten(email, passwort, code);
-			if (e.art === 'ok') {
-				dialog?.close();
-				melden('Zweiter Faktor ausgeschaltet.');
-			} else fehler = text(e);
+		if (schritt === 'verbinden') {
+			const e = await faktorEinschalten(code);
+			if (e.art === 'ok') codesZeigen(e.daten.notfallcodes);
+			else fehler = fehlerText(e);
 		} else {
-			const e =
-				schritt === 'verbinden'
-					? await faktorEinschalten(code)
-					: await faktorNotfallcodes(email, passwort, code);
-			if (e.art === 'ok') {
-				codes = e.daten.notfallcodes;
-				passwort = code = geheimnis = '';
-				schritt = 'codes';
-			} else fehler = text(e);
+			const beweis = await bestaetigung?.holen();
+			if (beweis && schritt === 'einrichten') {
+				const e = await faktorBeginnen(email, beweis);
+				if (e.art === 'ok') {
+					geheimnis = e.daten.geheimnis;
+					schritt = 'verbinden';
+				} else bestaetigung?.absage(e);
+			} else if (beweis && schritt === 'erneuern') {
+				const e = await faktorNotfallcodes(email, beweis);
+				if (e.art === 'ok') codesZeigen(e.daten.notfallcodes);
+				else bestaetigung?.absage(e);
+			} else if (beweis && schritt === 'ausschalten') {
+				const e = await faktorAusschalten(email, beweis);
+				if (e.art === 'ok') {
+					dialog?.close();
+					melden('Zweiter Faktor ausgeschaltet.');
+				} else bestaetigung?.absage(e);
+			}
 		}
 		beschaeftigt = false;
 	}
-	const text = (e: Parameters<typeof fehlerText>[0]) =>
-		e.art === 'falsch' ? 'Dein Passwort stimmt nicht.' : fehlerText(e);
 </script>
 
 <div class="faktor">
@@ -192,56 +197,28 @@
 						Danach reicht zum Einloggen wieder das Passwort. Deine Notfallcodes gelten nicht mehr.
 					</p>
 				{/if}
-				{#if schritt !== 'verbinden'}
-					<!-- Damit der Passwortmanager weiß, zu welchem Konto das Passwort gehört. -->
-					<input
-						class="unsichtbar"
-						type="email"
-						autocomplete="username"
-						value={email}
-						tabindex="-1"
-						readonly
-						aria-hidden="true"
-					/>
-					<Feld
-						id="{uid}-passwort"
-						label="Dein Passwort"
-						pflicht
-						fehler={schritt === 'einrichten' ? fehler || undefined : undefined}
-					>
-						{#snippet children(a)}
-							<input
-								{...a}
-								type="password"
-								autocomplete="current-password"
-								maxlength="200"
-								bind:value={passwort}
-							/>
-						{/snippet}
-					</Feld>
-				{/if}
-				{#if schritt !== 'einrichten'}
-					<Feld
-						id="{uid}-code"
-						label={schritt === 'verbinden'
-							? 'Code aus der App'
-							: 'Code aus der App oder Notfallcode'}
-						pflicht
-						fehler={fehler || undefined}
-					>
+				{#if schritt === 'verbinden'}
+					<Feld id="{uid}-code" label="Code aus der App" pflicht fehler={fehler || undefined}>
 						{#snippet children(a)}
 							<input
 								{...a}
 								type="text"
-								inputmode={schritt === 'verbinden' ? 'numeric' : 'text'}
+								inputmode="numeric"
 								autocomplete="one-time-code"
-								autocapitalize="characters"
 								spellcheck="false"
 								maxlength="20"
 								bind:value={code}
 							/>
 						{/snippet}
 					</Feld>
+				{:else}
+					<Bestaetigen
+						bind:this={bestaetigung}
+						{email}
+						aktion={AKTION[schritt]}
+						passkeys={stand?.passkeys}
+						mitCode={schritt !== 'einrichten'}
+					/>
 				{/if}
 				<div class="knoepfe">
 					<Knopf onclick={() => dialog?.close()}>Abbrechen</Knopf>
@@ -372,12 +349,5 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: var(--abstand-2);
-	}
-	.unsichtbar {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		opacity: 0;
-		pointer-events: none;
 	}
 </style>

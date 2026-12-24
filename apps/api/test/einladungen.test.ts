@@ -435,3 +435,93 @@ describe('Wer darf was', () => {
 		expect(Math.abs(r.d.bis - Date.now() - GUELTIG_MS)).toBeLessThan(10_000);
 	});
 });
+
+describe('Link für ein vergessenes Passwort', () => {
+	const NEU = { salz: b64(6, 16), schluessel: b64(5) };
+	const idVon = (name: string) =>
+		db.prepare('SELECT id FROM zugaenge WHERE name = ?1').bind(name).first<string>('id');
+	const erstellen = async (a: Geraet, name: string, schluessel = b64(1)) =>
+		a.ruf('/api/leitung/passwort-link', { id: await idVon(name), schluessel });
+	const setzen = (code: string, ip?: string) =>
+		geraet(ip).ruf('/api/neues-passwort/setzen', { code, ...NEU });
+	const login = (schluessel: string) =>
+		geraet().ruf('/api/konto/einloggen', { email: 'eva@example.org', schluessel });
+
+	it('gilt einmal, setzt das Passwort, beendet alle Sitzungen und hebt die Wartezeit auf', async () => {
+		const a = await admin();
+		const eva = await person(a, 'eltern', 'Eva', 'fuechse');
+		const { code, bis } = (await erstellen(a, 'Eva')).d;
+		expect(Math.abs(bis - Date.now() - 24 * 60 * 60_000)).toBeLessThan(10_000);
+		const gespeichert = JSON.stringify(
+			(await db.prepare('SELECT * FROM passwort_links').all()).results
+		);
+		expect(gespeichert).not.toContain(code);
+		expect((await geraet().ruf('/api/neues-passwort/ansehen', { code })).d).toEqual({
+			email: 'eva@example.org'
+		});
+		for (let i = 0; i < 6; i++) await login(b64(9));
+		expect((await login(b64(2))).status).toBe(429);
+		const r = await Promise.all([setzen(code), setzen(code)]);
+		expect(r.map((x) => x.status).sort()).toEqual([200, 404]);
+		expect((await eva.ruf('/api/konto')).status).toBe(401);
+		expect((await login(NEU.schluessel)).status).toBe(200);
+		expect((await login(b64(2))).status).toBe(401);
+		expect((await setzen(code)).d.fehler).toBe('link-ungueltig');
+		expect(await zahl('kind_konten')).toBe(1);
+		const spur = await db.prepare('SELECT aktion FROM konto_protokoll ORDER BY aktion').all();
+		expect(spur.results.map((s) => s.aktion)).toEqual(['link-erstellt', 'link-verwendet']);
+	});
+	it('loggt nicht ein, und der zweite Faktor bleibt nötig', async () => {
+		const a = await admin();
+		await person(a, 'gl', 'Eva', 'fuechse');
+		await db
+			.prepare("INSERT INTO zweite_faktoren VALUES (?1, 'g', 1, 0, 3, 3)")
+			.bind(await idVon('Eva'))
+			.run();
+		const g = geraet();
+		const { code } = (await erstellen(a, 'Eva')).d;
+		expect((await g.ruf('/api/neues-passwort/setzen', { code, ...NEU })).status).toBe(200);
+		expect((await g.ruf('/api/konto')).status).toBe(401);
+		expect((await login(NEU.schluessel)).d).toEqual({ weiter: 'code' });
+	});
+	it('nur der Admin mit Passwort, nie für sich selbst oder einen anderen Raum', async () => {
+		const a = await admin();
+		const gl = await person(a, 'gl', 'Gundi', 'fuechse');
+		await person(a, 'eltern', 'Eva', 'fuechse');
+		expect((await erstellen(gl, 'Eva', b64(2))).status).toBe(403);
+		expect((await erstellen(geraet(), 'Eva')).status).toBe(401);
+		expect((await erstellen(a, 'Eva', b64(7))).status).toBe(401);
+		expect((await erstellen(a, 'Testkonto')).status).toBe(403);
+		await db.prepare("UPDATE zugaenge SET raum = 'anders' WHERE name = 'Eva'").run();
+		expect((await erstellen(a, 'Eva')).status).toBe(403);
+		expect(await zahl('passwort_links')).toBe(0);
+	});
+	it('ein neuer ersetzt den alten, abgelaufen oder nach eigener Änderung gilt er nicht', async () => {
+		const a = await admin();
+		const eva = await person(a, 'eltern', 'Eva', 'fuechse');
+		const alt = (await erstellen(a, 'Eva')).d.code;
+		const neu = (await erstellen(a, 'Eva')).d.code;
+		expect((await setzen(alt)).status).toBe(404);
+		const aendern = { schluessel: b64(2), neuSalz: b64(8, 16), neuSchluessel: b64(8) };
+		expect((await eva.ruf('/api/konto/passwort', aendern)).status).toBe(200);
+		expect((await setzen(neu)).status).toBe(404);
+		const spaet = (await erstellen(a, 'Eva')).d.code;
+		await db.prepare('UPDATE passwort_links SET bis = 1').run();
+		expect((await setzen(spaet)).status).toBe(404);
+	});
+	it('fremde Seiten dürfen nicht', async () => {
+		for (const pfad of ['ansehen', 'setzen']) {
+			const r = await geraet().ruf(
+				`/api/neues-passwort/${pfad}`,
+				{ code: 'x'.repeat(43), ...NEU },
+				{ Origin: 'https://fremd.example' }
+			);
+			expect(r.status).toBe(403);
+		}
+	});
+	it('Durchprobieren wird gebremst', async () => {
+		let letzte = 0;
+		for (let i = 0; i < 25; i++) letzte = (await setzen('x'.repeat(43), '10.9.9.9')).status;
+		expect(letzte).toBe(429);
+	});
+});

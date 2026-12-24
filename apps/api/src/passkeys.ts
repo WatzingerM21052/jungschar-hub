@@ -19,7 +19,7 @@ const VERFAHREN = [-7, -257];
 export const AUFGABE_MS = 5 * 60_000;
 const HOECHSTENS = 20;
 
-export type Zweck = 'einloggen' | `anlegen:${string}`;
+export type Zweck = 'einloggen' | `anlegen:${string}` | `bestaetigen:${string}`;
 
 export const alsUrl = (b: Uint8Array): string =>
 	alsBase64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -143,6 +143,28 @@ export async function anlegen(
 	return !!neu;
 }
 
+/** Eingeloggt noch einmal bestätigen. Gilt nur für diese eine Aktion und nur für dieses Konto. */
+export async function bestaetigenBeginnen(
+	db: D1Database,
+	pfeffer: Pfeffer,
+	herkunft: string,
+	zugang: string,
+	aktion: string
+) {
+	const da = await db
+		.prepare('SELECT id, wege FROM passkeys WHERE zugang = ?1')
+		.bind(zugang)
+		.all<{ id: string; wege: string }>();
+	if (!da.results.length) return null;
+	return generateAuthenticationOptions({
+		rpID: new URL(herkunft).hostname,
+		challenge: await aufgabe(pfeffer, `bestaetigen:${aktion}:${zugang}`),
+		timeout: AUFGABE_MS,
+		allowCredentials: da.results.map((p) => ({ id: p.id, transports: JSON.parse(p.wege) })),
+		userVerification: 'required'
+	});
+}
+
 /** Ohne Liste der Passkeys: Das Gerät zeigt selbst, welche es kennt, und niemand erfährt etwas über Konten. */
 export const einloggenBeginnen = async (pfeffer: Pfeffer, herkunft: string) =>
 	generateAuthenticationOptions({
@@ -153,11 +175,12 @@ export const einloggenBeginnen = async (pfeffer: Pfeffer, herkunft: string) =>
 	});
 
 /** Ergebnis: der Zugang, zu dem der Passkey gehört, sonst `null`. */
-export async function einloggenMitPasskey(
+export async function passkeyPruefen(
 	db: D1Database,
 	pfeffer: Pfeffer,
 	herkunft: string,
-	antwort: unknown
+	antwort: unknown,
+	zweck: Zweck = 'einloggen'
 ): Promise<{ id: string; email: string } | null> {
 	const a = antwort as AuthenticationResponseJSON | null;
 	if (typeof a?.id !== 'string') return null;
@@ -177,7 +200,7 @@ export async function einloggenMitPasskey(
 		response: a,
 		expectedChallenge: async (s) => {
 			genutzt = s;
-			bis = await aufgabePruefen(pfeffer, 'einloggen', s);
+			bis = await aufgabePruefen(pfeffer, zweck, s);
 			return bis !== null;
 		},
 		expectedOrigin: herkunft,

@@ -7,7 +7,16 @@ import {
 	startAuthentication,
 	startRegistration
 } from '@simplewebauthn/browser';
-import { absage, auswerten, mitPasswort, post, ruf, type Antwort, type Ergebnis } from './konto';
+import {
+	absage,
+	auswerten,
+	mitBeweis,
+	post,
+	ruf,
+	type Antwort,
+	type Beweis,
+	type Ergebnis
+} from './konto';
 import { API } from './verbindung';
 
 export type Passkey = { id: string; name: string; erstellt: number; verwendet: number | null };
@@ -38,8 +47,30 @@ function geraetFehler(e: unknown): 'passkey-abgebrochen' | 'passkey-da' | 'passk
 		: 'passkey-geraet';
 }
 
-export const passkeyBeginnen = (email: string, passwort: string, code?: string) =>
-	mitPasswort<{ optionen: Optionen }>('/passkeys/beginnen', email, passwort, code);
+export const passkeyBeginnen = (email: string, beweis: Beweis) =>
+	mitBeweis<{ optionen: Optionen }>('/passkeys/beginnen', email, beweis);
+
+/** Gleich wie `AKTIONEN` in `apps/api/src/konto.ts`. Der Server nimmt eine Bestätigung nur für ihre Aktion. */
+export type Aktion =
+	| 'passwort'
+	| 'passkey-anlegen'
+	| 'passkey-loeschen'
+	| 'faktor-einrichten'
+	| 'faktor-notfallcodes'
+	| 'faktor-ausschalten'
+	| 'konto-loeschen'
+	| 'passwort-link';
+type AnmeldeOptionen = Parameters<typeof startAuthentication>[0]['optionsJSON'];
+/** Eingeloggt noch einmal zeigen, dass man es ist. */
+export async function mitPasskeyBestaetigen(aktion: Aktion): Promise<Antwort<unknown>> {
+	const r = await ruf<{ optionen: AnmeldeOptionen }>('/passkeys/bestaetigen', { aktion });
+	if (r.art !== 'ok') return r;
+	try {
+		return { art: 'ok', daten: await startAuthentication({ optionsJSON: r.daten.optionen }) };
+	} catch (e) {
+		return { art: geraetFehler(e) };
+	}
+}
 
 /** Fragt das Gerät und meldet den neuen Passkey. Nach einem Abbruch gehen dieselben Optionen noch einmal. */
 export async function passkeyAnlegen(
@@ -56,8 +87,8 @@ export async function passkeyAnlegen(
 	return r.art === 'passkey-falsch' ? { art: 'passkey-neu' } : r;
 }
 
-export const passkeyLoeschen = (id: string, email: string, passwort: string, code?: string) =>
-	mitPasswort<{ passkeys: Passkey[] }>('/passkeys/loeschen', email, passwort, code, { id });
+export const passkeyLoeschen = (id: string, email: string, beweis: Beweis) =>
+	mitBeweis<{ passkeys: Passkey[] }>('/passkeys/loeschen', email, beweis, { id });
 
 export async function mitPasskeyEinloggen(): Promise<Ergebnis> {
 	try {

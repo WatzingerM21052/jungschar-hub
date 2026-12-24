@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
+	import Bestaetigen from './Bestaetigen.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
-	import { faktorHolen, fehlerText } from '#lib/testraum/konto.ts';
+	import { nachweiseHolen, fehlerText } from '#lib/testraum/konto.ts';
 	import {
 		geraeteName,
 		passkeyAnlegen,
@@ -20,7 +21,7 @@
 
 	/*
 	 * Passkeys des eingeloggten Kontos (Entscheidung 0009). Anlegen in zwei
-	 * Schritten: Passwort (und Code), dann fragt das Gerät. Der zweite Schritt
+	 * Schritten: bestätigen, dann fragt das Gerät. Der zweite Schritt
 	 * hat einen eigenen Knopf, weil iPhones nur direkt nach einem Tipp fragen,
 	 * und lässt sich nach einem Abbruch wiederholen.
 	 */
@@ -39,8 +40,7 @@
 	let dialog = $state<HTMLDialogElement>();
 	let schritt = $state<Schritt | null>(null);
 	let mitCode = $state(false);
-	let passwort = $state('');
-	let code = $state('');
+	let bestaetigung = $state<Bestaetigen>();
 	let name = $state('');
 	let optionen: Optionen | null = null;
 	let ziel = $state<Passkey>();
@@ -56,7 +56,7 @@
 	async function oeffnen(s: Schritt, p?: Passkey) {
 		if (beschaeftigt) return;
 		beschaeftigt = true;
-		const faktor = await faktorHolen();
+		const faktor = await nachweiseHolen();
 		beschaeftigt = false;
 		if (!faktor) {
 			liste = null;
@@ -72,47 +72,43 @@
 	function geschlossen() {
 		schritt = null;
 		optionen = null;
-		passwort = code = fehler = '';
+		fehler = '';
 	}
-	const text = (e: Parameters<typeof fehlerText>[0]) =>
-		e.art === 'falsch' ? 'Dein Passwort stimmt nicht.' : fehlerText(e);
-
 	async function absenden(ereignis: SubmitEvent) {
 		ereignis.preventDefault();
 		if (beschaeftigt) return;
-		if (schritt !== 'geraet' && (!passwort || (mitCode && !code.trim()))) {
-			fehler = mitCode ? 'Bitte gib Passwort und Code ein.' : 'Bitte gib dein Passwort ein.';
-			return;
-		}
 		fehler = '';
 		beschaeftigt = true;
-		const zweiter = mitCode ? code : undefined;
-		if (schritt === 'bestaetigen') {
-			const e = await passkeyBeginnen(email, passwort, zweiter);
-			if (e.art === 'ok') {
-				optionen = e.daten.optionen;
-				passwort = code = '';
-				if (schritt) schritt = 'geraet';
-			} else fehler = text(e);
-		} else if (schritt === 'geraet' && optionen) {
+		if (schritt === 'geraet' && optionen) {
 			const e = await passkeyAnlegen(optionen, name);
 			if (e.art === 'ok') {
 				liste = e.daten.passkeys;
 				dialog?.close();
 				melden('Passkey eingerichtet.');
 				void kontoLaden();
-			} else {
-				if (e.art === 'passkey-neu') schritt = 'bestaetigen';
-				fehler = text(e);
+			} else if (e.art === 'passkey-neu') {
+				schritt = 'bestaetigen';
+				await tick();
+				bestaetigung?.absage(e);
+			} else fehler = fehlerText(e);
+		} else {
+			const beweis = await bestaetigung?.holen();
+			if (beweis && schritt === 'bestaetigen') {
+				const e = await passkeyBeginnen(email, beweis);
+				if (e.art !== 'ok') bestaetigung?.absage(e);
+				else if (schritt) {
+					optionen = e.daten.optionen;
+					schritt = 'geraet';
+				}
+			} else if (beweis && schritt === 'loeschen' && ziel) {
+				const e = await passkeyLoeschen(ziel.id, email, beweis);
+				if (e.art === 'ok') {
+					liste = e.daten.passkeys;
+					dialog?.close();
+					void kontoLaden();
+					melden('Passkey gelöscht. Andere Geräte sind ausgeloggt.');
+				} else bestaetigung?.absage(e);
 			}
-		} else if (schritt === 'loeschen' && ziel) {
-			const e = await passkeyLoeschen(ziel.id, email, passwort, zweiter);
-			if (e.art === 'ok') {
-				liste = e.daten.passkeys;
-				dialog?.close();
-				void kontoLaden();
-				melden('Passkey gelöscht. Andere Geräte sind ausgeloggt.');
-			} else fehler = text(e);
 		}
 		beschaeftigt = false;
 	}
@@ -202,52 +198,13 @@
 						Bestätige zuerst, dass du es bist.
 					{/if}
 				</p>
-				<!-- Damit der Passwortmanager weiß, zu welchem Konto das Passwort gehört. -->
-				<input
-					class="unsichtbar"
-					type="email"
-					autocomplete="username"
-					value={email}
-					tabindex="-1"
-					readonly
-					aria-hidden="true"
+				<Bestaetigen
+					bind:this={bestaetigung}
+					{email}
+					aktion={schritt === 'loeschen' ? 'passkey-loeschen' : 'passkey-anlegen'}
+					passkeys={liste?.length}
+					{mitCode}
 				/>
-				<Feld
-					id="{uid}-passwort"
-					label="Dein Passwort"
-					pflicht
-					fehler={mitCode ? undefined : fehler || undefined}
-				>
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="password"
-							autocomplete="current-password"
-							maxlength="200"
-							bind:value={passwort}
-						/>
-					{/snippet}
-				</Feld>
-				{#if mitCode}
-					<Feld
-						id="{uid}-code"
-						label="Code aus der App oder Notfallcode"
-						pflicht
-						fehler={fehler || undefined}
-					>
-						{#snippet children(a)}
-							<input
-								{...a}
-								type="text"
-								autocomplete="one-time-code"
-								autocapitalize="characters"
-								spellcheck="false"
-								maxlength="20"
-								bind:value={code}
-							/>
-						{/snippet}
-					</Feld>
-				{/if}
 			{/if}
 			<div class="knoepfe">
 				<Knopf onclick={() => dialog?.close()}>Abbrechen</Knopf>
@@ -356,12 +313,5 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: var(--abstand-2);
-	}
-	.unsichtbar {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		opacity: 0;
-		pointer-events: none;
 	}
 </style>

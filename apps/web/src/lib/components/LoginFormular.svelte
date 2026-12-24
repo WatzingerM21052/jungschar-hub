@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { resolve } from '$app/paths';
 	import {
 		codeOffen,
 		codeSenden,
@@ -164,6 +165,7 @@
 			</Knopf>
 			<p class="fehler" role="alert">{passkeyFehler}</p>
 		{/if}
+		<a class="vergessen" href={resolve('/neues-passwort')}>Passwort vergessen?</a>
 	</form>
 {/if}
 
@@ -189,6 +191,14 @@
 	}
 	.fehler:empty {
 		display: none;
+	}
+	.vergessen {
+		align-self: flex-start;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--akzent);
+		font-weight: 700;
 	}
 	.wege {
 		display: flex;

@@ -2,11 +2,12 @@
 import {
 	auswerten,
 	emailForm,
-	mitPasswort,
+	mitBeweis,
 	neuesPasswort,
 	post,
 	ruf,
 	type Antwort,
+	type Beweis,
 	type Ergebnis,
 	type RollenArt
 } from './konto';
@@ -146,5 +147,8 @@ export const gruppenCodeErstellen = (gruppe: string) => leitung<Neu>('/gruppenco
 export const zurueckziehen = (id: string) => leitung<{ ok: true }>('/zurueckziehen', { id });
 export const anfrageBeantworten = (id: string, annehmen: boolean, kind?: string) =>
 	leitung<{ ok: true }>('/anfrage', { id, annehmen, kind });
-export const kontoEntfernen = (id: string, email: string, passwort: string, code?: string) =>
-	mitPasswort<{ ok: true }>('/entfernen', email, passwort, code, { id }, 'leitung');
+export const kontoEntfernen = (id: string, email: string, beweis: Beweis) =>
+	mitBeweis<{ ok: true }>('/entfernen', email, beweis, { id }, 'leitung');
+/** Link, mit dem jemand sein vergessenes Passwort selbst neu setzt. */
+export const passwortLink = (id: string, email: string, beweis: Beweis) =>
+	mitBeweis<Neu>('/passwort-link', email, beweis, { id }, 'leitung');

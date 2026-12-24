@@ -1,13 +1,14 @@
 <script lang="ts">
+	import Bestaetigen from './Bestaetigen.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
-		faktorHolen,
-		fehlerText,
+		nachweiseHolen,
 		passwortAendern,
 		passwortForm,
-		PASSWORT_MINDESTENS
+		PASSWORT_MINDESTENS,
+		type Nachweise
 	} from '#lib/testraum/konto.ts';
 
 	/* Passwort des eingeloggten Kontos ändern. Danach sind alle anderen Geräte ausgeloggt. */
@@ -16,30 +17,28 @@
 	const uid = $props.id();
 	let dialog = $state<HTMLDialogElement>();
 	let offen = $state(false);
-	let mitCode = $state(false);
+	let nachweise = $state<Nachweise | null>(null);
+	let bestaetigung = $state<Bestaetigen>();
 	let alt = $state('');
-	let code = $state('');
 	let neu = $state('');
 	let nochmal = $state('');
-	type Felder = 'alt' | 'code' | 'neu' | 'nochmal' | 'alles';
-	let fehler = $state<Partial<Record<Felder, string>>>({});
+	let fehler = $state<{ neu?: string; nochmal?: string }>({});
 	let beschaeftigt = $state(false);
 	let nichtDa = $state(false);
 
 	async function oeffnen() {
 		if (beschaeftigt) return;
 		beschaeftigt = true;
-		const faktor = await faktorHolen();
+		nachweise = await nachweiseHolen();
 		beschaeftigt = false;
-		nichtDa = !faktor;
-		if (!faktor) return;
-		mitCode = faktor.aktiv;
+		nichtDa = !nachweise;
+		if (nichtDa) return;
 		offen = true;
 		dialog?.showModal();
 	}
 	function geschlossen() {
 		offen = false;
-		alt = code = neu = nochmal = '';
+		alt = neu = nochmal = '';
 		fehler = {};
 	}
 
@@ -47,8 +46,6 @@
 		ereignis.preventDefault();
 		if (beschaeftigt) return;
 		fehler = {
-			alt: alt ? undefined : 'Bitte gib dein aktuelles Passwort ein.',
-			code: !mitCode || code.trim() ? undefined : 'Bitte gib den Code ein.',
 			neu:
 				[...neu].length < PASSWORT_MINDESTENS
 					? `Bitte nimm mindestens ${PASSWORT_MINDESTENS} Zeichen.`
@@ -59,16 +56,16 @@
 		};
 		if (Object.values(fehler).some(Boolean)) return;
 		beschaeftigt = true;
-		const e = await passwortAendern(email, alt, neu, mitCode ? code : undefined);
+		// Zuerst das Gerät fragen: iPhones erlauben das nur kurz nach dem Tipp.
+		const beweis = await bestaetigung?.holen();
+		const e = beweis && (await passwortAendern(email, beweis, neu));
 		beschaeftigt = false;
+		if (!e) return;
 		if (e.art === 'ok') {
 			dialog?.close();
 			melden('Passwort geändert. Andere Geräte sind ausgeloggt.');
 			fertig?.();
-		} else if (e.art === 'falsch') fehler = { alt: 'Dein Passwort stimmt nicht.' };
-		else if (e.art === 'code-falsch' || e.art === 'code-verbraucht')
-			fehler = { code: fehlerText(e) };
-		else fehler = { alles: fehlerText(e) };
+		} else bestaetigung?.absage(e);
 	}
 </script>
 
@@ -77,7 +74,7 @@
 	<span class="leise" role="status"
 		>{nichtDa
 			? 'Das geht gerade nicht. Prüfe deine Verbindung oder logg dich neu ein.'
-			: 'Danach sind alle anderen Geräte ausgeloggt. Passkeys gelten weiter.'}</span
+			: 'Mit einem Passkey geht das auch, wenn du das alte vergessen hast. Danach sind alle anderen Geräte ausgeloggt.'}</span
 	>
 </div>
 <Knopf disabled={beschaeftigt} onclick={() => void oeffnen()}>Passwort ändern</Knopf>
@@ -86,47 +83,15 @@
 	{#if offen}
 		<form class="blatt" onsubmit={absenden} novalidate>
 			<h2 id="{uid}-titel">Passwort ändern</h2>
-			<!-- Damit der Passwortmanager weiß, zu welchem Konto das Passwort gehört. -->
-			<input
-				class="unsichtbar"
-				type="email"
-				autocomplete="username"
-				value={email}
-				tabindex="-1"
-				readonly
-				aria-hidden="true"
+			<Bestaetigen
+				bind:this={bestaetigung}
+				{email}
+				aktion="passwort"
+				passkeys={nachweise?.passkeys}
+				mitCode={nachweise?.aktiv}
+				label="Aktuelles Passwort"
+				bind:passwort={alt}
 			/>
-			<Feld id="{uid}-alt" label="Aktuelles Passwort" pflicht fehler={fehler.alt}>
-				{#snippet children(a)}
-					<input
-						{...a}
-						type="password"
-						autocomplete="current-password"
-						maxlength="200"
-						bind:value={alt}
-					/>
-				{/snippet}
-			</Feld>
-			{#if mitCode}
-				<Feld
-					id="{uid}-code"
-					label="Code aus der App oder Notfallcode"
-					pflicht
-					fehler={fehler.code}
-				>
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="text"
-							autocomplete="one-time-code"
-							autocapitalize="characters"
-							spellcheck="false"
-							maxlength="20"
-							bind:value={code}
-						/>
-					{/snippet}
-				</Feld>
-			{/if}
 			<Feld
 				id="{uid}-neu"
 				label="Neues Passwort"
@@ -155,7 +120,6 @@
 					/>
 				{/snippet}
 			</Feld>
-			{#if fehler.alles}<p class="fehler" role="alert">{fehler.alles}</p>{/if}
 			<div class="knoepfe">
 				<Knopf onclick={() => dialog?.close()}>Abbrechen</Knopf>
 				<Knopf variante="haupt" type="submit" disabled={beschaeftigt}
@@ -215,17 +179,5 @@
 		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: var(--abstand-2);
-	}
-	.unsichtbar {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		opacity: 0;
-		pointer-events: none;
-	}
-	.fehler {
-		margin: 0;
-		color: var(--warnung);
-		font-weight: 700;
 	}
 </style>
