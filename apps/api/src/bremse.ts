@@ -13,6 +13,8 @@ export type Regel = {
 	/** Erste Wartezeit; sie verdoppelt sich mit jedem weiteren Versuch. */
 	ersteMs: number;
 	hoechstensMs: number;
+	/** So lange ohne Versuch, dann beginnt die Zählung neu (sonst `VERGESSEN_MS`). */
+	vergessenMs?: number;
 };
 
 /** Ein Konto von einem Anschluss aus: Hier wird wirklich gebremst. */
@@ -25,7 +27,16 @@ export const KONTO_UND_ANSCHLUSS: Regel = {
 export const ANSCHLUSS: Regel = {
 	frei: 40,
 	ersteMs: 30_000,
-	hoechstensMs: 15 * 60_000
+	hoechstensMs: 15 * 60_000,
+	// Sonst summieren sich die Tippfehler eines ganzen Abends im Pfarrheim.
+	vergessenMs: 60 * 60_000
+};
+/** Falsche Einladungscodes je Anschluss. Wer einen richtigen hat, zählt nicht mit. */
+export const EINLADUNG: Regel = {
+	frei: 20,
+	ersteMs: 30_000,
+	hoechstensMs: 15 * 60_000,
+	vergessenMs: 60 * 60_000
 };
 /**
  * Ein Konto von überall. Nur kurz: Sonst könnte jeder, der die E-Mail kennt,
@@ -77,7 +88,15 @@ export async function versuchen(
 			WHERE frei_ab <= ?2
 			RETURNING versuch`
 		)
-		.bind(schluessel, jetzt, nonce, regel.frei, regel.ersteMs, regel.hoechstensMs, VERGESSEN_MS)
+		.bind(
+			schluessel,
+			jetzt,
+			nonce,
+			regel.frei,
+			regel.ersteMs,
+			regel.hoechstensMs,
+			regel.vergessenMs ?? VERGESSEN_MS
+		)
 		.first<{ versuch: string }>();
 	if (zeile) return 0;
 	const da = await db
@@ -103,3 +122,12 @@ export function anschluss(ip: string | undefined): string {
 		.map((x) => x.replace(/^0+(?=.)/, ''))
 		.join(':');
 }
+
+/** Nimmt einen gezählten Versuch zurück, weil er richtig war. */
+export const zuruecknehmen = (db: D1Database, schluessel: string) =>
+	db
+		.prepare(
+			'UPDATE fehlversuche SET anzahl = max(0, anzahl - 1), frei_ab = 0 WHERE schluessel = ?1'
+		)
+		.bind(schluessel)
+		.run();

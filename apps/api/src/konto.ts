@@ -22,6 +22,7 @@ import {
 	vorbereiten
 } from './faktor';
 import type { App } from './index';
+import { istLeitung, rollenVon } from './rollen';
 import {
 	anlegen,
 	anlegenBeginnen,
@@ -53,9 +54,9 @@ export const VERFAHREN = {
 	runden: 3,
 	parallel: 1
 } as const;
-const PFEFFER_FASSUNG = 1;
-const SALZ_BYTES = 16;
-const SCHLUESSEL_BYTES = 32;
+export const PFEFFER_FASSUNG = 1;
+export const SALZ_BYTES = 16;
+export const SCHLUESSEL_BYTES = 32;
 
 const TAG = 24 * 60 * 60_000;
 /** Ohne Verwendung läuft eine Sitzung nach 14 Tagen ab, spätestens aber nach 90. */
@@ -74,7 +75,16 @@ const COOKIE_REGELN = {
 	prefix: 'host'
 } as const;
 
-export type Zugang = { id: string; email: string; raum: string };
+export type Zugang = {
+	id: string;
+	email: string;
+	name: string;
+	raum: string;
+	/** Nur das Testkonto darf in den Testraum (Entscheidung 0010). */
+	testkonto: boolean;
+	/** Mit Code oder Passkey eingeloggt. Nur dann gelten Leitungsrechte. */
+	stark: boolean;
+};
 
 /** Gleiche Schreibweise wie in der App (`lib/testraum/konto.ts`). `null`: keine E-Mail-Adresse. */
 export function emailForm(e: unknown): string | null {
@@ -92,28 +102,41 @@ export async function zugangAus(c: Context<App>): Promise<Zugang | null> {
 	const jetzt = Date.now();
 	const z = await db
 		.prepare(
-			`SELECT z.id, z.email, z.raum, s.gesehen FROM sitzungen s JOIN zugaenge z ON z.id = s.zugang
+			`SELECT z.id, z.email, z.name, z.raum, z.testkonto, s.stark, s.gesehen FROM sitzungen s JOIN zugaenge z ON z.id = s.zugang
 			WHERE s.abdruck = ?1 AND s.gesehen > ?2 AND s.erstellt > ?3`
 		)
 		.bind(id, jetzt - RUHE_MS, jetzt - HOECHSTENS_MS)
-		.first<Zugang & { gesehen: number }>();
+		.first<{
+			id: string;
+			email: string;
+			name: string;
+			raum: string;
+			testkonto: number;
+			stark: number;
+			gesehen: number;
+		}>();
 	if (!z) return null;
 	// Höchstens einmal je Stunde schreiben: Die App fragt alle 45 Sekunden nach.
 	if (z.gesehen < jetzt - GESEHEN_MS)
 		await db.prepare('UPDATE sitzungen SET gesehen = ?2 WHERE abdruck = ?1').bind(id, jetzt).run();
-	return { id: z.id, email: z.email, raum: z.raum };
+	const { id: zugang, email, name, raum } = z;
+	return { id: zugang, email, name, raum, testkonto: !!z.testkonto, stark: !!z.stark };
 }
 
 const neuerToken = () =>
 	alsBase64(zufall(32)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-async function sitzungBeginnen(c: Context<App>, zugang: string): Promise<void> {
+export async function sitzungBeginnen(
+	c: Context<App>,
+	zugang: string,
+	stark: boolean
+): Promise<void> {
 	const token = neuerToken();
 	const jetzt = Date.now();
 	await c.env.DB.batch([
 		c.env.DB.prepare(
-			'INSERT INTO sitzungen (abdruck, zugang, erstellt, gesehen) VALUES (?1, ?2, ?3, ?3)'
-		).bind(alsBase64(await abdruck(token)), zugang, jetzt),
+			'INSERT INTO sitzungen (abdruck, zugang, erstellt, gesehen, stark) VALUES (?1, ?2, ?3, ?3, ?4)'
+		).bind(alsBase64(await abdruck(token)), zugang, jetzt, stark ? 1 : 0),
 		// Bei der Gelegenheit aufräumen: Abgelaufenes bleibt nicht liegen.
 		c.env.DB.prepare('DELETE FROM sitzungen WHERE gesehen <= ?1 OR erstellt <= ?2').bind(
 			jetzt - RUHE_MS,
@@ -128,11 +151,20 @@ async function sitzungBeginnen(c: Context<App>, zugang: string): Promise<void> {
 	});
 }
 
-const daten = async (c: Context<App>): Promise<Record<string, unknown>> => {
+/** Was die App nach dem Einloggen wissen muss. */
+const wer = async (db: D1Database, zugang: string) => {
+	const z = await db
+		.prepare('SELECT email, testkonto FROM zugaenge WHERE id = ?1')
+		.bind(zugang)
+		.first<{ email: string; testkonto: number }>();
+	return { email: z?.email, testkonto: !!z?.testkonto };
+};
+
+export const daten = async (c: Context<App>): Promise<Record<string, unknown>> => {
 	const d: unknown = await c.req.json().catch(() => null);
 	return d && typeof d === 'object' ? (d as Record<string, unknown>) : {};
 };
-const pruefwert = (pfeffer: Pfeffer, id: string, schluessel: Uint8Array) =>
+export const pruefwert = (pfeffer: Pfeffer, id: string, schluessel: Uint8Array) =>
 	pfeffer('passwort', `${id}\n${alsBase64(schluessel)}`);
 
 /** Grobe Bremse je Anschluss: hält eine Flut ab, bevor sie die Datenbank erreicht. */
@@ -147,27 +179,55 @@ export const bremse: MiddlewareHandler<App> = async (c, next) => {
 	return next();
 };
 
-type MitPfeffer = App & { Variables: { pfeffer: Pfeffer } };
+export type MitPfeffer = App & { Variables: { pfeffer: Pfeffer } };
 const konto = new Hono<MitPfeffer>();
 
 const zuGross = (c: Context) => c.json({ fehler: 'ungültig' }, 413);
-const klein = bodyLimit({ maxSize: 2_000, onError: zuGross });
+export const klein = bodyLimit({ maxSize: 2_000, onError: zuGross });
 /** Die Antwort eines Geräts enthält Schlüssel und Nachweise, Windows Hello braucht am meisten. */
 const passkeyGross = bodyLimit({ maxSize: 16_000, onError: zuGross });
 konto.use('*', (c, next) =>
 	(c.req.path.startsWith('/api/konto/passkeys') ? passkeyGross : klein)(c, next)
 );
-konto.use('*', async (c, next) => {
+export const mitPfeffer: MiddlewareHandler<MitPfeffer> = async (c, next) => {
 	const pfeffer = await pfefferAus(c.env.PFEFFER);
 	if (!pfeffer) return c.json({ fehler: 'nicht-eingerichtet' }, 503);
 	c.set('pfeffer', pfeffer);
 	return next();
-});
+};
+konto.use('*', mitPfeffer);
 
 konto.get('/', async (c) => {
 	const z = await zugangAus(c as unknown as Context<App>);
 	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
-	return c.json({ email: z.email, faktor: await faktorStand(c.env.DB, z.id) });
+	const db = c.env.DB;
+	const [faktor, rollen, anfragen] = await Promise.all([
+		faktorStand(db, z.id),
+		db
+			.prepare(
+				`SELECT r.art, r.gruppe, coalesce(g.name, '') AS gruppenname FROM rollen r
+				LEFT JOIN gruppen g ON g.id = r.gruppe WHERE r.zugang = ?1 ORDER BY r.art, g.name`
+			)
+			.bind(z.id)
+			.all<{ art: string; gruppe: string; gruppenname: string }>(),
+		db
+			.prepare(
+				`SELECT a.art, g.name AS gruppenname FROM anfragen a JOIN gruppen g ON g.id = a.gruppe
+				WHERE a.zugang = ?1 ORDER BY g.name`
+			)
+			.bind(z.id)
+			.all<{ art: string; gruppenname: string }>()
+	]);
+	const { email, name, testkonto, stark } = z;
+	return c.json({
+		email,
+		name,
+		testkonto,
+		stark,
+		faktor,
+		rollen: rollen.results,
+		anfragen: anfragen.results
+	});
 });
 
 /**
@@ -288,8 +348,8 @@ konto.post('/einloggen', async (c) => {
 		setCookie(c, COOKIE_HALB, token, { ...COOKIE_REGELN, maxAge: HALB_MS / 1000 });
 		return c.json({ weiter: 'code' });
 	}
-	await sitzungBeginnen(c as unknown as Context<App>, id);
-	return c.json({ email });
+	await sitzungBeginnen(c as unknown as Context<App>, id, false);
+	return c.json(await wer(c.env.DB, id));
 });
 
 /** Zweiter Schritt beim Einloggen. Erst hier entsteht die Sitzung. */
@@ -299,11 +359,11 @@ konto.post('/einloggen/code', async (c) => {
 	const halb = token ? alsBase64(await abdruck(token)) : '';
 	const z = await db
 		.prepare(
-			`SELECT z.id, z.email FROM halbe_anmeldungen h JOIN zugaenge z ON z.id = h.zugang
+			`SELECT z.id FROM halbe_anmeldungen h JOIN zugaenge z ON z.id = h.zugang
 			WHERE h.abdruck = ?1 AND h.erstellt > ?2`
 		)
 		.bind(halb, Date.now() - HALB_MS)
-		.first<{ id: string; email: string }>();
+		.first<{ id: string }>();
 	if (!z) return c.json({ fehler: 'abgelaufen' }, 401);
 	const absage = await codePruefen(c, z.id, (await daten(c as unknown as Context<App>)).code);
 	if (absage) return absage;
@@ -314,8 +374,8 @@ konto.post('/einloggen/code', async (c) => {
 		.first();
 	deleteCookie(c, COOKIE_HALB, COOKIE_REGELN);
 	if (!noch) return c.json({ fehler: 'abgelaufen' }, 401);
-	await sitzungBeginnen(c as unknown as Context<App>, z.id);
-	return c.json({ email: z.email });
+	await sitzungBeginnen(c as unknown as Context<App>, z.id, true);
+	return c.json(await wer(db, z.id));
 });
 
 /** Für Änderungen am zweiten Faktor: eingeloggt und das Passwort noch einmal eingegeben. */
@@ -331,9 +391,20 @@ async function bestaetigt(
 	return typeof id === 'string' ? z : id;
 }
 
+/**
+ * Wer nur das Passwort einer Leitungsperson kennt, darf sich damit keinen eigenen
+ * Passkey oder Code einrichten: Gibt es schon einen Passkey, braucht es ihn.
+ */
+async function nurSchwach(db: D1Database, z: Zugang): Promise<boolean> {
+	if (z.stark || !istLeitung(await rollenVon(db, z.id))) return false;
+	return (await passkeysVon(db, z.id)).length > 0;
+}
+const passkeyNoetig = (c: Context) => c.json({ fehler: 'passkey-noetig' }, 403);
+
 konto.post('/faktor/beginnen', async (c) => {
 	const z = await bestaetigt(c, await daten(c as unknown as Context<App>));
 	if (z instanceof Response) return z;
+	if (await nurSchwach(c.env.DB, z)) return passkeyNoetig(c);
 	const geheimnis = await vorbereiten(c.env.DB, c.get('pfeffer'), z.id);
 	return geheimnis ? c.json({ geheimnis }) : c.json({ fehler: 'schon-aktiv' }, 409);
 });
@@ -342,6 +413,7 @@ konto.post('/faktor/beginnen', async (c) => {
 konto.post('/faktor/einschalten', async (c) => {
 	const z = await zugangAus(c as unknown as Context<App>);
 	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	if (await nurSchwach(c.env.DB, z)) return passkeyNoetig(c);
 	const { code } = await daten(c as unknown as Context<App>);
 	const absage = await codePruefen(c, z.id, code, false);
 	if (absage) return absage;
@@ -353,6 +425,7 @@ konto.post('/faktor/einschalten', async (c) => {
 			.prepare('UPDATE zweite_faktoren SET aktiv_seit = ?2 WHERE zugang = ?1')
 			.bind(z.id, Date.now()),
 		...schritte,
+		db.prepare('UPDATE sitzungen SET stark = 1 WHERE abdruck = ?1').bind(hier),
 		// Andere Geräte haben den zweiten Faktor nie gezeigt.
 		db.prepare('DELETE FROM sitzungen WHERE zugang = ?1 AND abdruck <> ?2').bind(z.id, hier)
 	]);
@@ -370,22 +443,33 @@ konto.post('/faktor/notfallcodes', async (c) => {
 	return c.json({ notfallcodes: codes });
 });
 
+/** Ohne Code-App und ohne Passkey schützt nur noch das Passwort: Leitungsrechte gelten dann nicht mehr. */
+const schwaechen = (db: D1Database, id: string) =>
+	db
+		.prepare(
+			`UPDATE sitzungen SET stark = 0 WHERE zugang = ?1
+				AND NOT EXISTS (SELECT 1 FROM zweite_faktoren WHERE zugang = ?1 AND aktiv_seit IS NOT NULL)
+				AND NOT EXISTS (SELECT 1 FROM passkeys WHERE zugang = ?1)`
+		)
+		.bind(id);
+
 konto.post('/faktor/ausschalten', async (c) => {
 	const d = await daten(c as unknown as Context<App>);
 	const z = await bestaetigt(c, d);
 	if (z instanceof Response) return z;
 	const absage = await codePruefen(c, z.id, d.code);
 	if (absage) return absage;
-	await c.env.DB.batch(
-		['zweite_faktoren', 'notfallcodes', 'halbe_anmeldungen'].map((t) =>
+	await c.env.DB.batch([
+		...['zweite_faktoren', 'notfallcodes', 'halbe_anmeldungen'].map((t) =>
 			c.env.DB.prepare(`DELETE FROM ${t} WHERE zugang = ?1`).bind(z.id)
-		)
-	);
+		),
+		schwaechen(c.env.DB, z.id)
+	]);
 	return c.json({ ok: true });
 });
 
 /** Passwort und, wenn eingeschaltet, der zweite Faktor: für alles, was neue Wege ins Konto öffnet. */
-async function starkBestaetigt(c: Context<MitPfeffer>): Promise<
+export async function starkBestaetigt(c: Context<MitPfeffer>): Promise<
 	| {
 			z: Zugang;
 			d: Record<string, unknown>;
@@ -395,6 +479,7 @@ async function starkBestaetigt(c: Context<MitPfeffer>): Promise<
 	const d = await daten(c as unknown as Context<App>);
 	const z = await bestaetigt(c, d);
 	if (z instanceof Response) return z;
+	if (await nurSchwach(c.env.DB, z)) return passkeyNoetig(c);
 	const absage = (await faktorStand(c.env.DB, z.id)).aktiv && (await codePruefen(c, z.id, d.code));
 	return absage || { z, d };
 }
@@ -418,11 +503,16 @@ konto.post('/passkeys/beginnen', async (c) => {
 konto.post('/passkeys/anlegen', async (c) => {
 	const z = await zugangAus(c as unknown as Context<App>);
 	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	if (await nurSchwach(c.env.DB, z)) return passkeyNoetig(c);
 	const d = await daten(c as unknown as Context<App>);
 	const name = nameForm(d.name);
-	return (await anlegen(c.env.DB, c.get('pfeffer'), herkunft(c), z.id, d.antwort, name))
-		? c.json({ passkeys: await passkeysVon(c.env.DB, z.id) })
-		: c.json({ fehler: 'passkey-falsch' }, 401);
+	if (!(await anlegen(c.env.DB, c.get('pfeffer'), herkunft(c), z.id, d.antwort, name)))
+		return c.json({ fehler: 'passkey-falsch' }, 401);
+	// Das Gerät hat die Person eben geprüft: Diese Sitzung zählt ab jetzt als stark.
+	await c.env.DB.prepare('UPDATE sitzungen SET stark = 1 WHERE abdruck = ?1')
+		.bind(alsBase64(await abdruck(getCookie(c, COOKIE, 'host')!)))
+		.run();
+	return c.json({ passkeys: await passkeysVon(c.env.DB, z.id) });
 });
 
 /** Beendet auch alle anderen Sitzungen: Meist geht es um ein verlorenes Gerät. */
@@ -434,7 +524,8 @@ konto.post('/passkeys/loeschen', async (c) => {
 	await db.batch([
 		db.prepare('DELETE FROM passkeys WHERE id = ?1 AND zugang = ?2').bind(String(r.d.id), r.z.id),
 		db.prepare('DELETE FROM halbe_anmeldungen WHERE zugang = ?1').bind(r.z.id),
-		db.prepare('DELETE FROM sitzungen WHERE zugang = ?1 AND abdruck <> ?2').bind(r.z.id, hier)
+		db.prepare('DELETE FROM sitzungen WHERE zugang = ?1 AND abdruck <> ?2').bind(r.z.id, hier),
+		schwaechen(db, r.z.id)
 	]);
 	return c.json({ passkeys: await passkeysVon(db, r.z.id) });
 });
@@ -448,8 +539,8 @@ konto.post('/passkeys/einloggen', async (c) => {
 	const { antwort } = await daten(c as unknown as Context<App>);
 	const z = await einloggenMitPasskey(c.env.DB, c.get('pfeffer'), herkunft(c), antwort);
 	if (!z) return c.json({ fehler: 'passkey-falsch' }, 401);
-	await sitzungBeginnen(c as unknown as Context<App>, z.id);
-	return c.json({ email: z.email });
+	await sitzungBeginnen(c as unknown as Context<App>, z.id, true);
+	return c.json(await wer(c.env.DB, z.id));
 });
 
 konto.post('/ausloggen', async (c) => {
@@ -484,15 +575,23 @@ export async function einrichten(c: Context<App>): Promise<Response> {
 	// Neue Kennung bei jedem Mal: Alte Sitzungen enden dadurch auf allen Geräten.
 	const id = crypto.randomUUID();
 	const wert = alsBase64(await pruefwert(pfeffer, id, schluessel));
+	const vergeben = await db
+		.prepare('SELECT 1 FROM zugaenge WHERE email = ?1 AND testkonto = 0')
+		.bind(email)
+		.first();
+	if (vergeben) return c.json({ fehler: 'email-vergeben' }, 409);
+	// Ersetzt nur das Testkonto. Eingeladene Konten bleiben unberührt.
 	await db.batch([
 		db
-			.prepare('DELETE FROM sitzungen WHERE zugang IN (SELECT id FROM zugaenge WHERE raum = ?1)')
+			.prepare(
+				'DELETE FROM sitzungen WHERE zugang IN (SELECT id FROM zugaenge WHERE raum = ?1 AND testkonto = 1)'
+			)
 			.bind(raum),
-		db.prepare('DELETE FROM zugaenge WHERE raum = ?1').bind(raum),
+		db.prepare('DELETE FROM zugaenge WHERE raum = ?1 AND testkonto = 1').bind(raum),
 		db
 			.prepare(
-				`INSERT INTO zugaenge (id, email, raum, salz, verfahren, pruefwert, pfeffer, erstellt)
-				VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+				`INSERT INTO zugaenge (id, email, raum, salz, verfahren, pruefwert, pfeffer, erstellt, testkonto, name)
+				VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1, 'Testkonto')`
 			)
 			.bind(
 				id,
@@ -503,10 +602,13 @@ export async function einrichten(c: Context<App>): Promise<Response> {
 				wert,
 				PFEFFER_FASSUNG,
 				Date.now()
-			)
+			),
+		db
+			.prepare("INSERT INTO rollen (zugang, art, erstellt) VALUES (?1, 'admin', ?2)")
+			.bind(id, Date.now())
 	]);
-	await sitzungBeginnen(c, id);
-	return c.json({ email });
+	await sitzungBeginnen(c, id, false);
+	return c.json({ email, testkonto: true });
 }
 
 export default konto;

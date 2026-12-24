@@ -3,6 +3,7 @@ import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import konto, { bremse, einrichten, zugangAus } from './konto';
+import { einladung, leitung } from './einladungen';
 import { gleicherText } from './krypto';
 import {
 	formFehler,
@@ -73,6 +74,8 @@ const zutritt: MiddlewareHandler<App> = async (c, next) => {
 	if (c.req.header('Authorization')) return mitCode(c, next);
 	const zugang = await zugangAus(c);
 	if (!zugang) return c.json({ fehler: 'ausgeloggt' }, 401);
+	// Der Testraum kennt keine Rechte: Alle anderen Konten bleiben draußen (Entscheidung 0010).
+	if (!zugang.testkonto) return c.json({ fehler: 'kein-zutritt' }, 403);
 	c.set('raum', zugang.raum);
 	return next();
 };
@@ -89,6 +92,10 @@ const mitCode: MiddlewareHandler<App> = async (c, next) => {
 app.use('/api/konto/*', bremse);
 app.post('/api/konto/einrichten', mitCode, einrichten);
 app.route('/api/konto', konto);
+app.use('/api/einladung/*', bremse);
+app.route('/api/einladung', einladung);
+app.use('/api/leitung/*', bremse);
+app.route('/api/leitung', leitung);
 
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);

@@ -122,6 +122,17 @@
 			<span>{stand.text}</span>
 		</div>
 	</div>
+{:else if server.konto}
+	<div class="stand gut" role="status">
+		<Icon name="cloud" groesse={24} />
+		<div>
+			<strong>Eingeloggt</strong>
+			<span
+				>Als {server.konto}. Du siehst die Testdaten. Was du daran änderst, gilt nur, bis du die
+				Seite neu lädst.</span
+			>
+		</div>
+	</div>
 {:else}
 	<p>
 		Ohne Konto gelten Änderungen nur, bis du die Seite neu lädst. <a href={resolve('/einloggen')}
@@ -160,7 +171,7 @@
 	</form>
 {/if}
 
-{#if server.status !== 'aus'}
+{#if server.status !== 'aus' || server.konto}
 	<div class="knoepfe">
 		{#if server.status === 'nicht-geladen' || server.status === 'nicht-angenommen'}
 			<Knopf onclick={() => location.reload()}>Seite neu laden</Knopf>
@@ -174,7 +185,7 @@
 			<Knopf variante="neben" disabled={beschaeftigt} onclick={() => void ausloggen(false)}
 				>Ausloggen</Knopf
 			>
-			{#if verbunden}
+			{#if verbunden || server.status === 'aus'}
 				<Knopf variante="neben" disabled={beschaeftigt} onclick={() => void ausloggen(true)}
 					>Auf allen Geräten ausloggen</Knopf
 				>

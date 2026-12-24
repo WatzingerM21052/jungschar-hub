@@ -3,7 +3,13 @@ import { untrack } from 'svelte';
 import { melden } from '../meldung.svelte';
 import { TESTFAMILIE_ID, testfamilieAbzeichen } from '../demo/testfamilie';
 import { demo } from '../demo/zustand.svelte';
-import { ausloggenAmServer, kontoMarke, kontoMerken } from './konto';
+import {
+	ausloggenAmServer,
+	kontoMarke,
+	kontoMerken,
+	ohneTestraum,
+	ohneTestraumMerken
+} from './konto';
 import { REGELN } from './sammlungen';
 import {
 	codeLesen,
@@ -331,6 +337,7 @@ export function serverStarten(): Promise<void> | null {
 	gestartet = true;
 	if (!hatServer) return null;
 	server.konto = kontoMarke();
+	if (server.konto && ohneTestraum()) return null;
 	const gemerkt = server.konto ? '' : codeLesen();
 	if (gemerkt === null) return null;
 	code = gemerkt;
@@ -341,6 +348,12 @@ export function serverStarten(): Promise<void> | null {
 			server.status = 'gespeichert';
 			beobachten();
 		} catch (e) {
+			if (e instanceof ServerFehler && e.grund === 'kein-zutritt') {
+				// Ein eingeladenes Konto: Es gibt nichts zu laden, die App zeigt die Testdaten.
+				ohneTestraumMerken(true);
+				ladend = null;
+				return;
+			}
 			// Nie mit Startdaten weiterschreiben: Erst ein neuer Versuch verbindet wieder.
 			server.status =
 				e instanceof ServerFehler && e.grund === 'code' ? 'code-falsch' : 'nicht-geladen';
@@ -375,6 +388,10 @@ export const sitzungAbgelaufen = (): boolean =>
  */
 export async function eingeloggt(email: string): Promise<'ok' | 'speicher'> {
 	if (!kontoMerken(email)) return 'speicher';
+	if (ohneTestraum() && server.status === 'aus') {
+		server.konto = email;
+		return 'ok';
+	}
 	if (geladen && server.konto === email) {
 		server.status = 'wartet';
 		await jetztSpeichern();

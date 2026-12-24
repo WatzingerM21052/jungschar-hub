@@ -15,6 +15,7 @@
 		type Optionen,
 		type Passkey
 	} from '#lib/testraum/passkeys.ts';
+	import { kontoLaden } from '#lib/testraum/kontoStand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	/*
@@ -99,6 +100,7 @@
 				liste = e.daten.passkeys;
 				dialog?.close();
 				melden('Passkey eingerichtet.');
+				void kontoLaden();
 			} else {
 				if (e.art === 'passkey-neu') schritt = 'bestaetigen';
 				fehler = text(e);
@@ -108,6 +110,7 @@
 			if (e.art === 'ok') {
 				liste = e.daten.passkeys;
 				dialog?.close();
+				void kontoLaden();
 				melden('Passkey gelöscht. Andere Geräte sind ausgeloggt.');
 			} else fehler = text(e);
 		}

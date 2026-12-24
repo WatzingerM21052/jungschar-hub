@@ -14,6 +14,7 @@
 		otpLink,
 		type FaktorStand
 	} from '#lib/testraum/konto.ts';
+	import { kontoLaden } from '#lib/testraum/kontoStand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	/*
@@ -42,7 +43,10 @@
 	let fehler = $state('');
 	let beschaeftigt = $state(false);
 
-	const laden = async () => void (stand = await faktorHolen());
+	const laden = async () => {
+		stand = await faktorHolen();
+		void kontoLaden();
+	};
 	onMount(laden);
 
 	function oeffnen(s: Schritt) {

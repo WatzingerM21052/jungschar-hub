@@ -221,7 +221,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				punkte: [
 					{
 						titel: 'Konto',
-						text: 'Name, E-Mail-Adresse, Kontoart und Rollen. Das Passwort nur als Prüfwert (Hash), nie im Klartext.'
+						text: 'Name, E-Mail-Adresse, Kontoart, Rollen und offene Anfragen an eine Gruppe. Das Passwort nur als Prüfwert (Hash), nie im Klartext. Bei einer Einladung kann die Leitung dazuschreiben, für wen sie ist.'
 					},
 					{
 						titel: 'Kinder und Jugendliche',
@@ -363,7 +363,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Gruppen-Code und Einladungs-Link: 14 Tage',
 					'Fotos: bis zum Widerruf oder bis das Album gelöscht wird',
 					'Fundstücke: bis die Leitung sie austrägt',
-					'Konto: nach dem Löschen 90 Tage stillgelegt und wiederherstellbar, dann endgültig gelöscht',
+					'Konto: Löschst du es selbst, ist es 90 Tage stillgelegt und wiederherstellbar, dann endgültig gelöscht. Löscht es der Admin oder lehnt die Leitung eine Anfrage ab, ist es sofort weg',
 					'Stammblatt eines Kindes: bis zur Löschung [[prüfen: Frist nach dem Austritt aus der Jungschar]]',
 					'Technische Zugriffsdaten beim Anbieter: [[fehlt: Frist laut GitHub und Cloudflare]]'
 				]

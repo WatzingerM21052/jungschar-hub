@@ -228,7 +228,7 @@ describe('Passkey anlegen und verwenden', () => {
 				{ id: g.id, name: 'Mein Handy', erstellt: Date.now(), verwendet: null }
 			]);
 			const c = browser('10.0.0.2');
-			expect((await rein(c, g)).d).toEqual({ email: 'test@example.org' });
+			expect((await rein(c, g)).d).toEqual({ email: 'test@example.org', testkonto: true });
 			expect(await c.drin()).toBe(true);
 			expect((await c.ruf('/passkeys')).d.passkeys[0].verwendet).toBe(Date.now());
 			expect((await rein(browser(), g)).status).toBe(200);
@@ -271,7 +271,7 @@ describe('Passkey anlegen und verwenden', () => {
 		expect((await b.ruf('/passkeys/anlegen', { antwort: await g.anlegen(o) })).status).toBe(200);
 		// Der Passkey zählt als beides: kein halber Schritt danach.
 		const c = browser('10.0.0.2');
-		expect((await rein(c, g)).d).toEqual({ email: 'test@example.org' });
+		expect((await rein(c, g)).d).toEqual({ email: 'test@example.org', testkonto: true });
 		expect(await c.drin()).toBe(true);
 	});
 });
@@ -345,7 +345,10 @@ describe('Löschen', () => {
 		await rein(c, g);
 		const id = g.id;
 		expect((await b.ruf('/passkeys/loeschen', { id, schluessel: FALSCH })).status).toBe(401);
+		expect((await b.ruf('')).d.stark).toBe(true);
 		expect((await b.ruf('/passkeys/loeschen', { id, schluessel: RICHTIG })).d.passkeys).toEqual([]);
+		// Ohne Passkey und ohne Code-App gelten auch hier keine Leitungsrechte mehr.
+		expect((await b.ruf('')).d.stark).toBe(false);
 		expect([await b.drin(), await c.drin()]).toEqual([true, false]);
 		expect((await rein(browser(), g)).status).toBe(401);
 	});

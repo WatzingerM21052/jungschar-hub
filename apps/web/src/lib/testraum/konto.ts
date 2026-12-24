@@ -21,6 +21,8 @@ export const PASSWORT_MINDESTENS = 12;
  * Marke sagt nur, dass es einen gibt: Ohne Konto fragt die App nie beim Server an.
  */
 const MARKE = 'jungschar-hub:konto';
+/** Eingeladene Konten dürfen nicht in den Testraum (Entscheidung 0010): Dann fragt die App nicht danach. */
+const OHNE_TESTRAUM = 'jungschar-hub:ohne-testraum';
 const ANSICHT = 'jungschar-hub:ansicht';
 /** Bis wann der Code noch fehlt: Wer dafür in die Code-App wechselt, findet den Schritt wieder. */
 const CODE_OFFEN = 'jungschar-hub:code-offen';
@@ -45,9 +47,15 @@ const merken = (k: string, wert: string | null): boolean => {
 /** E-Mail des Kontos, mit dem dieses Gerät eingeloggt ist. */
 export const kontoMarke = (): string | null => lesen(MARKE);
 export const kontoMerken = (email: string | null): boolean => {
-	if (email === null) merken(ANSICHT, null);
+	if (email === null) {
+		merken(ANSICHT, null);
+		merken(OHNE_TESTRAUM, null);
+	}
 	return merken(MARKE, email);
 };
+export const ohneTestraum = (): boolean => lesen(OHNE_TESTRAUM) !== null;
+export const ohneTestraumMerken = (ohne: boolean): void =>
+	void merken(OHNE_TESTRAUM, ohne ? '1' : null);
 export const codeOffen = (): boolean => {
 	const bis = Number(lesen(CODE_OFFEN));
 	return bis > Date.now() && bis <= Date.now() + CODE_OFFEN_MS;
@@ -88,6 +96,15 @@ type Absage =
 	| 'ausgeloggt'
 	| 'schon-aktiv'
 	| 'zu-viele'
+	| 'email-vergeben'
+	| 'einladung-ungueltig'
+	| 'schon-dabei'
+	| 'testkonto'
+	| 'kein-zutritt'
+	| 'zweiter-faktor'
+	| 'zu-viele-einladungen'
+	/** Nur mit Passwort eingeloggt, obwohl es für die Leitung schon einen Passkey gibt. */
+	| 'passkey-noetig'
 	/** Vom Server abgelehnt: unbekannt, gelöscht oder abgelaufen. */
 	| 'passkey-falsch'
 	/** Beim Anlegen abgelehnt, meist nach zu langer Wartezeit. */
@@ -104,6 +121,14 @@ const VOM_SERVER: readonly string[] = [
 	'ausgeloggt',
 	'schon-aktiv',
 	'zu-viele',
+	'email-vergeben',
+	'einladung-ungueltig',
+	'schon-dabei',
+	'testkonto',
+	'kein-zutritt',
+	'zweiter-faktor',
+	'zu-viele-einladungen',
+	'passkey-noetig',
 	'passkey-falsch'
 ] satisfies Absage[];
 export type Ergebnis =
@@ -113,8 +138,13 @@ export type Ergebnis =
 	| { art: Absage }
 	| { art: 'warten'; sekunden: number };
 
-export async function post(pfad: string, daten: unknown, code?: string): Promise<Response> {
-	return fetch(`${API}/api/konto${pfad}`, {
+export async function post(
+	pfad: string,
+	daten: unknown,
+	code?: string,
+	bereich = 'konto'
+): Promise<Response> {
+	return fetch(`${API}/api/${bereich}${pfad}`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json',
@@ -135,12 +165,14 @@ export function absage(status: number, d: { fehler?: string; sekunden?: number }
 export async function auswerten(r: Response): Promise<Ergebnis> {
 	const d = (await r.json().catch(() => ({}))) as {
 		email?: string;
+		testkonto?: boolean;
 		weiter?: string;
 		fehler?: string;
 		sekunden?: number;
 	};
 	if (r.ok && d.email) {
 		codeVergessen();
+		ohneTestraumMerken(d.testkonto === false);
 		return { art: 'ok', email: d.email };
 	}
 	if (r.ok && d.weiter === 'code') {
@@ -162,24 +194,37 @@ export async function codeSenden(code: string): Promise<Ergebnis> {
 }
 
 export type FaktorStand = { aktiv: boolean; notfallcodes: number };
+export type RollenArt = 'admin' | 'verantwortlich' | 'gl' | 'minis' | 'eltern' | 'jugend';
+export type KontoStand = {
+	email: string;
+	name: string;
+	testkonto: boolean;
+	/** Mit Code oder Passkey eingeloggt: Nur dann gelten Leitungsrechte. */
+	stark: boolean;
+	faktor: FaktorStand;
+	rollen: { art: RollenArt; gruppe: string; gruppenname: string }[];
+	anfragen: { art: 'eltern' | 'jugend'; gruppenname: string }[];
+};
 /** `null`: ausgeloggt oder nicht erreichbar. */
-export async function faktorHolen(): Promise<FaktorStand | null> {
+export async function kontoHolen(): Promise<KontoStand | null> {
 	try {
 		const r = await fetch(`${API}/api/konto`, {
 			credentials: 'same-origin',
 			cache: 'no-store',
 			signal: AbortSignal.timeout(15_000)
 		});
-		return r.ok ? ((await r.json()) as { faktor: FaktorStand }).faktor : null;
+		return r.ok ? ((await r.json()) as KontoStand) : null;
 	} catch {
 		return null;
 	}
 }
+export const faktorHolen = async (): Promise<FaktorStand | null> =>
+	(await kontoHolen())?.faktor ?? null;
 
 export type Antwort<T> = { art: 'ok'; daten: T } | Nein;
-export async function ruf<T>(pfad: string, daten: unknown): Promise<Antwort<T>> {
+export async function ruf<T>(pfad: string, daten: unknown, bereich?: string): Promise<Antwort<T>> {
 	try {
-		const r = await post(pfad, daten);
+		const r = await post(pfad, daten, undefined, bereich);
 		const d = (await r.json().catch(() => ({}))) as T & { fehler?: string; sekunden?: number };
 		return r.ok ? { art: 'ok', daten: d } : absage(r.status, d);
 	} catch {
@@ -192,10 +237,11 @@ export async function mitPasswort<T>(
 	email: string,
 	passwort: string,
 	code?: string,
-	mehr: Record<string, unknown> = {}
+	mehr: Record<string, unknown> = {},
+	bereich?: string
 ): Promise<Antwort<T>> {
 	const s = await schluesselZu(email, passwort);
-	return typeof s === 'string' ? ruf<T>(pfad, { ...mehr, schluessel: s, code }) : s;
+	return typeof s === 'string' ? ruf<T>(pfad, { ...mehr, schluessel: s, code }, bereich) : s;
 }
 export const faktorBeginnen = (email: string, passwort: string) =>
 	mitPasswort<{ geheimnis: string }>('/faktor/beginnen', email, passwort);
@@ -237,6 +283,19 @@ export async function einloggen(email: string, passwort: string): Promise<Ergebn
 	}
 }
 
+/** Salz und Schlüssel zu einem neuen Passwort. `null`: Der Browser kann es nicht rechnen. */
+export async function neuesPasswort(
+	passwort: string
+): Promise<{ salz: string; schluessel: string } | null> {
+	const salz = crypto.getRandomValues(new Uint8Array(16));
+	const schluessel = await rechnen({
+		passwort: passwortForm(passwort),
+		salz,
+		verfahren: VERFAHREN
+	}).catch(() => null);
+	return schluessel ? { salz: alsBase64(salz), schluessel } : null;
+}
+
 /** Testkonto anlegen oder sein Passwort neu setzen. Dafür braucht es den Test-Code. */
 export async function einrichten(
 	email: string,
@@ -244,14 +303,9 @@ export async function einrichten(
 	code: string
 ): Promise<Exclude<Ergebnis, { art: 'code' }>> {
 	try {
-		const salz = crypto.getRandomValues(new Uint8Array(16));
-		const schluessel = await rechnen({
-			passwort: passwortForm(passwort),
-			salz,
-			verfahren: VERFAHREN
-		}).catch(() => null);
-		if (!schluessel) return { art: 'geraet' };
-		const daten = { email: emailForm(email), salz: alsBase64(salz), schluessel };
+		const neu = await neuesPasswort(passwort);
+		if (!neu) return { art: 'geraet' };
+		const daten = { email: emailForm(email), ...neu };
 		const e = await auswerten(await post('/einrichten', daten, code));
 		return e.art === 'code' ? { art: 'netz' } : e;
 	} catch {
@@ -288,6 +342,17 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		ausgeloggt: 'Deine Sitzung ist abgelaufen. Bitte logg dich neu ein.',
 		'schon-aktiv': 'Der zweite Faktor ist schon eingeschaltet. Lade die Seite neu.',
 		'zu-viele': 'Mehr Passkeys gehen nicht. Lösch zuerst einen, den du nicht mehr brauchst.',
+		'email-vergeben':
+			'Zu dieser E-Mail gibt es schon ein Konto. Logg dich damit ein und öffne die Einladung noch einmal.',
+		'einladung-ungueltig':
+			'Diese Einladung gilt nicht (mehr). Prüfe die Schreibweise oder bitte um eine neue.',
+		'schon-dabei': 'Das hast du schon: Dein Konto hat diese Rolle oder eine offene Anfrage dafür.',
+		testkonto: 'Das Testkonto darf schon alles. Öffne die Einladung in einem anderen Browser.',
+		'kein-zutritt': 'Dafür fehlt deinem Konto die Berechtigung.',
+		'zweiter-faktor': 'Dafür musst du mit Passkey oder zweitem Faktor eingeloggt sein.',
+		'zu-viele-einladungen': 'Du hast zu viele offene Einladungen. Zieh zuerst alte zurück.',
+		'passkey-noetig':
+			'Für dieses Konto gibt es schon einen Passkey. Logg dich zuerst damit ein, dann geht es.',
 		'passkey-falsch':
 			'Dieser Passkey gilt hier nicht. Logg dich mit E-Mail und Passwort ein oder nimm einen anderen.',
 		'passkey-neu': 'Das hat nicht geklappt. Bitte bestätige noch einmal, dass du es bist.',

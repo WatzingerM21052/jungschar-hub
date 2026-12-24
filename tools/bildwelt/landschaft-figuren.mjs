@@ -10,15 +10,17 @@
 const r1 = (n) => Math.round(n * 10) / 10;
 const r2 = (n) => Math.round(n * 100) / 100;
 
-export const HAUT = ['#f3cfac', '#e4b48e', '#c9926a', '#8d5a3b'];
+// Haut hell bis leicht gebräunt, Haare nie heller als Honigblond: So heben sich
+// Gesicht, Haar, Gewand und heller Weg auch klein noch voneinander ab.
+export const HAUT = ['#f6d3b3', '#f0c5a0', '#ecbd96', '#e6b48b'];
 export const HAAR = {
 	schwarz: '#231912',
 	dunkel: '#3b2a1e',
 	braun: '#6b4a2f',
-	blond: '#c9a26a',
-	hell: '#e2c68e',
+	blond: '#94622c',
+	hell: '#a8702f',
 	rot: '#a5502a',
-	grau: '#9a948a'
+	grau: '#77716a'
 };
 const HOSE = '#3a4656';
 const SCHUH = '#2f2722';

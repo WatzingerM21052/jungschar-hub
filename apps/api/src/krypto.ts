@@ -34,7 +34,7 @@ export async function gleicherText(a: string, b: string): Promise<boolean> {
 }
 
 /** Für jeden Zweck ein eigenes Etikett, damit kein Wert für etwas anderes gilt. */
-export type Zweck = 'passwort' | 'salz' | 'bremse' | 'faktor' | 'notfall' | 'aufgabe';
+export type Zweck = 'passwort' | 'salz' | 'bremse' | 'faktor' | 'notfall' | 'aufgabe' | 'einladung';
 export type Pfeffer = (zweck: Zweck, inhalt: string) => Promise<Uint8Array>;
 
 /** HMAC-SHA-256 mit dem Geheimnis PFEFFER. `null`: nicht oder falsch eingerichtet. */
