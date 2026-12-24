@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { modusSetzen } from '#lib/darstellung/modus.svelte.ts';
 import { szenenZeit, tageszeitAmDokument } from './tageszeitDokument.ts';
 
 describe('tageszeitAmDokument', () => {
@@ -28,8 +29,25 @@ describe('tageszeitAmDokument', () => {
 	});
 });
 
+describe('am Dokument', () => {
+	afterEach(() => modusSetzen('tageszeit'));
+	const um23 = () => {
+		const el = { dataset: {} } as HTMLElement;
+		tageszeitAmDokument(el, () => new Date(2026, 11, 24, 23, 0))();
+		return el.dataset.tageszeit;
+	};
+	it('fest auf Hell bleibt es auch nachts Tag', () => {
+		modusSetzen('hell');
+		expect(um23()).toBe('vormittag');
+	});
+	it('„Nach Tageszeit“ wird es gleich Nacht, ohne kurz den Tag zu zeigen', () => {
+		expect(um23()).toBe('nacht');
+	});
+});
+
 describe('szenenZeit', () => {
-	it('Hell folgt der Uhr, Dunkel zeigt die Nacht', () => {
+	it('Hell ist immer Tag, Dunkel immer Nacht', () => {
+		expect(szenenZeit('nacht', false)).toBe('vormittag');
 		expect(szenenZeit('vormittag', false)).toBe('vormittag');
 		expect(szenenZeit('vormittag', true)).toBe('nacht');
 		expect(szenenZeit('abend', true)).toBe('nacht');

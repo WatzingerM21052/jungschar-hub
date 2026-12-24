@@ -364,10 +364,10 @@
 			margin: 18mm 16mm;
 		}
 		/* Nur der Text: alles andere (Navigation, Kopf, Inhalt, Knöpfe) aus. */
-		:global(body:has(.dokument) *:not(:has(.text)):not(.text):not(.text *)) {
+		:global(body:has(.dokument) *:not(:has(article.text)):not(article.text):not(article.text *)) {
 			display: none !important;
 		}
-		:global(body:has(.dokument) *:has(.text)) {
+		:global(body:has(.dokument) *:has(article.text)) {
 			display: block !important;
 			margin: 0 !important;
 			padding: 0 !important;

@@ -10,11 +10,11 @@
 	/*
 	 * Gemeinsamer Kopf der Minis-Seiten (Rework P9f2b §0b.1), auf allen
 	 * Reitern gleich: ein schmales Band (90–110 px) mit der Szene Kirchweg
-	 * rechts unten, links Titel (Serif) und ein Satz, rechts kleine
-	 * Fakten-Chips (Liste „Zahlen“) und Aktionen (z. B. „Plan drucken“).
+	 * rechts unten, links Titel (Serif), ein Satz und kleine Fakten-Chips
+	 * (Liste „Zahlen“, nie über den Figuren), rechts Aktionen (z. B. „Plan drucken“).
 	 * Ein Schleier aus der Flächenfarbe hält den Text lesbar (≥ 4,5:1), das
-	 * Bild bleibt Dekoration (`alt=""`). Am Handy rutschen Fakten und
-	 * Aktionen unter den Titel; das Bild bleibt höchstens 110 px hoch.
+	 * Bild bleibt Dekoration (`alt=""`). Am Handy läuft das Bild
+	 * nach oben weich aus.
 	 */
 	let {
 		titel,
@@ -55,22 +55,20 @@
 			{#if info}{@render info()}{/if}
 		</div>
 		{#if untertitel}<p>{untertitel}</p>{/if}
+		{#if fakten.length}
+			<ul class="fakten" aria-label="Zahlen">
+				{#each fakten as f (f.wort)}
+					<li>
+						<b>{f.zahl}</b>{LEER}<span class="wort">{f.wort}</span>{#if f.zusatz}{LEER}<span
+								class="zusatz">{f.zusatz}</span
+							>{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</div>
-	{#if fakten.length || aktionen}
-		<div class="rechts">
-			{#if fakten.length}
-				<ul class="fakten" aria-label="Zahlen">
-					{#each fakten as f (f.wort)}
-						<li>
-							<b>{f.zahl}</b>{LEER}<span class="wort">{f.wort}</span>{#if f.zusatz}{LEER}<span
-									class="zusatz">{f.zusatz}</span
-								>{/if}
-						</li>
-					{/each}
-				</ul>
-			{/if}
-			{#if aktionen}<div class="aktionen">{@render aktionen()}</div>{/if}
-		</div>
+	{#if aktionen}
+		<div class="aktionen">{@render aktionen()}</div>
 	{/if}
 </header>
 
@@ -111,7 +109,7 @@
 		right: 0;
 		bottom: 0;
 		width: 100%;
-		height: clamp(90px, 12vw, 110px);
+		height: 100%;
 		object-fit: cover;
 		object-position: right bottom;
 	}
@@ -161,22 +159,20 @@
 	}
 	/* Am Handy bleibt der Text links auf der Fläche, rechts steht das Bild frei (H-FAD-14). */
 	@media (max-width: 639px) {
-		.text p {
-			max-width: 15rem;
+		.text {
+			flex-basis: 0;
 		}
-	}
-	.rechts {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-width: 0;
+		/* Bild unten, nach oben weich auslaufend statt mit harter Kante. */
+		.band {
+			height: 90px;
+			mask-image: linear-gradient(to bottom, transparent, #000 45%);
+		}
 	}
 	.fakten {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 6px;
-		margin: 0;
+		margin: 6px 0 0;
 		padding: 0;
 		list-style: none;
 	}

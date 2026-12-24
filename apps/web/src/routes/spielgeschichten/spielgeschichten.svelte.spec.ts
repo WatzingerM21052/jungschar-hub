@@ -4,13 +4,17 @@ import { render } from 'vitest-browser-svelte';
 import { passFelder, startSpielgeschichten } from '#lib/demo/spielgeschichten.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
-import { druckHell } from '#lib/drucken.svelte.ts';
+import { druckBeobachten } from '#lib/drucken.svelte.ts';
 import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
 import Liste from './+page.svelte';
 import Detail from './[id]/+page.svelte';
 import SpielSeite from '../spiele/[id]/+page.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(() => Promise.resolve()),
+	beforeNavigate: vi.fn(),
+	afterNavigate: vi.fn()
+}));
 
 /* Spielgeschichten und Geländespiele (Block B, 13.12.). */
 const karten = () => [...document.querySelectorAll('.karte h2')].map((h) => h.textContent?.trim());
@@ -137,7 +141,7 @@ describe('Spielgeschichten: Detail', () => {
 			};
 			window.dispatchEvent(new Event('afterprint'));
 		});
-		const licht = druckHell();
+		const licht = druckBeobachten();
 		await render(Detail, props(g.id));
 		const dialog = page.getByRole('dialog', { name: 'Drucken' });
 		await page.getByRole('button', { name: 'Drucken' }).click();

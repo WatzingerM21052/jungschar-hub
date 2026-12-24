@@ -160,8 +160,8 @@ describe('Brief mit Elternabend als Bezug', () => {
 			'text',
 			'tagesordnung',
 			'text',
-			'zusage',
-			'gruss'
+			'gruss',
+			'zusage'
 		]);
 		expect(briefFehler(b)).toEqual({});
 	});

@@ -12,6 +12,8 @@ vi.hoisted(() => {
 });
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(() => Promise.resolve()),
+	beforeNavigate: vi.fn(),
+	afterNavigate: vi.fn(),
 	replaceState: vi.fn()
 }));
 vi.mock('$app/state', async () => {

@@ -467,8 +467,8 @@
 	import { DORF, dorfStil } from '#lib/landschaft/dorf.ts';
 	import { saison } from '#lib/darstellung/jahreszeit.svelte.ts';
 	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
-	import { tageszeitJetzt, type Tageszeit } from '#lib/tageszeit.ts';
-	import { tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
+	import type { Tageszeit } from '#lib/tageszeit.ts';
+	import { szeneJetzt, tageszeitBeobachten } from '#lib/tageszeitDokument.ts';
 
 	/*
 	 * Seit 5.12. auf allen Leitungs-Seiten die volle Szene: Das frühere
@@ -476,7 +476,7 @@
 	 */
 
 	/* Eine Uhr für die ganze Seite: `data-tageszeit` am <html> (lib/tageszeitDokument.ts). */
-	let zeit = $state<Tageszeit>(tageszeitJetzt(new Date()));
+	let zeit = $state<Tageszeit>(szeneJetzt());
 	onMount(() => tageszeitBeobachten((z) => (zeit = z)));
 
 	/*

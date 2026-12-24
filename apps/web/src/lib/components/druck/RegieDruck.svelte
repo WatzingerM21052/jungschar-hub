@@ -20,12 +20,19 @@
 	/*
 	 * Regiebuch einer Spielgeschichte (H8 Runde 2): Überblick für die
 	 * Spielleitung mit Platz für die Namen, Ablauf, Vorbereitung und Posten.
+	 * `kurz` (24.12.) bringt das Wichtigste auf eine einzige Seite.
 	 */
 	let {
 		spielgeschichte: g,
 		spiele,
-		bunt
-	}: { spielgeschichte: Spielgeschichte; spiele: readonly Spiel[]; bunt: boolean } = $props();
+		bunt,
+		kurz = false
+	}: {
+		spielgeschichte: Spielgeschichte;
+		spiele: readonly Spiel[];
+		bunt: boolean;
+		kurz?: boolean;
+	} = $props();
 
 	const material = $derived(sgMaterialListe(g, spiele));
 	const achtung = $derived(sgAchtungListe(g, spiele));
@@ -59,6 +66,18 @@
 			ende
 		];
 	});
+	/** Viele Rollen: in zwei Spalten; „Bringen“ nur, wenn es etwas zu bringen gibt. */
+	const vieleRollen = $derived(g.rollen.filter((r) => r.wer === 'leitung').length > 7);
+	const mitBringen = $derived(g.art === 'posten' && g.posten.some((p) => p.bringen));
+	/** Lange Geschichten für die Kurzfassung: die ersten ganzen Sätze. */
+	const anfang = $derived.by(() => {
+		let s = '';
+		for (const satz of g.geschichte.match(/[^.!?]+[.!?]+\S*\s*|.+$/g) ?? []) {
+			if (s && s.length + satz.length > 380) break;
+			s += satz;
+		}
+		return s.trim();
+	});
 	const spieleVon = (ids?: readonly string[]) => spiele.filter((s) => ids?.includes(s.id));
 	const bringtVon = (p: Posten) =>
 		g.art !== 'posten' || !p.bringen
@@ -77,10 +96,10 @@
 </script>
 
 <DruckBlatt art="{SG_ART_TEXT[g.art]} · {anlassText(g.anlass)}" {bunt} anleitung>
-	{#if bunt}<div class="bild flach">
+	{#if bunt && !kurz}<div class="bild flach">
 			<SpielBild spiel={g} breit tag szene={ideenszene(g)} />
 		</div>{/if}
-	<h1 class:mit-bild={bunt}>{g.titel}</h1>
+	<h1 class:mit-bild={bunt && !kurz} class:kurz>{g.titel}</h1>
 	<ul class="fakten">
 		<li><Icon name="smile" groesse={17} />{g.alterVon}–{g.alterBis} Jahre</li>
 		<li><Icon name="clock" groesse={17} />{g.dauer} Minuten</li>
@@ -89,8 +108,86 @@
 			<Icon name="map-pin" groesse={17} />{ORT_TEXT[g.ort]}{g.abends ? ', nachts' : ''}
 		</li>
 	</ul>
-	<p class="geschichte"><b>Die Geschichte:</b> {g.geschichte}</p>
+	<p class="geschichte"><b>Die Geschichte:</b> {kurz ? anfang : g.geschichte}</p>
 	{#if g.art === 'posten'}<p class="geschichte"><b>Geschafft, wenn:</b> {g.ziel}</p>{/if}
+	{#if kurz}{@render einSeiter()}{:else}{@render alles()}{/if}
+</DruckBlatt>
+
+{#snippet einSeiter()}
+	<div class="knapp" class:vieleRollen>
+		<div>
+			<h2>Ablauf</h2>
+			<ol class="plan">
+				{#each ablauf as { von, k }, i (i)}
+					{@const dabei = [
+						startRituale.find((x) => x.id === k.ritual)?.titel,
+						...spieleVon(k.spiele).map((s) => s.titel)
+					].filter(Boolean)}
+					<li>
+						<b>{von}–{von + k.minuten}</b>
+						<span
+							>{k.titel}{#if dabei.length}<small>{dabei.join(', ')}</small>{/if}</span
+						>
+					</li>
+				{/each}
+			</ol>
+			{#each kinder as r (r.name)}<p class="klein"><b>Kinder:</b> {r.name}</p>{/each}
+			{#if g.art === 'posten'}
+				<p class="klein"><b>Zentrale:</b> {g.zentrale.titel}</p>
+				<p class="klein"><b>Gruppen:</b> {g.gruppen.groesse}</p>
+			{/if}
+		</div>
+		<div>
+			<h2>Wer spielt wen?</h2>
+			<ul class="besetzung">
+				{#each g.rollen.filter((r) => r.wer === 'leitung') as r (r.name)}
+					<li><b>{r.name}</b><i></i></li>
+				{/each}
+			</ul>
+		</div>
+	</div>
+	{#if g.art === 'posten'}
+		<h2 class="abstand">Die Posten</h2>
+		{#if mitBringen}
+			<table>
+				<thead><tr><th>Posten</th><th>Bringen</th><th>Bekommt</th></tr></thead>
+				<tbody>
+					{#each g.posten as p (p.id)}
+						<tr>
+							<td
+								><b>{p.titel}</b>{#if p.erstNach}<small>erst nach {erst(p)}</small>{/if}</td
+							>
+							<td>{p.bringen?.was ?? '–'}</td>
+							<td>{p.belohnung}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{:else}
+			<ul class="nur-lohn">
+				{#each g.posten as p (p.id)}
+					<li><b>{p.titel}</b><small>{p.belohnung}</small></li>
+				{/each}
+			</ul>
+		{/if}
+	{/if}
+	<p class="klein abstand"><b>Vorher:</b> {g.vorbereitung.join(' ')}</p>
+	{#if material.length}
+		<p class="klein"><b>Material:</b> {material.map((m) => m.text).join(', ')}</p>
+	{/if}
+	{#if achtung.length}
+		<p class="klein"><b>Darauf achten:</b> {achtung.map((a) => a.text).join(' ')}</p>
+	{/if}
+	{#if g.abends}
+		<p class="klein">
+			<b>In der Nacht:</b> Nie allein, jede Gruppe mit Taschenlampe. Eine Lichtstation bleibt immer hell.
+			Kein Erschrecken, keine Mutproben, und jedes Kind darf die Alternative wählen.
+		</p>
+	{/if}
+	<Notizen />
+{/snippet}
+
+{#snippet alles()}
 	{#if achtung.length}
 		<section class="achtung">
 			<h2>Darauf achten</h2>
@@ -218,7 +315,7 @@
 	{/if}
 	{#if g.quelle}<p class="quelle">Quelle: {g.quelle}</p>{/if}
 	<Notizen />
-</DruckBlatt>
+{/snippet}
 
 <style>
 	.flach {
@@ -227,6 +324,99 @@
 	.geschichte {
 		margin-top: 3.5mm !important;
 		font-size: 11.5pt;
+	}
+	/* Kurzfassung: alles auf einer Seite. */
+	h1.kurz {
+		margin-top: 4mm !important;
+		font-size: 25pt !important;
+	}
+	h1.kurz ~ :global(.fakten) {
+		margin-top: 3mm !important;
+		padding: 2mm 0 !important;
+		font-size: 10pt !important;
+	}
+	h1.kurz ~ .geschichte {
+		margin-top: 2.5mm !important;
+		font-size: 10pt;
+		line-height: 1.35;
+	}
+	.knapp {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 70mm;
+		gap: 8mm;
+		margin-top: 4mm;
+	}
+	.knapp h2,
+	h2.abstand {
+		font-size: 14pt !important;
+	}
+	.vieleRollen {
+		grid-template-columns: 62mm minmax(0, 1fr);
+	}
+	.vieleRollen .besetzung {
+		columns: 2;
+		column-gap: 6mm;
+	}
+	.plan li {
+		display: grid;
+		grid-template-columns: 17mm minmax(0, 1fr);
+		padding: 1.1mm 0;
+		border-top: 0.25mm solid var(--haarlinie);
+		font-size: 10pt;
+		line-height: 1.3;
+	}
+	.besetzung li {
+		display: grid;
+		grid-template-columns: auto minmax(20mm, 1fr);
+		gap: 2mm;
+		padding-top: 1.7mm;
+		font-size: 10pt;
+		line-height: 1.3;
+	}
+	.besetzung i {
+		align-self: end;
+		border-bottom: 0.25mm solid var(--tinte);
+	}
+	.vieleRollen ~ .klein {
+		margin-top: 1.4mm !important;
+		font-size: 8.8pt;
+		line-height: 1.28;
+	}
+	.abstand {
+		margin-top: 4mm !important;
+	}
+	.klein {
+		margin-top: 1.8mm !important;
+		font-size: 9.5pt;
+		line-height: 1.35;
+	}
+	.nur-lohn {
+		columns: 2;
+		column-gap: 8mm;
+	}
+	.nur-lohn li {
+		padding: 0.9mm 0;
+		border-top: 0.25mm solid var(--haarlinie);
+		font-size: 9.5pt;
+		line-height: 1.25;
+	}
+	table {
+		width: 100%;
+		margin-top: 1mm;
+		border-collapse: collapse;
+		font-size: 9.5pt;
+		line-height: 1.28;
+	}
+	th,
+	td {
+		padding: 1mm 3mm 1mm 0;
+		border-top: 0.25mm solid var(--haarlinie);
+		text-align: left;
+		vertical-align: top;
+	}
+	th {
+		border-top: 0;
+		color: var(--ton);
 	}
 	.block {
 		margin-top: 5mm;

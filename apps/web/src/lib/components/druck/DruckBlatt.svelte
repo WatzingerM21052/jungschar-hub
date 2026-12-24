@@ -18,6 +18,7 @@
 		art,
 		bunt = false,
 		anleitung = false,
+		dicht = false,
 		seite = 'blatt',
 		children
 	}: {
@@ -25,10 +26,18 @@
 		bunt?: boolean;
 		/** Satz für Spiel, Ritual und Rezept: Bild, großer Titel, Eckdaten, zwei Spalten. */
 		anleitung?: boolean;
+		/** Lange Anleitungen: kleineres Bild, engere Zeilen. */
+		dicht?: boolean;
 		/** `blatt` mit Kopf und Seitenzahl; `bogen` (hoch) und `quer` randlos und ohne Kopf. */
 		seite?: 'blatt' | 'bogen' | 'quer';
 		children: Snippet;
 	} = $props();
+
+	/* Beim Drucken ist es zum Nachladen zu spät: Schriften schon vorher holen. */
+	$effect(() => {
+		for (const s of ['400', '500', '700']) void document.fonts.load(`${s} 12px 'DM Sans'`);
+		void document.fonts.load("400 12px 'DM Serif Display'");
+	});
 
 	const heute = new Intl.DateTimeFormat('de-AT', {
 		day: 'numeric',
@@ -41,7 +50,7 @@
 <svelte:head><link rel="preload" as="image" href={zeichen} /></svelte:head>
 
 {#if druck.an}
-	<article class={['druckblatt', seite, { bunt, anleitung }]}>
+	<article class={['druckblatt', seite, { bunt, anleitung, dicht }]}>
 		{#if seite === 'blatt'}
 			<header>
 				<img src={zeichen} alt="" />
@@ -91,6 +100,9 @@
 			box-shadow: none !important;
 		}
 		.druckblatt {
+			/* Feste Schrift in jedem Theme, damit jede Vorlage gleich viel Platz braucht. */
+			--schrift-text: 'DM Sans', sans-serif;
+			--schrift-anzeige: 'DM Serif Display', serif;
 			--tinte: #15282a;
 			--ton: #15282a;
 			--ton-flaeche: #fff;
@@ -264,8 +276,8 @@
 		}
 		/* Anleitungen: Spiel, Ritual und Rezept. */
 		.druckblatt.anleitung :global(.bild) {
-			height: 37mm;
-			margin-top: 5mm;
+			height: 33mm;
+			margin-top: 4mm;
 			border-radius: 3.5mm;
 			overflow: hidden;
 		}
@@ -321,6 +333,33 @@
 			font-size: 23pt;
 			line-height: 1;
 			color: var(--ton);
+		}
+		.druckblatt.dicht :global(.bild) {
+			height: 25mm;
+		}
+		.druckblatt.dicht :global(:is(h1, h1.mit-bild)) {
+			margin-top: 4mm;
+			font-size: 25pt;
+		}
+		.druckblatt.dicht :global(.kurz) {
+			margin-top: 1mm;
+			font-size: 11.5pt;
+		}
+		.druckblatt.dicht :global(.fakten),
+		.druckblatt.dicht :global(h1.mit-bild ~ .fakten) {
+			margin-top: 3mm;
+			padding-block: 2mm;
+		}
+		.druckblatt.dicht :global(.spalten) {
+			margin-top: 4mm;
+		}
+		.druckblatt.dicht :global(.schritte li) {
+			padding: 1.5mm 0;
+			font-size: 11pt;
+			line-height: 1.35;
+		}
+		.druckblatt.dicht :global(.schritte b) {
+			font-size: 17pt;
 		}
 		.druckblatt.anleitung :global(.quelle) {
 			margin-top: 5mm;

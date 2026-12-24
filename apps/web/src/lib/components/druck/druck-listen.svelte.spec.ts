@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { START_REZEPTE } from '#lib/demo/rezepte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
-import { druckHell } from '#lib/drucken.svelte.ts';
+import { druckBeobachten } from '#lib/drucken.svelte.ts';
 import { DRUCK_SCHLUESSEL, druckWahlSetzen } from '#lib/druckwahl.svelte.ts';
 import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 import NotfallblattKnopf from '../leitung/NotfallblattKnopf.svelte';
@@ -12,7 +12,11 @@ import AnmeldungenSeite from '../../../routes/leitung/aktionen/+page.svelte';
 import PassSeite from '../../../routes/mehr/pass/+page.svelte';
 import RezeptDruck from './RezeptDruck.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(() => Promise.resolve()),
+	beforeNavigate: vi.fn(),
+	afterNavigate: vi.fn()
+}));
 
 /* Druckblätter Teil 2 (H8, 23.12.): Listen, Notfallblatt, Rezept und Pass. */
 const HEUTE = '2026-12-23';
@@ -25,7 +29,7 @@ let aufraeumen: () => void;
 beforeEach(() => {
 	demoZuruecksetzen();
 	druckWahlSetzen({ farbe: 'sw', stunde: 'ablauf' });
-	aufraeumen = druckHell();
+	aufraeumen = druckBeobachten();
 });
 afterEach(() => {
 	nachDruck();

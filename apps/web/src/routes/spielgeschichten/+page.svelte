@@ -4,6 +4,7 @@
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { listeMerken } from '#lib/listeMerken.ts';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import FilterLade from '#lib/components/FilterLade.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -151,6 +152,11 @@
 
 	const PRO_SEITE = 24;
 	let seite = $state(0);
+	listeMerken(
+		() => ({ suche, art, wann, ort, alter, leitende, nurGemerkt, sortierung, absteigend, seite }),
+		(s) =>
+			({ suche, art, wann, ort, alter, leitende, nurGemerkt, sortierung, absteigend, seite } = s)
+	);
 	/** Zahl am Filterknopf (Handy); die Suche sieht man ja. */
 	const aktiveFilter = $derived(
 		[art !== 'alle', wann !== 'alle', ort !== 'alle', alter, leitende].filter(Boolean).length

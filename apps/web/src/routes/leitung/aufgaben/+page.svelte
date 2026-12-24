@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { listeMerken } from '#lib/listeMerken.ts';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
@@ -36,6 +37,10 @@
 	let art = $state<'alle' | 'dringend'>(start.get('art') === 'dringend' ? 'dringend' : 'alle');
 	let suche = $state('');
 	let seite = $state(0);
+	listeMerken(
+		() => ({ bereich, art, suche, seite }),
+		(s) => ({ bereich, art, suche, seite } = s)
+	);
 
 	const klein = (s: string) => s.toLocaleLowerCase('de');
 	const bereichVon = (a: EinzelAufgabe) => AUFGABEN_BEREICHE.find((b) => b.id === a.bereich)!;

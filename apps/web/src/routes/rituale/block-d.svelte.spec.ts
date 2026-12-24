@@ -16,7 +16,11 @@ import Liste from './+page.svelte';
 import Detail from './[id]/+page.svelte';
 import GsDetail from '../gruppenstunden/[id]/+page.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(() => Promise.resolve()),
+	beforeNavigate: vi.fn(),
+	afterNavigate: vi.fn()
+}));
 
 /* Block D (15.12.): Rituale und Impulse, Materialkiste. */
 const karten = () => [...document.querySelectorAll('.karte h2')].map((h) => h.textContent?.trim());

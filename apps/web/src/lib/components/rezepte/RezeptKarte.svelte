@@ -187,4 +187,29 @@
 		border-radius: var(--radius-pille);
 		background: color-mix(in srgb, var(--flaeche) 90%, transparent);
 	}
+	/* Handy: Bild links, Text rechts, damit mehrere Rezepte auf den Schirm passen. */
+	@media (max-width: 479px) {
+		.link {
+			flex-direction: row;
+		}
+		.bild {
+			flex: 0 0 116px;
+		}
+		.bild :global(img) {
+			width: 100%;
+			height: 100%;
+			aspect-ratio: auto;
+			object-fit: cover;
+		}
+		.text {
+			min-width: 0;
+		}
+		.name {
+			min-height: 0;
+			padding-right: 34px;
+		}
+		.fuss {
+			flex-wrap: wrap;
+		}
+	}
 </style>

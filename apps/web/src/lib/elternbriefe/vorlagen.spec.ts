@@ -39,10 +39,14 @@ describe('Vorlagen', () => {
 		expect(new Set(b.bausteine.map((x) => x.k)).size).toBe(b.bausteine.length);
 		expect(b).toMatchObject({ id: 'b-neu', vorlage: v, von: 'Katrin', gruppen: ['fuechse'] });
 		expect(b.verschickt).toBeUndefined();
-		// Jeder Brief beginnt mit einer Anrede und endet mit dem Gruß.
+		// Jeder Brief beginnt mit einer Anrede und endet mit dem Gruß; danach kommt
+		// höchstens der Abschnitt zum Abtrennen.
 		expect(b.bausteine[0]).toMatchObject({ art: 'text' });
 		expect((b.bausteine[0] as { text: string }).text).toMatch(/^Liebe Eltern/);
-		expect(b.bausteine.at(-1)?.art).toBe('gruss');
+		const nachGruss = arten(b.bausteine).slice(arten(b.bausteine).indexOf('gruss') + 1);
+		expect(arten(b.bausteine)).toContain('gruss');
+		expect(nachGruss.filter((x) => !['rueckmeldung', 'zusage', 'foto'].includes(x))).toEqual([]);
+		expect(nachGruss.length).toBeLessThanOrEqual(1);
 	});
 
 	it('Lagerbrief: Eckdaten mit Telefon, Ablauf, Packliste, Anmeldung', () => {

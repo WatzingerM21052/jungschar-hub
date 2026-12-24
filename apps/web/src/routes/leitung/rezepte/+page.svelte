@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { listeMerken } from '#lib/listeMerken.ts';
 	import { page } from '$app/state';
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
@@ -71,6 +72,10 @@
 	let archiv = $state(q.get('archiv') === '1');
 	let sortierung = $state<'name' | 'neu' | 'geplant'>('name');
 	let seite = $state(0);
+	listeMerken(
+		() => ({ suche, mahlzeit, ernaehrung, ohne, archiv, sortierung, seite }),
+		(s) => ({ suche, mahlzeit, ernaehrung, ohne, archiv, sortierung, seite } = s)
+	);
 
 	// Filter in die Adresse schreiben (ohne neuen Verlaufseintrag), damit
 	// Zurück von der Rezeptseite die Auswahl behält.

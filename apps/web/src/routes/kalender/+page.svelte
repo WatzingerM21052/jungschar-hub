@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { druck } from '#lib/drucken.svelte.ts';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
+	import { listeMerken } from '#lib/listeMerken.ts';
 	import TerminAnlegen from '#lib/components/kalender/TerminAnlegen.svelte';
 	import TerminDetail from '#lib/components/kalender/TerminDetail.svelte';
 	import { sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
@@ -150,6 +150,10 @@
 	 */
 	const TAGE_SCHRITT = 10;
 	let gezeigt = $state(TAGE_SCHRITT);
+	listeMerken(
+		() => ({ ansicht, filter, monat, gewaehlterTag, gezeigt }),
+		(s) => ({ ansicht, filter, monat, gewaehlterTag, gezeigt } = s)
+	);
 	const listeSichtbar = $derived(liste.slice(0, gezeigt));
 	const weitereTage = $derived(Math.max(0, liste.length - gezeigt));
 	const raster = $derived(monatsRaster(monat.jahr, monat.monat));
@@ -389,7 +393,7 @@
 {/snippet}
 
 {#if ansicht === 'liste'}
-	<div class="listen-bereich" class:mit-monat={breit && !druck.an}>
+	<div class="listen-bereich" class:mit-monat={breit}>
 		<div class="listen-spalte">
 			{#if liste.length === 0}
 				<Leer
@@ -422,7 +426,7 @@
 			{/if}
 		</div>
 		<!-- Nur am großen Bildschirm im Dokument, damit am Handy nichts Unsichtbares vorgelesen wird. -->
-		{#if breit && !druck.an}
+		{#if breit}
 			<aside class="seitenmonat" aria-label="Monatsübersicht">{@render monatBlock()}</aside>
 		{/if}
 	</div>
@@ -829,6 +833,18 @@
 		.woche.von-rechts,
 		.woche.von-links {
 			animation: none;
+		}
+	}
+	@media print {
+		.listen-bereich.mit-monat {
+			display: block;
+		}
+		.seitenmonat,
+		.werkzeuge,
+		.mehr-tage,
+		.neu,
+		.abo {
+			display: none;
 		}
 	}
 </style>
