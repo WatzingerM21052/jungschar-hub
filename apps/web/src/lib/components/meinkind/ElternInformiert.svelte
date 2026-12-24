@@ -55,7 +55,7 @@
 		];
 	}
 
-	// Ein Dialog für „Link erzeugen“ und „Ändern…“ (dann ohne Link).
+	// Ein Dialog für „Link erstellen“ und „Ändern…“ (dann ohne Link).
 	let dialogOffen = $state(false);
 	let aendern = $state<InfoKopplung | undefined>();
 	let pass = $state(false);
@@ -96,7 +96,7 @@
 		}
 		melden(
 			infoEinladen(kind.id, sicht, anmerken, stichtag)
-				? 'Link erzeugt. Schick ihn deinen Eltern.'
+				? 'Link erstellt. Schick ihn deinen Eltern.'
 				: 'Das war nicht möglich.'
 		);
 	}
@@ -122,12 +122,12 @@
 			</p>
 		{/if}
 		<div class="aktion">
-			<Knopf variante="leise" onclick={linkErzeugen}>Neuen Link erzeugen</Knopf>
+			<Knopf variante="leise" onclick={linkErzeugen}>Neuen Link erstellen</Knopf>
 			{@render infoKnopf()}
 		</div>
 	{:else}
 		<div class="aktion">
-			<Knopf variante="haupt" onclick={linkErzeugen}>Link für die Eltern erzeugen</Knopf>
+			<Knopf variante="haupt" onclick={linkErzeugen}>Link für die Eltern erstellen</Knopf>
 			{@render infoKnopf()}
 		</div>
 	{/if}
@@ -195,8 +195,8 @@
 <Bestaetigung
 	bind:offen={dialogOffen}
 	rueckmeldung={aendern ? 'speichern' : 'erzeugen'}
-	titel={aendern ? `Was sieht ${kontoName(aendern.kontoId)}?` : 'Link für die Eltern erzeugen'}
-	bestaetigenText={aendern ? 'Speichern' : 'Link erzeugen'}
+	titel={aendern ? `Was sieht ${kontoName(aendern.kontoId)}?` : 'Link für die Eltern erstellen'}
+	bestaetigenText={aendern ? 'Speichern' : 'Link erstellen'}
 	onbestaetigen={speichern}
 >
 	<div class="auswahl">

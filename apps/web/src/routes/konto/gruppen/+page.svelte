@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -100,12 +101,29 @@
 		gName = g?.name ?? '';
 		von = g?.alterVon ?? 6;
 		bis = g?.alterBis ?? 14;
+		gVersucht = false;
 		gruppeOffen = true;
 	}
+	let gVersucht = $state(false);
+	const gFehler = $derived.by(() => {
+		if (!gVersucht) return {};
+		const passt = (n: number | null) => typeof n === 'number' && n >= 0 && n <= 18;
+		return {
+			name: gName.trim() ? undefined : 'Bitte gib einen Namen ein.',
+			von: passt(von) ? undefined : 'Bitte ein Alter von 0 bis 18.',
+			bis: !passt(bis)
+				? 'Bitte ein Alter von 0 bis 18.'
+				: passt(von) && von! > bis!
+					? 'Das ist jünger als „Alter von“.'
+					: undefined
+		};
+	});
+	function gruppePruefen() {
+		gVersucht = true;
+		return !gFehler.name && !gFehler.von && !gFehler.bis;
+	}
 	async function gruppeSenden() {
-		if (!gName.trim()) return 'Bitte gib einen Namen ein.';
-		if (von === null || bis === null || von < 0 || bis > 18 || von > bis)
-			return 'Bitte gib ein Alter zwischen 0 und 18 an.';
+		if (von === null || bis === null) return;
 		const e = await gruppeSpeichern({
 			id: bearbeitet?.id,
 			stand: bearbeitet?.stand,
@@ -118,7 +136,7 @@
 			if (e.art === 'inzwischen-geaendert') await laden();
 			return absageText(e);
 		}
-		await fertig('Gruppe gespeichert.');
+		await fertig(bearbeitet ? 'Gruppe gespeichert.' : 'Gruppe angelegt.');
 		auswahl = e.daten.id;
 	}
 
@@ -128,13 +146,20 @@
 	let neuGruppe = $state('');
 	function neuOeffnen() {
 		vorname = nachname = '';
+		namenVersucht = false;
 		neuGruppe = gruppe?.id ?? gruppen[0]?.id ?? '';
 		neuOffen = true;
 	}
-	const namenFehlen = () =>
-		vorname.trim() && nachname.trim() ? undefined : 'Bitte gib Vor- und Nachname ein.';
+	let namenVersucht = $state(false);
+	const namenFehler = $derived({
+		vorname: namenVersucht && !vorname.trim() ? 'Bitte gib den Vornamen ein.' : undefined,
+		nachname: namenVersucht && !nachname.trim() ? 'Bitte gib den Nachnamen ein.' : undefined
+	});
+	function namenPruefen() {
+		namenVersucht = true;
+		return !!vorname.trim() && !!nachname.trim();
+	}
 	async function neuSenden() {
-		if (namenFehlen()) return namenFehlen();
 		const e = await kindAnlegen({ vorname, nachname, gruppe: neuGruppe });
 		if (e.art !== 'ok') return absageText(e);
 		await fertig('Kind angelegt.');
@@ -147,12 +172,12 @@
 		kind = k;
 		({ vorname, nachname } = k);
 		dabei = [...k.gruppen];
+		namenVersucht = false;
 		verwaltenOffen = true;
 	}
 	async function verwaltenSenden() {
 		const k = kind;
 		if (!k) return;
-		if (namenFehlen()) return namenFehlen();
 		if (vorname.trim() !== k.vorname || nachname.trim() !== k.nachname) {
 			const e = await nameAendern({ id: k.id, stand: k.stand, vorname, nachname });
 			if (e.art !== 'ok') {
@@ -315,17 +340,17 @@
 			{/if}
 		</section>
 	{:else if !absage}
-		<p role="status">Einen Moment …</p>
+		<Ladegeruest karten={2} />
 	{/if}
 </div>
 
 {#snippet namen(id: string)}
-	<Feld id="{id}-vorname" label="Vorname" pflicht>
+	<Feld id="{id}-vorname" label="Vorname" pflicht fehler={namenFehler.vorname}>
 		{#snippet children(a)}
 			<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={vorname} />
 		{/snippet}
 	</Feld>
-	<Feld id="{id}-nachname" label="Nachname" pflicht>
+	<Feld id="{id}-nachname" label="Nachname" pflicht fehler={namenFehler.nachname}>
 		{#snippet children(a)}
 			<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={nachname} />
 		{/snippet}
@@ -335,22 +360,23 @@
 <Bestaetigung
 	bind:offen={gruppeOffen}
 	titel={bearbeitet ? 'Gruppe bearbeiten' : 'Neue Gruppe'}
-	bestaetigenText="Speichern"
+	bestaetigenText={bearbeitet ? 'Speichern' : 'Anlegen'}
+	pruefen={gruppePruefen}
 	absenden={gruppeSenden}
 >
 	<div class="formular">
-		<Feld id="g-name" label="Name" pflicht>
+		<Feld id="g-name" label="Name" pflicht fehler={gFehler.name}>
 			{#snippet children(a)}
 				<input {...a} type="text" autocomplete="off" maxlength="30" bind:value={gName} />
 			{/snippet}
 		</Feld>
 		<div class="zwei">
-			<Feld id="g-von" label="Alter von" pflicht>
+			<Feld id="g-von" label="Alter von" pflicht fehler={gFehler.von}>
 				{#snippet children(a)}
 					<input {...a} type="number" min="0" max="18" bind:value={von} />
 				{/snippet}
 			</Feld>
-			<Feld id="g-bis" label="Alter bis" pflicht>
+			<Feld id="g-bis" label="Alter bis" pflicht fehler={gFehler.bis}>
 				{#snippet children(a)}
 					<input {...a} type="number" min="0" max="18" bind:value={bis} />
 				{/snippet}
@@ -364,6 +390,7 @@
 	titel="Kind anlegen"
 	bestaetigenText="Anlegen"
 	erklaerung="Alles andere ergänzt die Familie selbst."
+	pruefen={namenPruefen}
 	absenden={neuSenden}
 >
 	<div class="formular">
@@ -385,6 +412,7 @@
 	bind:offen={verwaltenOffen}
 	titel={kind ? name(kind) : ''}
 	bestaetigenText="Speichern"
+	pruefen={namenPruefen}
 	absenden={verwaltenSenden}
 >
 	<div class="formular">

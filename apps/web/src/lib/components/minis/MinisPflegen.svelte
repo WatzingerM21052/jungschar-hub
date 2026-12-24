@@ -335,15 +335,20 @@
 	let verbindenOffen = $state(false);
 	let verbindenMini = $state('');
 	let partner = $state('');
+	let partnerFehlt = $state(false);
 	const partnerAuswahl = $derived(
 		minis.filter((m) => m.id !== verbindenMini && !geschwister(verbindenMini).includes(m.id))
 	);
 	function verbindenOeffnen(id: string) {
 		verbindenMini = id;
 		partner = '';
+		partnerFehlt = false;
 		verbindenOffen = true;
 	}
-	const verbindenPruefen = () => !!partner;
+	function verbindenPruefen() {
+		partnerFehlt = !partner;
+		return !partnerFehlt;
+	}
 	function verbinden() {
 		const umkehr = geschwisterVerbinden(verbindenMini, partner);
 		if (umkehr)
@@ -1050,8 +1055,13 @@
 				wert={partner}
 				platzhalter="Bitte wählen"
 				optionen={partnerAuswahl.map((p) => ({ wert: p.id, text: p.name }))}
-				onwahl={(w) => (partner = w)}
+				aria-invalid={partnerFehlt ? 'true' : undefined}
+				onwahl={(w) => {
+					partner = w;
+					partnerFehlt = false;
+				}}
 			/>
+			{#if partnerFehlt}<p class="fehler" role="alert">Bitte wähl ein Geschwister.</p>{/if}
 		</div>
 		{#if kontoGeschwister(verbindenMini).length}
 			<InfoBox>

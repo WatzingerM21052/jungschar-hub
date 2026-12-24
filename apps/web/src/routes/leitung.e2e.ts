@@ -901,17 +901,17 @@ test('Aufnehmen: Kind anlegen zeigt den Einladungs-Link', async ({ page }) => {
 	await expect(kindZeile(page, 'Tom')).toBeVisible();
 });
 
-test('Aufnehmen: Gruppen-Code erzeugen, neuer Code nur nach Rückfrage', async ({ page }) => {
+test('Aufnehmen: Gruppen-Code erstellen, neuer Code nur nach Rückfrage', async ({ page }) => {
 	await zuFuechsen(page, /^Aufnehmen/);
-	await page.getByRole('button', { name: 'Code erzeugen' }).click();
+	await page.getByRole('button', { name: 'Code erstellen' }).click();
 	const code = page.getByText(/^FUE-[A-Z0-9]{4}$/);
 	await expect(code).toBeVisible();
 	const alt = (await code.textContent()) ?? '';
 
-	await page.getByRole('button', { name: 'Neuen Code erzeugen' }).click();
-	const rueckfrage = page.getByRole('dialog', { name: 'Neuen Code erzeugen?' });
+	await page.getByRole('button', { name: 'Neuen Code erstellen' }).click();
+	const rueckfrage = page.getByRole('dialog', { name: 'Neuen Code erstellen?' });
 	await expect(rueckfrage.getByText('Der alte Code gilt dann nicht mehr.')).toBeVisible();
-	await rueckfrage.getByRole('button', { name: 'Neuen Code erzeugen' }).click();
+	await rueckfrage.getByRole('button', { name: 'Neuen Code erstellen' }).click();
 	await expect(code).not.toHaveText(alt);
 	await expect(code).toBeVisible();
 });

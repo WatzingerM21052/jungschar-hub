@@ -12,6 +12,7 @@
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
 	import FilterLade from '#lib/components/FilterLade.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import TerminZeile from '#lib/components/TerminZeile.svelte';
@@ -400,7 +401,13 @@
 					bild="lichtung"
 					titel="Keine Termine"
 					text="Für diese Auswahl ist gerade nichts geplant."
-				/>
+				>
+					{#snippet aktion()}
+						{#if filter !== 'alle'}<Knopf onclick={() => (filter = 'alle')}
+								>Alle Termine zeigen</Knopf
+							>{/if}
+					{/snippet}
+				</Leer>
 			{:else}
 				<div class="tage">
 					{#each listeSichtbar as gruppe (gruppe.tag)}

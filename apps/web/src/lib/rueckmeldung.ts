@@ -24,7 +24,7 @@
  * - `wiederherstellen`: aus dem Papierkorb, Absage zurücknehmen – ein Blatt
  *   steigt aus dem Mülleimer.
  * - `einwilligen`: Einwilligen, Zustimmen – eine Unterschrift schreibt sich.
- * - `erzeugen`: Code oder Link erzeugen – die Felder füllen sich nacheinander.
+ * - `erzeugen`: Code oder Link erstellen – die Felder füllen sich nacheinander.
  * - `feiern`: wenige große Momente (Abzeichen, Admin) – Stern mit Funkeln.
  *
  * Grau:

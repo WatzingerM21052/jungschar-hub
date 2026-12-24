@@ -10,7 +10,9 @@
 	 * da ist, Wegweiser, wenn es hier nicht weitergeht. Das Bild ist Dekoration.
 	 *
 	 * D1 (Spez. §3.1, Designbild §5.2): eine Karte statt des gestrichelten
-	 * Kastens, Titel in Serif, höchstens eine Aktion (Link oder Knopf). Ab
+	 * Kastens, Titel in Serif, ein oder zwei Aktionen (Link oder Knopf): Sag, was
+	 * man hier tun kann, und biete es gleich an. Steht der Knopf direkt darüber im
+	 * Seitenkopf, reicht der Satz. Ab
 	 * 480 px steht die Grafik links, darunter alles mittig untereinander.
 	 *
 	 * D2 (Spez. §4, Designbild §5.2): die quadratische Vignette in 112 × 112 auf
@@ -86,9 +88,15 @@
 	}
 	.aktion {
 		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
 		align-items: center;
+		gap: var(--abstand-2);
 		min-height: 44px;
 		font-weight: 700;
+	}
+	.aktion:empty {
+		display: none;
 	}
 	@media (min-width: 480px) {
 		.leer {
@@ -98,6 +106,9 @@
 		.worte {
 			align-items: flex-start;
 			text-align: left;
+		}
+		.aktion {
+			justify-content: flex-start;
 		}
 	}
 </style>

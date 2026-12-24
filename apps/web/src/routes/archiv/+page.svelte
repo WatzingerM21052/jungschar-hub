@@ -20,6 +20,7 @@
 		archivBereichAus,
 		type ArchivBereich
 	} from '#lib/archiv.ts';
+	import { listeMerken } from '#lib/listeMerken.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/*
@@ -37,6 +38,11 @@
 	/* Zeitstrahl: eingeblendete Bereiche (`null` = alle); Jahrbuch und Karteikasten: Register (`null` = alles). */
 	let auswahl = $state<ArchivBereich[] | null>(null);
 	let register = $state<ArchivBereich | null>(null);
+
+	listeMerken(
+		() => ({ bereich, auswahl, register }),
+		(s) => ({ bereich, auswahl, register } = s)
+	);
 
 	/*
 	 * Designs: „Zeitstrahl“ (Standard seit 13.12., alles auf einer Linie),

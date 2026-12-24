@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -16,7 +17,7 @@
 
 <div class="rollen">
 	{#if k === undefined}
-		<span class="leise" role="status">Einen Moment …</span>
+		<span class="leise" role="status"><Ladegeruest zeile /></span>
 	{:else if k === null}
 		<span class="leise" role="status"
 			>Dein Konto lässt sich gerade nicht laden. Prüfe deine Verbindung oder logg dich neu ein.</span

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Bestaetigen from '#lib/components/konto/Bestaetigen.svelte';
@@ -269,7 +270,7 @@
 			<Knopf onclick={() => void laden()}>Noch einmal versuchen</Knopf>
 		</div>
 	{:else if !daten}
-		<p role="status">Einen Moment …</p>
+		<Ladegeruest karten={3} />
 	{:else}
 		<InfoBox
 			>Noch läuft alles zum Testen. Lade vorerst nur dich selbst mit einer zweiten E-Mail-Adresse

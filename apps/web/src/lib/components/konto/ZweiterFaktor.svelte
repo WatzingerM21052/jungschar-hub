@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import Bestaetigen from './Bestaetigen.svelte';
 	import Feld from '#lib/components/Feld.svelte';
@@ -128,7 +129,7 @@
 		>
 		<span class="leise" role="status">
 			{#if stand === undefined}
-				Einen Moment …
+				<Ladegeruest zeile />
 			{:else if stand === null}
 				Der Stand lässt sich gerade nicht laden. Prüfe deine Verbindung oder logg dich neu ein.
 			{:else if stand.aktiv}

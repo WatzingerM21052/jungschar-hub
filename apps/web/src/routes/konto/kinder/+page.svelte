@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -93,6 +94,7 @@
 	let einwilligung = $state(false);
 	let versucht = $state(false);
 	const fehler = $derived(versucht ? kontaktFehler(kontakte) : []);
+	const einwilligungFehlt = $derived(versucht && !einwilligung);
 	let beschaeftigt = $state(false);
 
 	async function karteZeigen(k: EchtesKind) {
@@ -118,11 +120,10 @@
 	}
 	function kartePruefen() {
 		versucht = true;
-		return !kind || !fehlerFokus(kontaktFehler(kontakte), kind.id);
+		return !kind || (!fehlerFokus(kontaktFehler(kontakte), kind.id) && einwilligung);
 	}
 	async function karteSenden() {
 		if (!kind) return;
-		if (!einwilligung) return 'Ohne deine Einwilligung wird nichts gespeichert.';
 		const e = await karteSpeichern({
 			id: kind.id,
 			stand: karteStand,
@@ -222,7 +223,7 @@
 			/>
 		{/each}
 	{:else if !absage}
-		<p role="status">Einen Moment …</p>
+		<Ladegeruest karten={2} />
 	{/if}
 </div>
 
@@ -284,13 +285,21 @@
 		</Feld>
 		{#if karteStand === 0}
 			<label class="haken">
-				<input type="checkbox" bind:checked={einwilligung} />
+				<input
+					type="checkbox"
+					aria-invalid={einwilligungFehlt ? 'true' : undefined}
+					aria-describedby={einwilligungFehlt ? 'k-einwilligung-fehler' : undefined}
+					bind:checked={einwilligung}
+				/>
 				<span
 					>Ich willige ein, dass diese Gesundheitsdaten für den Notfall gespeichert werden. Das kann
 					ich jederzeit widerrufen. <a href={resolve('/datenschutz')} target="_blank">Datenschutz</a
 					></span
 				>
 			</label>
+			{#if einwilligungFehlt}<p class="fehler" id="k-einwilligung-fehler">
+					Ohne deine Einwilligung wird nichts gespeichert.
+				</p>{/if}
 		{/if}
 	</div>
 </Bestaetigung>
@@ -306,6 +315,11 @@
 </Bestaetigung>
 
 <style>
+	.fehler {
+		margin: 0;
+		color: var(--warnung);
+		font-weight: 700;
+	}
 	.seite {
 		margin-top: var(--abstand-4);
 		display: flex;

@@ -273,7 +273,7 @@
 
 <div class="anzahl-zeile">
 	<p class="anzahl" role="status">{treffer.length} {treffer.length === 1 ? 'Spiel' : 'Spiele'}</p>
-	{#if gefiltert}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
+	{#if gefiltert && treffer.length}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
 	<GemerktFilter bind:an={nurGemerkt} zahl={gemerktZahl} />
 	{#if treffer.length > 1}
 		<button type="button" class="ueberraschen" onclick={ueberraschen} aria-busy={rollt}>
@@ -296,12 +296,19 @@
 		<Leer
 			titel="Noch nichts gemerkt"
 			text="Tipp bei einem Spiel auf das Lesezeichen, dann findest du es hier wieder."
-		/>
+		>
+			{#snippet aktion()}<FilterZuruecksetzen
+					text="Alle zeigen"
+					onclick={() => (nurGemerkt = false)}
+				/>{/snippet}
+		</Leer>
 	{:else}
 		<Leer
 			titel="Kein Spiel gefunden"
 			text="Probier einen anderen Filter oder ein anderes Suchwort."
-		/>
+		>
+			{#snippet aktion()}<FilterZuruecksetzen onclick={zuruecksetzen} />{/snippet}
+		</Leer>
 	{/if}
 {:else}
 	<ul class={['spiele', { kartei, schlicht: !kartei && !mitBild }]}>

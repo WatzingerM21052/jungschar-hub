@@ -517,6 +517,14 @@
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }
+:root[data-theme='kontrast'] :is(.gruppen > .gruppe, .personen > .person) {
+	border: 1px solid var(--farbe-linie);
+}
+/* Schwarz auf Schwarz: Die gewählte Option bekommt im Dunkeln die Akzentfarbe. */
+:root[data-modus='dunkel'][data-theme='kontrast'] .umschalter {
+	--navigation: var(--akzent);
+	--auf-navigation: var(--akzent-text);
+}
 :root[data-modus='dunkel'][data-theme='kontrast'] .fusszeile {
 	--fuss-flaeche: var(--flaeche-zart);
 }

@@ -35,11 +35,13 @@
 	const uid = $props.id();
 	const termine = $derived(offen ? naechsteTermine() : []);
 	let wahl = $state('');
+	let fehler = $state('');
 	let warOffen = false;
 	$effect.pre(() => {
 		if (offen && !warOffen) {
 			const liste = naechsteTermine();
 			wahl = (liste.find((t) => !t.programm) ?? liste[0])?.id ?? '';
+			fehler = '';
 		}
 		warOffen = offen;
 	});
@@ -48,7 +50,15 @@
 		t.programm?.art === art && t.programm.id === id;
 
 	function pruefen() {
-		return termine.some((t) => t.id === wahl && !istHier(t));
+		// Ohne Termine ist der Knopf nur zum Schließen da.
+		if (termine.length === 0) return true;
+		const t = termine.find((x) => x.id === wahl);
+		fehler = !t
+			? 'Bitte einen Termin wählen.'
+			: istHier(t)
+				? 'Dort ist diese Idee schon geplant. Wähl einen anderen Termin.'
+				: '';
+		return !fehler;
 	}
 	function einplanen() {
 		/* Nicht `termine`: Der Dialog ist beim Bestätigen schon zu, die Liste dann leer. */
@@ -67,7 +77,8 @@
 	icon="calendar-plus"
 	titel="Einplanen"
 	erklaerung="Auf welchen Termin legst du „{titel}“? Nur die Leitung sieht, was geplant ist."
-	bestaetigenText="Einplanen"
+	bestaetigenText={termine.length ? 'Einplanen' : 'Schließen'}
+	abbrechen={termine.length > 0}
 	{pruefen}
 	onbestaetigen={einplanen}
 >
@@ -82,7 +93,13 @@
 			{#each termine as t (t.id)}
 				{@const p = programmVon(t)}
 				<label class={['termin', { gewaehlt: wahl === t.id }]}>
-					<input type="radio" name="einplanen-{uid}" value={t.id} bind:group={wahl} />
+					<input
+						type="radio"
+						name="einplanen-{uid}"
+						value={t.id}
+						bind:group={wahl}
+						onchange={() => (fehler = '')}
+					/>
 					<span class="datum">
 						<b>{formatTag(t.start)}</b>
 						<small>{formatUhrzeit(t.start)}</small>
@@ -104,6 +121,7 @@
 				</label>
 			{/each}
 		</fieldset>
+		{#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
 		{@const gewaehlt = termine.find((t) => t.id === wahl)}
 		{@const belegt = gewaehlt ? programmVon(gewaehlt) : null}
 		{#if gewaehlt && belegt && !istHier(gewaehlt)}
@@ -116,6 +134,11 @@
 </Bestaetigung>
 
 <style>
+	.fehler {
+		margin: var(--abstand-2) 0 0;
+		color: var(--warnung);
+		font-weight: 700;
+	}
 	.termine {
 		margin: 0;
 		padding: 0;

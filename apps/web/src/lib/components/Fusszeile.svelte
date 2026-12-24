@@ -112,7 +112,7 @@
 		max-width: var(--inhalt-breite, 1440px);
 		margin: 0 auto;
 		padding: var(--abstand-1) var(--fuss-rand, var(--abstand-4))
-			calc(var(--abstand-2) + var(--fuss-unten, 0px));
+			calc(var(--abstand-2) + var(--fuss-unten, 0px) + var(--leiste-unten, 0px));
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

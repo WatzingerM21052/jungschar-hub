@@ -59,21 +59,20 @@
 		faellig: '',
 		wer: ''
 	});
-	let fehler = $state('');
+	let fehler = $state<{ text?: string; faellig?: string }>({});
 	function oeffnen(t?: Todo) {
 		entwurf = t
 			? { id: t.id, text: t.text, faellig: t.faellig, wer: t.wer ?? '' }
 			: { text: '', faellig: heute, wer: '' };
-		fehler = '';
+		fehler = {};
 		dialog = true;
 	}
 	function pruefen() {
-		fehler = !entwurf.text.trim()
-			? 'Bitte kurz beschreiben, was zu tun ist.'
-			: !/^\d{4}-\d{2}-\d{2}$/.test(entwurf.faellig)
-				? 'Bitte ein Datum wählen.'
-				: '';
-		return !fehler;
+		fehler = {
+			text: entwurf.text.trim() ? undefined : 'Bitte kurz beschreiben, was zu tun ist.',
+			faellig: /^\d{4}-\d{2}-\d{2}$/.test(entwurf.faellig) ? undefined : 'Bitte ein Datum wählen.'
+		};
+		return !fehler.text && !fehler.faellig;
 	}
 	function speichern() {
 		const u = todoSpeichern(aktionId, {
@@ -191,12 +190,12 @@
 		onbestaetigen={speichern}
 	>
 		<div class="form">
-			<Feld id="{uid}-text" label="Was" pflicht fehler={fehler || undefined}>
+			<Feld id="{uid}-text" label="Was" pflicht fehler={fehler.text}>
 				{#snippet children(a)}
 					<input {...a} type="text" maxlength="120" autocomplete="off" bind:value={entwurf.text} />
 				{/snippet}
 			</Feld>
-			<Feld id="{uid}-faellig" label="Fällig am" pflicht>
+			<Feld id="{uid}-faellig" label="Fällig am" pflicht fehler={fehler.faellig}>
 				{#snippet children(a)}
 					<input {...a} type="date" bind:value={entwurf.faellig} />
 				{/snippet}

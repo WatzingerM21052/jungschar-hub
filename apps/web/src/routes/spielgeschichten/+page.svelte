@@ -311,7 +311,7 @@
 	<p class="anzahl" role="status">
 		{treffer.length}
 		{treffer.length === 1 ? 'Geschichte' : 'Geschichten'}
-		{#if gefiltert}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
+		{#if gefiltert && treffer.length}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
 	</p>
 	<GemerktFilter bind:an={nurGemerkt} zahl={gemerktZahl} />
 </div>
@@ -320,13 +320,20 @@
 	<Leer
 		titel="Noch nichts gemerkt"
 		text="Tipp bei einer Geschichte auf das Lesezeichen, dann findest du sie hier wieder."
-	/>
+	>
+		{#snippet aktion()}<FilterZuruecksetzen
+				text="Alle zeigen"
+				onclick={() => (nurGemerkt = false)}
+			/>{/snippet}
+	</Leer>
 {:else if treffer.length === 0}
 	<Leer
 		bild="lichtung"
 		titel="Nichts gefunden"
-		text="Probier einen anderen Suchbegriff oder setz die Filter zurück."
-	/>
+		text="Probier einen anderen Suchbegriff oder weniger Filter."
+	>
+		{#snippet aktion()}<FilterZuruecksetzen onclick={zuruecksetzen} />{/snippet}
+	</Leer>
 {:else}
 	<ul class="karten">
 		{#each sichtbar as g (g.id)}

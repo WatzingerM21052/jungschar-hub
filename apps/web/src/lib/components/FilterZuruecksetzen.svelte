@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
 	/*
@@ -6,12 +7,20 @@
 	 * Windows-XP-Design“). Ruhige Pille mit ×, Farben aus den Tokens, damit
 	 * Hell und Dunkel stimmen. Ohne transform beim Hover (Knöpfe hüpfen nicht).
 	 */
-	let { onclick }: { onclick: () => void } = $props();
+	let { onclick, text = 'Filter zurücksetzen' }: { onclick: () => void; text?: string } = $props();
+
+	let knopf = $state<HTMLButtonElement>();
+	/* Danach gibt es nichts mehr zurückzusetzen und der Knopf verschwindet: Fokus auf den Inhalt. */
+	async function klick() {
+		onclick();
+		await tick();
+		if (!knopf?.isConnected) document.getElementById('inhalt')?.focus({ preventScroll: true });
+	}
 </script>
 
-<button type="button" class="zuruecksetzen" {onclick}>
+<button type="button" class="zuruecksetzen" bind:this={knopf} onclick={klick}>
 	<Icon name="x" groesse={16} />
-	Filter zurücksetzen
+	{text}
 </button>
 
 <style>

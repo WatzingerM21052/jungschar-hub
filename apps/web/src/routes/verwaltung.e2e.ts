@@ -592,13 +592,13 @@ test('Theresa: Hinweise zu Paul und Hannah, zählen nicht als Anfrage', async ({
 	await expect(hinweise).not.toContainText('Paul Wagner');
 	await expect(page.getByRole('radio', { name: 'Anfragen (1)', exact: true })).toBeChecked();
 
-	// Hannah trennen: Link erzeugen, danach steht er zum Kopieren da.
+	// Hannah trennen: Link erstellen, danach steht er zum Kopieren da.
 	await hinweise.getByRole('button', { name: 'Hannah Leitner trennen…' }).click();
 	const trennen = page.getByRole('dialog', { name: 'Hannah trennen' });
 	await expect(trennen).toContainText(
 		'Hannah bekommt einen Einladungs-Link für ein eigenes Konto mit allen Daten. Erst wenn Hannah ihn einlöst, werden die Eltern-Konten getrennt.'
 	);
-	await trennen.getByRole('button', { name: 'Link erzeugen' }).click();
+	await trennen.getByRole('button', { name: 'Link erstellen' }).click();
 	const link = trennen.getByLabel('Einladungs-Link für Hannah');
 	await expect(link).toHaveValue(/\/einladung\//);
 	await expect(trennen.getByRole('button', { name: 'Link kopieren' })).toBeVisible();

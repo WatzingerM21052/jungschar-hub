@@ -21,8 +21,15 @@
 	let {
 		gruppe,
 		stichtag,
-		karte = false
-	}: { gruppe: Verwaltungsgruppe; stichtag: string; karte?: boolean } = $props();
+		karte = false,
+		knopf = true
+	}: {
+		gruppe: Verwaltungsgruppe;
+		stichtag: string;
+		karte?: boolean;
+		/** false: Der Knopf steht woanders (leere Gruppe) und ruft `oeffnen` auf. */
+		knopf?: boolean;
+	} = $props();
 
 	const uid = $props.id();
 	let offen = $state(false);
@@ -39,7 +46,7 @@
 		versucht && !nachname.trim() ? 'Bitte gib den Nachnamen ein.' : undefined
 	);
 
-	function oeffnen() {
+	export function oeffnen() {
 		vorname = '';
 		nachname = '';
 		versucht = false;
@@ -74,9 +81,9 @@
 			ihren Einladungs-Link ein.
 		</p>
 	{/if}
-	<div class="knopf">
-		<Knopf variante={karte ? 'haupt' : 'neben'} onclick={oeffnen}>Kind anlegen</Knopf>
-	</div>
+	{#if knopf}<div class="knopf">
+			<Knopf variante={karte ? 'haupt' : 'neben'} onclick={oeffnen}>Kind anlegen</Knopf>
+		</div>{/if}
 
 	{#if angelegt}
 		<section class="ergebnis" aria-labelledby="ergebnis-{uid}">

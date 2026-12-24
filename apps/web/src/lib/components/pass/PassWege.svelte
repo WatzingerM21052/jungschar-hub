@@ -256,10 +256,10 @@
 			<button
 				type="button"
 				class="rund loeschen"
-				title="Filter löschen"
+				title="Filter zurücksetzen"
 				onclick={() => onfilter(OHNE_FILTER)}
 			>
-				<Icon name="x" groesse={16} /><span class="unsichtbar">Filter löschen</span>
+				<Icon name="x" groesse={16} /><span class="unsichtbar">Filter zurücksetzen</span>
 			</button>
 		{/if}
 	</div>

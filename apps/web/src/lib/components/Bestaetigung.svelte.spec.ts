@@ -169,6 +169,18 @@ describe('Bestaetigung: Rückmeldung am Hauptknopf', () => {
 		expect(pruefen).toHaveBeenCalledTimes(2);
 	});
 
+	it('nach pruefen=false steht der Fokus auf dem ersten falschen Feld', async () => {
+		const { dialog } = await oeffnen({ pruefen: () => false });
+		const text = dialog.querySelector('.inhalt')!;
+		const huelle = document.createElement('div');
+		huelle.className = 'text';
+		huelle.innerHTML = '<input id="gut"><input id="falsch" aria-invalid="true">';
+		text.append(huelle);
+		await haupt().click();
+		await expect.poll(() => document.activeElement?.id).toBe('falsch');
+		huelle.remove();
+	});
+
 	it('während der Rückmeldung zählen Abbrechen, Kreuz und Escape nicht', async () => {
 		const { ok, zu, dialog } = await oeffnen({ rueckmeldung: 'senden', dauer: 600 });
 		await haupt().click();

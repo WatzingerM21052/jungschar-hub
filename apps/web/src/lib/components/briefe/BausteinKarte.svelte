@@ -399,6 +399,8 @@
 		flex: 1;
 	}
 	.art-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
 		font-weight: 700;
 		font-size: 0.92rem;
 	}

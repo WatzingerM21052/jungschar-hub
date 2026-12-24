@@ -93,7 +93,10 @@
 	}
 
 	function pruefen() {
-		return ergebnis.ok && phasen.some((p) => p.spiele.length);
+		const ok = ergebnis.ok && phasen.some((p) => p.spiele.length);
+		// Der Hinweis mit den Vorschlägen steht schon da: hinführen statt stumm bleiben.
+		if (!ok) document.getElementById(`lm-nichts-${uid}`)?.focus();
+		return ok;
 	}
 	function speichern() {
 		const tag = termin ? formatTag(termin.start) : null;
@@ -225,7 +228,7 @@
 				{/if}
 			</div>
 			{#if !ergebnis.ok}
-				<div class="nichts" role="status">
+				<div class="nichts" role="status" tabindex="-1" id="lm-nichts-{uid}">
 					<Icon name="circle-info" groesse={20} />
 					<div>
 						<b>Dafür findet sich gerade nichts.</b>

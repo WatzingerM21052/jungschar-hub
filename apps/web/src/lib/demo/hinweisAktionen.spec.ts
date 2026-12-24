@@ -207,7 +207,7 @@ describe('codeEinloesen: Trennen-Link (Paket 5b Task 4, nur per Unit-Test prüfb
 		expect(demo.protokoll).toHaveLength(vorher);
 	});
 
-	it('Z9: Trennen-Link erzeugt → Kind gelöscht → wiederhergestellt: Einladung (art: "selbst") kommt zurück, Eltern bleiben verbunden', () => {
+	it('Z9: Trennen-Link erstellt → Kind gelöscht → wiederhergestellt: Einladung (art: "selbst") kommt zurück, Eltern bleiben verbunden', () => {
 		// Hannah ist in Wirklichkeit nur bei den Minis (Sondergruppe) — seit
 		// Fix L2 (Block-Review) kommt das beim Wiederherstellen jetzt zurück,
 		// kein Grund mehr, testweise eine echte Gruppe unterzuschieben.

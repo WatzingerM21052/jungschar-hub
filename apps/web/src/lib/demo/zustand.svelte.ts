@@ -1928,7 +1928,7 @@ export function einladungErneuern(kindId: string, stichtag: string): string | nu
 	return code;
 }
 
-/** Gruppen-Code erzeugen (Spez. §4.1 Weg 2): ersetzt den bisherigen Code der Gruppe. */
+/** Gruppen-Code erstellen (Spez. §4.1 Weg 2): ersetzt den bisherigen Code der Gruppe. */
 export function gruppenCodeErzeugen(gruppeId: string, stichtag: string): string | null {
 	if (glRechtFehlt('aufnehmen')) return null;
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);

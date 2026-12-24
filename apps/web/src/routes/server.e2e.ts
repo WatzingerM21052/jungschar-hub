@@ -872,7 +872,7 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 	await a.goto('/konto/gruppen');
 	await a.getByRole('button', { name: 'Neue Gruppe' }).click();
 	await dialog.getByLabel('Name').fill('Bären');
-	await speichern(a);
+	await speichern(a, 'Anlegen');
 	await a.getByRole('button', { name: 'Gruppe bearbeiten' }).click();
 	await dialog.getByLabel('Name').fill('Braunbären');
 	await speichern(a);

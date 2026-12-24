@@ -5,7 +5,6 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import GruppeBearbeiten from '#lib/components/gruppe/GruppeBearbeiten.svelte';
-	import GruppeAnlegen from '#lib/components/verwaltung/GruppeAnlegen.svelte';
 	import GruppeAufloesen from '#lib/components/verwaltung/GruppeAufloesen.svelte';
 	import GruppeMassenLoeschen from '#lib/components/verwaltung/GruppeMassenLoeschen.svelte';
 	import {
@@ -27,7 +26,7 @@
 	 * Teil „Gruppen“ der Verwaltung (Paket 5a, Spez. §2, §2.3, §5): alle
 	 * Gruppen mit Alter, Kindern und Leitung. Je Gruppe ein ⋯-Menü mit
 	 * Bearbeiten, Löschen (nur leer), Auflösen (mit Kindern) und, nur für den
-	 * Admin, „Samt Kindern löschen“. Hauptaktion: „Gruppe anlegen“.
+	 * Admin, „Samt Kindern löschen“. „Gruppe anlegen“ steht im Seitenkopf.
 	 */
 	const admin = $derived(istAdmin(ich()));
 	const ohneGruppe = $derived(nichtZugeordneteKinder().length);
@@ -77,8 +76,6 @@
 		else melden('Das war nicht möglich.');
 	}
 </script>
-
-<div class="leiste"><GruppeAnlegen /></div>
 
 <ul class="gruppen">
 	{#each demo.gruppen as g (g.id)}
@@ -135,9 +132,6 @@
 {/if}
 
 <style>
-	.leiste {
-		margin-bottom: var(--abstand-3);
-	}
 	.gruppen {
 		list-style: none;
 		margin: 0;
