@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import type { D1Database } from '@cloudflare/workers-types';
 import { expect, test as basis, type BrowserContext, type Page } from '@playwright/test';
 import { getPlatformProxy } from 'wrangler';
@@ -699,4 +700,139 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await weg.getByRole('button', { name: 'Löschen' }).click();
 	await expect(a.getByRole('button', { name: 'Löschen: Eva' })).toHaveCount(0, { timeout: 20_000 });
 	expect(await welt.db.prepare('SELECT count(*) AS n FROM zugaenge').first('n')).toBe(2);
+});
+
+test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligung widerrufen', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await verbinden(a);
+	await verbunden(a);
+	await a.getByLabel('E-Mail').fill(EMAIL);
+	await a.getByLabel('Neues Passwort').fill(PASSWORT);
+	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
+	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	// Wie nach dem Einloggen mit Passkey, der hat oben seinen eigenen Test.
+	await db.prepare('UPDATE sitzungen SET stark = 1').run();
+
+	const dialog = a.getByRole('dialog');
+	const speichern = async (p: Page, knopf = 'Speichern') => {
+		await p.getByRole('dialog').getByRole('button', { name: knopf, exact: true }).click();
+		await expect(p.getByRole('dialog')).toHaveCount(0);
+	};
+	const ohneBefund = async (p: Page) => {
+		for (const modus of ['dunkel', 'hell']) {
+			await p.evaluate((m) => localStorage.setItem('jh.modus', m), modus);
+			await p.reload();
+			await expect(p.getByText(/^Noch läuft alles zum Testen/)).toBeVisible();
+			const { violations } = await new AxeBuilder({ page: p })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+				.exclude('.profilbild')
+				.analyze();
+			expect(
+				violations.flatMap((v) => v.nodes.map((n) => `${modus} ${v.id}: ${n.target.join(' ')}`))
+			).toEqual([]);
+		}
+	};
+
+	// Gruppe anlegen und umbenennen, Kind anlegen.
+	await a.goto('/konto/gruppen');
+	await a.getByRole('button', { name: 'Neue Gruppe' }).click();
+	await dialog.getByLabel('Name').fill('Bären');
+	await speichern(a);
+	await a.getByRole('button', { name: 'Gruppe bearbeiten' }).click();
+	await dialog.getByLabel('Name').fill('Braunbären');
+	await speichern(a);
+	await expect(a.getByRole('combobox', { name: 'Gruppe' })).toContainText('Braunbären');
+	await a.getByRole('button', { name: 'Kind anlegen' }).click();
+	await dialog.getByLabel('Vorname').fill('Ida');
+	await dialog.getByLabel('Nachname').fill('Echt');
+	await speichern(a, 'Anlegen');
+
+	// Name und Gruppen in einem Zug, dann „Nicht mehr dabei“ und zurück.
+	const zeile = a.getByRole('listitem').filter({ hasText: 'Echt' });
+	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await dialog.getByLabel('Vorname').fill('Ida-Marie');
+	await dialog.getByLabel('Adler').check();
+	await speichern(a);
+	await expect(zeile).toContainText('Ida-Marie Echt');
+	await expect(zeile).toContainText(/Adler, Braunbären|Braunbären, Adler/);
+	await a.getByRole('button', { name: 'Verwalten: Ida-Marie Echt' }).click();
+	await dialog.getByRole('button', { name: 'Nicht mehr dabei' }).click();
+	await expect(dialog).toHaveAccessibleName(/ist nicht mehr dabei\?$/);
+	await speichern(a, 'Nicht mehr dabei');
+	await expect(zeile).toHaveCount(0);
+	await a.getByRole('combobox', { name: 'Gruppe' }).click();
+	await a.getByRole('option', { name: 'Nicht mehr dabei' }).click();
+	await a.getByRole('button', { name: 'Wieder dabei: Ida-Marie Echt' }).click();
+	await expect(zeile).toHaveCount(0);
+	await a.getByRole('combobox', { name: 'Gruppe' }).click();
+	await a.getByRole('option', { name: 'Alle Gruppen' }).click();
+	await expect(zeile).toBeVisible();
+	await ohneBefund(a);
+
+	// „Eltern einladen“ hat das Kind schon gewählt.
+	await a.getByRole('button', { name: 'Verwalten: Ida-Marie Echt' }).click();
+	await dialog.getByRole('link', { name: 'Eltern einladen' }).click();
+	await expect(a.getByRole('combobox', { name: 'Kind' })).toContainText('Ida-Marie Echt');
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	const link = (await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!;
+	await c.goto(link);
+	await expect(c.getByText(/^Elternteil von Ida-Marie/)).toBeVisible();
+	await c.getByLabel('Dein Name').fill('Eva');
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await c.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await c.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+
+	// Die Familie ergänzt Daten und Notfallkarte.
+	await c.goto('/konto/kinder');
+	await c.getByRole('button', { name: /^Daten ändern/ }).click();
+	await c.getByLabel(/^Rufname/).fill('Idi');
+	await c.getByLabel(/^Geburtsdatum/).fill('2011-05-04');
+	await speichern(c);
+	await expect(c.getByText('Idi', { exact: true })).toBeVisible();
+	const ausfuellen = async () => {
+		await c.getByRole('button', { name: /^Notfallkarte ausfüllen/ }).click();
+		const k = c.getByRole('dialog');
+		const kontakt = k.getByRole('group', { name: 'Kontakt 1' });
+		await kontakt.getByLabel('Name').fill('Oma Test');
+		await kontakt.getByLabel('Telefon').fill('+43 660 000');
+		// Auch nach einem Widerruf muss man wieder ausdrücklich einwilligen.
+		await expect(k.getByLabel(/Ich willige ein/)).not.toBeChecked();
+		await k.getByLabel(/Ich willige ein/).check();
+		await speichern(c);
+		await expect(c.getByText('Ausgefüllt')).toBeVisible();
+	};
+	await ausfuellen();
+	await c.getByRole('button', { name: /^Einwilligung widerrufen/ }).click();
+	await speichern(c, 'Widerrufen und löschen');
+	await expect(c.getByText('Fehlt', { exact: true })).toBeVisible();
+	expect(await db.prepare('SELECT count(*) AS n FROM notfallkarten').first('n')).toBe(0);
+	await ausfuellen();
+	await ohneBefund(c);
+
+	// Als Mitglied mit verbundenen Eltern: Rufname geht, das Geburtsdatum bleibt fest.
+	await db
+		.prepare(
+			`INSERT INTO kind_konten (kind, zugang, art, erstellt)
+			SELECT kind, (SELECT id FROM zugaenge WHERE email = ?1), 'eltern', 0 FROM kind_konten LIMIT 1`
+		)
+		.bind(EMAIL)
+		.run();
+	await db
+		.prepare(
+			"UPDATE kind_konten SET art = 'selbst' WHERE zugang = (SELECT id FROM zugaenge WHERE email = 'eva@example.org')"
+		)
+		.run();
+	await c.reload();
+	await c.getByRole('button', { name: /^Daten ändern/ }).click();
+	await expect(c.getByLabel(/^Geburtsdatum/)).toBeDisabled();
+	await c.getByLabel(/^Rufname/).fill('Ida-M.');
+	await speichern(c);
+	await expect(c.getByText('Ida-M.', { exact: true })).toBeVisible();
 });

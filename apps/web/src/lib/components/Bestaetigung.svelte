@@ -177,8 +177,14 @@
 		if (absenden) {
 			wartet = true;
 			absage = undefined;
-			const e = await absenden();
-			wartet = false;
+			let e: string | undefined;
+			try {
+				e = await absenden();
+			} catch {
+				e = 'Das hat nicht geklappt. Versuche es noch einmal.';
+			} finally {
+				wartet = false;
+			}
 			if (e) absage = e;
 			else abschliessen();
 			return;

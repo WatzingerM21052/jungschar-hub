@@ -63,6 +63,21 @@ describe('Gruppen und Kinder', () => {
 		await expect.element(page.getByText('1 Kind', { exact: true })).toBeVisible();
 		expect(rufe).not.toContain('/api/kinder/karte');
 	});
+	it('öffnet die Notfallkarte auch, wenn derselbe Kontakt zweimal darauf steht', async () => {
+		kinder = [kind(1)];
+		const oma = { name: 'Oma', beziehung: '', telefon: '1' };
+		antwort['/api/kinder/karte'] = [
+			200,
+			{
+				stand: 1,
+				karte: { kontakte: [oma, oma], allergene: [], medikamente: '', ernaehrung: '', hinweis: '' }
+			}
+		];
+		await render(Gruppen);
+		await page.getByRole('button', { name: /^Notfallkarte/ }).click();
+		await expect.element(page.getByText('Keine bekannt')).toBeVisible();
+		expect(document.querySelectorAll('dialog[open] a[href="tel:1"]')).toHaveLength(2);
+	});
 	it('ohne Verwaltungsrolle keine neue Gruppe', async () => {
 		kinder = [kind(1)];
 		await render(Gruppen);

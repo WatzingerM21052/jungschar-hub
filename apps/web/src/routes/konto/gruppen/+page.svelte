@@ -319,13 +319,13 @@
 	{/if}
 </div>
 
-{#snippet namen()}
-	<Feld id="g-vorname" label="Vorname" pflicht>
+{#snippet namen(id: string)}
+	<Feld id="{id}-vorname" label="Vorname" pflicht>
 		{#snippet children(a)}
 			<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={vorname} />
 		{/snippet}
 	</Feld>
-	<Feld id="g-nachname" label="Nachname" pflicht>
+	<Feld id="{id}-nachname" label="Nachname" pflicht>
 		{#snippet children(a)}
 			<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={nachname} />
 		{/snippet}
@@ -367,7 +367,7 @@
 	absenden={neuSenden}
 >
 	<div class="formular">
-		{@render namen()}
+		{@render namen('neu')}
 		<div class="feld">
 			<label for="g-gruppe">Gruppe</label>
 			<Klappwahl
@@ -388,7 +388,7 @@
 	absenden={verwaltenSenden}
 >
 	<div class="formular">
-		{@render namen()}
+		{@render namen('verwalten')}
 		<fieldset>
 			<legend>Gruppen</legend>
 			{#each gruppen as g (g.id)}
@@ -434,7 +434,7 @@
 >
 	{#if karte}
 		<dl>
-			{#each karte.kontakte as k (k.name + k.telefon)}
+			{#each karte.kontakte as k, i (i)}
 				<div>
 					<dt>{k.beziehung || 'Kontakt'}</dt>
 					<dd>
@@ -512,6 +512,10 @@
 		background: var(--flaeche);
 		color: var(--text);
 		font: inherit;
+	}
+	input::placeholder {
+		color: var(--text-leise);
+		opacity: 1;
 	}
 	ul {
 		list-style: none;
