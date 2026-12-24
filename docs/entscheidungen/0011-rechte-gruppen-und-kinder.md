@@ -19,6 +19,8 @@ Der Testraum vertraut dem Gerät und kennt keine Rechte. Für eingeladene Konten
 - **Die Notfallkarte liegt getrennt und verschlüsselt** (AES-256-GCM, Schlüssel aus `PFEFFER`, an das Kind gebunden). Die Familie füllt sie aus, nur mit Einwilligung. Ein Widerruf löscht sie sofort. Jeder Blick der Leitung steht im Protokoll, auch der des Admins (Prüfliste V1).
 - **Einladungen gelten für ein bestimmtes Kind.** Beim Gruppen-Code nennt die Familie den Namen, und die Leitung legt das Kind an oder wählt ausdrücklich eines aus ihrer Gruppe. Der Server ordnet nie über den Namen zu.
 
+- **In der App bleiben beide Welten getrennt.** Echte Kinder stehen nur auf `/konto/gruppen` und `/konto/kinder`, kommen nie in den Demo-Speicher und werden nicht am Gerät gespeichert. Der Rest der App bleibt die gekennzeichnete Testversion, bis der jeweilige Bereich am Server ist.
+
 ## Folgen
 
 - Geht `PFEFFER` verloren, gelten keine Passwörter mehr, und **auch die Notfallkarten sind unlesbar**. Vor echten Daten braucht es eine zweite, sichere Kopie außerhalb des Kontos und einen Weg, den Schlüssel zu tauschen (die Spalte `pfeffer` hält die Fassung fest).

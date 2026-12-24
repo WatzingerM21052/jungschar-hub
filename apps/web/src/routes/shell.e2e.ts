@@ -133,6 +133,8 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 		await leisteAufklappen(page);
 		// Die ganz offene Leiste der Eltern ist höher als das Fenster und scrollt in sich.
 		expect(await nav.evaluate((n) => n.scrollHeight > n.clientHeight)).toBe(true);
+		// Das Aufklappen hat nach unten gescrollt; ganz oben darf nichts gestaucht sein.
+		await nav.evaluate((n) => n.scrollTo(0, 0));
 		const box = (await marke.boundingBox())!;
 		expect(box.y).toBeGreaterThanOrEqual(0);
 		const logo = (await marke.locator('img').boundingBox())!;

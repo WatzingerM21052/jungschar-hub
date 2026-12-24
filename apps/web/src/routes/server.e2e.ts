@@ -658,7 +658,7 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await karte.getByLabel('Erdnüsse').check();
 	await karte.getByRole('button', { name: 'Speichern' }).click();
 	await expect(karte.getByRole('alert')).toContainText('Ohne deine Einwilligung');
-	await karte.getByLabel(/^Ich willige ein/).check();
+	await karte.getByLabel(/Ich willige ein/).check();
 	await karte.getByRole('button', { name: 'Speichern' }).click();
 	await expect(c.getByText('Ausgefüllt')).toBeVisible();
 

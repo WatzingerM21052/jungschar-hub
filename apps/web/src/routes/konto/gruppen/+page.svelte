@@ -502,6 +502,17 @@
 			align-items: center;
 		}
 	}
+	input[type='search'] {
+		width: 100%;
+		min-width: 0;
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1px solid var(--farbe-linie-stark, var(--farbe-linie));
+		border-radius: var(--radius-knopf);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+	}
 	ul {
 		list-style: none;
 		margin: 0;
