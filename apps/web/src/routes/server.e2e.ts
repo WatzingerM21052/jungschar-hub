@@ -401,6 +401,11 @@ test('Zweiter Faktor: einrichten, mit Code und Notfallcode einloggen, ausschalte
 	await dialog.getByRole('button', { name: 'Einschalten' }).click();
 	const codes = dialog.getByRole('listitem');
 	await expect(codes).toHaveCount(10);
+	// Versehentlich geschlossen: Die Codes bleiben stehen, bis man sie aufgehoben hat.
+	await a.keyboard.press('Escape');
+	await a.keyboard.press('Escape');
+	await expect(codes).toHaveCount(10);
+	await expect(codes.first()).toBeVisible();
 	const [erster, zweiter] = await codes.allTextContents();
 	await dialog.getByRole('button', { name: 'Ich habe sie aufgehoben' }).click();
 	await expect(a.getByText('Noch 10 Notfallcodes übrig.')).toBeVisible();

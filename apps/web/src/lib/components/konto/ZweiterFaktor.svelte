@@ -51,7 +51,14 @@
 		codes = [];
 		dialog?.showModal();
 	}
+	let aufgehoben = false;
 	function geschlossen() {
+		// Esc oder „Zurück“ am Handy: Die Codes gibt es nur einmal zu sehen, erst bestätigen.
+		if (schritt === 'codes' && !aufgehoben) {
+			dialog?.showModal();
+			return;
+		}
+		aufgehoben = false;
 		// Nichts Geheimes bleibt im Dokument zurück.
 		schritt = null;
 		passwort = code = geheimnis = fehler = '';
@@ -146,7 +153,13 @@
 				</p>
 				<NotfallcodeListe {codes} />
 				<div class="knoepfe">
-					<Knopf variante="haupt" onclick={() => dialog?.close()}>Ich habe sie aufgehoben</Knopf>
+					<Knopf
+						variante="haupt"
+						onclick={() => {
+							aufgehoben = true;
+							dialog?.close();
+						}}>Ich habe sie aufgehoben</Knopf
+					>
 				</div>
 			{:else}
 				{#if schritt === 'einrichten'}
