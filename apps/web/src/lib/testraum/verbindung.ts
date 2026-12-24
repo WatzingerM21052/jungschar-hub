@@ -2,13 +2,13 @@
 
 /**
  * Adresse der API: beim Bauen über `VITE_API_URL` (`/`: dieselbe Adresse wie die
- * App), mit `npm run dev` die lokale (`npm run dev:api`).
+ * App). Mit `npm run dev` leitet Vite `/api` an `npm run dev:api` weiter.
  */
-const LOKAL = import.meta.env.MODE === 'development' ? 'http://localhost:8787' : '';
+const LOKAL = import.meta.env.MODE === 'development' ? '/' : '';
 const ADRESSE: string = import.meta.env.VITE_API_URL || LOKAL;
 /** `false`: Diese Fassung der App hat keinen Server. */
 export const hatServer = ADRESSE !== '';
-const API = ADRESSE.replace(/\/+$/, '');
+export const API = ADRESSE.replace(/\/+$/, '');
 
 const SCHLUESSEL = 'jungschar-hub:testcode';
 
@@ -45,13 +45,17 @@ export class ServerFehler extends Error {
 
 const WARTEN_MS = 12_000;
 
+/** `code` leer: Es zählt die Sitzung des Kontos (Cookie). */
 async function anfrage<T>(code: string, pfad: string, init: RequestInit = {}): Promise<T> {
 	let r: Response;
 	try {
 		r = await fetch(`${API}/api/testraum${pfad}`, {
 			...init,
-			headers: { Authorization: `Bearer ${code}`, 'Content-Type': 'application/json' },
-			credentials: 'omit',
+			headers: {
+				...(code ? { Authorization: `Bearer ${code}` } : {}),
+				'Content-Type': 'application/json'
+			},
+			credentials: 'same-origin',
 			cache: 'no-store',
 			signal: AbortSignal.timeout(WARTEN_MS)
 		});

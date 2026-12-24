@@ -3,6 +3,10 @@
 	import { resolve } from '$app/paths';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
+	import LoginFormular from '#lib/components/LoginFormular.svelte';
+	import { eingeloggt, server } from '#lib/testraum/abgleich.svelte.ts';
+	import { kontoMerken } from '#lib/testraum/konto.ts';
+	import { hatServer } from '#lib/testraum/verbindung.ts';
 	import Landschaft from '#lib/components/Landschaft.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
 	import { konten, type Ansicht } from '#lib/demo/konten.ts';
@@ -18,6 +22,7 @@
 	 * die Karte vor derselben Landschaft wie die Startseite (`Landschaft.svelte`),
 	 * unten bleibt der Lagerplatz frei, die Fußzeile ist die helle mit Hügelkante.
 	 */
+	const abgelaufen = $derived(!!server.konto && server.status === 'code-falsch');
 	const familien: Ansicht[] = ['eltern', 'grossfamilie', 'jugend', 'mitglied'];
 	const leitung: Ansicht[] = [
 		'leitung',
@@ -28,6 +33,13 @@
 	];
 
 	function los(ansicht: Ansicht) {
+		if (abgelaufen) {
+			// Bewusst ohne Konto weiter: Die abgelaufene Sitzung wird vergessen.
+			kontoMerken(null);
+			anmelden(ansicht);
+			location.assign(resolve(konten[ansicht].start));
+			return;
+		}
 		anmelden(ansicht);
 		goto(resolve(konten[ansicht].start));
 	}
@@ -58,12 +70,29 @@
 					<p class="marke">Jungschar-Hub <span>Hofkirchen a. d. Trattnach</span></p>
 					<h1>{wortschatz.einloggen.name}</h1>
 					<p>
-						Testversion mit erfundenen Daten. Wähle, als wer du die App ausprobieren willst. Im
-						Echtbetrieb loggst du dich mit E-Mail und Passwort oder deinem Passkey <Erklaerung
-							begriff="passkey"
-						/> ein.
+						{#if abgelaufen}
+							Deine Sitzung ist abgelaufen. Logg dich neu ein, dann sind deine Daten wieder da.
+						{:else if server.konto}
+							Eingeloggt als {server.konto}. Wähle, als wer du die App ansehen willst.
+						{:else}
+							Testversion mit erfundenen Daten. Mit dem Testkonto bleiben deine Änderungen
+							gespeichert. Später geht es auch mit Passkey <Erklaerung begriff="passkey" />
+						{/if}
 					</p>
 				</header>
+
+				{#if hatServer && (!server.konto || abgelaufen)}
+					<section aria-labelledby="konto-titel">
+						<h2 id="konto-titel">Mit Konto</h2>
+						<LoginFormular
+							onfertig={async (email) => {
+								if ((await eingeloggt(email)) === 'speicher')
+									return 'Dein Browser erlaubt hier kein Speichern.';
+							}}
+						/>
+					</section>
+					<p class="ohne">Oder ohne Konto ausprobieren:</p>
+				{/if}
 
 				<section aria-labelledby="familien-titel">
 					<h2 id="familien-titel">Familien</h2>
@@ -178,6 +207,13 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-2);
+	}
+	.ohne {
+		margin: 0;
+		padding-top: var(--abstand-4);
+		border-top: 1px solid var(--farbe-linie);
+		color: var(--text-leise);
+		font-size: var(--text-mittel);
 	}
 	h2 {
 		margin: 0 0 2px;

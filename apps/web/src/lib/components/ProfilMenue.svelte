@@ -6,6 +6,8 @@
 	import AnsichtWechseln from './AnsichtWechseln.svelte';
 	import BottomSheet from './BottomSheet.svelte';
 	import Icon from './Icon.svelte';
+	import { kontoAusloggen, server } from '#lib/testraum/abgleich.svelte.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { abmelden } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -162,6 +164,14 @@
 
 	async function ausloggen() {
 		schliessen(false);
+		if (server.konto) {
+			// Die Sitzung kann nur der Server beenden, das Cookie sieht hier niemand.
+			if (!(await kontoAusloggen()))
+				return melden('Ausloggen geht gerade nicht, der Server ist nicht erreichbar.');
+			abmelden();
+			location.assign(resolve('/einloggen'));
+			return;
+		}
 		// Erst navigieren, dann ausloggen: sonst rendert +layout.svelte kurz die
 		// geschützte Seite im schmalen abgemeldeten Rahmen (F1, Review).
 		await goto(resolve('/einloggen'));

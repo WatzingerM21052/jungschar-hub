@@ -53,6 +53,8 @@ export default defineConfig({
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}`, relative: false }
 		})
 	],
+	// App und API unter einer Adresse, wie im Betrieb: `npm run dev:api` daneben starten.
+	server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

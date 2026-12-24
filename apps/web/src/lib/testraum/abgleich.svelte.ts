@@ -3,6 +3,7 @@ import { untrack } from 'svelte';
 import { melden } from '../meldung.svelte';
 import { TESTFAMILIE_ID, testfamilieAbzeichen } from '../demo/testfamilie';
 import { demo } from '../demo/zustand.svelte';
+import { ausloggenAmServer, kontoMarke, kontoMerken } from './konto';
 import { REGELN } from './sammlungen';
 import {
 	codeLesen,
@@ -40,7 +41,11 @@ export type Status =
 	/** Der Server nimmt eine Änderung nicht an (z. B. zu groß). Alle anderen speichert er weiter. */
 	| 'nicht-angenommen';
 
-export const server = $state<{ status: Status }>({ status: 'aus' });
+export const server = $state<{
+	status: Status;
+	/** E-Mail, wenn das Gerät mit einem Konto eingeloggt ist, sonst gilt der Test-Code. */
+	konto: string | null;
+}>({ status: 'aus', konto: null });
 export { hatServer };
 /** Änderungen kommen gerade nicht an: Die Kopfleiste zeigt eine Marke. */
 export const serverStoerung = (): boolean =>
@@ -55,6 +60,8 @@ const zustand = demo as unknown as Record<string, unknown>;
 
 let code = '';
 let epoche = 1;
+/** Sind die Daten vom Server da? Vorher wird nie etwas geschickt. */
+let geladen = false;
 let stand = 0;
 let bekannt = new Map<string, Bekannt>();
 const geaendert = new Set<string>();
@@ -322,12 +329,15 @@ let ladend: Promise<void> | null = null;
 export function serverStarten(): Promise<void> | null {
 	if (gestartet) return ladend;
 	gestartet = true;
-	const gemerkt = hatServer ? codeLesen() : null;
-	if (!gemerkt) return null;
+	if (!hatServer) return null;
+	server.konto = kontoMarke();
+	const gemerkt = server.konto ? '' : codeLesen();
+	if (gemerkt === null) return null;
 	code = gemerkt;
 	ladend = (async () => {
 		try {
 			await laden();
+			geladen = true;
 			server.status = 'gespeichert';
 			beobachten();
 		} catch (e) {
@@ -353,6 +363,37 @@ export async function verbinden(eingabe: string): Promise<VerbindenErgebnis> {
 	if (!codeMerken(neu)) return 'speicher';
 	neuLaden();
 	return 'ok';
+}
+
+/** Beim Öffnen war die Sitzung schon abgelaufen: Es sind keine eigenen Daten geladen. */
+export const sitzungAbgelaufen = (): boolean =>
+	!!server.konto && !geladen && server.status === 'code-falsch';
+
+/**
+ * Nach dem Einloggen. Lief die Sitzung mitten in der Arbeit ab, werden die
+ * offenen Änderungen jetzt nachgeschickt, statt sie mit dem Neuladen zu verlieren.
+ */
+export async function eingeloggt(email: string): Promise<'ok' | 'speicher'> {
+	if (!kontoMerken(email)) return 'speicher';
+	if (geladen && server.konto === email) {
+		server.status = 'wartet';
+		await jetztSpeichern();
+		return 'ok';
+	}
+	// Vom Test-Code zum Konto: Eben noch Geändertes geht vorher hinaus.
+	if (geaendert.size) await jetztSpeichern();
+	codeMerken(null);
+	neuLaden();
+	return 'ok';
+}
+
+/** Speichert Offenes und beendet die Sitzung. `false`: Server nicht erreichbar, nichts passiert. */
+export async function kontoAusloggen(ueberall = false): Promise<boolean> {
+	if (geaendert.size) await jetztSpeichern();
+	if (!(await ausloggenAmServer(ueberall))) return false;
+	kontoMerken(null);
+	laedtNeu = true; // Danach öffnet sich die Einlogg-Seite frisch, ohne Daten vom Server.
+	return true;
 }
 
 /** Vergisst den Code. Die Daten am Server bleiben. */

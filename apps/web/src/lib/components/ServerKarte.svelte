@@ -1,18 +1,27 @@
 <script lang="ts">
 	import {
+		eingeloggt,
+		kontoAusloggen,
 		server,
 		testraumZuruecksetzen,
 		trennen,
 		verbinden,
 		type Status
 	} from '#lib/testraum/abgleich.svelte.ts';
+	import { abmelden } from '#lib/demo/sitzung.svelte.ts';
+	import { resolve } from '$app/paths';
 	import type { IconName } from '#lib/icons.ts';
 	import Bestaetigung from './Bestaetigung.svelte';
 	import Feld from './Feld.svelte';
 	import Icon from './Icon.svelte';
 	import Knopf from './Knopf.svelte';
+	import LoginFormular from './LoginFormular.svelte';
+	import TestkontoAnlegen from './TestkontoAnlegen.svelte';
 
-	/* Verbindung zum Testraum am Server: Code eingeben, Stand sehen, trennen, zurücksetzen. */
+	/*
+	 * Verbindung zum Testraum am Server: mit Konto (Entscheidung 0007) oder in der
+	 * Übergangszeit mit dem Test-Code. Stand sehen, ausloggen, zurücksetzen.
+	 */
 	let code = $state('');
 	let fehler = $state('');
 	let beschaeftigt = $state(false);
@@ -51,8 +60,23 @@
 			text: 'Der Server hat die letzte Änderung nicht angenommen. Lade die Seite neu und versuche es noch einmal.'
 		}
 	};
-	const stand = $derived(server.status === 'aus' ? null : STAND[server.status]);
-	const mitFeld = $derived(server.status === 'aus' || server.status === 'code-falsch');
+	const stand = $derived.by(() => {
+		if (server.status === 'aus') return null;
+		const s = STAND[server.status];
+		if (!server.konto) return s;
+		if (server.status === 'gespeichert')
+			return { ...s, text: `Eingeloggt als ${server.konto}. Alles gespeichert.` };
+		if (server.status === 'code-falsch')
+			return {
+				...s,
+				titel: 'Bitte neu einloggen',
+				text: 'Deine Sitzung ist abgelaufen. Logg dich hier ein, dann werden offene Änderungen gespeichert.'
+			};
+		return s;
+	});
+	const mitFeld = $derived(
+		!server.konto && (server.status === 'aus' || server.status === 'code-falsch')
+	);
 	const verbunden = $derived(['gespeichert', 'speichert', 'wartet'].includes(server.status));
 
 	async function absenden(e: SubmitEvent) {
@@ -69,6 +93,18 @@
 			netz: 'Der Server ist gerade nicht erreichbar. Versuche es später noch einmal.',
 			speicher: 'Dein Browser erlaubt hier kein Speichern, zum Beispiel in einem privaten Fenster.'
 		}[ergebnis];
+	}
+
+	let ausloggenFehler = $state(false);
+	async function ausloggen(ueberall: boolean) {
+		beschaeftigt = true;
+		ausloggenFehler = !(await kontoAusloggen(ueberall));
+		if (!ausloggenFehler) {
+			abmelden();
+			location.assign(resolve('/einloggen'));
+			return;
+		}
+		beschaeftigt = false;
 	}
 
 	async function zuruecksetzen() {
@@ -88,9 +124,19 @@
 	</div>
 {:else}
 	<p>
-		Ohne Code gelten Änderungen nur, bis du die Seite neu lädst. Mit dem Test-Code bleiben sie
-		gespeichert.
+		Ohne Konto gelten Änderungen nur, bis du die Seite neu lädst. <a href={resolve('/einloggen')}
+			>Logg dich ein</a
+		> oder gib den Test-Code ein, dann bleiben sie gespeichert.
 	</p>
+{/if}
+
+{#if server.konto && server.status === 'code-falsch'}
+	<LoginFormular
+		onfertig={async (email) => {
+			if ((await eingeloggt(email)) === 'speicher')
+				return 'Dein Browser erlaubt hier kein Speichern.';
+		}}
+	/>
 {/if}
 
 {#if mitFeld}
@@ -124,10 +170,27 @@
 				>Testdaten zurücksetzen</Knopf
 			>
 		{/if}
-		<Knopf variante="neben" disabled={beschaeftigt} onclick={() => void trennen()}
-			>Gerät trennen</Knopf
-		>
+		{#if server.konto}
+			<Knopf variante="neben" disabled={beschaeftigt} onclick={() => void ausloggen(false)}
+				>Ausloggen</Knopf
+			>
+			{#if verbunden}
+				<Knopf variante="neben" disabled={beschaeftigt} onclick={() => void ausloggen(true)}
+					>Auf allen Geräten ausloggen</Knopf
+				>
+			{/if}
+		{:else}
+			<Knopf variante="neben" disabled={beschaeftigt} onclick={() => void trennen()}
+				>Gerät trennen</Knopf
+			>
+		{/if}
 	</div>
+	{#if ausloggenFehler}
+		<p class="fehler" role="alert">
+			Ausloggen geht gerade nicht, der Server ist nicht erreichbar. Versuche es später noch einmal.
+		</p>
+	{/if}
+	{#if verbunden && !server.konto}<TestkontoAnlegen />{/if}
 	{#if ruecksetzFehler}
 		<p class="fehler" role="alert">Das hat nicht geklappt. Versuche es später noch einmal.</p>
 	{/if}

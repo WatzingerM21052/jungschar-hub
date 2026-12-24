@@ -1,6 +1,6 @@
 # 0005 – Testraum am Server vor der Kontoverwaltung
 
-- **Status:** angenommen
+- **Status:** angenommen, Zutritt ergänzt durch [0007](0007-einloggen.md)
 - **Datum:** 2026-12-23
 - **Entschieden von:** Projektleitung (Umfang), Umsetzung im Projekt
 - **Bezug:** Backend #38, Entscheidungen 0001 und 0004, [backend.md](../backend.md)
@@ -24,7 +24,7 @@ Der Testraum prüft Form und Größe, aber **keine fachlichen Regeln und keine R
 
 ## Folgen
 
-- Mit der Kontoverwaltung ergibt sich der Raum aus dem Konto statt aus dem Code (`zutritt` in `apps/api/src/index.ts`). Die Testdaten gehören dann einem Test-Konto.
+- Mit der Kontoverwaltung ergibt sich der Raum aus dem Konto statt aus dem Code (`zutritt` in `apps/api/src/index.ts`). Die Testdaten gehören dann einem Test-Konto (umgesetzt mit [0007](0007-einloggen.md)). Der Code gilt nur noch in der Übergangszeit und zum Neusetzen des Passworts.
 - App und API haben seit [0006](0006-app-und-api-gemeinsam.md) dieselbe Adresse, damit Sitzungs-Cookies möglich sind.
 - Die Testdaten laufen im 8-Wochen-Kreis (`demoStichtag`). Springt der Kreis zurück (das nächste Mal Anfang Februar 2027), liegen gespeicherte Einträge in der Zukunft: dann „Testdaten zurücksetzen“.
 - Neue Startdaten in der App (z. B. neue Spiele) erscheinen im Testraum erst nach „Testdaten zurücksetzen“.

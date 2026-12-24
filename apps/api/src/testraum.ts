@@ -142,7 +142,11 @@ export async function schreiben(
 	]);
 	const k = neu.results[0] as unknown as Kopf;
 	if (k.epoche !== epoche) return { art: 'epoche', epoche: k.epoche };
-	return { art: 'ok', ...k, abgelehnt: String(abgelehnt.results[0]?.saetze ?? '[]') };
+	return {
+		art: 'ok',
+		...k,
+		abgelehnt: String(abgelehnt.results[0]?.saetze ?? '[]')
+	};
 }
 
 /** Leert den Raum und beginnt eine neue Epoche. Das Gerät füllt ihn danach frisch. */
