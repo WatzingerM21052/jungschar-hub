@@ -184,6 +184,8 @@ for (const pfad of [
 	// Rework P4
 	'/profil',
 	'/konto',
+	'/konto/einladen',
+	'/einladung',
 	'/anleitung',
 	'/impressum',
 	'/datenschutz',

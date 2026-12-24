@@ -328,7 +328,7 @@
 			<section class="karte" aria-labelledby="t-konten">
 				<h2 id="t-konten">Konten</h2>
 				{#if daten.konten.length > 10}
-					<Feld id="konten-suche" label="Suchen">
+					<Feld id="konten-suche" label="Suchen" pflicht>
 						{#snippet children(a)}
 							<input {...a} type="search" autocomplete="off" bind:value={suche} />
 						{/snippet}

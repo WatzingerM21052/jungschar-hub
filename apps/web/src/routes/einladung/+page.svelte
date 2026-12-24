@@ -158,7 +158,9 @@
 		</form>
 	{:else if schritt === 'annehmen' && einladung}
 		<div class="wofuer">
-			<span class="leise">Du bist eingeladen als</span>
+			<span class="leise"
+				>{einladung.art === 'gruppe' ? 'Du bist eingeladen in die' : 'Du bist eingeladen als'}</span
+			>
 			<strong>{wofuer}</strong>
 			<span class="leise">Gültig bis {tag(einladung.bis)}</span>
 		</div>
@@ -254,9 +256,7 @@
 <style>
 	.karte {
 		width: 100%;
-		max-width: 560px;
 		box-sizing: border-box;
-		margin: 0 auto;
 		padding: var(--abstand-5);
 		display: flex;
 		flex-direction: column;

@@ -41,12 +41,13 @@ Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt `__Host-sitzung` da
 | `jh.druck`                     | Druckwahl: Farbe und Umfang                         |
 | `jungschar-hub:konto`          | E-Mail des eingeloggten Kontos, bis zum Ausloggen   |
 | `jungschar-hub:ansicht`        | zuletzt gewählte Test-Ansicht, nur mit Konto        |
+| `jungschar-hub:ohne-testraum`  | merkt, dass das Konto keinen Testraum hat           |
 | `jungschar-hub:code-offen`     | bis wann der Code beim Einloggen fehlt, 10 Minuten  |
 | `jungschar-hub:testcode`       | Test-Code, nur in der Übergangszeit ohne Konto      |
 
 Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwindet mit dem Tab. Der Offline-Speicher für das Lager kommt später dazu und wird hier ergänzt.
 
-**Einloggen am Server:** Gespeichert werden E-Mail, ein Prüfwert zum Passwort (nie das Passwort) und Beginn und letzte Verwendung jeder Sitzung. Gegen Durchprobieren zählt der Server Versuche. E-Mail und IP-Adresse stehen dabei nur als nicht umkehrbarer Wert in der Datenbank. Nach einem Tag ohne Versuch löscht sie das nächste Einloggen. Beim zweiten Faktor kommen das verschlüsselte Geheimnis der Code-App und Prüfwerte der Notfallcodes dazu, bei Passkeys der öffentliche Schlüssel, der selbst gewählte Name und wann er angelegt und zuletzt verwendet wurde ([0009](entscheidungen/0009-passkeys.md)). Fingerabdruck und Gesicht prüft nur das Gerät, sie kommen nie zum Server. Die E-Mail des Testkontos ist die erste echte Personenangabe in der Datenbank.
+**Einloggen am Server:** Gespeichert werden E-Mail, ein Prüfwert zum Passwort (nie das Passwort) und Beginn und letzte Verwendung jeder Sitzung. Gegen Durchprobieren zählt der Server Versuche. E-Mail und IP-Adresse stehen dabei nur als nicht umkehrbarer Wert in der Datenbank. Nach einem Tag ohne Versuch löscht sie das nächste Einloggen. Beim zweiten Faktor kommen das verschlüsselte Geheimnis der Code-App und Prüfwerte der Notfallcodes dazu, bei Passkeys der öffentliche Schlüssel, der selbst gewählte Name und wann er angelegt und zuletzt verwendet wurde ([0009](entscheidungen/0009-passkeys.md)). Fingerabdruck und Gesicht prüft nur das Gerät, sie kommen nie zum Server. Mit einer Einladung kommen Name, Rolle, Gruppe und offene Anfragen dazu, beim Einladen eine freiwillige Notiz, für wen der Link ist ([0010](entscheidungen/0010-einladungen-und-rollen.md)). Codes stehen nur als Prüfwert in der Datenbank. E-Mail und Name der Konten sind die ersten echten Personenangaben dort; bis zur Freigabe werden keine Familien eingeladen.
 
 ## 3. Aufbau der Datenschutzinformation
 

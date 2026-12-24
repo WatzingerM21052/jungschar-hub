@@ -26,7 +26,7 @@
 	const leitung = $derived(konto.rolle === 'leitung');
 	const hinweis = $derived(
 		server.konto
-			? `Hier siehst du die Testperson. Echt sind schon Passkeys und zweiter Faktor: Sie gelten für dein Konto ${server.konto}. Der Rest kommt mit dem Echtbetrieb.`
+			? `Echt sind schon „Dein Konto“, Passkeys und zweiter Faktor: Sie gelten für ${server.konto}. Alles andere zeigt die Testperson und kommt mit dem Echtbetrieb.`
 			: 'In der Testversion lässt sich hier nichts ändern. Mit dem Echtbetrieb verwaltest du hier deine Adresse, dein Passwort und die Anmeldung selbst.'
 	);
 	let emailOffen = $state(false);
