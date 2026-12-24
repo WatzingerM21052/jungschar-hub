@@ -12,7 +12,11 @@ import Liste from './+page.svelte';
 import Detail from './[id]/+page.svelte';
 import SgListe from '../spielgeschichten/+page.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(() => Promise.resolve()),
+	beforeNavigate: vi.fn(),
+	afterNavigate: vi.fn()
+}));
 
 /*
  * Block C (14.12.): Merken, Wochenplan und Last-Minute-Stunde.

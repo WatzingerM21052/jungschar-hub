@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { resolve } from '$app/paths';
+	import { listeMerken } from '#lib/listeMerken.ts';
 	import FilterLade from '#lib/components/FilterLade.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
@@ -101,6 +102,10 @@
 	 */
 	const SPIELE_PRO_SEITE = 24;
 	let seite = $state(0);
+	listeMerken(
+		() => ({ suche, ort, alter, dauer, nurGemerkt, klassiker, sortierung, absteigend, seite }),
+		(s) => ({ suche, ort, alter, dauer, nurGemerkt, klassiker, sortierung, absteigend, seite } = s)
+	);
 	/** Zahl am Filterknopf (Handy); die Suche sieht man ja. */
 	const aktiveFilter = $derived(
 		[ort !== 'alle', klassiker !== '', zahl(alter), zahl(dauer)].filter(Boolean).length

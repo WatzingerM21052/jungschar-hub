@@ -12,7 +12,11 @@ import AnmeldungenSeite from '../../../routes/leitung/aktionen/+page.svelte';
 import PassSeite from '../../../routes/mehr/pass/+page.svelte';
 import RezeptDruck from './RezeptDruck.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(() => Promise.resolve()),
+	beforeNavigate: vi.fn(),
+	afterNavigate: vi.fn()
+}));
 
 /* Druckblätter Teil 2 (H8, 23.12.): Listen, Notfallblatt, Rezept und Pass. */
 const HEUTE = '2026-12-23';

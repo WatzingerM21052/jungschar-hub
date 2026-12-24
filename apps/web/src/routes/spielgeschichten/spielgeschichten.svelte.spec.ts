@@ -10,7 +10,11 @@ import Liste from './+page.svelte';
 import Detail from './[id]/+page.svelte';
 import SpielSeite from '../spiele/[id]/+page.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(() => Promise.resolve()),
+	beforeNavigate: vi.fn(),
+	afterNavigate: vi.fn()
+}));
 
 /* Spielgeschichten und Geländespiele (Block B, 13.12.). */
 const karten = () => [...document.querySelectorAll('.karte h2')].map((h) => h.textContent?.trim());

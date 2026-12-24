@@ -2,6 +2,7 @@
 	import { kartenbilder } from '#lib/darstellung/kartenbilder.svelte.ts';
 	import IdeenBild from '#lib/components/IdeenBild.svelte';
 	import { resolve } from '$app/paths';
+	import { listeMerken } from '#lib/listeMerken.ts';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import FilterLade from '#lib/components/FilterLade.svelte';
@@ -48,6 +49,10 @@
 
 	const PRO_SEITE = 24;
 	let seite = $state(0);
+	listeMerken(
+		() => ({ suche, wann, art, alter, seite }),
+		(s) => ({ suche, wann, art, alter, seite } = s)
+	);
 	/** Zahl am Filterknopf (Handy); die Suche sieht man ja. */
 	const aktiveFilter = $derived([wann !== 'alle', art !== 'alle', alter].filter(Boolean).length);
 	const seiteJetzt = $derived(

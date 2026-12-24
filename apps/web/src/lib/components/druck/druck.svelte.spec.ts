@@ -10,7 +10,11 @@ import { DRUCK_SCHLUESSEL, druckWahl, druckWahlSetzen } from '#lib/druckwahl.sve
 import SpielSeite from '../../../routes/spiele/[id]/+page.svelte';
 import StundenSeite from '../../../routes/gruppenstunden/[id]/+page.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(() => Promise.resolve()),
+	beforeNavigate: vi.fn(),
+	afterNavigate: vi.fn()
+}));
 
 /* Druckblätter und Druckdialog (H8, 23.12.). */
 const props = (id: string) => ({ data: { id }, params: { id } }) as never;

@@ -16,6 +16,8 @@ vi.hoisted(() => {
 /* Ohne laufenden Router: Die Adresse prüft leitungsraum.e2e.ts. */
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(() => Promise.resolve()),
+	beforeNavigate: vi.fn(),
+	afterNavigate: vi.fn(),
 	replaceState: vi.fn()
 }));
 const TAG = '2026-12-12';

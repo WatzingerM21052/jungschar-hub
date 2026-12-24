@@ -15,6 +15,7 @@
 	} from '#lib/aktionenListe.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
+	import { listeMerken } from '#lib/listeMerken.ts';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import AktionKarte from '#lib/components/aktionen/AktionKarte.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
@@ -68,6 +69,10 @@
 	let filter = $state<AktionenFilter>('alle');
 	let sortierung = $state<AktionenSortierung>('datum');
 	let seite = $state(0);
+	listeMerken(
+		() => ({ suche, filter, sortierung, seite }),
+		(s) => ({ suche, filter, sortierung, seite } = s)
+	);
 	const filterOptionen = $derived(
 		(Object.keys(FILTER_TEXT) as AktionenFilter[]).filter(
 			(f) => f !== 'angemeldet' || demo.rolle !== 'leitung'

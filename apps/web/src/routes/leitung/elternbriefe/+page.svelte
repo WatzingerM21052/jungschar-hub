@@ -4,6 +4,7 @@
 	import AbendDialog from '#lib/components/elternabend/AbendDialog.svelte';
 	import AbendListe from '#lib/components/elternabend/AbendListe.svelte';
 	import { asset, resolve } from '$app/paths';
+	import { listeMerken } from '#lib/listeMerken.ts';
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -67,6 +68,10 @@
 	const zumAbend = (id: string) => goto(resolve('/leitung/elternabend/[id]', { id }));
 	let filter = $state<'alle' | 'entwurf' | 'verschickt' | 'zurueckgezogen'>('alle');
 	let suche = $state('');
+	listeMerken(
+		() => ({ ansicht, filter, suche }),
+		(s) => ({ ansicht, filter, suche } = s)
+	);
 
 	/** Briefe, die die Leitung hier sieht: eigene Entwürfe und alles an ihre Gruppen. */
 	const sichtbar = $derived(
