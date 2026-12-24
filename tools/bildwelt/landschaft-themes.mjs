@@ -2158,10 +2158,11 @@ const wiese = {
 				? laubbaum(x, kamm(x) + 8, 34 + z() * 20, '#d06a9a', '#e88ab4', '#fbd0e2', z)
 				: laubbaum(x, kamm(x) + 8, 34 + z() * 20, '#3f9a5a', '#5ab26a', '#9ad88a', z);
 		}
-		// Sonnenblumenreihe auf dem Hang
+		// Sonnenblumenreihe auf dem Hang, nicht im Schnee
 		let sonnen = '';
 		for (let x = 30; x < B; x += 18 + z() * 26) {
 			if (Math.sin((2 * Math.PI * 4 * x) / B + 0.5) < 0.2) continue;
+			if (SAISON === 'winter') continue;
 			const y = hang(x) + 20 + z() * 8;
 			const hh = 22 + z() * 12;
 			sonnen += `<path d="M${r1(x)} ${r1(y)}v${r1(-hh)}" stroke="#4f8a3a" stroke-width="2"/><path d="M${r1(x)} ${r1(y - hh * 0.5)}q-6 -2 -8 -6q6 0 8 4z" fill="#5a9a42"/>`;
