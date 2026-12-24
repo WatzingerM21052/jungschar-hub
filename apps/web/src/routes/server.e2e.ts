@@ -16,7 +16,7 @@ const CODE = 'e2e-code-nur-fuer-tests';
 const HERKUNFT = 'http://127.0.0.1:4173';
 
 type Geraet = { page: Page; netz: (an: boolean) => void };
-type Welt = { db: D1Database; geraet: (minute: number) => Promise<Geraet> };
+type Welt = { db: D1Database; geraet: (minute: number, adresse?: string) => Promise<Geraet> };
 
 const test = basis.extend<{ welt: Welt }>({
 	welt: async ({ browser, contextOptions }, nutzen) => {
@@ -35,11 +35,11 @@ const test = basis.extend<{ welt: Welt }>({
 		const offen: BrowserContext[] = [];
 		await nutzen({
 			db,
-			geraet: async (minute) => {
-				const kontext = await browser.newContext({ ...contextOptions, baseURL: HERKUNFT });
+			geraet: async (minute, adresse = HERKUNFT) => {
+				const kontext = await browser.newContext({ ...contextOptions, baseURL: adresse });
 				offen.push(kontext);
 				let an = true;
-				await kontext.route(`${HERKUNFT}/api/**`, async (route) => {
+				await kontext.route(`${adresse}/api/**`, async (route) => {
 					if (!an) return route.abort('internetdisconnected');
 					const r = route.request();
 					const antwort = await api.request(
@@ -446,4 +446,100 @@ test('Zweiter Faktor: einrichten, mit Code und Notfallcode einloggen, ausschalte
 		timeout: 20_000
 	});
 	expect(await welt.db.prepare('SELECT count(*) AS n FROM notfallcodes').first('n')).toBe(0);
+});
+
+/** Ein Gerät mit Fingerabdrucksensor, das immer „erkannt“ meldet. */
+async function sensor(page: Page) {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('WebAuthn.enable');
+	const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+		options: {
+			protocol: 'ctap2',
+			transport: 'internal',
+			hasResidentKey: true,
+			hasUserVerification: true,
+			isUserVerified: true,
+			automaticPresenceSimulation: true
+		}
+	});
+	return {
+		erkannt: (isUserVerified: boolean) =>
+			cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified }),
+		kopieVon: async () =>
+			(await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials,
+		dazu: (
+			credential: Awaited<ReturnType<typeof cdp.send<'WebAuthn.getCredentials'>>>['credentials'][0]
+		) => cdp.send('WebAuthn.addCredential', { authenticatorId, credential })
+	};
+}
+
+test('Passkey: einrichten, am zweiten Gerät ohne Passwort einloggen, löschen', async ({ welt }) => {
+	test.setTimeout(150_000);
+	// Browser erlauben Passkeys nur für Namen, nie für IP-Adressen.
+	const adresse = 'http://localhost:4173';
+	const a = (await welt.geraet(0, adresse)).page;
+	const b = (await welt.geraet(1, adresse)).page;
+	const [sa, sb] = [await sensor(a), await sensor(b)];
+	await verbinden(a);
+	await verbunden(a);
+	await a.getByLabel('E-Mail').fill(EMAIL);
+	await a.getByLabel('Neues Passwort').fill(PASSWORT);
+	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
+	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+
+	await a.goto('/konto');
+	// Mit eingeschaltetem zweitem Faktor, wie bei echten Konten.
+	await a.getByRole('button', { name: 'Zweiten Faktor einrichten' }).click();
+	const dialog = a.getByRole('dialog');
+	await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+	await dialog.getByRole('button', { name: 'Weiter' }).click();
+	const geheimnis = (await dialog.locator('code').textContent({ timeout: 20_000 }))!;
+	await dialog.getByLabel('Code aus der App').fill(await appCode(geheimnis));
+	await dialog.getByRole('button', { name: 'Einschalten' }).click();
+	await expect(dialog.getByRole('listitem')).toHaveCount(10);
+	const notfall = (await dialog.getByRole('listitem').first().textContent())!;
+	await dialog.getByRole('button', { name: 'Ich habe sie aufgehoben' }).click();
+
+	await a.getByRole('button', { name: 'Passkey einrichten' }).click();
+	await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+	await dialog.getByRole('button', { name: 'Weiter' }).click();
+	await expect(dialog.getByText('Bitte gib Passwort und Code ein.')).toBeVisible();
+	await dialog.getByLabel('Code aus der App oder Notfallcode').fill(await appCode(geheimnis, 1));
+	await dialog.getByRole('button', { name: 'Weiter' }).click();
+	await dialog.getByLabel('Name').fill('Mein Gerät', { timeout: 20_000 });
+	// Finger nicht erkannt: Man kann es gleich noch einmal versuchen.
+	await sa.erkannt(false);
+	await dialog.getByRole('button', { name: 'Passkey erstellen' }).click();
+	await expect(dialog.getByText(/^Abgebrochen oder zu lange gewartet/)).toBeVisible();
+	await sa.erkannt(true);
+	await dialog.getByRole('button', { name: 'Passkey erstellen' }).click();
+	await expect(a.getByText(/, noch nicht verwendet$/)).toBeVisible();
+
+	await b.goto('/einloggen');
+	const knopf = b.getByRole('button', { name: 'Mit Passkey einloggen' });
+	await knopf.click();
+	await expect(b.getByText(/^Abgebrochen oder zu lange gewartet/)).toBeVisible();
+	// Derselbe Passkey aus dem Passwortmanager am zweiten Gerät.
+	const [passkey] = await sa.kopieVon();
+	await sb.dazu(passkey);
+	// Kein Schritt für den Code: Der Passkey zählt als beides.
+	await knopf.click();
+	await expect(b.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	await b.goto('/konto');
+	await expect(b.getByText(/, zuletzt verwendet am/)).toBeVisible();
+
+	await b.getByRole('button', { name: 'Löschen: Mein Gerät' }).click();
+	const weg = b.getByRole('dialog');
+	await weg.getByLabel('Dein Passwort').fill(PASSWORT);
+	await weg.getByLabel('Code aus der App oder Notfallcode').fill(notfall);
+	await weg.getByRole('button', { name: 'Löschen' }).click();
+	await expect(b.getByRole('button', { name: 'Passkey einrichten', exact: true })).toBeVisible({
+		timeout: 20_000
+	});
+	expect(await welt.db.prepare('SELECT count(*) AS n FROM passkeys').first('n')).toBe(0);
+	expect(await welt.db.prepare('SELECT count(*) AS n FROM sitzungen').first('n')).toBe(1);
+	await a.goto('/einloggen');
+	await a.getByRole('button', { name: 'Mit Passkey einloggen' }).click();
+	await expect(a.getByText(/^Dieser Passkey gilt hier nicht/)).toBeVisible();
 });

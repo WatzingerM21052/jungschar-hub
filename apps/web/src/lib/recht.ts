@@ -388,7 +388,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Verbindung immer verschlüsselt (HTTPS)',
 					'Passwörter nur als Prüfwert, Notfall- und Gesundheitsdaten zusätzlich verschlüsselt',
 					'Rechte nur für ausdrücklich genannte Rollen, alle anderen sehen am wenigsten',
-					'Zweiter Faktor beim Login für die Leitung Pflicht',
+					'Zweiter Faktor oder Passkey beim Login für die Leitung Pflicht',
 					'Jede heikle Ansicht und Änderung im Protokoll',
 					'Bei einer Datenpanne informieren wir die Datenschutzbehörde und, wenn ein hohes Risiko besteht, die Betroffenen (Art. 33 und 34 DSGVO)'
 				]

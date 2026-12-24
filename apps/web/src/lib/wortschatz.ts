@@ -171,7 +171,8 @@ export const wortschatz = {
 	},
 	passkey: {
 		name: 'Passkey',
-		erklaerung: 'Einloggen mit Fingerabdruck, Gesichtserkennung oder Handy-PIN statt Passwort.'
+		erklaerung:
+			'Einloggen mit Fingerabdruck, Gesicht, PIN oder Muster statt Passwort. Der Passkey liegt auf deinem Gerät oder im Passwortmanager. Fingerabdruck und Gesicht verlassen das Gerät nie.'
 	},
 	testdaten: {
 		name: 'Testdaten',

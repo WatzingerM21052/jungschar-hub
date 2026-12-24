@@ -55,3 +55,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0006](0006-app-und-api-gemeinsam.md) | App und API unter einer Adresse bei Cloudflare | angenommen |
 | [0007](0007-einloggen.md) | Einloggen: Argon2id am Gerät, sichere Sitzung, nur vorübergehende Wartezeiten | angenommen |
 | [0008](0008-zweiter-faktor.md) | Zweiter Faktor: Code-App und Notfallcodes | angenommen |
+| [0009](0009-passkeys.md) | Passkeys | angenommen |

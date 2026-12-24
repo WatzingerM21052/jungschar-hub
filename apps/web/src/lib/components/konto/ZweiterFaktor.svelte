@@ -123,7 +123,7 @@
 			{:else if stand === null}
 				Der Stand lässt sich gerade nicht laden. Prüfe deine Verbindung oder logg dich neu ein.
 			{:else if stand.aktiv}
-				Für {email} brauchst du beim Einloggen auch einen Code aus deiner Code-App. Noch
+				Für {email} brauchst du beim Einloggen mit Passwort auch einen Code aus deiner Code-App. Noch
 				{stand.notfallcodes === 1 ? '1 Notfallcode' : `${stand.notfallcodes} Notfallcodes`} übrig.
 			{:else}
 				Schützt {email} zusätzlich: Beim Einloggen brauchst du dann auch einen Code aus einer App am Handy.

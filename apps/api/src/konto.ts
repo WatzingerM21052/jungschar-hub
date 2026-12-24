@@ -23,6 +23,14 @@ import {
 } from './faktor';
 import type { App } from './index';
 import {
+	anlegen,
+	anlegenBeginnen,
+	einloggenBeginnen,
+	einloggenMitPasskey,
+	nameForm,
+	passkeysVon
+} from './passkeys';
+import {
 	abdruck,
 	alsBase64,
 	ausBase64,
@@ -142,12 +150,12 @@ export const bremse: MiddlewareHandler<App> = async (c, next) => {
 type MitPfeffer = App & { Variables: { pfeffer: Pfeffer } };
 const konto = new Hono<MitPfeffer>();
 
-konto.use(
-	'*',
-	bodyLimit({
-		maxSize: 2_000,
-		onError: (c) => c.json({ fehler: 'ungültig' }, 413)
-	})
+const zuGross = (c: Context) => c.json({ fehler: 'ungültig' }, 413);
+const klein = bodyLimit({ maxSize: 2_000, onError: zuGross });
+/** Die Antwort eines Geräts enthält Schlüssel und Nachweise, Windows Hello braucht am meisten. */
+const passkeyGross = bodyLimit({ maxSize: 16_000, onError: zuGross });
+konto.use('*', (c, next) =>
+	(c.req.path.startsWith('/api/konto/passkeys') ? passkeyGross : klein)(c, next)
 );
 konto.use('*', async (c, next) => {
 	const pfeffer = await pfefferAus(c.env.PFEFFER);
@@ -374,6 +382,74 @@ konto.post('/faktor/ausschalten', async (c) => {
 		)
 	);
 	return c.json({ ok: true });
+});
+
+/** Passwort und, wenn eingeschaltet, der zweite Faktor: für alles, was neue Wege ins Konto öffnet. */
+async function starkBestaetigt(c: Context<MitPfeffer>): Promise<
+	| {
+			z: Zugang;
+			d: Record<string, unknown>;
+	  }
+	| Response
+> {
+	const d = await daten(c as unknown as Context<App>);
+	const z = await bestaetigt(c, d);
+	if (z instanceof Response) return z;
+	const absage = (await faktorStand(c.env.DB, z.id)).aktiv && (await codePruefen(c, z.id, d.code));
+	return absage || { z, d };
+}
+/** Die eigene Adresse, von `index.ts` schon geprüft. Passkeys gelten nur für sie. */
+const herkunft = (c: Context<MitPfeffer>) => c.req.header('Origin')!;
+
+konto.get('/passkeys', async (c) => {
+	const z = await zugangAus(c as unknown as Context<App>);
+	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	return c.json({ passkeys: await passkeysVon(c.env.DB, z.id) });
+});
+
+konto.post('/passkeys/beginnen', async (c) => {
+	const r = await starkBestaetigt(c);
+	if (r instanceof Response) return r;
+	const optionen = await anlegenBeginnen(c.env.DB, c.get('pfeffer'), herkunft(c), r.z);
+	return optionen ? c.json({ optionen }) : c.json({ fehler: 'zu-viele' }, 409);
+});
+
+/** Die Aufgabe ist an das Konto gebunden, das eben Passwort und Code gezeigt hat. */
+konto.post('/passkeys/anlegen', async (c) => {
+	const z = await zugangAus(c as unknown as Context<App>);
+	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	const d = await daten(c as unknown as Context<App>);
+	const name = nameForm(d.name);
+	return (await anlegen(c.env.DB, c.get('pfeffer'), herkunft(c), z.id, d.antwort, name))
+		? c.json({ passkeys: await passkeysVon(c.env.DB, z.id) })
+		: c.json({ fehler: 'passkey-falsch' }, 401);
+});
+
+/** Beendet auch alle anderen Sitzungen: Meist geht es um ein verlorenes Gerät. */
+konto.post('/passkeys/loeschen', async (c) => {
+	const r = await starkBestaetigt(c);
+	if (r instanceof Response) return r;
+	const db = c.env.DB;
+	const hier = alsBase64(await abdruck(getCookie(c, COOKIE, 'host')!));
+	await db.batch([
+		db.prepare('DELETE FROM passkeys WHERE id = ?1 AND zugang = ?2').bind(String(r.d.id), r.z.id),
+		db.prepare('DELETE FROM halbe_anmeldungen WHERE zugang = ?1').bind(r.z.id),
+		db.prepare('DELETE FROM sitzungen WHERE zugang = ?1 AND abdruck <> ?2').bind(r.z.id, hier)
+	]);
+	return c.json({ passkeys: await passkeysVon(db, r.z.id) });
+});
+
+konto.post('/passkeys/einloggen/beginnen', async (c) =>
+	c.json({ optionen: await einloggenBeginnen(c.get('pfeffer'), herkunft(c)) })
+);
+
+/** Ein Passkey ersetzt Passwort und Code: Das Gerät hat die Person selbst geprüft. */
+konto.post('/passkeys/einloggen', async (c) => {
+	const { antwort } = await daten(c as unknown as Context<App>);
+	const z = await einloggenMitPasskey(c.env.DB, c.get('pfeffer'), herkunft(c), antwort);
+	if (!z) return c.json({ fehler: 'passkey-falsch' }, 401);
+	await sitzungBeginnen(c as unknown as Context<App>, z.id);
+	return c.json({ email: z.email });
 });
 
 konto.post('/ausloggen', async (c) => {

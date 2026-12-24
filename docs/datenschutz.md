@@ -46,7 +46,7 @@ Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt `__Host-sitzung` da
 
 Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwindet mit dem Tab. Der Offline-Speicher für das Lager kommt später dazu und wird hier ergänzt.
 
-**Einloggen am Server:** Gespeichert werden E-Mail, ein Prüfwert zum Passwort (nie das Passwort) und Beginn und letzte Verwendung jeder Sitzung. Gegen Durchprobieren zählt der Server Versuche. E-Mail und IP-Adresse stehen dabei nur als nicht umkehrbarer Wert in der Datenbank. Nach einem Tag ohne Versuch löscht sie das nächste Einloggen. Beim zweiten Faktor kommen das verschlüsselte Geheimnis der Code-App und Prüfwerte der Notfallcodes dazu. Die E-Mail des Testkontos ist die erste echte Personenangabe in der Datenbank.
+**Einloggen am Server:** Gespeichert werden E-Mail, ein Prüfwert zum Passwort (nie das Passwort) und Beginn und letzte Verwendung jeder Sitzung. Gegen Durchprobieren zählt der Server Versuche. E-Mail und IP-Adresse stehen dabei nur als nicht umkehrbarer Wert in der Datenbank. Nach einem Tag ohne Versuch löscht sie das nächste Einloggen. Beim zweiten Faktor kommen das verschlüsselte Geheimnis der Code-App und Prüfwerte der Notfallcodes dazu, bei Passkeys der öffentliche Schlüssel, der selbst gewählte Name und wann er angelegt und zuletzt verwendet wurde ([0009](entscheidungen/0009-passkeys.md)). Fingerabdruck und Gesicht prüft nur das Gerät, sie kommen nie zum Server. Die E-Mail des Testkontos ist die erste echte Personenangabe in der Datenbank.
 
 ## 3. Aufbau der Datenschutzinformation
 
