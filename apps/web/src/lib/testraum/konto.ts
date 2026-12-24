@@ -22,6 +22,9 @@ export const PASSWORT_MINDESTENS = 12;
  */
 const MARKE = 'jungschar-hub:konto';
 const ANSICHT = 'jungschar-hub:ansicht';
+/** Bis wann der Code noch fehlt: Wer dafür in die Code-App wechselt, findet den Schritt wieder. */
+const CODE_OFFEN = 'jungschar-hub:code-offen';
+const CODE_OFFEN_MS = 10 * 60_000;
 
 const lesen = (k: string): string | null => {
 	try {
@@ -45,6 +48,11 @@ export const kontoMerken = (email: string | null): boolean => {
 	if (email === null) merken(ANSICHT, null);
 	return merken(MARKE, email);
 };
+export const codeOffen = (): boolean => {
+	const bis = Number(lesen(CODE_OFFEN));
+	return bis > Date.now() && bis <= Date.now() + CODE_OFFEN_MS;
+};
+export const codeVergessen = (): void => void merken(CODE_OFFEN, null);
 /** Zuletzt gewählte Ansicht: gilt mit Konto auch in neuen Tabs und in der installierten App. */
 export const letzteAnsicht = (): string | null => (kontoMarke() ? lesen(ANSICHT) : null);
 export const ansichtMerken = (ansicht: string): void => {
@@ -72,9 +80,27 @@ function rechnen(r: Rechnung): Promise<string> {
 	}).finally(() => arbeiter.terminate());
 }
 
+type Absage =
+	| 'falsch'
+	| 'code-falsch'
+	| 'code-verbraucht'
+	| 'abgelaufen'
+	| 'ausgeloggt'
+	| 'schon-aktiv'
+	| 'netz'
+	| 'geraet';
+const VOM_SERVER: readonly string[] = [
+	'code-falsch',
+	'code-verbraucht',
+	'abgelaufen',
+	'ausgeloggt',
+	'schon-aktiv'
+] satisfies Absage[];
 export type Ergebnis =
 	| { art: 'ok'; email: string }
-	| { art: 'falsch' | 'netz' | 'geraet' }
+	/** Passwort stimmt, jetzt fehlt noch der Code des zweiten Faktors. */
+	| { art: 'code' }
+	| { art: Absage }
 	| { art: 'warten'; sekunden: number };
 
 async function post(pfad: string, daten: unknown, code?: string): Promise<Response> {
@@ -90,33 +116,122 @@ async function post(pfad: string, daten: unknown, code?: string): Promise<Respon
 		signal: AbortSignal.timeout(15_000)
 	});
 }
+type Nein = Exclude<Ergebnis, { art: 'ok' | 'code' }>;
+function absage(status: number, d: { fehler?: string; sekunden?: number }): Nein {
+	if (status === 429) return { art: 'warten', sekunden: d.sekunden ?? 60 };
+	if (d.fehler && VOM_SERVER.includes(d.fehler)) return { art: d.fehler as Absage };
+	return { art: status === 401 || status === 400 ? 'falsch' : 'netz' };
+}
 async function auswerten(r: Response): Promise<Ergebnis> {
-	const d = (await r.json().catch(() => ({}))) as { email?: string; sekunden?: number };
-	if (r.ok && d.email) return { art: 'ok', email: d.email };
-	if (r.status === 429) return { art: 'warten', sekunden: d.sekunden ?? 60 };
-	return { art: r.status === 401 || r.status === 400 ? 'falsch' : 'netz' };
+	const d = (await r.json().catch(() => ({}))) as {
+		email?: string;
+		weiter?: string;
+		fehler?: string;
+		sekunden?: number;
+	};
+	if (r.ok && d.email) {
+		codeVergessen();
+		return { art: 'ok', email: d.email };
+	}
+	if (r.ok && d.weiter === 'code') {
+		merken(CODE_OFFEN, String(Date.now() + CODE_OFFEN_MS));
+		return { art: 'code' };
+	}
+	return absage(r.status, d);
+}
+
+/** Zweiter Schritt beim Einloggen: Code aus der App oder ein Notfallcode. */
+export async function codeSenden(code: string): Promise<Ergebnis> {
+	try {
+		const e = await auswerten(await post('/einloggen/code', { code }));
+		if (e.art === 'abgelaufen') codeVergessen();
+		return e;
+	} catch {
+		return { art: 'netz' };
+	}
+}
+
+export type FaktorStand = { aktiv: boolean; notfallcodes: number };
+/** `null`: ausgeloggt oder nicht erreichbar. */
+export async function faktorHolen(): Promise<FaktorStand | null> {
+	try {
+		const r = await fetch(`${API}/api/konto`, {
+			credentials: 'same-origin',
+			cache: 'no-store',
+			signal: AbortSignal.timeout(15_000)
+		});
+		return r.ok ? ((await r.json()) as { faktor: FaktorStand }).faktor : null;
+	} catch {
+		return null;
+	}
+}
+
+type Antwort<T> = { art: 'ok'; daten: T } | Nein;
+async function faktorRuf<T>(pfad: string, daten: unknown): Promise<Antwort<T>> {
+	try {
+		const r = await post(`/faktor${pfad}`, daten);
+		const d = (await r.json().catch(() => ({}))) as T & { fehler?: string; sekunden?: number };
+		return r.ok ? { art: 'ok', daten: d } : absage(r.status, d);
+	} catch {
+		return { art: 'netz' };
+	}
+}
+/** Heikle Änderungen brauchen das Passwort noch einmal, auch wenn man eingeloggt ist. */
+async function mitPasswort<T>(
+	pfad: string,
+	email: string,
+	passwort: string,
+	code?: string
+): Promise<Antwort<T>> {
+	const s = await schluesselZu(email, passwort);
+	return typeof s === 'string' ? faktorRuf<T>(pfad, { schluessel: s, code }) : s;
+}
+export const faktorBeginnen = (email: string, passwort: string) =>
+	mitPasswort<{ geheimnis: string }>('/beginnen', email, passwort);
+export const faktorEinschalten = (code: string) =>
+	faktorRuf<{ notfallcodes: string[] }>('/einschalten', { code });
+export const faktorNotfallcodes = (email: string, passwort: string, code: string) =>
+	mitPasswort<{ notfallcodes: string[] }>('/notfallcodes', email, passwort, code);
+export const faktorAusschalten = (email: string, passwort: string, code: string) =>
+	mitPasswort<{ ok: true }>('/ausschalten', email, passwort, code);
+
+/** Öffnet die Code-App am selben Gerät. */
+export const otpLink = (geheimnis: string, email: string): string =>
+	`otpauth://totp/${encodeURIComponent('Jungschar-Hub')}:${encodeURIComponent(email)}?secret=${geheimnis}&issuer=${encodeURIComponent('Jungschar-Hub')}`;
+
+/** Holt das Salz und rechnet den Schlüssel. Kein Text: die fertige Absage. */
+async function schluesselZu(email: string, passwort: string): Promise<string | Nein> {
+	try {
+		const r = await post('/salz', { email: emailForm(email) });
+		const d = await r.json().catch(() => ({}));
+		if (!r.ok) return absage(r.status, d as { fehler?: string; sekunden?: number });
+		const { salz, verfahren } = d as { salz: string; verfahren: Verfahren };
+		return await rechnen({
+			passwort: passwortForm(passwort),
+			salz: ausBase64(salz),
+			verfahren
+		}).catch((): Nein => ({ art: 'geraet' }));
+	} catch {
+		return { art: 'netz' };
+	}
 }
 
 export async function einloggen(email: string, passwort: string): Promise<Ergebnis> {
 	try {
-		const adresse = emailForm(email);
-		const r = await post('/salz', { email: adresse });
-		if (!r.ok) return auswerten(r);
-		const { salz, verfahren } = (await r.json()) as { salz: string; verfahren: Verfahren };
-		const schluessel = await rechnen({
-			passwort: passwortForm(passwort),
-			salz: ausBase64(salz),
-			verfahren
-		}).catch(() => null);
-		if (!schluessel) return { art: 'geraet' };
-		return auswerten(await post('/einloggen', { email: adresse, schluessel }));
+		const schluessel = await schluesselZu(email, passwort);
+		if (typeof schluessel !== 'string') return schluessel;
+		return auswerten(await post('/einloggen', { email: emailForm(email), schluessel }));
 	} catch {
 		return { art: 'netz' };
 	}
 }
 
 /** Testkonto anlegen oder sein Passwort neu setzen. Dafür braucht es den Test-Code. */
-export async function einrichten(email: string, passwort: string, code: string): Promise<Ergebnis> {
+export async function einrichten(
+	email: string,
+	passwort: string,
+	code: string
+): Promise<Exclude<Ergebnis, { art: 'code' }>> {
 	try {
 		const salz = crypto.getRandomValues(new Uint8Array(16));
 		const schluessel = await rechnen({
@@ -126,7 +241,8 @@ export async function einrichten(email: string, passwort: string, code: string):
 		}).catch(() => null);
 		if (!schluessel) return { art: 'geraet' };
 		const daten = { email: emailForm(email), salz: alsBase64(salz), schluessel };
-		return auswerten(await post('/einrichten', daten, code));
+		const e = await auswerten(await post('/einrichten', daten, code));
+		return e.art === 'code' ? { art: 'netz' } : e;
 	} catch {
 		return { art: 'netz' };
 	}
@@ -142,7 +258,7 @@ export async function ausloggenAmServer(ueberall: boolean): Promise<boolean> {
 }
 
 /** Text zu einem Ergebnis, das nicht geklappt hat. */
-export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' }>): string {
+export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string {
 	if (e.art === 'warten') {
 		const minuten = Math.ceil(e.sekunden / 60);
 		const dauer =
@@ -155,6 +271,11 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' }>): string {
 	}
 	return {
 		falsch: 'E-Mail oder Passwort stimmt nicht.',
+		'code-falsch': 'Dieser Code stimmt nicht.',
+		'code-verbraucht': 'Dieser Code wurde schon verwendet. Warte auf den nächsten in deiner App.',
+		abgelaufen: 'Das hat zu lange gedauert. Bitte logg dich noch einmal ein.',
+		ausgeloggt: 'Deine Sitzung ist abgelaufen. Bitte logg dich neu ein.',
+		'schon-aktiv': 'Der zweite Faktor ist schon eingeschaltet. Lade die Seite neu.',
 		netz: 'Der Server ist gerade nicht erreichbar. Versuche es später noch einmal.',
 		geraet: 'Dein Browser kann das Passwort nicht prüfen. Versuche es mit einem anderen Browser.'
 	}[e.art];

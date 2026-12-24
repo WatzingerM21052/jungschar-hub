@@ -11,6 +11,16 @@ import {
 	versuchen,
 	wartezeit
 } from './bremse';
+import {
+	appCodePruefen,
+	CODE_REGEL,
+	codeForm,
+	faktorStand,
+	neueNotfallcodes,
+	NOTFALL_REGEL,
+	notfallcodeVerbrauchen,
+	vorbereiten
+} from './faktor';
 import type { App } from './index';
 import {
 	abdruck,
@@ -45,6 +55,9 @@ export const RUHE_MS = 14 * TAG;
 export const HOECHSTENS_MS = 90 * TAG;
 const GESEHEN_MS = 60 * 60_000;
 const COOKIE = 'sitzung';
+/** Zwischen Passwort und Code: eigenes Cookie, das nirgends als Sitzung gilt. */
+const COOKIE_HALB = 'halb';
+export const HALB_MS = 10 * 60_000;
 const COOKIE_REGELN = {
 	path: '/',
 	secure: true,
@@ -83,8 +96,11 @@ export async function zugangAus(c: Context<App>): Promise<Zugang | null> {
 	return { id: z.id, email: z.email, raum: z.raum };
 }
 
+const neuerToken = () =>
+	alsBase64(zufall(32)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
 async function sitzungBeginnen(c: Context<App>, zugang: string): Promise<void> {
-	const token = alsBase64(zufall(32)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+	const token = neuerToken();
 	const jetzt = Date.now();
 	await c.env.DB.batch([
 		c.env.DB.prepare(
@@ -95,6 +111,7 @@ async function sitzungBeginnen(c: Context<App>, zugang: string): Promise<void> {
 			jetzt - RUHE_MS,
 			jetzt - HOECHSTENS_MS
 		),
+		c.env.DB.prepare('DELETE FROM halbe_anmeldungen WHERE erstellt <= ?1').bind(jetzt - HALB_MS),
 		c.env.DB.prepare('DELETE FROM fehlversuche WHERE zuletzt < ?1').bind(jetzt - VERGESSEN_MS)
 	]);
 	setCookie(c, COOKIE, token, {
@@ -141,7 +158,8 @@ konto.use('*', async (c, next) => {
 
 konto.get('/', async (c) => {
 	const z = await zugangAus(c as unknown as Context<App>);
-	return z ? c.json({ email: z.email }) : c.json({ fehler: 'ausgeloggt' }, 401);
+	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	return c.json({ email: z.email, faktor: await faktorStand(c.env.DB, z.id) });
 });
 
 /**
@@ -163,12 +181,17 @@ konto.post('/salz', async (c) => {
 	});
 });
 
-konto.post('/einloggen', async (c) => {
-	const d = await daten(c as unknown as Context<App>);
-	const email = emailForm(d.email);
-	const schluessel = ausBase64(d.schluessel, SCHLUESSEL_BYTES);
-	if (!email || !schluessel) return c.json({ fehler: 'ungültig' }, 400);
+const gebremst = (c: Context, ms: number) => {
+	const sekunden = Math.ceil(ms / 1000);
+	return c.json({ fehler: 'warten', sekunden }, 429, { 'Retry-After': String(sekunden) });
+};
 
+/** Prüft das Passwort hinter der Bremse. Ergebnis: Kennung des Zugangs oder die fertige Absage. */
+async function passwortPruefen(
+	c: Context<MitPfeffer>,
+	email: string,
+	schluessel: Uint8Array
+): Promise<string | Response> {
 	const db: D1Database = c.env.DB;
 	const pfeffer = c.get('pfeffer');
 	const ort = anschluss(c.req.header('CF-Connecting-IP'));
@@ -180,12 +203,8 @@ konto.post('/einloggen', async (c) => {
 		])
 	).map(alsBase64);
 	const jetzt = Date.now();
-	const gebremst = (ms: number) => {
-		const sekunden = Math.ceil(ms / 1000);
-		return c.json({ fehler: 'warten', sekunden }, 429, { 'Retry-After': String(sekunden) });
-	};
 	const schon = await wartezeit(db, [kKontoOrt, kOrt, kKonto], jetzt);
-	if (schon) return gebremst(schon);
+	if (schon) return gebremst(c, schon);
 	// Danach zählt jeder Schritt für sich, damit gleichzeitige Anfragen nicht durchrutschen.
 	for (const [k, regel] of [
 		[kKontoOrt, KONTO_UND_ANSCHLUSS],
@@ -193,7 +212,7 @@ konto.post('/einloggen', async (c) => {
 		[kKonto, KONTO]
 	] as const) {
 		const warten = await versuchen(db, k, regel, jetzt);
-		if (warten) return gebremst(warten);
+		if (warten) return gebremst(c, warten);
 	}
 
 	const z = await db
@@ -212,8 +231,149 @@ konto.post('/einloggen', async (c) => {
 			.prepare('UPDATE fehlversuche SET anzahl = max(0, anzahl - 1) WHERE schluessel = ?1')
 			.bind(kOrt)
 	]);
-	await sitzungBeginnen(c as unknown as Context<App>, z.id);
+	return z.id;
+}
+
+/**
+ * Prüft den zweiten Faktor. Die Zählung gilt für das Konto von überall und
+ * beginnt nur nach einem richtigen Code neu, nie durch das richtige Passwort.
+ */
+async function codePruefen(
+	c: Context<MitPfeffer>,
+	zugang: string,
+	eingabe: unknown,
+	aktiv = true
+): Promise<Response | null> {
+	const e = codeForm(eingabe);
+	if (!e || (!aktiv && e.art === 'notfall')) return c.json({ fehler: 'code-falsch' }, 401);
+	const db = c.env.DB;
+	const pfeffer = c.get('pfeffer');
+	const k = alsBase64(await pfeffer('bremse', `code-${e.art}\n${zugang}`));
+	const jetzt = Date.now();
+	const warten =
+		(await wartezeit(db, [k], jetzt)) ||
+		(await versuchen(db, k, e.art === 'app' ? CODE_REGEL : NOTFALL_REGEL, jetzt));
+	if (warten) return gebremst(c, warten);
+	const ergebnis =
+		e.art === 'app'
+			? await appCodePruefen(db, pfeffer, zugang, e.code, aktiv)
+			: await notfallcodeVerbrauchen(db, pfeffer, zugang, e.code);
+	if (ergebnis !== 'ok') return c.json({ fehler: ergebnis }, 401);
+	await db.prepare('DELETE FROM fehlversuche WHERE schluessel = ?1').bind(k).run();
+	return null;
+}
+
+konto.post('/einloggen', async (c) => {
+	const d = await daten(c as unknown as Context<App>);
+	const email = emailForm(d.email);
+	const schluessel = ausBase64(d.schluessel, SCHLUESSEL_BYTES);
+	if (!email || !schluessel) return c.json({ fehler: 'ungültig' }, 400);
+	const id = await passwortPruefen(c, email, schluessel);
+	if (typeof id !== 'string') return id;
+	if ((await faktorStand(c.env.DB, id)).aktiv) {
+		const token = neuerToken();
+		await c.env.DB.prepare(
+			'INSERT INTO halbe_anmeldungen (abdruck, zugang, erstellt) VALUES (?1, ?2, ?3)'
+		)
+			.bind(alsBase64(await abdruck(token)), id, Date.now())
+			.run();
+		setCookie(c, COOKIE_HALB, token, { ...COOKIE_REGELN, maxAge: HALB_MS / 1000 });
+		return c.json({ weiter: 'code' });
+	}
+	await sitzungBeginnen(c as unknown as Context<App>, id);
 	return c.json({ email });
+});
+
+/** Zweiter Schritt beim Einloggen. Erst hier entsteht die Sitzung. */
+konto.post('/einloggen/code', async (c) => {
+	const db = c.env.DB;
+	const token = getCookie(c, COOKIE_HALB, 'host');
+	const halb = token ? alsBase64(await abdruck(token)) : '';
+	const z = await db
+		.prepare(
+			`SELECT z.id, z.email FROM halbe_anmeldungen h JOIN zugaenge z ON z.id = h.zugang
+			WHERE h.abdruck = ?1 AND h.erstellt > ?2`
+		)
+		.bind(halb, Date.now() - HALB_MS)
+		.first<{ id: string; email: string }>();
+	if (!z) return c.json({ fehler: 'abgelaufen' }, 401);
+	const absage = await codePruefen(c, z.id, (await daten(c as unknown as Context<App>)).code);
+	if (absage) return absage;
+	// Zwischendurch überall ausgeloggt? Dann gilt auch dieser Schritt nicht mehr.
+	const noch = await db
+		.prepare('DELETE FROM halbe_anmeldungen WHERE abdruck = ?1 RETURNING zugang')
+		.bind(halb)
+		.first();
+	deleteCookie(c, COOKIE_HALB, COOKIE_REGELN);
+	if (!noch) return c.json({ fehler: 'abgelaufen' }, 401);
+	await sitzungBeginnen(c as unknown as Context<App>, z.id);
+	return c.json({ email: z.email });
+});
+
+/** Für Änderungen am zweiten Faktor: eingeloggt und das Passwort noch einmal eingegeben. */
+async function bestaetigt(
+	c: Context<MitPfeffer>,
+	d: Record<string, unknown>
+): Promise<Zugang | Response> {
+	const z = await zugangAus(c as unknown as Context<App>);
+	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	const schluessel = ausBase64(d.schluessel, SCHLUESSEL_BYTES);
+	if (!schluessel) return c.json({ fehler: 'ungültig' }, 400);
+	const id = await passwortPruefen(c, z.email, schluessel);
+	return typeof id === 'string' ? z : id;
+}
+
+konto.post('/faktor/beginnen', async (c) => {
+	const z = await bestaetigt(c, await daten(c as unknown as Context<App>));
+	if (z instanceof Response) return z;
+	const geheimnis = await vorbereiten(c.env.DB, c.get('pfeffer'), z.id);
+	return geheimnis ? c.json({ geheimnis }) : c.json({ fehler: 'schon-aktiv' }, 409);
+});
+
+/** Erst ein richtiger Code schaltet ein: So sperrt sich niemand mit einer falsch eingerichteten App aus. */
+konto.post('/faktor/einschalten', async (c) => {
+	const z = await zugangAus(c as unknown as Context<App>);
+	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
+	const { code } = await daten(c as unknown as Context<App>);
+	const absage = await codePruefen(c, z.id, code, false);
+	if (absage) return absage;
+	const db = c.env.DB;
+	const { codes, schritte } = await neueNotfallcodes(c.get('pfeffer'), db, z.id);
+	const hier = alsBase64(await abdruck(getCookie(c, COOKIE, 'host')!));
+	await db.batch([
+		db
+			.prepare('UPDATE zweite_faktoren SET aktiv_seit = ?2 WHERE zugang = ?1')
+			.bind(z.id, Date.now()),
+		...schritte,
+		// Andere Geräte haben den zweiten Faktor nie gezeigt.
+		db.prepare('DELETE FROM sitzungen WHERE zugang = ?1 AND abdruck <> ?2').bind(z.id, hier)
+	]);
+	return c.json({ notfallcodes: codes });
+});
+
+konto.post('/faktor/notfallcodes', async (c) => {
+	const d = await daten(c as unknown as Context<App>);
+	const z = await bestaetigt(c, d);
+	if (z instanceof Response) return z;
+	const absage = await codePruefen(c, z.id, d.code);
+	if (absage) return absage;
+	const { codes, schritte } = await neueNotfallcodes(c.get('pfeffer'), c.env.DB, z.id);
+	await c.env.DB.batch(schritte);
+	return c.json({ notfallcodes: codes });
+});
+
+konto.post('/faktor/ausschalten', async (c) => {
+	const d = await daten(c as unknown as Context<App>);
+	const z = await bestaetigt(c, d);
+	if (z instanceof Response) return z;
+	const absage = await codePruefen(c, z.id, d.code);
+	if (absage) return absage;
+	await c.env.DB.batch(
+		['zweite_faktoren', 'notfallcodes', 'halbe_anmeldungen'].map((t) =>
+			c.env.DB.prepare(`DELETE FROM ${t} WHERE zugang = ?1`).bind(z.id)
+		)
+	);
+	return c.json({ ok: true });
 });
 
 konto.post('/ausloggen', async (c) => {
@@ -221,13 +381,14 @@ konto.post('/ausloggen', async (c) => {
 	const { ueberall } = await daten(c as unknown as Context<App>);
 	if (token) {
 		const id = alsBase64(await abdruck(token));
-		await c.env.DB.prepare(
-			ueberall === true
-				? 'DELETE FROM sitzungen WHERE zugang = (SELECT zugang FROM sitzungen WHERE abdruck = ?1)'
-				: 'DELETE FROM sitzungen WHERE abdruck = ?1'
-		)
-			.bind(id)
-			.run();
+		const db = c.env.DB;
+		const meins = '(SELECT zugang FROM sitzungen WHERE abdruck = ?1)';
+		await (ueberall === true
+			? db.batch([
+					db.prepare(`DELETE FROM halbe_anmeldungen WHERE zugang = ${meins}`).bind(id),
+					db.prepare(`DELETE FROM sitzungen WHERE zugang = ${meins}`).bind(id)
+				])
+			: db.prepare('DELETE FROM sitzungen WHERE abdruck = ?1').bind(id).run());
 	}
 	deleteCookie(c, COOKIE, COOKIE_REGELN);
 	return c.json({ ok: true });

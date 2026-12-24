@@ -28,9 +28,16 @@ afterAll(() => schliessen());
 beforeEach(async () => {
 	vi.useRealTimers();
 	await db.batch(
-		['sitzungen', 'zugaenge', 'fehlversuche', 'saetze', 'raeume'].map((t) =>
-			db.prepare(`DELETE FROM ${t}`)
-		)
+		[
+			'sitzungen',
+			'halbe_anmeldungen',
+			'notfallcodes',
+			'zweite_faktoren',
+			'zugaenge',
+			'fehlversuche',
+			'saetze',
+			'raeume'
+		].map((t) => db.prepare(`DELETE FROM ${t}`))
 	);
 });
 
@@ -81,7 +88,7 @@ describe('Testkonto einrichten', () => {
 		const alt = cookieAus(await einrichten());
 		const neu = cookieAus(await einrichten({}, FALSCH, 'neu@example.org'));
 		expect((await wer(alt)).status).toBe(401);
-		expect(await (await wer(neu)).json()).toEqual({ email: 'neu@example.org' });
+		expect(await (await wer(neu)).json()).toMatchObject({ email: 'neu@example.org' });
 		expect(await db.prepare('SELECT count(*) AS n FROM zugaenge').first('n')).toBe(1);
 		expect((await einloggen(RICHTIG)).status).toBe(401);
 	});
@@ -106,7 +113,10 @@ describe('Einloggen', () => {
 		const c = r.headers.get('set-cookie')!;
 		for (const teil of [/^__Host-sitzung=/, /HttpOnly/, /Secure/, /SameSite=Strict/, /Path=\//])
 			expect(c).toMatch(teil);
-		expect(await (await wer(cookieAus(r))).json()).toEqual({ email: EMAIL });
+		expect(await (await wer(cookieAus(r))).json()).toEqual({
+			email: EMAIL,
+			faktor: { aktiv: false, notfallcodes: 0 }
+		});
 	});
 	it('in der Datenbank steht weder Schlüssel noch Sitzung noch IP-Adresse', async () => {
 		await einrichten();

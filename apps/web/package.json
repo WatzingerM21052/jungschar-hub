@@ -65,6 +65,7 @@
 		"@fontsource/zilla-slab": "^5.3.1",
 		"hash-wasm": "4.13.0",
 		"jspdf": "^4.2.1",
-		"pdfjs-dist": "6.5.438"
+		"pdfjs-dist": "6.5.438",
+		"qr": "0.7.2"
 	}
 }

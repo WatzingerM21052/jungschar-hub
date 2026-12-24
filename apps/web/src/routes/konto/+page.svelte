@@ -6,6 +6,8 @@
 	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import EmailAendern from '#lib/components/konto/EmailAendern.svelte';
+	import ZweiterFaktor from '#lib/components/konto/ZweiterFaktor.svelte';
+	import { server } from '#lib/testraum/abgleich.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
@@ -13,12 +15,18 @@
 	 * Konto & Sicherheit (Rework P13, Brief §15; E3, E4, E10): vier Abschnitte in
 	 * fester Reihenfolge: Kontodaten, Passwort, Anmeldemethoden, Gefahrenbereich.
 	 * Links steht, worum es geht, rechts die Karte dazu. In der Testversion
-	 * lässt sich nichts ändern; nur „E-Mail ändern“ zeigt als Attrappe den
+	 * lässt sich nichts ändern (außer dem zweiten Faktor, wenn man mit einem
+	 * Konto eingeloggt ist, Entscheidung 0008); „E-Mail ändern“ zeigt als Attrappe den
 	 * Ablauf mit der Rückfrage „Stimmt diese Adresse?“ (E4). Für die Leitung
 	 * ist der zweite Faktor Pflicht (E3), maßgeblich ist die Hauptrolle.
 	 */
 	const konto = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)]);
 	const leitung = $derived(konto.rolle === 'leitung');
+	const hinweis = $derived(
+		server.konto
+			? `Hier siehst du die Testperson. Echt ist schon der zweite Faktor: Er gilt für dein Konto ${server.konto}. Der Rest kommt mit dem Echtbetrieb.`
+			: 'In der Testversion lässt sich hier nichts ändern. Mit dem Echtbetrieb verwaltest du hier deine Adresse, dein Passwort und die Anmeldung selbst.'
+	);
 	let emailOffen = $state(false);
 </script>
 
@@ -28,10 +36,7 @@
 <ProfilSeitenWege aktuell="konto" />
 
 <div class="hinweis">
-	<InfoBox
-		>In der Testversion lässt sich hier nichts ändern. Mit dem Echtbetrieb verwaltest du hier deine
-		Adresse, dein Passwort und die Anmeldung selbst.</InfoBox
-	>
+	<InfoBox>{hinweis}</InfoBox>
 </div>
 
 <div class="abschnitte">
@@ -114,18 +119,22 @@
 				<GesperrtKnopf>Passkey einrichten</GesperrtKnopf>
 			</div>
 			<div class="zeile">
-				<div class="inhalt">
-					<span class="etikett"
-						>Zweiter Faktor {#if leitung}<span class="marke pflicht">Pflicht für die Leitung</span
-							>{/if}</span
-					>
-					<span class="leise"
-						>Zusätzlich zum Passwort ein zweiter Nachweis beim Einloggen.{leitung
-							? ' Ein Passkey zählt als zweiter Faktor, ein Gerät bleibt 30 Tage gemerkt.'
-							: ''}</span
-					>
-				</div>
-				<GesperrtKnopf>Zweiten Faktor einrichten</GesperrtKnopf>
+				{#if server.konto}
+					<ZweiterFaktor email={server.konto} />
+				{:else}
+					<div class="inhalt">
+						<span class="etikett"
+							>Zweiter Faktor {#if leitung}<span class="marke pflicht">Pflicht für die Leitung</span
+								>{/if}</span
+						>
+						<span class="leise"
+							>Zusätzlich zum Passwort ein zweiter Nachweis beim Einloggen.{leitung
+								? ' Ein Passkey zählt als zweiter Faktor.'
+								: ''}</span
+						>
+					</div>
+					<GesperrtKnopf>Zweiten Faktor einrichten</GesperrtKnopf>
+				{/if}
 			</div>
 			<div class="zeile">
 				<span class="geraet" aria-hidden="true"><Icon name="shield-check" groesse={20} /></span>
