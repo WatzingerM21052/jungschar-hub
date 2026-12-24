@@ -64,6 +64,7 @@ it('0006 behält Gruppen, offene Anfragen, Einladungen und Sitzungen', async () 
 				gruppe: 'adler',
 				vorname: '',
 				nachname: '',
+				geburtsdatum: null,
 				erstellt: 7
 			}
 		]);

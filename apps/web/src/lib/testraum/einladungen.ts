@@ -34,6 +34,8 @@ export type Einladung = {
 	gruppenname: string;
 	/** Gilt die Einladung für ein bestimmtes Kind, sonst leer. */
 	kindname: string;
+	/** Mitglied ohne eingetragenes Geburtsdatum: Dann fragt die Seite danach. */
+	datumFehlt: boolean;
 	bis: number;
 };
 /** Beim Gruppen-Code: um wen es geht. */
@@ -47,8 +49,13 @@ export const einladungsLink = (seite: string, code: string): string => `${seite}
 
 export const einladungAnsehen = (code: string) =>
 	ruf<Einladung>('/ansehen', { code: codeAus(code) }, 'einladung');
-export const einladungAnnehmen = (code: string, als?: Als, kind?: KindName) =>
-	ruf<{ ok: true }>('/annehmen', { code: codeAus(code), als, ...kind }, 'einladung');
+export const einladungAnnehmen = (
+	code: string,
+	als?: Als,
+	kind?: KindName,
+	geburtsdatum?: string
+) =>
+	ruf<{ ok: true }>('/annehmen', { code: codeAus(code), als, ...kind, geburtsdatum }, 'einladung');
 
 export async function registrieren(d: {
 	code: string;
@@ -57,12 +64,21 @@ export async function registrieren(d: {
 	passwort: string;
 	als?: Als;
 	kind?: KindName;
+	geburtsdatum?: string;
 }): Promise<Exclude<Ergebnis, { art: 'code' }>> {
 	const neu = await neuesPasswort(d.passwort);
 	if (!neu) return { art: 'geraet' };
 	try {
-		const { name, als, kind } = d;
-		const daten = { code: codeAus(d.code), name, als, ...kind, email: emailForm(d.email), ...neu };
+		const { name, als, kind, geburtsdatum } = d;
+		const daten = {
+			code: codeAus(d.code),
+			name,
+			als,
+			...kind,
+			geburtsdatum,
+			email: emailForm(d.email),
+			...neu
+		};
 		const e = await auswerten(await post('/registrieren', daten, undefined, 'einladung'));
 		return e.art === 'code' ? { art: 'netz' } : e;
 	} catch {
@@ -90,6 +106,8 @@ export type Uebersicht = {
 		/** Name des Kindes bzw. Mitglieds; leer bei alten Anfragen. */
 		vorname: string;
 		nachname: string;
+		/** Eigene Angabe eines Mitglieds, bei Eltern leer. */
+		geburtsdatum: string | null;
 		name: string;
 		email: string;
 	}[];

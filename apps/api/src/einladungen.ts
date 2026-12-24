@@ -2,7 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { Hono, type Context } from 'hono';
 import { anschluss, EINLADUNG, versuchen, zuruecknehmen } from './bremse';
 import type { App } from './index';
-import { kindName } from './kinder';
+import { geburtstagForm, kindName } from './kinder';
 import { tagVor } from './kindrechte';
 import {
 	daten as datenAus,
@@ -90,6 +90,8 @@ type Gefunden = {
 	/** Gilt die Einladung für ein bestimmtes Kind? */
 	kind: string | null;
 	kindname: string;
+	/** Mitglied ohne eingetragenes Geburtsdatum: Dann muss die Person es angeben. */
+	datumFehlt: number;
 	bis: number;
 };
 const GILT = 'einloesung IS NULL AND bis > ?2';
@@ -117,7 +119,8 @@ async function suchen(c: Context<MitPfeffer>, eingabe: unknown): Promise<Gefunde
 		(await db
 			.prepare(
 				`SELECT e.pruefwert, e.raum, e.art, e.rolle, e.gruppe, coalesce(g.name, '') AS gruppenname, e.bis,
-					e.kind, coalesce(k.vorname, '') AS kindname
+					e.kind, coalesce(k.vorname, '') AS kindname,
+					(e.rolle = 'jugend' AND k.geburtsdatum IS NULL) AS datumFehlt
 				FROM einladungen e LEFT JOIN gruppen g ON g.id = e.gruppe LEFT JOIN kinder k ON k.id = e.kind
 				WHERE e.pruefwert = ?1 AND e.${GILT.replace(' AND ', ' AND e.')}`
 			)
@@ -138,6 +141,7 @@ function einloesen(
 	wer: string,
 	als: Als | null,
 	kind: KindName,
+	geburtsdatum: string | null,
 	jetzt: number
 ) {
 	const einloesung = crypto.randomUUID();
@@ -150,6 +154,13 @@ function einloesen(
 				.bind(e.pruefwert, jetzt, einloesung),
 			quelle: 'FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2',
 			werte: [e.pruefwert, einloesung] as const,
+			datum: db
+				.prepare(
+					`UPDATE kinder SET geburtsdatum = ?3, stand = stand + 1
+					WHERE ?3 IS NOT NULL AND ${DATUM_OFFEN}
+						AND id = (SELECT kind FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2 AND rolle = 'jugend')`
+				)
+				.bind(e.pruefwert, einloesung, geburtsdatum),
 			danach: db
 				.prepare(
 					e.kind
@@ -164,16 +175,26 @@ function einloesen(
 	const platz = `(SELECT count(*) FROM anfragen WHERE gruppe = einladungen.gruppe) < ${ANFRAGEN_HOECHSTENS}`;
 	return {
 		anspruch: null,
+		datum: null,
 		quelle: `FROM einladungen WHERE pruefwert = ?1 AND ${GILT} AND ${platz}`,
 		werte: [e.pruefwert, jetzt] as const,
 		danach: db
 			.prepare(
-				`INSERT OR IGNORE INTO anfragen (id, zugang, art, gruppe, erstellt, vorname, nachname)
-				SELECT ?3, ?4, ?5, gruppe, ?2, ?6, ?7 FROM einladungen
+				`INSERT OR IGNORE INTO anfragen (id, zugang, art, gruppe, erstellt, vorname, nachname, geburtsdatum)
+				SELECT ?3, ?4, ?5, gruppe, ?2, ?6, ?7, ?8 FROM einladungen
 				WHERE pruefwert = ?1 AND ${GILT} AND ${platz}
 					AND EXISTS (SELECT 1 FROM zugaenge WHERE id = ?4)`
 			)
-			.bind(e.pruefwert, jetzt, crypto.randomUUID(), wer, als, kind.vorname, kind.nachname)
+			.bind(
+				e.pruefwert,
+				jetzt,
+				crypto.randomUUID(),
+				wer,
+				als,
+				kind.vorname,
+				kind.nachname,
+				geburtsdatum
+			)
 	};
 }
 /** Mit Gruppen-Code sagt die Person selbst, ob sie Elternteil oder ab 14 selbst dabei ist. */
@@ -185,6 +206,26 @@ const kindAus = (d: Record<string, unknown>): KindName | null => {
 	const [vorname, nachname] = [kindName(d.vorname), kindName(d.nachname)];
 	return vorname && nachname ? { vorname, nachname } : null;
 };
+/**
+ * Das Geburtsdatum trägt ein Mitglied nur ein, solange keines da ist und keine
+ * Eltern verbunden sind: Mit „18“ könnte es sie sonst aussperren (Entscheidung 0011).
+ */
+const DATUM_OFFEN = `geburtsdatum IS NULL
+	AND NOT EXISTS (SELECT 1 FROM kind_konten x WHERE x.kind = kinder.id AND x.art = 'eltern')`;
+/**
+ * Wer sich selbst als Mitglied meldet, muss mindestens 14 sein. Eltern fragen
+ * wir nicht nach dem Alter. `null`: hier nicht nötig.
+ */
+function geburtstagAus(
+	e: Gefunden,
+	als: Als | null,
+	d: Record<string, unknown>
+): string | null | 'ungültig' | 'zu-jung' {
+	if (!(e.art === 'gruppe' ? als === 'jugend' : e.datumFehlt)) return null;
+	const tag = geburtstagForm(d.geburtsdatum);
+	if (!tag) return 'ungültig';
+	return tag > tagVor(14) ? 'zu-jung' : tag;
+}
 const OHNE_KIND: KindName = { vorname: '', nachname: '' };
 
 export const einladung = new Hono<MitPfeffer>();
@@ -193,8 +234,8 @@ einladung.use('*', klein, mitPfeffer);
 einladung.post('/ansehen', async (c) => {
 	const e = await suchen(c, (await daten(c)).code);
 	if (e instanceof Response) return e;
-	const { art, rolle, gruppenname, kindname, bis } = e;
-	return c.json({ art, rolle, gruppenname, kindname, bis });
+	const { art, rolle, gruppenname, kindname, datumFehlt, bis } = e;
+	return c.json({ art, rolle, gruppenname, kindname, datumFehlt: !!datumFehlt, bis });
 });
 
 einladung.post('/registrieren', async (c) => {
@@ -209,6 +250,9 @@ einladung.post('/registrieren', async (c) => {
 	const e = await suchen(c, d.code);
 	if (e instanceof Response) return e;
 	if (e.art === 'gruppe' && !(als && kind)) return c.json({ fehler: 'ungültig' }, 400);
+	const tag = geburtstagAus(e, als, d);
+	if (tag === 'ungültig') return c.json({ fehler: tag }, 400);
+	if (tag === 'zu-jung') return c.json({ fehler: tag }, 409);
 
 	const db = c.env.DB;
 	const vergeben = () => db.prepare('SELECT 1 FROM zugaenge WHERE email = ?1').bind(email).first();
@@ -216,7 +260,7 @@ einladung.post('/registrieren', async (c) => {
 	const jetzt = Date.now();
 	const id = crypto.randomUUID();
 	const wert = alsBase64(await pruefwert(c.get('pfeffer'), id, schluessel));
-	const s = einloesen(db, e, id, als, kind ?? OHNE_KIND, jetzt);
+	const s = einloesen(db, e, id, als, kind ?? OHNE_KIND, tag, jetzt);
 	const konto = db
 		.prepare(
 			`INSERT INTO zugaenge (id, email, name, raum, salz, verfahren, pruefwert, pfeffer, erstellt)
@@ -235,7 +279,12 @@ einladung.post('/registrieren', async (c) => {
 		);
 	try {
 		// Ein Zug: Scheitert das Konto an der E-Mail, bleibt auch die Einladung unverbraucht.
-		await db.batch([...(s.anspruch ? [s.anspruch] : []), konto, s.danach]);
+		await db.batch([
+			...(s.anspruch ? [s.anspruch] : []),
+			konto,
+			...(s.datum ? [s.datum] : []),
+			s.danach
+		]);
 	} catch (fehler) {
 		if (await vergeben()) return c.json({ fehler: 'email-vergeben' }, 409);
 		throw fehler;
@@ -258,6 +307,9 @@ einladung.post('/annehmen', async (c) => {
 	const als = alsAus(d.als);
 	const kind = kindAus(d);
 	if (e.art === 'gruppe' && !(als && kind)) return c.json({ fehler: 'ungültig' }, 400);
+	const tag = geburtstagAus(e, als, d);
+	if (tag === 'ungültig') return c.json({ fehler: tag }, 400);
+	if (tag === 'zu-jung') return c.json({ fehler: tag }, 409);
 	const db = c.env.DB;
 	const schon = await db
 		.prepare(
@@ -277,8 +329,12 @@ einladung.post('/annehmen', async (c) => {
 		)
 		.first();
 	if (schon) return c.json({ fehler: 'schon-dabei' }, 409);
-	const s = einloesen(db, e, z.id, als, kind ?? OHNE_KIND, Date.now());
-	const r = await db.batch([...(s.anspruch ? [s.anspruch] : []), s.danach]);
+	const s = einloesen(db, e, z.id, als, kind ?? OHNE_KIND, tag, Date.now());
+	const r = await db.batch([
+		...(s.anspruch ? [s.anspruch] : []),
+		...(s.datum ? [s.datum] : []),
+		s.danach
+	]);
 	return r.at(-1)!.meta.changes
 		? c.json({ ok: true })
 		: c.json({ fehler: 'einladung-ungueltig' }, 404);
@@ -324,7 +380,7 @@ leitung.get('/', async (c) => {
 			.all(),
 		db
 			.prepare(
-				`SELECT a.id, a.art, a.gruppe, a.erstellt, a.vorname, a.nachname, z.name, z.email FROM anfragen a
+				`SELECT a.id, a.art, a.gruppe, a.erstellt, a.vorname, a.nachname, a.geburtsdatum, z.name, z.email FROM anfragen a
 				JOIN zugaenge z ON z.id = a.zugang
 				WHERE z.raum = ?1 AND a.gruppe IN (SELECT value FROM json_each(?2))
 				ORDER BY a.erstellt LIMIT 300`
@@ -535,8 +591,8 @@ leitung.post('/anfrage', async (c) => {
 			? [
 					db
 						.prepare(
-							`INSERT INTO kinder (id, raum, vorname, nachname, erstellt)
-							SELECT ?2, ?3, vorname, nachname, ?4 FROM anfragen WHERE id = ?1`
+							`INSERT INTO kinder (id, raum, vorname, nachname, geburtsdatum, erstellt)
+							SELECT ?2, ?3, vorname, nachname, geburtsdatum, ?4 FROM anfragen WHERE id = ?1`
 						)
 						.bind(id, kind, raum, jetzt),
 					db
@@ -545,7 +601,15 @@ leitung.post('/anfrage', async (c) => {
 						)
 						.bind(id, kind)
 				]
-			: [];
+			: [
+					db
+						.prepare(
+							`UPDATE kinder SET geburtsdatum = (SELECT geburtsdatum FROM anfragen WHERE id = ?1), stand = stand + 1
+							WHERE id = ?2 AND ${DATUM_OFFEN}
+								AND EXISTS (SELECT 1 FROM anfragen WHERE id = ?1 AND geburtsdatum IS NOT NULL)`
+						)
+						.bind(id, kind)
+				];
 	await db.batch([
 		...neu,
 		db

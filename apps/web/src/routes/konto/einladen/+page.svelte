@@ -26,6 +26,8 @@
 		type Uebersicht
 	} from '#lib/testraum/einladungen.ts';
 	import { kinderHolen, name as kindName, type EchtesKind } from '#lib/testraum/kinder.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import { faktorHolen, fehlerText, type RollenArt } from '#lib/testraum/konto.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
@@ -144,11 +146,27 @@
 
 	type Anfrage = Uebersicht['anfragen'][number];
 	const wer = (a: Anfrage) => `${a.vorname} ${a.nachname}`.trim();
-	/** Bestätigen verbindet das Konto mit einem Kind: neu anlegen oder ausdrücklich eines wählen. */
-	const NEU = 'neu';
+	const heute = tagSchluessel(new Date());
+	const alter = (a: Anfrage) => (a.geburtsdatum ? alterAm(a.geburtsdatum, heute) : undefined);
+	const geboren = (tag: string) =>
+		new Date(`${tag}T12:00`).toLocaleDateString('de-AT', {
+			day: 'numeric',
+			month: 'long',
+			year: 'numeric'
+		});
 	let bestaetigen = $state<Anfrage>();
 	let bestaetigenOffen = $state(false);
 	let zuKind = $state('');
+	/** Die Leitung kennt das Kind schon mit einem anderen Geburtsdatum. */
+	const anderesDatum = $derived(
+		bestaetigen?.geburtsdatum
+			? kinder.find(
+					(k) => k.id === zuKind && k.geburtsdatum && k.geburtsdatum !== bestaetigen!.geburtsdatum
+				)?.geburtsdatum
+			: undefined
+	);
+	/** Bestätigen verbindet das Konto mit einem Kind: neu anlegen oder ausdrücklich eines wählen. */
+	const NEU = 'neu';
 	const ausGruppe = $derived(
 		kinder.filter((k) => bestaetigen && k.gruppen.includes(bestaetigen.gruppe))
 	);
@@ -244,7 +262,7 @@
 								<span class="leise"
 									>{a.art === 'eltern' && wer(a) ? `Elternteil von ${wer(a)}` : ROLLE_TEXT[a.art]}, {gruppenname(
 										a.gruppe
-									)}</span
+									)}{a.geburtsdatum ? `, ${alter(a)} Jahre` : ''}</span
 								>
 							</div>
 							<div class="knoepfe">
@@ -496,6 +514,20 @@
 					onwahl={(w) => (zuKind = w)}
 				/>
 			</div>
+			{#if bestaetigen.geburtsdatum}
+				<p>
+					Geboren am {geboren(bestaetigen.geburtsdatum)}, also {alter(bestaetigen)} Jahre. Das hat die
+					Person selbst angegeben.
+					{#if (alter(bestaetigen) ?? 0) >= 18}Ab 18 entscheidet sie allein, verbundene Eltern sehen
+						dann nichts mehr.{/if}
+				</p>
+			{/if}
+			{#if anderesDatum}
+				<p class="warnung">
+					Bei diesem Mitglied steht der {geboren(anderesDatum)}. Das bleibt so. Frag im Zweifel
+					nach.
+				</p>
+			{/if}
 			{#if gleicherName(bestaetigen)}
 				<p class="leise">Diesen Namen gibt es in der Gruppe schon. Ist es dasselbe Kind?</p>
 			{/if}
@@ -636,6 +668,10 @@
 	.feld label {
 		font-weight: 700;
 		font-size: var(--text-mittel);
+	}
+	.warnung {
+		color: var(--warnung);
+		font-weight: 700;
 	}
 	.waehlen {
 		display: flex;

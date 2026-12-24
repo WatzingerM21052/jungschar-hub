@@ -18,6 +18,7 @@ Der Testraum vertraut dem Gerät und kennt keine Rechte. Für eingeladene Konten
 - **Jede Aktion hat eine eigene Adresse** und nimmt nur die Felder an, die sie kennt. Ein ganzes Kind lässt sich nie überschreiben. Ein `stand` je Datensatz verhindert, dass eine alte Fassung eine neuere ersetzt.
 - **Die Notfallkarte liegt getrennt und verschlüsselt** (AES-256-GCM, Schlüssel aus `PFEFFER`, an das Kind gebunden). Die Familie füllt sie aus, nur mit Einwilligung. Ein Widerruf löscht sie sofort. Jeder Blick der Leitung steht im Protokoll, auch der des Admins (Prüfliste V1).
 - **Einladungen gelten für ein bestimmtes Kind.** Beim Gruppen-Code nennt die Familie den Namen, und die Leitung legt das Kind an oder wählt ausdrücklich eines aus ihrer Gruppe. Der Server ordnet nie über den Namen zu.
+- **Nach dem Geburtsdatum fragen wir nur Mitglieder, die sich selbst anmelden.** Unter 14 lehnt der Server ab, ab 18 entscheidet das Mitglied allein. Eltern fragen wir nicht. Das Datum ist eine eigene Angabe: Die Leitung sieht es vor dem Bestätigen. Es überschreibt nie ein eingetragenes Datum und gilt nicht, wenn schon Eltern verbunden sind.
 
 - **In der App bleiben beide Welten getrennt.** Echte Kinder stehen nur auf `/konto/gruppen` und `/konto/kinder`, kommen nie in den Demo-Speicher und werden nicht am Gerät gespeichert. Der Rest der App bleibt die gekennzeichnete Testversion, bis der jeweilige Bereich am Server ist.
 

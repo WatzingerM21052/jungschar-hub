@@ -371,7 +371,7 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 			'Jemand anderes hat das gerade geändert. Schließ das Fenster und schau dir den neuen Stand an.',
 		'einwilligung-fehlt': 'Ohne deine Einwilligung wird nichts gespeichert.',
 		'kind-waehlen': 'Bitte wähle, um welches Kind es geht.',
-		'zu-jung': 'Ein eigenes Konto gibt es erst ab 14 Jahren.',
+		'zu-jung': 'Ein eigenes Konto gibt es erst ab 14 Jahren. Bis dahin machen das die Eltern.',
 		'schon-verbunden': 'Dieses Mitglied hat schon ein eigenes Konto.',
 		'passkey-noetig':
 			'Für dieses Konto gibt es schon einen Passkey. Logg dich zuerst damit ein, dann geht es.',

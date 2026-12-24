@@ -632,7 +632,32 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await c.getByRole('button', { name: 'Einladung annehmen' }).click();
 	await expect(c.getByText(/^(Ida|Max), Adler: wartet auf Bestätigung$/)).toHaveCount(2);
 
+	// Mitglied ab 14: Name nur einmal, dafür mit Geburtsdatum. Zu jung geht nicht.
+	const vorJahren = (n: number) => `${new Date().getFullYear() - n}-01-01`;
+	await c.goto('/einladung');
+	await c.getByLabel('Code oder Link').fill(kurz);
+	await c.getByRole('button', { name: 'Weiter' }).click();
+	await expect(c.getByLabel('Dein Geburtsdatum')).toHaveCount(0);
+	await c.getByRole('radio', { name: 'Mitglied ab 14' }).click();
+	await expect(c.getByLabel('Dein Name')).toHaveCount(0);
+	await c.getByLabel('Dein Vorname').fill('Eva');
+	await c.getByLabel('Dein Nachname').fill('Echt');
+	await c.getByLabel('Dein Geburtsdatum').fill(vorJahren(12));
+	await c.getByRole('button', { name: 'Einladung annehmen' }).click();
+	await expect(c.getByText(/erst ab 14 Jahren\. Bitte deine Eltern/)).toBeVisible();
+	await c.getByLabel('Dein Geburtsdatum').fill(vorJahren(20));
+	await c.getByRole('button', { name: 'Einladung annehmen' }).click();
+	await expect(c.getByText('Eva, Adler: wartet auf Bestätigung')).toBeVisible();
+
 	await b.reload();
+	await b.getByRole('button', { name: 'Bestätigen: Eva für Eva Echt' }).click();
+	await expect(b.getByRole('dialog', { name: 'Anfrage bestätigen' })).toContainText(
+		'also 20 Jahre'
+	);
+	await b.keyboard.press('Escape');
+	await b.getByRole('button', { name: 'Ablehnen: Eva für Eva Echt' }).click();
+	await b.getByRole('dialog').getByRole('button', { name: 'Ablehnen' }).click();
+	await expect(b.getByRole('button', { name: 'Ablehnen: Eva für Eva Echt' })).toHaveCount(0);
 	const bestaetigen = b.getByRole('dialog', { name: 'Anfrage bestätigen' });
 	await b.getByRole('button', { name: 'Bestätigen: Eva für Max Echt' }).click();
 	await bestaetigen.getByRole('button', { name: 'Bestätigen' }).click();

@@ -612,6 +612,62 @@ describe('Einladung für ein Kind', () => {
 		expect(await zahl("kind_konten WHERE kind = 'gross'")).toBe(1);
 	});
 
+	it('fragt Mitglieder ohne Geburtsdatum danach und trägt es ein, aber nie unter 14', async () => {
+		await kind('ohne', ['fuechse']);
+		await db.prepare("UPDATE kinder SET geburtsdatum = NULL WHERE id = 'ohne'").run();
+		const code = (await link(w.gl, 'ohne', 'jugend')).d.code;
+		expect((await annehmen(w.ohneRolle, code)).status).toBe(400);
+		const jung = await annehmen(w.ohneRolle, code, { geburtsdatum: tagVor(13) });
+		expect([jung.status, jung.d.fehler]).toEqual([409, 'zu-jung']);
+		expect((await annehmen(w.ohneRolle, code, { geburtsdatum: tagVor(15) })).status).toBe(200);
+		expect(await zahl(`kinder WHERE id = 'ohne' AND geburtsdatum = '${tagVor(15)}'`)).toBe(1);
+	});
+	it('Gruppen-Code als Mitglied: Datum ist Pflicht, die Leitung sieht es, das neue Kind bekommt es', async () => {
+		const code = (await w.gl.ruf('/api/leitung/gruppencode', { gruppe: 'fuechse' })).d.code;
+		const d = { als: 'jugend', vorname: 'Gero', nachname: 'Neu' };
+		expect((await annehmen(w.ohneRolle, code, d)).status).toBe(400);
+		expect((await annehmen(w.ohneRolle, code, { ...d, geburtsdatum: tagVor(13) })).d.fehler).toBe(
+			'zu-jung'
+		);
+		expect((await annehmen(w.ohneRolle, code, { ...d, geburtsdatum: tagVor(18) })).status).toBe(
+			200
+		);
+		const a = (await w.gl.ruf('/api/leitung')).d.anfragen.find(
+			(x: { vorname: string }) => x.vorname === 'Gero'
+		);
+		expect(a.geburtsdatum).toBe(tagVor(18));
+		await w.gl.ruf('/api/leitung/anfrage', { id: a.id, annehmen: true });
+		expect(await zahl(`kinder WHERE vorname = 'Gero' AND geburtsdatum = '${tagVor(18)}'`)).toBe(1);
+	});
+	it('die eigene Angabe überschreibt nie ein Datum und sperrt keine verbundenen Eltern aus', async () => {
+		for (const [id, geboren] of [
+			['mitdatum', tagVor(15)],
+			['miteltern', null]
+		] as const) {
+			await kind(id, ['fuechse']);
+			await db.prepare('UPDATE kinder SET geburtsdatum = ?2 WHERE id = ?1').bind(id, geboren).run();
+		}
+		await annehmen(w.andereMutter, (await link(w.gl, 'miteltern')).d.code);
+		for (const id of ['mitdatum', 'miteltern']) {
+			const code = (await w.gl.ruf('/api/leitung/gruppencode', { gruppe: 'fuechse' })).d.code;
+			await annehmen(w.ohneRolle, code, {
+				als: 'jugend',
+				vorname: id,
+				nachname: 'Neu',
+				geburtsdatum: tagVor(18)
+			});
+			const a = (await w.gl.ruf('/api/leitung')).d.anfragen.find(
+				(x: { vorname: string }) => x.vorname === id
+			);
+			expect(
+				(await w.gl.ruf('/api/leitung/anfrage', { id: a.id, annehmen: true, kind: id })).status
+			).toBe(200);
+		}
+		expect(await zahl(`kinder WHERE id = 'mitdatum' AND geburtsdatum = '${tagVor(15)}'`)).toBe(1);
+		expect(await zahl("kinder WHERE id = 'miteltern' AND geburtsdatum IS NULL")).toBe(1);
+		expect(await meine(w.andereMutter)).toContain('miteltern');
+	});
+
 	const anfragen = async (vorname: string) => {
 		const code = (await w.gl.ruf('/api/leitung/gruppencode', { gruppe: 'fuechse' })).d.code;
 		const r = await annehmen(w.ohneRolle, code, {
