@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
 	import type { Spiel } from '#lib/demo/spiele.ts';
+	import { spielszene } from '#lib/spielszene.ts';
 	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 	import { laubbaum, nachtTon, tanne, zufall } from '#lib/landschaft/kit.ts';
 
@@ -9,7 +11,7 @@
 	 * Drinnen: Gruppenraum mit Fenster und Wimpelkette. Draußen: Wiese mit
 	 * Sonne und Bäumen. Abends: Dämmerung mit Mond und Laternen. Die ID
 	 * verschiebt Sonne, Fenster, Bäume und Gegenstand, damit jede Karte anders
-	 * aussieht; `motiv` legt den Gegenstand drinnen fest. Die Tageszeit-Ebene
+	 * aussieht. Davor steht die Kindergruppe aus `spielszene` (24.12.). Die Tageszeit-Ebene
 	 * färbt mit (wie bei den Szenen).
 	 *
 	 * `breit` (Kopf der Detailseite, randlos): größerer Ausschnitt, damit die
@@ -25,7 +27,7 @@
 		breit = false,
 		tag = false
 	}: {
-		spiel: Pick<Spiel, 'id' | 'ort' | 'abends' | 'motiv'>;
+		spiel: Pick<Spiel, 'id' | 'ort' | 'abends' | 'motiv'> & Partial<Pick<Spiel, 'titel' | 'kurz'>>;
 		breit?: boolean;
 		/** Immer die helle Fassung, auch im Dunkelmodus (Papier). */
 		tag?: boolean;
@@ -75,7 +77,6 @@
 	const TEPPICH = ['#8fb0b8', '#c98f74', '#9fb98a'];
 	/* Bretterfugen der Wandtäfelung. */
 	const TAEFELUNG = Array.from({ length: 82 }, (_, i) => `M${-480 + i * 16} 78v23`).join('');
-	const MOTIVE = ['ball', 'zeichnen', 'karten', 'sessel'] as const;
 	const wand = $derived(WAENDE[v(6, 4)]);
 	const fensterX = $derived(30 + v(1, 5) * 34);
 	/* Einrichtung weicht dem Fenster aus: Regal und Zeichnungen auf der freien Seite. */
@@ -94,7 +95,6 @@
 	);
 	const pflanzeX = $derived(breit ? fensterX + 236 : fensterLinks ? 14 : 22);
 	const garderobeX = $derived(fensterX - 94);
-	const ding = $derived(spiel.motiv ? MOTIVE.indexOf(spiel.motiv) : v(3, 4));
 	const wimpelZahl = $derived(Math.ceil((R - L) / 28) + 1);
 	/* Beim Jungscharheim bleibt die Sonne links vom Dach. */
 	const sonneX = $derived(40 + v(1, 6) * (spiel.ort === 'beides' ? 24 : 40));
@@ -118,6 +118,7 @@
 			y: 98 - (i % 2) * 6
 		}))
 	);
+	const szene = $derived(spielszene(spiel));
 	const mondX = $derived(250 - v(1, 4) * 20);
 
 	/*
@@ -390,115 +391,6 @@
 				opacity=".14"
 			/>
 		{/each}
-		{#if ding === 0}
-			<g transform="translate({230 - v(4, 4) * 20} 98)">
-				<ellipse cx="2" cy="11.5" rx="13" ry="2.4" fill="#3a2508" opacity=".28" />
-				<circle r="11" fill={f('#b8312f', 1)} />
-				<path d="M-11 0q11 5 22 0" fill="none" stroke={f('#fff', 1)} stroke-width="3" />
-				<path
-					d="M0 -11q-6 11 0 22M-8 -7.5q8 5 16 0"
-					fill="none"
-					stroke={f('#8c1f1c', 1)}
-					stroke-width=".8"
-				/>
-				<path d="M8 -7.5A11 11 0 0 1 -5 9.8A13 13 0 0 0 8 -7.5z" fill="#2b0f0c" opacity=".22" />
-				<path
-					d="M-7 -5q2 -3.5 5 -4"
-					fill="none"
-					stroke="#fff"
-					stroke-width="1.6"
-					stroke-linecap="round"
-					opacity=".7"
-				/>
-			</g>
-		{:else if ding === 1}
-			<rect
-				x="200"
-				y="74"
-				width="54"
-				height="34"
-				rx="3"
-				fill={f('#fff', 1)}
-				stroke={f('#d9cdb1', 1)}
-			/>
-			<path
-				d="M208 84 q10 -8 20 0 t18 0 M208 96 h30"
-				stroke={f('#019aaa', 1)}
-				stroke-width="2"
-				fill="none"
-			/>
-			<path d="M201.5 107h51" stroke={f('#c9b98c', 1)} stroke-width="1.4" />
-			<circle cx="246" cy="98" r="3.5" fill={f('#fdc638', 1)} />
-			<!-- Buntstift am Blatt -->
-			<g transform="translate(243 92) rotate(-38)">
-				<path d="M0 -1.8h20v3.6h-20z" fill={f('#b8312f', 1)} />
-				<path d="M0 -1.8h20v1.2h-20z" fill="#fff" opacity=".3" />
-				<path d="M0 -1.8l-5 1.8 5 1.8z" fill={f('#ecd0a0', 1)} />
-				<path d="M-3.4 -.6l-1.6 .6 1.6 .6z" fill={f('#8c1f1c', 1)} />
-			</g>
-		{:else if ding === 2}
-			<!-- Tisch mit Spielkarten -->
-			<rect x="190" y="84" width="74" height="6" rx="2" fill={f('#a17d49', 1)} />
-			<rect x="196" y="90" width="4" height="16" fill={f('#8a6a3c', 1)} />
-			<rect x="254" y="90" width="4" height="16" fill={f('#8a6a3c', 1)} />
-			<rect
-				x="206"
-				y="70"
-				width="14"
-				height="20"
-				rx="2"
-				fill={f('#fff', 1)}
-				stroke={f('#d9cdb1', 1)}
-				transform="rotate(-12 213 80)"
-			/>
-			<rect
-				x="222"
-				y="69"
-				width="14"
-				height="20"
-				rx="2"
-				fill={f('#fff', 1)}
-				stroke={f('#d9cdb1', 1)}
-			/>
-			<rect
-				x="238"
-				y="70"
-				width="14"
-				height="20"
-				rx="2"
-				fill={f('#fff', 1)}
-				stroke={f('#d9cdb1', 1)}
-				transform="rotate(12 245 80)"
-			/>
-			<circle cx="229" cy="79" r="3" fill={f('#b8312f', 1)} />
-			<path
-				d="M225 72.5h0M233 86h0M210 75h0M248 75h0"
-				stroke={f('#b8312f', 1)}
-				stroke-width="1.8"
-				stroke-linecap="round"
-			/>
-			<path d="M192 85.5h70" stroke={f('#d2b27b', 1)} stroke-width=".9" />
-			<ellipse cx="227" cy="107" rx="36" ry="2.2" fill="#3a2508" opacity=".2" />
-		{:else}
-			<!-- Sesselkreis -->
-			<g fill={f('#a17d49', 1)}>
-				{#each breit ? [120, 166, 226, 272, 318] : [180, 226] as x (x)}
-					<rect {x} y="86" width="16" height="4" rx="2" />
-					<rect x={x + 2} y="90" width="2" height="16" />
-					<rect x={x + 12} y="90" width="2" height="16" />
-					<!-- Lehne mit Sprossen, Querstrebe und Lichtkante -->
-					<path
-						d="M{x + 1.5} 86V69.5a2 2 0 0 1 2 -2h9a2 2 0 0 1 2 2V86M{x + 2} 74h12M{x + 2} 79h12M{x +
-							3} 99h10"
-						fill="none"
-						stroke={f('#a17d49', 1)}
-						stroke-width="1.7"
-					/>
-					<path d="M{x + 1} 86.7h14" stroke={f('#d2b27b', 1)} stroke-width=".9" />
-					<ellipse cx={x + 8} cy="106.5" rx="10" ry="1.6" fill="#3a2508" opacity=".2" />
-				{/each}
-			</g>
-		{/if}
 	{:else if art === 'abends'}
 		<rect
 			x="-480"
@@ -711,6 +603,16 @@
 	{/if}
 	<!-- Tageszeit-Ebene (Paket 2): leichter Farbton je nach Uhrzeit. -->
 	<rect class="ton" x="-480" y="-100" width="1300" height="500" />
+	<!-- Die Kinder: Mitte bei 160. Im Kopf der Spielseite weichen sie der Titelkarte aus. -->
+	<g class={{ frei: breit && !tag }}>
+		<image
+			class:nachts={(nacht || art === 'abends') && art !== 'drinnen'}
+			class:abendraum={nacht && art === 'drinnen'}
+			href={asset(`bilder/spiele/${szene}.svg`)}
+			width="320"
+			height="140"
+		/>
+	</g>
 </svg>
 
 <style>
@@ -727,6 +629,22 @@
 	/* Im Dunkeln malt das Bild seine Nacht selbst, kein Schleier darüber. */
 	:global([data-modus='dunkel']) .ton {
 		opacity: 0;
+	}
+	/* Titelkarte: am PC links unten, bis 1023 px unter dem Bild. */
+	.frei {
+		transform: translate(22px, 40px) scale(0.62);
+	}
+	@media (min-width: 1024px) {
+		.frei {
+			transform: translate(180px, 44px) scale(0.78);
+		}
+	}
+	/* Kinder bei Nacht: im Mondlicht kühler und dunkler, aber klar zu erkennen. */
+	.nachts {
+		filter: brightness(0.78) saturate(0.85);
+	}
+	.abendraum {
+		filter: brightness(0.86);
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.schein {

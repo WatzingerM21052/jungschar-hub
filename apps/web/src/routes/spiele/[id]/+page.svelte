@@ -320,7 +320,7 @@
 		margin: 0 auto 72px;
 	}
 	.held-glas {
-		max-width: 720px;
+		max-width: min(720px, 54%);
 		box-sizing: border-box;
 		display: grid;
 		gap: var(--abstand-2);
@@ -369,23 +369,34 @@
 		background: var(--hinweis);
 		color: var(--auf-hinweis);
 	}
-	@media (max-width: 559px) {
+	@media (max-width: 1023px) {
 		/* Das Bild sitzt oben als Streifen, die Glastafel beginnt darunter: So sieht man
-		   die Szene samt Jungscharheim auch am Handy (User 23.12.). */
+		   die Szene samt Kindern auch am Handy und Tablet (User 23.12.). */
 		.held {
 			min-height: 0;
 		}
 		.held-bild {
 			bottom: auto;
-			height: 230px;
+			height: 330px;
 			mask-image: linear-gradient(to bottom, #000 66%, transparent);
+		}
+		.held-glas {
+			max-width: none;
+		}
+		.held-innen {
+			margin-top: 158px;
+			margin-bottom: 48px;
+		}
+	}
+	@media (max-width: 559px) {
+		.held-bild {
+			height: 230px;
 		}
 		.held-glas {
 			padding: var(--abstand-3) var(--abstand-4) var(--abstand-4);
 		}
 		.held-innen {
 			margin-top: 86px;
-			margin-bottom: 48px;
 		}
 	}
 	/* Auftritt: Bild zieht sich leicht zurück, die Glasfläche steigt auf. */

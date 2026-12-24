@@ -185,7 +185,7 @@
 				<span class="matte" aria-hidden="true"><span></span><span></span></span>
 			</div>
 
-			<div class="fuss">
+			<div class="fuss" hidden={w.blaetter.length < 2}>
 				<PassUmblaettern
 					blaetter={w.blaetter}
 					index={w.index}

@@ -33,8 +33,11 @@ export function mische(a, b, t) {
 /* Vorlagen: Bäume werden je Farbe und Größenklasse in wenigen Spielarten einmal
    gezeichnet und mit <use> gesetzt. `svg()` schreibt sie in die Datei. */
 let vorlagen = new Map();
+let hoechstens = 5;
+/** Weniger Spielarten je Baum: hält kleine Bilder leicht. */
+export const spielartenHoechstens = (n) => (hoechstens = n);
 function setze(art, x, y, h, klasse, farben, zeichne, spielarten = 5) {
-	const wahl = Math.abs(Math.round(x * 7 + y * 13)) % spielarten;
+	const wahl = Math.abs(Math.round(x * 7 + y * 13)) % Math.min(spielarten, hoechstens);
 	const schluessel = [art, klasse, wahl, ...farben].join();
 	if (!vorlagen.has(schluessel)) {
 		const id = `t${vorlagen.size}`;
@@ -438,12 +441,12 @@ export function wasserfein(oben, unten, von, bis, z, dichte = 1, spiegel = '#2f6
 export function wolke(x, y, s, deck = 1) {
 	return `<path transform="translate(${x} ${y}) scale(${s})" d="M-92 24c-24 0-26-30-2-32 0-24 30-32 44-17 11-28 55-32 67-4 21-13 47 0 45 21 28-2 32 32 4 32z" fill="url(#wolke)" opacity="${deck}"/>`;
 }
-export const svg = (h, inhalt, defs = '') => {
+export const svg = (h, inhalt, defs = '', b = B) => {
 	const alle = defs + [...werkstoffe].map((a) => `<pattern id="w-${a}" patternUnits="userSpaceOnUse" width="${WERKSTOFF[a][0]}">${WERKSTOFF[a][1]}</pattern>`).join('') + [...vorlagen.values()].map((v) => `<g id="${v.id}">${v.bild}</g>`).join('');
 	vorlagen = new Map();
 	kanteNr = 0;
 	werkstoffe = new Set();
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B} ${h}" width="${B}" height="${h}">${alle ? `<defs>${alle}</defs>` : ''}${inhalt}</svg>\n`;
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${b} ${h}" width="${b}" height="${h}">${alle ? `<defs>${alle}</defs>` : ''}${inhalt}</svg>\n`;
 };
 
 export function pfadBand(oben, unten) {
