@@ -174,7 +174,7 @@
 	titel={schritt === 'fertig' ? 'Geschafft!' : 'Einladung annehmen'}
 	untertitel={schritt === 'fertig'
 		? einladung?.art === 'gruppe'
-			? 'Deine Anfrage ist da. Die Leitung der Gruppe bestätigt sie noch.'
+			? 'Deine Anfrage ist da. Die Leitung der Gruppe bestätigt sie noch. Ohne Antwort wird sie nach 30 Tagen gelöscht.'
 			: 'Dein Konto ist bereit.'
 		: 'Mit einem Link oder Code von eurer Jungschar.'}
 />

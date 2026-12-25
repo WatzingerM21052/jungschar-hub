@@ -5,6 +5,7 @@
 	import Bestaetigen from '#lib/components/konto/Bestaetigen.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -28,6 +29,7 @@
 		zurueckziehen,
 		type Uebersicht
 	} from '#lib/testraum/einladungen.ts';
+	import { ablaufText, ANFRAGE_TAGE, zumSelbenKind } from '#lib/testraum/anfragen.ts';
 	import { kinderHolen, name as kindName, type EchtesKind } from '#lib/testraum/kinder.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
@@ -178,6 +180,9 @@
 	const ausGruppe = $derived(
 		kinder.filter((k) => bestaetigen && k.gruppen.includes(bestaetigen.gruppe))
 	);
+	const weitereZu = $derived(
+		bestaetigen && daten ? zumSelbenKind(bestaetigen, daten.anfragen) : []
+	);
 	const gleicherName = (a: Anfrage) =>
 		kinder.some((k) => k.gruppen.includes(a.gruppe) && klein(kindName(k)) === klein(wer(a)));
 	function bestaetigenOeffnen(a: Anfrage) {
@@ -280,8 +285,11 @@
 		{#if daten.anfragen.length}
 			<section class="karte" aria-labelledby="t-anfragen">
 				<h2 id="t-anfragen">Anfragen</h2>
+				<p class="leise">Ohne Antwort werden sie nach {ANFRAGE_TAGE} Tagen gelöscht.</p>
 				<ul class="liste">
 					{#each daten.anfragen as a (a.id)}
+						{@const weitere = zumSelbenKind(a, daten.anfragen)}
+						{@const ablauf = ablaufText(a.erstellt)}
 						<li>
 							<div class="inhalt">
 								<strong>{a.name}</strong>
@@ -291,6 +299,16 @@
 										a.gruppe
 									)}{a.geburtsdatum ? `, ${alter(a)} Jahre` : ''}</span
 								>
+								{#if weitere.length}
+									<span class="auch"
+										><Icon name="users" groesse={16} /> Auch angefragt von {weitere
+											.map((x) => x.name)
+											.join(', ')}</span
+									>
+								{/if}
+								{#if ablauf}
+									<span class="auch"><Icon name="clock" groesse={16} /> {ablauf}</span>
+								{/if}
 							</div>
 							<div class="knoepfe">
 								<Knopf
@@ -563,6 +581,12 @@
 					nach.
 				</p>
 			{/if}
+			{#if weitereZu.length}
+				<p class="leise">
+					Zu diesem Namen gibt es noch eine Anfrage von {weitereZu.map((x) => x.name).join(', ')}.
+					Ist es dasselbe Kind, wähl es dort danach unter „Gibt es schon“ aus.
+				</p>
+			{/if}
 			{#if gleicherName(bestaetigen)}
 				<p class="leise">Diesen Namen gibt es in der Gruppe schon. Ist es dieselbe Person?</p>
 			{/if}
@@ -675,6 +699,19 @@
 	p {
 		margin: 0;
 		line-height: 1.5;
+	}
+	.auch {
+		display: flex;
+		align-items: flex-start;
+		gap: 6px;
+		font-size: var(--text-mittel);
+		font-weight: 700;
+		line-height: 1.45;
+		overflow-wrap: anywhere;
+	}
+	.auch :global(svg) {
+		flex: none;
+		margin-top: 0.2em;
 	}
 	.leise {
 		color: var(--text-leise);
