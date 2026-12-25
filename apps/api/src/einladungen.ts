@@ -691,6 +691,8 @@ leitung.post('/passwort-link', async (c) => {
  */
 const NOCH_ADMIN = "EXISTS (SELECT 1 FROM rollen WHERE zugang = ?3 AND art = 'admin')";
 
+const KEIN_ADMIN = "NOT EXISTS (SELECT 1 FROM rollen WHERE zugang = ?1 AND art = 'admin')";
+
 /** Admin-Rechte geben oder nehmen (Entscheidung 0014), nie sich selbst und nie über Bereiche hinweg. */
 leitung.post('/admin', async (c) => {
 	if (!istAdmin(c.get('rollen'))) return nein(c);
@@ -737,7 +739,16 @@ leitung.post('/admin', async (c) => {
 				r.z.id,
 				an ? 'admin-gegeben' : 'admin-entzogen',
 				jetzt
+			),
+		// Was nur ein Admin ausstellen darf, gilt ohne Adminrechte nicht weiter.
+		// Steht nach dem Protokoll, weil `changes()` dort die Rolle meint.
+		db.prepare(`DELETE FROM passwort_links WHERE von = ?1 AND ${KEIN_ADMIN}`).bind(id),
+		db
+			.prepare(
+				`DELETE FROM einladungen WHERE von = ?1 AND einloesung IS NULL
+					AND rolle IN ('verantwortlich', 'gl', 'minis') AND ${KEIN_ADMIN}`
 			)
+			.bind(id)
 	]);
 	return neu.meta.changes ? c.json({ ok: true }) : nein(c);
 });

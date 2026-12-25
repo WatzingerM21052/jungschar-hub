@@ -127,6 +127,9 @@
 	const mitHimmel = $derived(
 		!(page.route.id === '/' && demo.rolle !== 'leitung') && page.route.id !== '/mehr/pass'
 	);
+	const nurFormular = $derived(
+		['/einrichten', '/einladung', '/neues-passwort'].includes(page.route.id ?? '')
+	);
 	const mitWiese = $derived(
 		!!page.route.id && !ohneWiese.includes(page.route.id) && !page.route.id.startsWith('/leitung')
 	);
@@ -179,7 +182,7 @@
 	-->
 	{#if offenOhnePerson || page.route.id === '/einrichten'}
 		<div class="schlank-rahmen">
-			<main id="inhalt" class="schlank" tabindex="-1">
+			<main id="inhalt" class="schlank" class:formular={nurFormular} tabindex="-1">
 				{@render children()}
 				{#if !(server.konto && page.route.id === '/einrichten')}
 					<a class="zum-login" href={resolve('/einloggen')}
@@ -226,8 +229,8 @@
 		background: var(--hintergrund);
 		outline: none;
 	}
-	/* Kurze Formulare (`SeitenKopf schmal`): nicht über die ganze Breite. */
-	.schlank:has(:global(.seitenkopf[data-breite='schmal'])) {
+	/* Kurze Formulare nicht über die ganze Breite. */
+	.schlank.formular {
 		max-width: 640px;
 	}
 	.zum-login {

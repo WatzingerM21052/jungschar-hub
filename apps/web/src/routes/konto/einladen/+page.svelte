@@ -513,6 +513,11 @@
 										...(k.kinder.length ? [`Verbunden mit ${k.kinder.join(', ')}`] : [])
 									].join(' · ') || 'Noch keine Rolle'}</span
 								>
+								{#if istLeitung(k) && !istAdmin(k) && !k.geschuetzt}
+									<span class="leise"
+										>Kann Admin werden, sobald ein Passkey oder die Code-App eingerichtet ist.</span
+									>
+								{/if}
 							</div>
 							{#if !k.testkonto && !k.ich}
 								<div class="knoepfe">
@@ -521,7 +526,7 @@
 											aria-label="Admin-Rechte entziehen: {k.name}"
 											onclick={() => void oeffnen(k, 'admin-weg')}>Admin-Rechte entziehen</Knopf
 										>
-									{:else if istLeitung(k)}
+									{:else if istLeitung(k) && k.geschuetzt}
 										<Knopf
 											aria-label="Zum Admin machen: {k.name}"
 											onclick={() => void oeffnen(k, 'admin')}>Zum Admin machen</Knopf

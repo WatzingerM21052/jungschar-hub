@@ -270,6 +270,29 @@ describe('Admin-Rechte', () => {
 		});
 	});
 
+	it('ohne Adminrechte gelten die eigenen Passwort-Links und Leitungs-Einladungen nicht mehr', async () => {
+		const a = await konto('betrieb', 'anna', 'admin');
+		const b = await konto('betrieb', 'bert', 'admin');
+		const gast = await konto('betrieb', 'gast', null);
+		const ausstellen = async (wer: typeof a) => ({
+			link: (await wer.ruf('/api/leitung/passwort-link', { id: gast.id, schluessel })).d
+				.code as string,
+			rolle: (await wer.ruf('/api/leitung/einladen', { rolle: 'minis' })).d.code as string
+		});
+		const gilt = async (x: { link: string; rolle: string }) => [
+			(await geraet()('/api/neues-passwort/ansehen', { code: x.link })).status,
+			(await geraet()('/api/einladung/ansehen', { code: x.rolle })).status
+		];
+		const vonBert = await ausstellen(b);
+		expect(await gilt(vonBert)).toEqual([200, 200]);
+		const weg = { id: b.id, an: false, schluessel };
+		expect((await a.ruf('/api/leitung/admin', weg)).status).toBe(200);
+		expect(await gilt(vonBert)).toEqual([404, 404]);
+		const vonAnna = await ausstellen(a);
+		expect((await a.ruf('/api/leitung/admin', weg)).status).toBe(403);
+		expect(await gilt(vonAnna)).toEqual([200, 200]);
+	});
+
 	it('zwei Admins können einander nicht gleichzeitig entfernen', async () => {
 		for (const art of ['admin', 'entfernen'] as const) {
 			await db.prepare('DELETE FROM zugaenge').run();
