@@ -5,6 +5,7 @@
  * Elternbrief). Gezeigt wird nur, was die Person darf. Liest den
  * Demo-Zustand, darum in einem `$derived` aufrufen.
  */
+import { mitOffenemWeg } from '../echt/offen.svelte';
 import type { IconName } from '../icons';
 import {
 	darfMinisFuehren,
@@ -16,6 +17,7 @@ import { eigeneGruppen, ich, sichtbareGruppen } from './auswahl.svelte';
 import { lagerAktionen } from './lagerplanAktionen.svelte';
 import { kistenGruppe } from './materialkiste.svelte';
 import { startRituale } from './rituale';
+import { geraet } from '../testraum/art';
 import { demo } from './zustand.svelte';
 
 export const WERKZEUG_GRUPPEN = [
@@ -64,7 +66,9 @@ export function werkzeuge(): Werkzeug[] {
 			pfad: '/leitung/gruppe',
 			auch: 'Kinder Stammblatt Telefonnummer Notfall Allergie Mitglieder Liste'
 		},
+		// Echte Konten: Anwesenheit und Abzeichen speichert der Server noch nicht.
 		gruppen &&
+			!geraet.echt &&
 			hatGlRecht(person, 'anwesenheit') && {
 				id: 'anwesenheit',
 				gruppe: 'gruppe',
@@ -74,6 +78,7 @@ export function werkzeuge(): Werkzeug[] {
 				auch: 'Wer war da Teilnahme abhaken fehlt'
 			},
 		gruppen &&
+			!geraet.echt &&
 			hatGlRecht(person, 'abzeichen') && {
 				id: 'abzeichen',
 				gruppe: 'gruppe',
@@ -118,15 +123,17 @@ export function werkzeuge(): Werkzeug[] {
 			pfad: '/kalender?neu',
 			auch: 'Neuer Termin Gruppenstunde eintragen erstellen Messe'
 		},
-		planen && {
-			id: 'info',
-			gruppe: 'planen',
-			titel: 'Info an die Gruppe',
-			icon: 'megaphone',
-			pfad: '/leitung?info',
-			dialog: 'info',
-			auch: 'Nachricht Mitteilung schreiben schicken Eltern informieren Rundmail'
-		},
+		// Echte Konten: Der Server verschickt noch keine Infos.
+		planen &&
+			!geraet.echt && {
+				id: 'info',
+				gruppe: 'planen',
+				titel: 'Info an die Gruppe',
+				icon: 'megaphone',
+				pfad: '/leitung?info',
+				dialog: 'info',
+				auch: 'Nachricht Mitteilung schreiben schicken Eltern informieren Rundmail'
+			},
 		jungschar && {
 			id: 'gruppenstunden',
 			gruppe: 'planen',
@@ -289,7 +296,7 @@ export function werkzeuge(): Werkzeug[] {
 			auch: 'Verlauf wer hat was geändert'
 		}
 	];
-	return liste.filter((w): w is Werkzeug => !!w);
+	return mitOffenemWeg(liste.filter((w): w is Werkzeug => !!w));
 }
 
 /** Die Kacheln im Leitungsraum: höchstens vier, je nach Rolle. */

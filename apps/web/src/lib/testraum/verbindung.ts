@@ -1,4 +1,4 @@
-/** Anfragen an den Testraum (Entscheidung 0005). Kennt weder Zustand noch Oberfläche. */
+/** Anfragen an den Speicher am Server (Entscheidungen 0005 und 0015). Kennt weder Zustand noch Oberfläche. */
 
 import { geraet } from './art';
 
@@ -39,11 +39,11 @@ const WARTEN_MS = 12_000;
 
 /** Es zählt die Sitzung des Kontos (Cookie). */
 async function anfrage<T>(pfad: string, init: RequestInit = {}): Promise<T> {
-	// Letzte Sicherung: Ein echtes Konto schreibt nie in den Testraum (Entscheidung 0014).
-	if (geraet.echt) throw new ServerFehler('kein-zutritt');
 	let r: Response;
+	// Test und echt haben getrennte Wege (Entscheidungen 0014 und 0015).
+	const weg = geraet.echt ? 'inhalte' : 'testraum';
 	try {
-		r = await fetch(`${API}/api/testraum${pfad}`, {
+		r = await fetch(`${API}/api/${weg}${pfad}`, {
 			...init,
 			headers: { 'Content-Type': 'application/json' },
 			credentials: 'same-origin',
@@ -90,8 +90,11 @@ export const senden = (epoche: number, aenderungen: Aenderung[], eilig = false) 
 		keepalive: eilig
 	});
 
-export const leeren = () =>
-	anfrage<{ stand: number; epoche: number }>('/zuruecksetzen', { method: 'POST' });
+/** Nur im Testraum: Den echten Betrieb setzt niemand zurück. */
+export const leeren = async () => {
+	if (geraet.echt) throw new ServerFehler('kein-zutritt');
+	return anfrage<{ stand: number; epoche: number }>('/zuruecksetzen', { method: 'POST' });
+};
 
 const ZEICHEN = 200_000;
 const ANZAHL = 200;

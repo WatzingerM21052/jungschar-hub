@@ -13,6 +13,7 @@
  * mit der Markierung `ausAbfrage`; beim Ändern ersetzt die Antwort nur diese.
  * Bei Erfolg kommt eine `Umkehr` zurück, sonst `null`.
  */
+import { neueKennung } from '../kennung';
 import { tagPlus, wochenBeginn, wochenEnde } from '../minis/dienstwochen';
 import {
 	abfrageOffen,
@@ -49,7 +50,6 @@ import {
 	kennungenFuerKind,
 	melden as glockeMelden,
 	meldungenEntfernen,
-	neueId,
 	type Umkehr
 } from './zustand.svelte';
 
@@ -108,7 +108,7 @@ const sauber = (e: FerienEingabe): FerienEingabe => ({
 
 export function ferienErgaenzen(e: FerienEingabe): { id: string; umkehr: Umkehr } | null {
 	if (!darfPlanFuehren() || ferienFehler(e)) return null;
-	const id = neueId('ferien');
+	const id = neueKennung('ferien');
 	demo.minisFerien.push({ id, ...sauber(e) });
 	return {
 		id,
@@ -214,7 +214,7 @@ export function abfrageStarten(frist: string, anzahl?: number, ab?: string): Umk
 	if (!darfPlanFuehren() || offeneAbfrage()) return null;
 	const wochen = abfrageWochenImPlan(anzahl, ab).map((w) => w.beginn);
 	if (!wochen.length || fristFehler(frist, heute(), planZeitraum(anzahl, ab).von)) return null;
-	const id = neueId('fa');
+	const id = neueKennung('fa');
 	demo.minisFerienAbfragen.push({
 		id,
 		wochen,

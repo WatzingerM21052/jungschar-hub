@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { listeMerken } from '#lib/listeMerken.ts';
@@ -323,14 +324,17 @@
 				<Icon name="plus" groesse="1.1em" />Neuer Termin
 			</button>
 		{/if}
-		<button
-			type="button"
-			class="abo"
-			onclick={() => (aboHinweis = !aboHinweis)}
-			aria-expanded={aboHinweis}
-		>
-			Im Handy-Kalender abonnieren
-		</button>
+		<!-- Das Abo gibt es noch nicht; die Testversion zeigt, was kommt. -->
+		{#if !geraet.echt}
+			<button
+				type="button"
+				class="abo"
+				onclick={() => (aboHinweis = !aboHinweis)}
+				aria-expanded={aboHinweis}
+			>
+				Im Handy-Kalender abonnieren
+			</button>
+		{/if}
 	{/snippet}
 </SeitenKopf>
 

@@ -7,6 +7,7 @@
  */
 import { demo, protokollieren } from './zustand.svelte';
 import { startProtokollVerlauf } from './protokollStart';
+import { geraet } from '../testraum/art';
 import {
 	istLive,
 	istLoeschbar,
@@ -42,9 +43,10 @@ function istAdminAngemeldet(): boolean {
 const angemeldeterName = (): string =>
 	demo.personen.find((p) => p.id === demo.ichId)?.name ?? demo.ichId;
 
-/** Startverlauf + demo.protokoll, ohne gelöschtes Archiv, neueste zuerst. Keine Rollenprüfung (intern). */
+/** Startverlauf (nur Testversion) + demo.protokoll, ohne gelöschtes Archiv, neueste zuerst. Keine Rollenprüfung (intern). */
 export function alleProtokollEintraege(): ProtokollEintrag[] {
-	return [...startProtokollVerlauf, ...demo.protokoll]
+	const verlauf = geraet.echt ? [] : startProtokollVerlauf;
+	return [...verlauf, ...demo.protokoll]
 		.filter((e) => nichtGeloescht(e, demo.protokollArchivGeloeschtBis))
 		.sort((a, b) => b.zeit - a.zeit);
 }

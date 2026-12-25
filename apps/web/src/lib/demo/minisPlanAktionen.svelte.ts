@@ -9,6 +9,7 @@
  * Veröffentlichte Wochen ändert hier nichts: Veröffentlichen hängt nur hinten
  * an (Brief §12.2). Bei Erfolg kommt eine `Umkehr` zurück, sonst `null`.
  */
+import { neueKennung } from '../kennung';
 import {
 	ersatzMeldungen,
 	ferienHinweise,
@@ -42,7 +43,6 @@ import {
 	demo,
 	familienKennungenDerGruppe,
 	melden as glockeMelden,
-	neueId,
 	type Umkehr
 } from './zustand.svelte';
 
@@ -208,7 +208,7 @@ export function entwurfErstellen(ab: string, anzahl: number = WOCHEN_MAX): Umkeh
 		if (!w.alle && v.teams.length) teamJeWoche[w.id] = dran++ % v.teams.length;
 
 	const vorher = kopie(demo.minisEntwurf);
-	const id = neueId('entwurf');
+	const id = neueKennung('entwurf');
 	demo.minisEntwurf = {
 		id,
 		ab: v.wochen[0]?.beginn ?? start,
@@ -371,7 +371,7 @@ export function planVeroeffentlichen(beschriftung: Beschriftung = {}): boolean {
 	demo.dienstwochen.push(...neu);
 	const beginnTage = neu.map((w) => w.beginn).sort();
 	demo.ausgaben.push({
-		id: neueId('ausgabe'),
+		id: neueKennung('ausgabe'),
 		beginn: beginnTage[0],
 		ende: wochenEnde(beginnTage[beginnTage.length - 1]),
 		...text
@@ -462,7 +462,7 @@ export function merkmalSetzen(kindId: string, merkmal: Merkmal, wert: boolean): 
 	merkmaleSchreiben(kindId, neu);
 	// P9f2b §4.1: mit Datum für den Verlauf.
 	const eintrag: MerkmalAenderung = {
-		id: neueId('mv'),
+		id: neueKennung('mv'),
 		miniId: kindId,
 		am: jetztLokal(),
 		art: merkmal,
@@ -517,7 +517,7 @@ export function geschwisterVerbinden(a: string, b: string): Umkehr | null {
 	if (ha && hb) for (const [k, h] of Object.entries(neu)) if (h === hb) neu[k] = ha;
 	if (ha && !hb) neu[b] = ha;
 	if (!ha && hb) neu[a] = hb;
-	if (!ha && !hb) neu[a] = neu[b] = neueId('hf');
+	if (!ha && !hb) neu[a] = neu[b] = neueKennung('hf');
 	demo.minisFamilien = neu;
 	return familienUmkehr(vorher);
 }

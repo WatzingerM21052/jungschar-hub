@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -275,11 +276,13 @@
 <SeitenKopf titel="Anleitung" untertitel="Wo du was findest, in wenigen Schritten." schmal />
 
 <!-- Ohne Login gibt es kein Profilbild (freie Seite, Review K8). -->
-<InfoBox titel="Das ist die Testversion"
-	>Alle Namen und Termine sind erfunden, nichts wird gespeichert. {#if sitzung.angemeldet}Über dein
-		Profilbild und „Ansicht wechseln“ siehst du die App so, wie andere Kontoarten sie sehen.{:else}Nach
-		dem Einloggen kannst du ausprobieren, wie andere Kontoarten die App sehen.{/if}</InfoBox
->
+{#if !geraet.echt}
+	<InfoBox titel="Das ist die Testversion"
+		>Alle Namen und Termine sind erfunden, nichts wird gespeichert. {#if sitzung.angemeldet}Über
+			dein Profilbild und „Ansicht wechseln“ siehst du die App so, wie andere Kontoarten sie sehen.{:else}Nach
+			dem Einloggen kannst du ausprobieren, wie andere Kontoarten die App sehen.{/if}</InfoBox
+	>
+{/if}
 
 <div class="anleitung">
 	<div class="wahl">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import type { Snippet } from 'svelte';
 	import type { ArchivBereich } from '#lib/archiv.ts';
 	import ArchivLink from '#lib/components/ArchivLink.svelte';
@@ -38,7 +39,7 @@
 			<div class="titelzeile">
 				<h1>{titel}</h1>
 				{@render info?.()}
-				{#if archiv}<ArchivLink bereich={archiv} />{/if}
+				{#if archiv && routeOffen('/archiv')}<ArchivLink bereich={archiv} />{/if}
 			</div>
 		{:else}
 			<h1>{titel}</h1>

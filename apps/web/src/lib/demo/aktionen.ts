@@ -1,4 +1,5 @@
 /** Fantasie-Aktionen mit Anmeldung (Testversion). */
+import { geraet } from '../testraum/art';
 import { tagSchluessel } from '../kalender';
 import { demoStichtag, zeitVor, type KalenderTermin } from './termine';
 
@@ -114,7 +115,10 @@ export function aktionenAm(heute: string): AktionDetail[] {
 	}));
 }
 
-export const aktionen: AktionDetail[] = aktionenAm(demoStichtag(tagSchluessel(new Date())));
+/** Echte Konten beginnen ohne Aktionen (Entscheidung 0014). */
+export const aktionen: AktionDetail[] = geraet.echt
+	? []
+	: aktionenAm(demoStichtag(tagSchluessel(new Date())));
 
 export type AnmeldeStatus = 'offen' | 'fast-voll' | 'warteliste' | 'geschlossen';
 

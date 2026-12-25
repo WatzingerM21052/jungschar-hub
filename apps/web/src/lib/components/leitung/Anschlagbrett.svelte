@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import { asset, resolve } from '$app/paths';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import { albumBild } from '#lib/bilder.ts';
@@ -31,70 +32,72 @@
 		n.art === 'info' ? `/neuigkeiten?filter=infos#${idOhneArt(n)}` : n.pfad;
 </script>
 
-<section class="brett-abschnitt" aria-labelledby="brett-titel">
-	<div class="kopf">
-		<h2 id="brett-titel">Am Anschlagbrett</h2>
-		<a class="alles" href={resolve('/neuigkeiten')}>Alles am Brett</a>
-	</div>
-
-	<div class="rahmen">
-		<div class="kork hell-bleiben">
-			{#if zettel.length === 0}
-				<p class="leer">Gerade hängt nichts Neues am Brett.</p>
-			{:else}
-				<ul class="zettel-liste">
-					{#each zettel as n, i (n.id)}
-						{@const info = n.art === 'info' ? infoVon(n) : undefined}
-						{@const album = n.art === 'album' ? albumVon(n) : undefined}
-						<li style:--dreh={DREHUNG[i % DREHUNG.length]}>
-							<a class="zettel {n.art}" href={resolve(zielVon(n) as '/')}>
-								{#if n.art === 'info'}
-									<span
-										class="reissnagel"
-										aria-hidden="true"
-										style:--nagel="var(--gruppe-{info?.gruppe ?? 'sonst'}, var(--gruppe-sonst))"
-									></span>
-									<span class="etikett">Info · {info ? gruppenName(info.gruppe) : 'Gruppe'}</span>
-									<strong class="titel">{n.titel}</strong>
-									<span class="fuss"
-										>{info ? `von ${info.von} · ` : ''}{relativeZeit(n.zeit, jetzt)}</span
-									>
-								{:else if n.art === 'brief'}
-									<span class="reissnagel" aria-hidden="true" style:--nagel="#2d6f9e"></span>
-									<span class="etikett">Brief</span>
-									<strong class="titel">{n.titel}</strong>
-									<span class="fuss">{n.unter.replace(/^Elternbrief /, '')}</span>
-								{:else if n.art === 'aktion'}
-									<span class="streifen links" aria-hidden="true"></span>
-									<span class="streifen rechts" aria-hidden="true"></span>
-									<span class="plakat-bild"><AktionsBild id={idOhneArt(n)} form="klein" /></span>
-									<strong class="titel">{n.titel}</strong>
-									<span class="fuss">{n.unter}</span>
-								{:else}
-									<span class="reissnagel" aria-hidden="true" style:--nagel="#c23b3b"></span>
-									<span class="foto">
-										{#if album}
-											<img
-												src={asset(albumBild(album.id))}
-												alt=""
-												width="160"
-												height="160"
-												loading="lazy"
-												decoding="async"
-											/>
-										{/if}
-									</span>
-									<strong class="titel">{album?.titel ?? n.titel}</strong>
-									<span class="fuss">{n.unter}</span>
-								{/if}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
+{#if routeOffen('/neuigkeiten')}
+	<section class="brett-abschnitt" aria-labelledby="brett-titel">
+		<div class="kopf">
+			<h2 id="brett-titel">Am Anschlagbrett</h2>
+			<a class="alles" href={resolve('/neuigkeiten')}>Alles am Brett</a>
 		</div>
-	</div>
-</section>
+
+		<div class="rahmen">
+			<div class="kork hell-bleiben">
+				{#if zettel.length === 0}
+					<p class="leer">Gerade hängt nichts Neues am Brett.</p>
+				{:else}
+					<ul class="zettel-liste">
+						{#each zettel as n, i (n.id)}
+							{@const info = n.art === 'info' ? infoVon(n) : undefined}
+							{@const album = n.art === 'album' ? albumVon(n) : undefined}
+							<li style:--dreh={DREHUNG[i % DREHUNG.length]}>
+								<a class="zettel {n.art}" href={resolve(zielVon(n) as '/')}>
+									{#if n.art === 'info'}
+										<span
+											class="reissnagel"
+											aria-hidden="true"
+											style:--nagel="var(--gruppe-{info?.gruppe ?? 'sonst'}, var(--gruppe-sonst))"
+										></span>
+										<span class="etikett">Info · {info ? gruppenName(info.gruppe) : 'Gruppe'}</span>
+										<strong class="titel">{n.titel}</strong>
+										<span class="fuss"
+											>{info ? `von ${info.von} · ` : ''}{relativeZeit(n.zeit, jetzt)}</span
+										>
+									{:else if n.art === 'brief'}
+										<span class="reissnagel" aria-hidden="true" style:--nagel="#2d6f9e"></span>
+										<span class="etikett">Brief</span>
+										<strong class="titel">{n.titel}</strong>
+										<span class="fuss">{n.unter.replace(/^Elternbrief /, '')}</span>
+									{:else if n.art === 'aktion'}
+										<span class="streifen links" aria-hidden="true"></span>
+										<span class="streifen rechts" aria-hidden="true"></span>
+										<span class="plakat-bild"><AktionsBild id={idOhneArt(n)} form="klein" /></span>
+										<strong class="titel">{n.titel}</strong>
+										<span class="fuss">{n.unter}</span>
+									{:else}
+										<span class="reissnagel" aria-hidden="true" style:--nagel="#c23b3b"></span>
+										<span class="foto">
+											{#if album}
+												<img
+													src={asset(albumBild(album.id))}
+													alt=""
+													width="160"
+													height="160"
+													loading="lazy"
+													decoding="async"
+												/>
+											{/if}
+										</span>
+										<strong class="titel">{album?.titel ?? n.titel}</strong>
+										<span class="fuss">{n.unter}</span>
+									{/if}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</div>
+		</div>
+	</section>
+{/if}
 
 <style>
 	.brett-abschnitt {

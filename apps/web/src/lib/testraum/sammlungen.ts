@@ -38,6 +38,19 @@ export const INHALTE: readonly string[] = [
 	'spielgeschichten'
 ];
 
+/**
+ * Was der echte Betrieb am Server speichert (Entscheidung 0015). Dieselbe
+ * Liste steht in `apps/api/src/sammlungen.ts`, ein Test vergleicht beide.
+ */
+export const BETRIEB_SAMMLUNGEN: readonly string[] = [
+	...INHALTE,
+	'abgesagt',
+	'eigeneTermine',
+	'materialkiste',
+	'termine',
+	'termineGeloescht'
+];
+
 export const REGELN: Record<string, Regel> = {
 	abgesagt: texte,
 	abzeichen: objekt,

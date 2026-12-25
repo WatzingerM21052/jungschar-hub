@@ -15,8 +15,7 @@
 	import { geraet as dieses } from '#lib/testraum/art.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
 	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
-	import { ansichtVon, konten } from '#lib/demo/konten.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { meinKonto } from '#lib/demo/meinKonto.svelte.ts';
 
 	/*
 	 * Konto & Sicherheit (Rework P13, Brief §15; E3, E4, E10): vier Abschnitte in
@@ -27,7 +26,7 @@
 	 * Ablauf mit der Rückfrage „Stimmt diese Adresse?“ (E4). Für die Leitung
 	 * ist der zweite Faktor Pflicht (E3), maßgeblich ist die Hauptrolle.
 	 */
-	const konto = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)]);
+	const konto = $derived(meinKonto());
 	const leitung = $derived(konto.rolle === 'leitung');
 	const hinweis = $derived(
 		server.konto
@@ -41,9 +40,8 @@
 <svelte:head><title>Konto & Sicherheit · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf titel="Konto & Sicherheit" untertitel="E-Mail, Passwort, Anmeldung und deine Daten." />
+<ProfilSeitenWege aktuell="konto" />
 {#if !dieses.echt}
-	<ProfilSeitenWege aktuell="konto" />
-
 	<div class="hinweis">
 		<InfoBox>{hinweis}</InfoBox>
 	</div>

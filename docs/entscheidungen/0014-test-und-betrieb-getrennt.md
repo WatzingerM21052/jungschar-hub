@@ -1,5 +1,7 @@
 # 0014 – Testdaten und echter Betrieb sind getrennte Räume
 
+> Die eigene, reduzierte Ansicht für echte Konten ist durch 0015 ersetzt. Die Trennung der Räume gilt weiter.
+
 - **Status:** angenommen
 - **Datum:** 2026-12-25
 - **Entschieden von:** Projektleitung, Umsetzung im Projekt

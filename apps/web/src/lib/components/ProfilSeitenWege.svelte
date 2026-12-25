@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { IconName } from '#lib/icons.ts';
@@ -23,7 +24,7 @@
 			id: 'einstellungen',
 			pfad: '/einstellungen',
 			titel: 'Einstellungen',
-			was: 'Erinnerungen, App, Aussehen',
+			was: geraet.echt ? 'Aussehen, Listen, App' : 'Erinnerungen, App, Aussehen',
 			icon: 'einstellungen'
 		},
 		{

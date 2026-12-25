@@ -11,7 +11,6 @@
 	} from '#lib/darstellung/designs.svelte.ts';
 	import { filterZu, filterZuSetzen } from '#lib/darstellung/filterwahl.svelte.ts';
 	import { kartenbilder, kartenbilderSetzen } from '#lib/darstellung/kartenbilder.svelte.ts';
-	import { geraet } from '#lib/testraum/art.ts';
 	import { designSicht } from '#lib/demo/bereich.svelte.ts';
 
 	/* Einstellungen, Bereich „Listen und Seiten“ (24.12.): wie kompakt, welches Design. */
@@ -38,27 +37,24 @@
 </div>
 
 <!-- Designs selbst gestalten (User 6.12.): die nicht gewählten Entwürfe als Wahl. -->
-{#if !geraet.echt}
-	<div class="karte designs-karte">
-		<div class="faecher" aria-hidden="true">
-			{#each seiten.slice(0, 3) as s, i (s)}
-				<span class="fach" style="--i:{i}"><DesignSkizze schluessel="{s}:{design(s)}" klein /></span
-				>
-			{/each}
-		</div>
-		<div class="designs-text">
-			<strong>{seiten.length} Bereiche zum Gestalten</strong>
-			<span
-				>{angepasst === 0 ? 'Alles im Standard.' : `${angepasst} davon nach deinem Geschmack.`}
-				{seiten.map((s) => DESIGNS[s].titel).join(', ')}.</span
-			>
-		</div>
-		<button type="button" class="gestalten" onclick={() => (offen = true)}>
-			<Icon name="sparkles" groesse={18} />Designs gestalten
-		</button>
+<div class="karte designs-karte">
+	<div class="faecher" aria-hidden="true">
+		{#each seiten.slice(0, 3) as s, i (s)}
+			<span class="fach" style="--i:{i}"><DesignSkizze schluessel="{s}:{design(s)}" klein /></span>
+		{/each}
 	</div>
-	<DesignWerkstatt bind:offen />
-{/if}
+	<div class="designs-text">
+		<strong>{seiten.length} Bereiche zum Gestalten</strong>
+		<span
+			>{angepasst === 0 ? 'Alles im Standard.' : `${angepasst} davon nach deinem Geschmack.`}
+			{seiten.map((s) => DESIGNS[s].titel).join(', ')}.</span
+		>
+	</div>
+	<button type="button" class="gestalten" onclick={() => (offen = true)}>
+		<Icon name="sparkles" groesse={18} />Designs gestalten
+	</button>
+</div>
+<DesignWerkstatt bind:offen />
 
 <style>
 	.filterwahl {

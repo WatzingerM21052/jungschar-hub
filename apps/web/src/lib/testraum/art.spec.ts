@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { echtErlaubt } from '../demo/freieSeiten';
 import { demo, ohnePersonen } from '../demo/zustand.svelte';
 import { geraet } from './art';
-import { INHALTE, REGELN } from './sammlungen';
+import { BETRIEB_SAMMLUNGEN as AM_SERVER } from '../../../../api/src/sammlungen';
+import { BETRIEB_SAMMLUNGEN, INHALTE, REGELN } from './sammlungen';
 import { holen, leeren, senden } from './verbindung';
 
 afterEach(() => {
@@ -18,10 +18,13 @@ describe('Echtes Konto (Entscheidung 0014)', () => {
 			expect(REGELN[k], k).toBeDefined();
 			expect(z[k], k).toEqual(voll[k]);
 		}
-		for (const k of Object.keys(REGELN).filter((x) => !INHALTE.includes(x))) {
+		for (const k of Object.keys(REGELN).filter(
+			(x) => !INHALTE.includes(x) && x !== 'materialkiste'
+		)) {
 			const w = z[k];
 			expect(w === null || w === undefined || Object.keys(w as object).length === 0, k).toBe(true);
 		}
+		expect(z.materialkiste).toEqual({ pfarre: [] });
 		expect([z.ichId, z.kontoId, z.rolle]).toEqual(['', null, 'eltern']);
 	});
 
@@ -37,18 +40,21 @@ describe('Echtes Konto (Entscheidung 0014)', () => {
 	});
 
 	it('spricht nie mit dem Testraum', async () => {
-		const fetch = vi.spyOn(globalThis, 'fetch');
+		const fetch = vi
+			.spyOn(globalThis, 'fetch')
+			.mockImplementation(async () => Response.json({ stand: 1, epoche: 1, saetze: [] }));
 		geraet.echt = true;
-		await expect(holen(0)).rejects.toThrow('kein-zutritt');
-		await expect(senden(1, [])).rejects.toThrow('kein-zutritt');
+		await holen(0);
+		await senden(1, []);
 		await expect(leeren()).rejects.toThrow('kein-zutritt');
-		expect(fetch).not.toHaveBeenCalled();
+		expect(fetch).toHaveBeenCalledTimes(2);
+		for (const [url] of fetch.mock.calls) expect(String(url)).toContain('/api/inhalte');
 	});
 
-	it('öffnet nur Seiten ohne Testpersonen', () => {
-		for (const ja of ['/', '/konto', '/konto/einladen', '/spiele/[id]', '/datenschutz', null])
-			expect(echtErlaubt(ja), String(ja)).toBe(true);
-		for (const nein of ['/leitung', '/kalender', '/mehr/kinder', '/einloggen', '/muster'])
-			expect(echtErlaubt(nein), nein).toBe(false);
+	it('speichert dieselben Sammlungen, die der Server annimmt, und keine Personen', () => {
+		expect(['_info', ...BETRIEB_SAMMLUNGEN].sort()).toEqual([...AM_SERVER].sort());
+		for (const k of BETRIEB_SAMMLUNGEN) expect(REGELN[k], k).toBeDefined();
+		for (const k of ['kinder', 'personen', 'konten', 'gruppen', 'anwesenheit', 'protokoll'])
+			expect(BETRIEB_SAMMLUNGEN).not.toContain(k);
 	});
 });

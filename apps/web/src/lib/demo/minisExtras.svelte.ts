@@ -14,6 +14,7 @@
  * Bei Erfolg kommt eine `Umkehr` (beim Eintragen/Ansetzen mit der ID) zurück,
  * sonst `null`.
  */
+import { neueKennung } from '../kennung';
 import { grenzen } from '../eingaben';
 import { formatTag, formatUhrzeit } from '../format';
 import { kannMelden } from '../minis/dienstwochen';
@@ -51,7 +52,6 @@ import {
 	kennungenFuerKind,
 	melden as glockeMelden,
 	meldungenEntfernen,
-	neueId,
 	type Umkehr
 } from './zustand.svelte';
 
@@ -288,7 +288,7 @@ const anhangDaten = (datei: File) => ({ name: datei.name, typ: datei.type, groes
  */
 export function extraEintragen(e: ExtraEingabe): { id: string; umkehr: Umkehr } | null {
 	if (!darfPlanFuehren() || !eingabeGueltig(e)) return null;
-	const id = neueId('x');
+	const id = neueKennung('x');
 	const bekannt = alleMinis().map((m) => m.id);
 	const gleich = (e.gleichBestaetigt ?? [])
 		.filter((m, i, alle) => bekannt.includes(m) && alle.indexOf(m) === i)
@@ -502,7 +502,7 @@ const probeGueltig = (e: ProbeEingabe): boolean =>
 /** Nur Leitung. Gibt die Termin-ID zurück und die Umkehr (Termin samt Antworten weg). */
 export function probeAnsetzen(e: ProbeEingabe): { id: string; umkehr: Umkehr } | null {
 	if (!darfPlanFuehren() || !probeGueltig(e)) return null;
-	const id = neueId('p');
+	const id = neueKennung('p');
 	demo.termine.push({
 		id,
 		start: e.start,

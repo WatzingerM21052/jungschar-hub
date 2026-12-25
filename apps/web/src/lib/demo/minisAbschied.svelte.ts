@@ -14,6 +14,7 @@
  * Bestätigung zurückgezogen (keine Geschichte). Glocken-Texte nennen keinen
  * Namen (E-P9e-6). Jede Aktion gibt bei Erfolg eine `Umkehr` zurück.
  */
+import { neueKennung } from '../kennung';
 import {
 	abschiedFehler,
 	abschiedFolgen,
@@ -45,7 +46,6 @@ import {
 	meineKennungen,
 	melden as glockeMelden,
 	meldungenEntfernen,
-	neueId,
 	type Umkehr
 } from './zustand.svelte';
 
@@ -105,7 +105,7 @@ export const darfAbschiedMelden = (kindId: string): boolean =>
 export function abschiedMelden(kindId: string, e: { ab: string; grund?: string }): Umkehr | null {
 	if (!darfAbschiedMelden(kindId) || abschiedFehler(e, heute())) return null;
 	const grund = e.grund?.trim() || undefined;
-	const id = neueId('abschied');
+	const id = neueKennung('abschied');
 	demo.minisAbschiede.push({
 		id,
 		miniId: kindId,
@@ -273,7 +273,7 @@ function folgenAnwenden(
 			continue;
 		}
 		const neu: Vertretung = {
-			id: neueId('vertretung'),
+			id: neueKennung('vertretung'),
 			dienstwocheId: v.dienstwocheId,
 			gottesdienstId: v.gottesdienstId,
 			von: v.von,
@@ -405,7 +405,7 @@ export const darfVerabschieden = (kindId: string): boolean =>
 /** Leitung verabschiedet ein Kind selbst (gleich bestätigt), Glocke an die Familie. */
 export function verabschieden(kindId: string, ab: string): Umkehr | null {
 	if (!darfVerabschieden(kindId) || abschiedFehler({ ab }, heute())) return null;
-	const id = neueId('abschied');
+	const id = neueKennung('abschied');
 	const jetzt = jetztLokal();
 	demo.minisAbschiede.push({
 		id,

@@ -1,7 +1,8 @@
 import { browser } from '$app/env';
 import { resolve } from '$app/paths';
 import { redirect } from '@sveltejs/kit';
-import { echtErlaubt, istFrei, nurMitKonto } from '#lib/demo/freieSeiten.ts';
+import { UMWEG, hatUmweg } from '#lib/echt/wege.ts';
+import { istFrei, nurMitKonto } from '#lib/demo/freieSeiten.ts';
 import { sitzung, sitzungWiederherstellen } from '#lib/demo/sitzung.svelte.ts';
 import { server, serverStarten, sitzungAbgelaufen } from '#lib/testraum/abgleich.svelte.ts';
 import { geraet } from '#lib/testraum/art.ts';
@@ -23,10 +24,13 @@ export const load: LayoutLoad = ({ url, route }) => {
 	const { id } = route;
 	// Testraum am Server (Entscheidung 0005): erst die gespeicherten Daten, dann die erste Seite.
 	const waechter = () => {
-		// Echtes Konto (Entscheidung 0014): nur Seiten ohne erfundene Personen.
+		// Echtes Konto: keine Testperson wiederherstellen, die Login-Seite braucht es nicht (0014).
 		if (geraet.echt) {
 			sitzungWiederherstellen();
-			if (!echtErlaubt(id)) redirect(307, resolve('/'));
+			if (hatUmweg(id)) redirect(307, resolve(UMWEG[id]));
+			// Einloggen nur, wenn die Sitzung abgelaufen ist. Danach geht es zur Startseite.
+			const einloggen = id === '/einloggen' || id === '/anmelden';
+			if (einloggen && server.status !== 'abgelaufen') redirect(307, resolve('/'));
 			return;
 		}
 		// Sitzung abgelaufen: nie mit den Startdaten weiterarbeiten, als wären es die eigenen (0007).

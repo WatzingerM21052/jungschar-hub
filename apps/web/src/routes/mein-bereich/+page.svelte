@@ -1,16 +1,14 @@
 <script lang="ts">
+	import { meineKategorie } from '#lib/demo/menue.svelte.ts';
 	import { untrack } from 'svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import { infoAufgaben } from '#lib/aufgaben.ts';
-	import { ich } from '#lib/demo/auswahl.svelte.ts';
-	import { bereichBetreten, kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
+	import { bereichBetreten } from '#lib/demo/bereich.svelte.ts';
 	import { familie } from '#lib/demo/familie.svelte.ts';
 	import { demo, gelesenInfos } from '#lib/demo/zustand.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
-	import { pcKategorien } from '#lib/navigation.ts';
-	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 
 	/*
 	 * Kategorieübersicht „Mein Bereich“ (Rework P3, Spez. §5). Sie gehört zum
@@ -20,15 +18,7 @@
 	 */
 	untrack(() => bereichBetreten('familie'));
 
-	const rolle = $derived(navRolle());
-	const sicht = $derived(kontoSicht());
-	const kategorie = $derived(
-		pcKategorien(
-			rolle,
-			rolle === 'leitung' && !!sicht.elternKonto,
-			rolle === 'leitung' && sicht.leitung ? leitungsWerkzeuge(ich()) : []
-		).find((b) => b.art === 'kategorie' && b.id === 'bereich')
-	);
+	const kategorie = $derived(meineKategorie('bereich'));
 
 	const kinder = $derived(familie.kinder);
 	// Dieselben Regeln wie die Seiten selbst: ungelesene Infos wie „Bitte erledigen“,
@@ -60,7 +50,7 @@
 
 <SeitenKopf titel="Mein Bereich" />
 
-{#if kategorie?.art === 'kategorie'}
+{#if kategorie}
 	<UebersichtKarten eintraege={kategorie.eintraege} {vorschau} {bilder} />
 {:else}
 	<Leer

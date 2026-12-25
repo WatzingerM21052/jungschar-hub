@@ -15,9 +15,11 @@
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
 	import { bereichDerRoute } from '#lib/demo/bereich.svelte.ts';
-	import { echtErlaubt, istFrei, nurMitKonto } from '#lib/demo/freieSeiten.ts';
-	import EchtRahmen from '#lib/components/echt/EchtRahmen.svelte';
+	import { istFrei, nurMitKonto } from '#lib/demo/freieSeiten.ts';
 	import EchtStart from '#lib/components/echt/EchtStart.svelte';
+	import NichtGeladen from '#lib/components/echt/NichtGeladen.svelte';
+	import NochNicht from '#lib/components/echt/NochNicht.svelte';
+	import { kontoVerwaltet, routeOffen } from '#lib/echt/offen.svelte.ts';
 	import { artVeraltet, geraet } from '#lib/testraum/art.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
 	import Meldungen from '#lib/components/Meldungen.svelte';
@@ -160,16 +162,16 @@
 	<title>Jungschar-Hub</title>
 </svelte:head>
 
-{#if geraet.echt}
-	<!-- Echtes Konto (Entscheidung 0014): eigener Rahmen, keine Seite mit Testpersonen. -->
-	{#if echtErlaubt(page.route.id)}
-		<EchtRahmen wiese={mitWiese || page.route.id === '/'}>
-			{#if page.route.id === '/'}<EchtStart />{:else}{@render children()}{/if}
-		</EchtRahmen>
-	{/if}
-{:else if page.route.id === '/einloggen'}
+{#if page.route.id === '/einloggen'}
 	{@render children()}
-{:else if !sitzung.angemeldet || page.route.id === '/einrichten'}
+{:else if geraet.echt && !sitzung.angemeldet && !istFrei(page.route.id)}
+	<!-- Echtes Konto, aber der Server antwortet nicht: nie eine App zeigen, die nichts speichert. -->
+	<div class="schlank-rahmen">
+		<main id="inhalt" class="schlank" tabindex="-1"><NichtGeladen /></main>
+		<Meldungen />
+		<Fusszeile />
+	</div>
+{:else if !sitzung.angemeldet || nurFormular}
 	<!--
 		Ohne Login erreichbar sind nur die freien Seiten: /hilfe und seit P4 die
 		Ziele des Footers (Wächter in +layout.ts, gleiche Prüfung hier über istFrei). Ohne Login macht der volle Rahmen
@@ -180,7 +182,7 @@
 		(Race Browser-Zurück beim Ausloggen).
 		`/einrichten` legt ein echtes Konto an: nie mit Leiste und Menü einer Testperson.
 	-->
-	{#if offenOhnePerson || page.route.id === '/einrichten'}
+	{#if offenOhnePerson || nurFormular}
 		<div class="schlank-rahmen">
 			<main id="inhalt" class="schlank" class:formular={nurFormular} tabindex="-1">
 				{@render children()}
@@ -196,7 +198,13 @@
 	{/if}
 {:else}
 	<AppRahmen wiese={mitWiese} himmel={mitHimmel}>
-		{@render children()}
+		{#if !routeOffen(page.route.id)}
+			<NochNicht />
+		{:else if page.route.id === '/' && geraet.echt && !kontoVerwaltet()}
+			<EchtStart />
+		{:else}
+			{@render children()}
+		{/if}
 	</AppRahmen>
 {/if}
 <AktualisierungsHinweis />

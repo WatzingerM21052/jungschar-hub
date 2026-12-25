@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -8,9 +9,8 @@
 	import Icon from './Icon.svelte';
 	import { kontoAusloggen, server } from '#lib/testraum/abgleich.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { ansichtVon, konten } from '#lib/demo/konten.ts';
+	import { meinKonto } from '#lib/demo/meinKonto.svelte.ts';
 	import { abmelden } from '#lib/demo/sitzung.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import type { IconName } from '#lib/icons.ts';
 	import { profilAktionIcons, profilMenue } from '#lib/navigation.ts';
 	import { ueberlagerung } from '#lib/shell/ueberlagerung.svelte.ts';
@@ -33,8 +33,11 @@
 	 */
 	let { fuer }: { fuer?: 'pc' | 'handy' } = $props();
 
-	const konto = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)]);
-	const eintraege = profilMenue();
+	const konto = $derived(meinKonto());
+	const eintraege = $derived(profilMenue());
+	/** „Ansicht wechseln“ steht nur in der Testversion an erster Stelle. */
+	const mitWechsel = !geraet.echt;
+	const versatz = mitWechsel ? 1 : 0;
 	const uid = $props.id();
 	const menueId = `profilmenue-${uid}`;
 	const kopfId = `${menueId}-kopf`;
@@ -227,25 +230,27 @@
 				onkeydown={taste}
 				onfocusout={fokusRaus}
 			>
-				<li role="none">
-					<button
-						type="button"
-						role="menuitem"
-						data-punkt
-						tabindex={aktiv === 0 ? 0 : -1}
-						onfocus={() => (aktiv = 0)}
-						onclick={wechselnZeigen}
-						>{@render inhalt(profilAktionIcons.wechseln, 'Ansicht wechseln', true)}</button
-					>
-				</li>
+				{#if mitWechsel}
+					<li role="none">
+						<button
+							type="button"
+							role="menuitem"
+							data-punkt
+							tabindex={aktiv === 0 ? 0 : -1}
+							onfocus={() => (aktiv = 0)}
+							onclick={wechselnZeigen}
+							>{@render inhalt(profilAktionIcons.wechseln, 'Ansicht wechseln', true)}</button
+						>
+					</li>
+				{/if}
 				{#each eintraege as e, i (e.id)}
 					<li role="none">
 						<a
 							role="menuitem"
 							data-punkt
 							href={resolve(e.pfad as '/')}
-							tabindex={aktiv === i + 1 ? 0 : -1}
-							onfocus={() => (aktiv = i + 1)}
+							tabindex={aktiv === i + versatz ? 0 : -1}
+							onfocus={() => (aktiv = i + versatz)}
 							onclick={() => schliessen(false)}>{@render inhalt(e.icon, e.label)}</a
 						>
 					</li>
@@ -256,8 +261,8 @@
 						type="button"
 						role="menuitem"
 						data-punkt
-						tabindex={aktiv === eintraege.length + 1 ? 0 : -1}
-						onfocus={() => (aktiv = eintraege.length + 1)}
+						tabindex={aktiv === eintraege.length + versatz ? 0 : -1}
+						onfocus={() => (aktiv = eintraege.length + versatz)}
 						onclick={ausloggen}
 						>{@render inhalt(profilAktionIcons.ausloggen, wortschatz.ausloggen.name)}</button
 					>
@@ -278,11 +283,13 @@
 		{kopf}
 	>
 		<ul bind:this={liste}>
-			<li>
-				<button type="button" data-punkt onclick={wechselnZeigen}
-					>{@render inhalt(profilAktionIcons.wechseln, 'Ansicht wechseln', true)}</button
-				>
-			</li>
+			{#if mitWechsel}
+				<li>
+					<button type="button" data-punkt onclick={wechselnZeigen}
+						>{@render inhalt(profilAktionIcons.wechseln, 'Ansicht wechseln', true)}</button
+					>
+				</li>
+			{/if}
 			{#each eintraege as e (e.id)}
 				<li>
 					<a data-punkt href={resolve(e.pfad as '/')} onclick={() => schliessen(false)}
@@ -300,7 +307,7 @@
 	</BottomSheet>
 {/if}
 
-{#if zustaendig}
+{#if zustaendig && mitWechsel}
 	<AnsichtWechseln bind:offen={wechselnOffen} ongeschlossen={() => knopf?.focus()} />
 {/if}
 

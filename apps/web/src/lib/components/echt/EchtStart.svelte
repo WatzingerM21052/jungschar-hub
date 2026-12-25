@@ -94,9 +94,6 @@
 			</InfoBox>
 		{/if}
 		<div class:paare={karten.length === 4}><UebersichtKarten eintraege={karten} /></div>
-		<InfoBox titel="Hier kommt noch mehr dazu"
-			>Kalender, Aktionen und Neuigkeiten folgen Schritt für Schritt.</InfoBox
-		>
 	</div>
 {/if}
 

@@ -13,6 +13,7 @@
  * Gemeldet wird bis zum Beginn des Gottesdienstes (`kannMelden`), „jetzt“ ist
  * `demoJetzt()` als lokale Zeit.
  */
+import { neueKennung } from '../kennung';
 import {
 	darfUebernehmen,
 	dientBei,
@@ -35,7 +36,7 @@ import {
 	type MiniZeitraum,
 	type PlanGottesdienst
 } from './minis';
-import { demo, demoJetzt, neueId, type Umkehr } from './zustand.svelte';
+import { demo, demoJetzt, type Umkehr } from './zustand.svelte';
 
 const heute = () => jetztLokal().slice(0, 10);
 
@@ -125,7 +126,7 @@ export function kannNichtMelden(
 		)
 	)
 		return null;
-	const id = neueId('v');
+	const id = neueKennung('v');
 	demo.vertretungen.push({
 		id,
 		dienstwocheId: wocheId,
@@ -342,7 +343,7 @@ export function zeitraumEintragen(
 ): Umkehr | null {
 	if (!darfZeitraum(kindId) || !istTag(von) || !istTag(bis) || von > bis) return null;
 	const neu = ersatzVorschau(kindId, von, bis);
-	const id = neueId('z');
+	const id = neueKennung('z');
 	demo.zeitraeume.push({ id, miniId: kindId, von, bis, ...(ausAbfrage ? { ausAbfrage } : {}) });
 	demo.vertretungen.push(...neu);
 	const neueIds = neu.map((v) => v.id);

@@ -11,7 +11,8 @@
  * importiert keine anderen `*Aktionen`-Module; `verwaltungAktionen` holt sich
  * umgekehrt `offeneUebergabenZurueckziehen` von hier.
  */
-import { demo, neueId, protokollieren } from './zustand.svelte';
+import { neueKennung } from '../kennung';
+import { demo, protokollieren } from './zustand.svelte';
 import { passwortStimmt } from './passwort';
 import { demoStichtag } from './termine';
 import { tagSchluessel } from '../kalender';
@@ -88,7 +89,7 @@ export function uebergabeBeantragen(zielId: string, stichtag: string): string | 
 	if (!ich) return null;
 	if (personPerId(zielId)?.stufe !== 'verantwortlich') return null;
 	if (offenerAntrag(demo.uebergaben)) return null;
-	const id = neueId('u');
+	const id = neueKennung('u');
 	demo.uebergaben.push({
 		id,
 		zielId,

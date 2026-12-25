@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
@@ -95,25 +96,28 @@
 							onfertig={async (email) => {
 								if ((await eingeloggt(email)) === 'speicher')
 									return 'Dein Browser erlaubt hier kein Speichern.';
+								if (geraet.echt) location.assign(resolve('/'));
 							}}
 						/>
 					</section>
-					<p class="ohne">Oder ohne Konto ausprobieren:</p>
+					{#if !geraet.echt}<p class="ohne">Oder ohne Konto ausprobieren:</p>{/if}
 				{/if}
 
-				<section aria-labelledby="familien-titel">
-					<h2 id="familien-titel">Familien</h2>
-					{#each familien as ansicht (ansicht)}
-						{@render wahl(ansicht)}
-					{/each}
-				</section>
+				{#if !geraet.echt}
+					<section aria-labelledby="familien-titel">
+						<h2 id="familien-titel">Familien</h2>
+						{#each familien as ansicht (ansicht)}
+							{@render wahl(ansicht)}
+						{/each}
+					</section>
 
-				<section aria-labelledby="leitung-titel">
-					<h2 id="leitung-titel">Leitung</h2>
-					{#each leitung as ansicht (ansicht)}
-						{@render wahl(ansicht)}
-					{/each}
-				</section>
+					<section aria-labelledby="leitung-titel">
+						<h2 id="leitung-titel">Leitung</h2>
+						{#each leitung as ansicht (ansicht)}
+							{@render wahl(ansicht)}
+						{/each}
+					</section>
+				{/if}
 
 				<a class="hilfe" href={resolve('/hilfe')}>{wortschatz.hilfe.name}, ohne Einloggen</a>
 			</div>

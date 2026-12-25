@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TESTFAMILIE_ID, testfamilieKinder } from '../demo/testfamilie';
+import { SAMMLUNGEN } from '../../../../api/src/sammlungen';
 import { demo } from '../demo/zustand.svelte';
 import { NUR_GERAET, REGELN } from './sammlungen';
 import { pakete } from './verbindung';
@@ -14,10 +14,7 @@ describe('Sammlungen', () => {
 	});
 
 	it('sind dieselben wie in der API', () => {
-		const quelle = readFileSync('../api/src/sammlungen.ts', 'utf-8');
-		const api = [...quelle.matchAll(/^\t'([^']+)'/gm)]
-			.map((m) => m[1])
-			.filter((n) => n !== '_info');
+		const api = SAMMLUNGEN.filter((n) => n !== '_info');
 		expect(api.sort()).toEqual(Object.keys(REGELN).sort());
 	});
 

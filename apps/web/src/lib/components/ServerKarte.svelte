@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import {
 		eingeloggt,
 		kontoAusloggen,
@@ -120,7 +121,7 @@
 		{#if server.status === 'nicht-geladen' || server.status === 'nicht-angenommen'}
 			<Knopf onclick={() => location.reload()}>Seite neu laden</Knopf>
 		{/if}
-		{#if verbunden}
+		{#if verbunden && !geraet.echt}
 			<Knopf variante="neben" disabled={beschaeftigt} onclick={() => (fragen = true)}
 				>Testdaten zurücksetzen</Knopf
 			>

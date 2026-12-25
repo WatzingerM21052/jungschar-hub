@@ -195,6 +195,7 @@ export async function codeSenden(code: string): Promise<Ergebnis> {
 export type FaktorStand = { aktiv: boolean; notfallcodes: number };
 export type RollenArt = 'admin' | 'verantwortlich' | 'gl' | 'minis' | 'eltern' | 'jugend';
 export type KontoStand = {
+	id: string;
 	email: string;
 	name: string;
 	testkonto: boolean;
