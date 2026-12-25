@@ -1,5 +1,7 @@
 /** Anfragen an den Testraum (Entscheidung 0005). Kennt weder Zustand noch Oberfläche. */
 
+import { geraet } from './art';
+
 /**
  * Adresse der API: beim Bauen über `VITE_API_URL` (`/`: dieselbe Adresse wie die
  * App). Mit `npm run dev` leitet Vite `/api` an `npm run dev:api` weiter.
@@ -37,6 +39,8 @@ const WARTEN_MS = 12_000;
 
 /** Es zählt die Sitzung des Kontos (Cookie). */
 async function anfrage<T>(pfad: string, init: RequestInit = {}): Promise<T> {
+	// Letzte Sicherung: Ein echtes Konto schreibt nie in den Testraum (Entscheidung 0014).
+	if (geraet.echt) throw new ServerFehler('kein-zutritt');
 	let r: Response;
 	try {
 		r = await fetch(`${API}/api/testraum${pfad}`, {

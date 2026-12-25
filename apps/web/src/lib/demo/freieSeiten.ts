@@ -20,6 +20,7 @@ const FREIE_ROUTEN: ReadonlySet<string> = new Set([
 	// Einladung annehmen und Konto anlegen (Entscheidung 0010).
 	'/einladung',
 	'/neues-passwort',
+	'/einrichten',
 	'/hilfe',
 	'/anleitung',
 	'/impressum',
@@ -44,3 +45,29 @@ const KONTO_ROUTEN: ReadonlySet<string> = new Set([
 ]);
 export const nurMitKonto = (routeId: string | null, konto: string | null): boolean =>
 	!!konto && routeId !== null && KONTO_ROUTEN.has(routeId);
+
+/**
+ * Alles, was ein echtes Konto öffnen darf (Entscheidung 0014): was der Server
+ * schon kann, und Inhalte ohne Personen. Andere Seiten zeigen noch Testpersonen
+ * und führen darum zur Startseite. `null` ist die Fehlerseite.
+ */
+const ECHTE_ROUTEN: ReadonlySet<string> = new Set([
+	'/',
+	'/konto',
+	'/einstellungen',
+	'/spiele',
+	'/spiele/[id]',
+	'/gruppenstunden',
+	'/gruppenstunden/[id]',
+	'/spielgeschichten',
+	'/spielgeschichten/[id]',
+	'/rituale',
+	'/rituale/[id]'
+]);
+/** Diese freien Seiten gehören zur Testversion. */
+const NUR_TEST: ReadonlySet<string> = new Set(['/einloggen', '/anmelden', '/muster']);
+export const echtErlaubt = (routeId: string | null): boolean =>
+	routeId === null ||
+	ECHTE_ROUTEN.has(routeId) ||
+	KONTO_ROUTEN.has(routeId) ||
+	(istFrei(routeId) && !NUR_TEST.has(routeId));

@@ -38,6 +38,8 @@ export type Einladung = {
 	/** Mitglied ohne eingetragenes Geburtsdatum: Dann fragt die Seite danach. */
 	datumFehlt: boolean;
 	bis: number;
+	/** Führt in den Testbereich, nicht in den echten Betrieb (Entscheidung 0014). */
+	testbereich: boolean;
 };
 /** Beim Gruppen-Code: um wen es geht. */
 export type KindName = { vorname: string; nachname: string };
@@ -87,6 +89,26 @@ export async function registrieren(d: {
 	}
 }
 
+/** Einmaliger Link für den ersten Admin im echten Betrieb (Entscheidung 0014). */
+export const einrichtungAnsehen = (code: string) =>
+	ruf<{ ok: true }>('/ansehen', { code }, 'einrichtung');
+export async function einrichten(d: {
+	code: string;
+	name: string;
+	email: string;
+	passwort: string;
+}): Promise<Exclude<Ergebnis, { art: 'code' }>> {
+	const neu = await neuesPasswort(d.passwort);
+	if (!neu) return { art: 'geraet' };
+	try {
+		const daten = { code: d.code, name: d.name, email: emailForm(d.email), ...neu };
+		const e = await auswerten(await post('/anlegen', daten, 'einrichtung'));
+		return e.art === 'code' ? { art: 'netz' } : e;
+	} catch {
+		return { art: 'netz' };
+	}
+}
+
 export type Uebersicht = {
 	admin: boolean;
 	gruppen: { id: string; name: string }[];
@@ -117,6 +139,8 @@ export type Uebersicht = {
 		name: string;
 		email: string;
 		testkonto: boolean;
+		/** Passkey oder zweiter Faktor eingerichtet. */
+		geschuetzt: boolean;
 		ich: boolean;
 		rollen: { art: RollenArt; gruppe: string }[];
 		kinder: string[];
@@ -149,6 +173,9 @@ export const anfrageBeantworten = (id: string, annehmen: boolean, kind?: string)
 	leitung<{ ok: true }>('/anfrage', { id, annehmen, kind });
 export const kontoEntfernen = (id: string, email: string, beweis: Beweis) =>
 	mitBeweis<{ ok: true }>('/entfernen', email, beweis, { id }, 'leitung');
+/** Admin-Rechte geben oder nehmen (Entscheidung 0014). */
+export const adminSetzen = (id: string, an: boolean, email: string, beweis: Beweis) =>
+	mitBeweis<{ ok: true }>('/admin', email, beweis, { id, an }, 'leitung');
 /** Link, mit dem jemand sein vergessenes Passwort selbst neu setzt. */
 export const passwortLink = (id: string, email: string, beweis: Beweis) =>
 	mitBeweis<Neu>('/passwort-link', email, beweis, { id }, 'leitung');

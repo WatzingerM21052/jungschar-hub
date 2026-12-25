@@ -22,6 +22,7 @@ describe('Einladungen am Gerät (Entscheidung 0010)', () => {
 			'email-vergeben',
 			'einladung-ungueltig',
 			'schon-dabei',
+			'anderer-bereich',
 			'testkonto',
 			'kein-zutritt',
 			'zweiter-faktor',

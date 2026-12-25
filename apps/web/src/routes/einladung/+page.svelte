@@ -159,7 +159,7 @@
 			passwort = nochmal = '';
 			// War das Gerät mit dem Testraum verbunden, lädt die App neu: dann gleich dort, wo es weitergeht.
 			if (server.status !== 'aus') history.replaceState(history.state, '', resolve('/konto'));
-			if ((await eingeloggt(e.email)) === 'ok') schritt = 'fertig';
+			if ((await eingeloggt(e.email, true)) === 'ok') schritt = 'fertig';
 			else fehler = { alles: 'Dein Browser erlaubt hier kein Speichern.' };
 		} else if (e.art === 'email-vergeben') fehler = { email: fehlerText(e) };
 		else fehler = { alles: fehlerText(e) };
@@ -218,6 +218,11 @@
 			>
 			<strong>{wofuer}</strong>
 			<span class="leise">Gültig bis {tag(einladung.bis)}</span>
+			{#if einladung.testbereich}
+				<span class="leise"
+					><strong>Testbereich:</strong> Bitte gib hier nur erfundene Daten ein.</span
+				>
+			{/if}
 		</div>
 		{#if einladung.art === 'gruppe'}
 			<KachelWahl

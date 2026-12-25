@@ -60,3 +60,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0011](0011-rechte-gruppen-und-kinder.md) | Rechte am Server: Gruppen und Kinder | angenommen |
 | [0012](0012-bestaetigen-und-passwort-vergessen.md) | Bestätigen mit Passkey und Passwort vergessen | angenommen |
 | [0013](0013-kein-test-code.md) | Kein Test-Code mehr | angenommen |
+| [0014](0014-test-und-betrieb-getrennt.md) | Testdaten und echter Betrieb sind getrennte Räume | angenommen |

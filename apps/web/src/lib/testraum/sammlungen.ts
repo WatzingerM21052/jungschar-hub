@@ -25,6 +25,19 @@ const nach = (...felder: string[]): Regel => ({
 /** Gehört zu diesem Gerät und dieser Anmeldung, nie zum Server. */
 export const NUR_GERAET = ['rolle', 'hauptrolle', 'ichId', 'kontoId', 'kind'] as const;
 
+/**
+ * Was auch ein echtes Konto bekommt (Entscheidung 0014): Inhalte ohne
+ * Personen. Alles andere bleibt dort leer, auch jede neue Sammlung.
+ */
+export const INHALTE: readonly string[] = [
+	'abzeichenKatalog',
+	'gruppenstunden',
+	'rezepte',
+	'rezeptSammlungen',
+	'spiele',
+	'spielgeschichten'
+];
+
 export const REGELN: Record<string, Regel> = {
 	abgesagt: texte,
 	abzeichen: objekt,

@@ -95,10 +95,7 @@
 		<Icon name="cloud" groesse={24} />
 		<div>
 			<strong>Eingeloggt</strong>
-			<span
-				>Als {server.konto}. Du siehst die Testdaten. Was du daran änderst, gilt nur, bis du die
-				Seite neu lädst.</span
-			>
+			<span>Als {server.konto}.</span>
 		</div>
 	</div>
 {:else}

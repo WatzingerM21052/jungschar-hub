@@ -38,3 +38,6 @@ export function darfEinladen(rollen: readonly Rolle[], art: RollenArt, gruppe: s
 	if (!EINLADBAR.includes(art) || JE_GRUPPE.includes(art) !== (gruppe !== '')) return false;
 	return LEITUNG.includes(art) ? istAdmin(rollen) : darfGruppe(rollen, gruppe);
 }
+
+/** Raum des echten Betriebs (Entscheidung 0014). Alles andere ist der Testbereich. */
+export const BETRIEB = 'betrieb';

@@ -10,8 +10,11 @@
 	import Geraete from '#lib/components/konto/Geraete.svelte';
 	import PasswortAendern from '#lib/components/konto/PasswortAendern.svelte';
 	import Passkeys from '#lib/components/konto/Passkeys.svelte';
+	import TestkontoEmail from '#lib/components/konto/TestkontoEmail.svelte';
 	import ZweiterFaktor from '#lib/components/konto/ZweiterFaktor.svelte';
+	import { geraet as dieses } from '#lib/testraum/art.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
+	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
@@ -38,11 +41,13 @@
 <svelte:head><title>Konto & Sicherheit · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf titel="Konto & Sicherheit" untertitel="E-Mail, Passwort, Anmeldung und deine Daten." />
-<ProfilSeitenWege aktuell="konto" />
+{#if !dieses.echt}
+	<ProfilSeitenWege aktuell="konto" />
 
-<div class="hinweis">
-	<InfoBox>{hinweis}</InfoBox>
-</div>
+	<div class="hinweis">
+		<InfoBox>{hinweis}</InfoBox>
+	</div>
+{/if}
 
 <div class="abschnitte">
 	{#if server.konto}
@@ -52,42 +57,51 @@
 				<h2 id="konto-rollen">Dein Konto</h2>
 				<p>Womit du eingeloggt bist und was du damit darfst.</p>
 			</div>
-			<div class="karte"><div class="zeile"><KontoRollen /></div></div>
+			<div class="karte">
+				<div class="zeile"><KontoRollen /></div>
+				{#if kontoStand.wert?.testkonto}
+					<div class="zeile">
+						<TestkontoEmail email={server.konto} fertig={() => void geraete?.laden()} />
+					</div>
+				{/if}
+			</div>
 		</section>
 	{/if}
-	<section class="abschnitt" aria-labelledby="konto-daten">
-		<div class="worum">
-			<span class="medaillon" aria-hidden="true"><Icon name="id-card" groesse={24} /></span>
-			<h2 id="konto-daten">Kontodaten</h2>
-			<p>Wie du im Jungschar-Hub heißt und wohin Nachrichten gehen.</p>
-		</div>
-		<div class="karte">
-			<div class="zeile">
-				<span class="kreis" style="--farbe: {konto.farbe}" aria-hidden="true"
-					>{konto.initialen}</span
-				>
-				<div class="inhalt">
-					<span class="etikett">Profilbild</span>
-					<span class="leise">Im Moment deine Initialen.</span>
-				</div>
-				<GesperrtKnopf>Bild ändern</GesperrtKnopf>
+	{#if !dieses.echt}
+		<section class="abschnitt" aria-labelledby="konto-daten">
+			<div class="worum">
+				<span class="medaillon" aria-hidden="true"><Icon name="id-card" groesse={24} /></span>
+				<h2 id="konto-daten">Kontodaten</h2>
+				<p>Wie du im Jungschar-Hub heißt und wohin Nachrichten gehen.</p>
 			</div>
-			<div class="zeile">
-				<div class="inhalt">
-					<span class="etikett">Name</span>
-					<span class="wert">{konto.name}</span>
+			<div class="karte">
+				<div class="zeile">
+					<span class="kreis" style="--farbe: {konto.farbe}" aria-hidden="true"
+						>{konto.initialen}</span
+					>
+					<div class="inhalt">
+						<span class="etikett">Profilbild</span>
+						<span class="leise">Im Moment deine Initialen.</span>
+					</div>
+					<GesperrtKnopf>Bild ändern</GesperrtKnopf>
 				</div>
-				<GesperrtKnopf>Name ändern</GesperrtKnopf>
-			</div>
-			<div class="zeile">
-				<div class="inhalt">
-					<span class="etikett">E-Mail-Adresse</span>
-					<span class="wert">{konto.email}</span>
+				<div class="zeile">
+					<div class="inhalt">
+						<span class="etikett">Name</span>
+						<span class="wert">{konto.name}</span>
+					</div>
+					<GesperrtKnopf>Name ändern</GesperrtKnopf>
 				</div>
-				<Knopf onclick={() => (emailOffen = true)}>E-Mail ändern</Knopf>
+				<div class="zeile">
+					<div class="inhalt">
+						<span class="etikett">E-Mail-Adresse</span>
+						<span class="wert">{konto.email}</span>
+					</div>
+					<Knopf onclick={() => (emailOffen = true)}>E-Mail ändern</Knopf>
+				</div>
 			</div>
-		</div>
-	</section>
+		</section>
+	{/if}
 
 	<section class="abschnitt" aria-labelledby="konto-passwort">
 		<div class="worum">
@@ -185,29 +199,44 @@
 			<h2 id="konto-gefahr">Deine Daten und dein Konto</h2>
 			<p>Alles mitnehmen oder das Konto schließen.</p>
 		</div>
-		<div class="karte">
-			<div class="zeile">
-				<div class="inhalt">
-					<span class="etikett">Daten herunterladen</span>
-					<span class="leise">Alle zu deinem Konto gespeicherten Daten in einer Datei.</span>
+		{#if dieses.echt}
+			<div class="karte">
+				<div class="zeile">
+					<div class="inhalt">
+						<span class="etikett">Daten bekommen oder Konto löschen</span>
+						<span class="leise"
+							>Sag dem Admin eurer Jungschar Bescheid. Selbst geht das hier später.</span
+						>
+					</div>
 				</div>
-				<GesperrtKnopf>Daten herunterladen</GesperrtKnopf>
 			</div>
-			<div class="zeile gefahrenzeile">
-				<div class="inhalt">
-					<span class="etikett">Konto löschen</span>
-					<span class="leise"
-						>Das Konto wird zuerst stillgelegt und lässt sich 90 Tage lang wiederherstellen. Danach
-						werden die Daten endgültig gelöscht.</span
-					>
+		{:else}
+			<div class="karte">
+				<div class="zeile">
+					<div class="inhalt">
+						<span class="etikett">Daten herunterladen</span>
+						<span class="leise">Alle zu deinem Konto gespeicherten Daten in einer Datei.</span>
+					</div>
+					<GesperrtKnopf>Daten herunterladen</GesperrtKnopf>
 				</div>
-				<GesperrtKnopf variante="gefahr">Konto löschen</GesperrtKnopf>
+				<div class="zeile gefahrenzeile">
+					<div class="inhalt">
+						<span class="etikett">Konto löschen</span>
+						<span class="leise"
+							>Das Konto wird zuerst stillgelegt und lässt sich 90 Tage lang wiederherstellen.
+							Danach werden die Daten endgültig gelöscht.</span
+						>
+					</div>
+					<GesperrtKnopf variante="gefahr">Konto löschen</GesperrtKnopf>
+				</div>
 			</div>
-		</div>
+		{/if}
 	</section>
 </div>
 
-<EmailAendern bind:offen={emailOffen} aktuell={konto.email} {leitung} />
+{#if !dieses.echt}
+	<EmailAendern bind:offen={emailOffen} aktuell={konto.email} {leitung} />
+{/if}
 
 <style>
 	.hinweis {

@@ -19,6 +19,7 @@
 	import { theme, themeEintrag } from '#lib/darstellung/themes.svelte.ts';
 	import { benachrichtigung } from '#lib/demo/benachrichtigung.svelte.ts';
 	import { designSicht } from '#lib/demo/bereich.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import { meineInstallLage } from '#lib/pwa/zustand.svelte.ts';
 	import type { IconName } from '#lib/icons.ts';
 
@@ -30,7 +31,7 @@
 	 */
 	const ausAdresse = (): Bereich | null => {
 		const h = typeof location === 'undefined' ? '' : location.hash.slice(1);
-		return BEREICHE.find((b) => b === h) ?? null;
+		return BEREICHE.find((b) => b === h && !(geraet.echt && b === 'benachrichtigungen')) ?? null;
 	};
 	let gewaehlt = $state(ausAdresse());
 	const bereich = $derived(gewaehlt ?? 'aussehen');
@@ -47,7 +48,7 @@
 		designSeitenFuerMich(designSicht()).filter((s) => designAngepasst(s)).length
 	);
 	const e = $derived(benachrichtigung());
-	const liste = $derived<{ id: Bereich; titel: string; icon: IconName; stand: string }[]>([
+	const alle = $derived<{ id: Bereich; titel: string; icon: IconName; stand: string }[]>([
 		{
 			id: 'aussehen',
 			titel: 'Aussehen',
@@ -62,7 +63,7 @@
 			id: 'listen',
 			titel: 'Listen und Seiten',
 			icon: 'list-checks',
-			stand: `Karten ${kartenbilder() ? 'mit' : 'ohne'} Bild, ${angepasst ? `${angepasst} eigene Designs` : 'Designs im Standard'}`
+			stand: `Karten ${kartenbilder() ? 'mit' : 'ohne'} Bild${geraet.echt ? '' : angepasst ? `, ${angepasst} eigene Designs` : ', Designs im Standard'}`
 		},
 		{
 			id: 'benachrichtigungen',
@@ -77,14 +78,23 @@
 			stand: meineInstallLage() === 'installiert' ? 'Installiert' : 'Auf dem Startbildschirm'
 		}
 	]);
+	// Erinnerungen speichert der Server noch nicht: Bei echten Konten gibt es sie erst dann (0014).
+	const liste = $derived(alle.filter((b) => !geraet.echt || b.id !== 'benachrichtigungen'));
 	const aktuell = $derived(liste.find((b) => b.id === bereich)!);
 </script>
 
 <svelte:head><title>Einstellungen · Jungschar-Hub</title></svelte:head>
 <svelte:window onhashchange={folgen} />
 
-<SeitenKopf titel="Einstellungen" untertitel="Woran dich die App erinnert und wie sie aussieht." />
-<div class={['wege', { drin: gewaehlt }]}><ProfilSeitenWege aktuell="einstellungen" /></div>
+<SeitenKopf
+	titel="Einstellungen"
+	untertitel={geraet.echt
+		? 'Wie die App auf diesem Gerät aussieht.'
+		: 'Woran dich die App erinnert und wie sie aussieht.'}
+/>
+{#if !geraet.echt}
+	<div class={['wege', { drin: gewaehlt }]}><ProfilSeitenWege aktuell="einstellungen" /></div>
+{/if}
 
 <div class={['einstellungen', { drin: gewaehlt }]}>
 	<nav aria-label="Bereiche der Einstellungen">

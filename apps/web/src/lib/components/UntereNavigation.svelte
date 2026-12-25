@@ -4,14 +4,21 @@
 	import Icon from './Icon.svelte';
 	import { navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { darfPlanFuehren } from '#lib/demo/minisAktionen.svelte.ts';
-	import { eintragAktiv, hauptNavigation, navPfad, ohneBasis } from '#lib/navigation.ts';
+	import {
+		eintragAktiv,
+		hauptNavigation,
+		navPfad,
+		ohneBasis,
+		type NavEintrag
+	} from '#lib/navigation.ts';
 
 	// P9f2b K5: Das Dankesblatt markiert bei der Leitung den Minis-Dienstplan.
 	const pfadOhneBasis = $derived(
 		navPfad(ohneBasis(page.url.pathname, resolve('/')), darfPlanFuehren())
 	);
 	// Nach Hauptrolle und Konto (GL zugleich Elternteil), immer genau vier Punkte (Rework P2).
-	const eintraege = $derived(hauptNavigation(navRolle()));
+	let { punkte }: { punkte?: NavEintrag[] } = $props();
+	const eintraege = $derived(punkte ?? hauptNavigation(navRolle()));
 </script>
 
 <nav class="untere-navigation" data-untere-leiste aria-label="Hauptnavigation">

@@ -18,4 +18,4 @@ Der Test-Code öffnete den Testraum, bevor es Konten gab. Er war zugleich ein Ge
 ## Folgen
 
 - Verliert der einzige Admin Passwort und alle Passkeys, hilft nur noch ein Eingriff in die Datenbank mit dem Cloudflare-Zugang. Darum braucht der echte Betrieb zwei Admins ([0012](0012-bestaetigen-und-passwort-vergessen.md)).
-- **Offen:** Der echte Betrieb bekommt einen eigenen, leeren Raum, getrennt vom Testraum. Wie dort der erste Admin entsteht, ist noch zu entscheiden. Bis dahin werden keine echten Personen eingeladen, denn neue Konten gehören zum Testraum.
+- Der echte Betrieb bekommt einen eigenen Raum, siehe [0014](0014-test-und-betrieb-getrennt.md).

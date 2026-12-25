@@ -4,10 +4,16 @@ import { expect, test as basis, type BrowserContext, type Page } from '@playwrig
 import { argon2id } from 'hash-wasm';
 import { getPlatformProxy } from 'wrangler';
 import api, { type Env } from '../../../api/src/index';
+import { einrichtungsWert } from '../../../api/src/einrichtung';
 import { schrittVon, totp } from '../../../api/src/faktor';
 import { tabellenAnlegen } from '../../../api/test/datenbank';
 import { testkontoAnlegen } from '../../../api/test/testkonto';
 import { VERFAHREN } from '../../../api/src/konto';
+import { readdirSync } from 'node:fs';
+import { startGruppenstunden } from '#lib/demo/gruppenstunden.ts';
+import { startRituale } from '#lib/demo/rituale.ts';
+import { startSpielgeschichten } from '#lib/demo/spielgeschichten.ts';
+import { startKinder, startKonten, startPersonen } from '#lib/demo/verwaltung.ts';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
 import { glocke } from '#lib/e2e-hilfen.ts';
 
@@ -784,10 +790,9 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await b.getByRole('button', { name: 'Notfallkarte: Ida Echt' }).click();
 	await expect(b.getByRole('dialog')).toContainText('Erdnüsse');
 	expect(await blicke()).toBe(1);
-	// Echte Kinder kommen nie in die Testversion.
+	// Eingeladene Konten sehen keine Seite mit Testpersonen (Entscheidung 0014).
 	await b.goto('/leitung/gruppe');
-	await expect(b.getByRole('heading', { level: 1 })).toBeVisible();
-	await expect(b.getByText('Echt', { exact: false })).toHaveCount(0);
+	await expect(b.getByRole('heading', { level: 1 })).toHaveText('Hallo, Gabi!');
 
 	await c.addInitScript(
 		([k]) => sessionStorage.setItem(k, JSON.stringify('leitung')),
@@ -799,7 +804,6 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	// Ohne Rechte zeigt die Seite nichts, auch mit direkter Adresse.
 	await c.goto('/konto/einladen');
 	await expect(c.getByText('Dafür fehlt deinem Konto die Berechtigung.')).toBeVisible();
-	// Das eingeladene Konto sieht die Testdaten und kann sich ausloggen.
 	await c.goto('/einstellungen#geraet');
 	await expect(c.getByText(/^Als eva@example\.org/)).toBeVisible();
 
@@ -843,6 +847,16 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await expect
 		.poll(() => c.evaluate(() => fetch('/api/konto').then((r) => r.status)), { timeout: 30_000 })
 		.toBe(200);
+
+	// Zweiter Admin, damit die beiden einander helfen können (Entscheidung 0014).
+	await a.getByRole('button', { name: 'Zum Admin machen: Gabi' }).click();
+	const rolle = a.getByRole('dialog', { name: 'Zum Admin machen' });
+	await rolle.getByRole('button', { name: 'Zum Admin machen' }).click();
+	await expect(a.getByRole('button', { name: 'Admin-Rechte entziehen: Gabi' })).toBeVisible({
+		timeout: 20_000
+	});
+	await b.goto('/konto/einladen');
+	await expect(b.getByRole('heading', { name: 'Konten' })).toBeVisible();
 
 	await a.getByRole('button', { name: 'Löschen: Eva' }).click();
 	const weg = a.getByRole('dialog', { name: 'Konto löschen' });
@@ -979,4 +993,204 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 	await c.getByLabel(/^Rufname/).fill('Ida-M.');
 	await speichern(c);
 	await expect(c.getByText('Ida-M.', { exact: true })).toBeVisible();
+});
+
+test('Erster Admin: Testkonto ausloggen, Konto anlegen, Rechte erst nach dem Absichern', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const { page } = await welt.geraet(0);
+	await einloggen(page);
+	await expect(page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	const code = 'e'.repeat(43);
+	await welt.db
+		.prepare('INSERT INTO einrichtung (pruefwert, bis) VALUES (?1, ?2)')
+		.bind(await einrichtungsWert(code), Date.now() + 60 * 60_000)
+		.run();
+	await page.goto(`/einrichten#${code}`);
+	await page.getByRole('button', { name: 'Ausloggen und weiter' }).click();
+	await page.getByLabel('Dein Name').fill('Chef');
+	const email = page.getByLabel('E-Mail');
+	await email.fill(EMAIL);
+	await page.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await page.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	const anlegen = page.getByRole('button', { name: 'Admin-Konto anlegen' });
+	await anlegen.click();
+	await expect(page.getByText('Diese E-Mail hat schon ein Konto')).toBeVisible({ timeout: 30_000 });
+	await email.fill('chef@example.org');
+	await anlegen.click();
+	await expect(page.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	expect(page.url()).not.toContain(code);
+	expect(
+		await welt.db
+			.prepare("SELECT raum, testkonto FROM zugaenge WHERE email = 'chef@example.org'")
+			.first()
+	).toEqual({ raum: 'betrieb', testkonto: 0 });
+	const status = () => page.evaluate(() => fetch('/api/leitung').then((r) => r.status));
+	expect(await status()).toBe(403);
+	await page.goto(`/einrichten#${code}`);
+	await expect(page.getByText('Dieser Link gilt nicht (mehr).')).toBeVisible();
+});
+
+test('Testkonto: E-Mail ändern, danach gilt nur noch die neue', async ({ welt }) => {
+	test.setTimeout(150_000);
+	const { page } = await welt.geraet(0);
+	await einloggen(page);
+	await expect(page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	await page.goto('/konto');
+	await page.getByRole('button', { name: 'Adresse ändern' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+	await dialog.getByLabel('Neue E-Mail').fill(EMAIL);
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog.getByText('Das ist schon die aktuelle Adresse.')).toBeVisible();
+	await dialog.getByLabel('Neue E-Mail').fill('neu@example.org');
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog).toBeHidden({ timeout: 20_000 });
+	await expect(page.getByText('neu@example.org', { exact: true }).first()).toBeVisible();
+	expect(await welt.db.prepare('SELECT email FROM zugaenge').first('email')).toBe(
+		'neu@example.org'
+	);
+	// Nach dem Neuladen gilt die Sitzung weiter, auch mit dem Testraum.
+	await page.goto('/einstellungen#geraet');
+	await verbunden(page);
+	// Ein Gerät, das noch die alte Adresse kennt, loggt sich mit der neuen ein.
+	await page.evaluate(() => localStorage.setItem('jungschar-hub:konto', 'alt@example.org'));
+	await welt.db.prepare('DELETE FROM sitzungen').run();
+	await page.goto('/einloggen');
+	await page.getByLabel('E-Mail').fill('neu@example.org');
+	await page.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await page.getByRole('button', { name: 'Einloggen', exact: true }).click();
+	await expect(page.getByText('Eingeloggt als neu@example.org')).toBeVisible({ timeout: 30_000 });
+});
+
+/** Alle Seiten der App mit einem Beispiel für jeden Platzhalter. */
+const alleSeiten = () =>
+	readdirSync('src/routes', { recursive: true })
+		.map((d) => String(d).replaceAll('\\', '/'))
+		.filter((d) => d.endsWith('+page.svelte'))
+		.map((d) => `/${d.slice(0, -'+page.svelte'.length).replace(/\/$/, '')}`)
+		.sort();
+
+test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({ welt }) => {
+	test.setTimeout(300_000);
+	const { page } = await welt.geraet(0);
+	await verbinden(page);
+	await verbunden(page);
+	const stand = () =>
+		welt.db
+			.prepare('SELECT count(*) AS n, sum(geloescht) AS weg, max(stand) AS stand FROM saetze')
+			.first();
+	const vorher = await stand();
+	// Ein zweiter Tab bleibt mit den geladenen Testdaten offen.
+	const tab = await page.context().newPage();
+	await tab.goto('/spiele');
+	await expect(tab.getByRole('heading', { level: 1 })).toBeVisible();
+
+	const code = 'f'.repeat(43);
+	await welt.db
+		.prepare('INSERT INTO einrichtung (pruefwert, bis) VALUES (?1, ?2)')
+		.bind(await einrichtungsWert(code), Date.now() + 60 * 60_000)
+		.run();
+	await page.goto(`/einrichten#${code}`);
+	await page.getByRole('button', { name: 'Ausloggen und weiter' }).click();
+	await page.getByLabel('Dein Name').fill('Chef');
+	await page.getByLabel('E-Mail').fill('chef@example.org');
+	await page.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await page.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	const testraum: string[] = [];
+	page.context().on('request', (r) => {
+		if (r.url().includes('/api/testraum')) testraum.push(`${r.method()} ${r.url()}`);
+	});
+	await page.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(page.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
+	// Der andere Tab lädt von selbst neu und zeigt das echte Konto.
+	await expect(tab.getByRole('button', { name: 'Spiel anlegen' })).toHaveCount(0, {
+		timeout: 20_000
+	});
+	await tab.close();
+
+	// Jede Seite: erlaubt und ohne Testperson, oder zurück zum Start.
+	const namen = [...startPersonen, ...startKonten, ...startKinder]
+		.map((p) => ('name' in p ? p.name : `${p.vorname} ${p.nachname}`))
+		.filter((n) => n.includes(' '));
+	expect(namen.length).toBeGreaterThan(10);
+	const BEISPIEL: Record<string, string> = {
+		'/spiele/[id]': '/spiele/pinguinspiel',
+		'/gruppenstunden/[id]': `/gruppenstunden/${startGruppenstunden[0].id}`,
+		'/spielgeschichten/[id]': `/spielgeschichten/${startSpielgeschichten[0].id}`,
+		'/rituale/[id]': `/rituale/${startRituale[0].id}`
+	};
+	const befunde: string[] = [];
+	const offen: string[] = [];
+	const pruefen = async (p: Page, seite: string) => {
+		await p.evaluate(() => sessionStorage.setItem('jungschar-hub:anmeldung', '"leitung"'));
+		await p.goto(BEISPIEL[seite] ?? seite.replace(/\[[^\]]+\]/g, 'x'));
+		const kopf = p.getByRole('heading', { level: 1 }).first();
+		await kopf.waitFor({ timeout: 20_000 }).catch(async () => {
+			const da = (await p.locator('body').innerText()).slice(0, 300);
+			throw new Error(`${seite} ohne Überschrift (${p.url()}): ${da}`);
+		});
+		const pfad = new URL(p.url()).pathname;
+		if (pfad !== '/' || seite === '/') offen.push(seite);
+		const text = await p.locator('body').innerText();
+		for (const n of namen) if (text.includes(n)) befunde.push(`${seite}: ${n}`);
+		for (const n of ['Bearbeiten', 'Einplanen', 'Spiel anlegen'])
+			if (await p.getByRole('button', { name: n }).count()) befunde.push(`${seite}: ${n}`);
+	};
+	// Vier Tabs nebeneinander, sonst dauert es Minuten.
+	const reihe = [...alleSeiten()];
+	expect(reihe.length).toBeGreaterThan(40);
+	await Promise.all(
+		Array.from({ length: 4 }, async () => {
+			const p = await page.context().newPage();
+			await p.goto('/hilfe');
+			for (let seite = reihe.shift(); seite; seite = reihe.shift()) await pruefen(p, seite);
+			await p.close();
+		})
+	);
+	expect(befunde).toEqual([]);
+	expect(offen.sort()).toEqual([
+		'/',
+		'/anleitung',
+		'/datenschutz',
+		'/einladung',
+		'/einrichten',
+		'/einstellungen',
+		'/gruppenstunden',
+		'/gruppenstunden/[id]',
+		'/hilfe',
+		'/impressum',
+		'/konto',
+		'/konto/einladen',
+		'/konto/gruppen',
+		'/konto/kinder',
+		'/neues-passwort',
+		'/nutzungsbedingungen',
+		'/rituale',
+		'/rituale/[id]',
+		'/spiele',
+		'/spiele/[id]',
+		'/spielgeschichten',
+		'/spielgeschichten/[id]'
+	]);
+	expect(testraum).toEqual([]);
+
+	// Zurück zum Testkonto: Alles ist noch da, nichts wurde gelöscht oder geändert.
+	await page.goto('/');
+	await expect(page.getByRole('heading', { name: 'Hallo, Chef!' })).toBeVisible();
+	await Promise.all([
+		page.waitForEvent('load'),
+		page.getByRole('button', { name: 'Ausloggen' }).click()
+	]);
+	await expect(page.getByRole('heading', { name: 'Hallo, Chef!' })).toHaveCount(0);
+	await verbinden(page);
+	await verbunden(page);
+	expect(await stand()).toEqual(vorher);
+	expect(testraum.filter((x) => x.startsWith('POST'))).toEqual([]);
 });

@@ -25,6 +25,7 @@ import { alsBase64, ausBase64, zufall, type Pfeffer } from './krypto';
 import { LINK_MS, linkWert } from './neues-passwort';
 import { alsUrl } from './passkeys';
 import {
+	BETRIEB,
 	darfEinladen,
 	darfGruppe,
 	istAdmin,
@@ -71,7 +72,7 @@ export function codeAus(e: unknown): string | null {
 	const kurz = roh.replace(/[\s-]/g, '').toUpperCase();
 	return new RegExp(`^[${ALPHABET}]{${CODE_STELLEN}}$`).test(kurz) ? kurz : null;
 }
-const nameAus = (n: unknown): string | null => {
+export const nameAus = (n: unknown): string | null => {
 	if (typeof n !== 'string') return null;
 	const name = n.normalize('NFC').replace(/\s+/g, ' ').trim();
 	// Steuer- und Richtungszeichen könnten einen anderen Namen vortäuschen.
@@ -103,6 +104,10 @@ const KIND_GILT = `((kind IS NULL AND rolle NOT IN ('eltern', 'jugend')) OR EXIS
 	WHERE k.id = einladungen.kind AND k.raum = einladungen.raum AND k.status = 'aktiv'
 		AND kg.gruppe = einladungen.gruppe AND (einladungen.rolle <> 'jugend'
 			OR NOT EXISTS (SELECT 1 FROM kind_konten s WHERE s.kind = k.id AND s.art = 'selbst'))))`;
+
+/** Rollen haben keinen eigenen Raum: Ein Link aus dem Testraum gäbe sonst Rechte im echten Betrieb. */
+const gleicherRaum = (konto: string) =>
+	`EXISTS (SELECT 1 FROM zugaenge z WHERE z.id = ${konto} AND z.raum = einladungen.raum)`;
 
 /** Sucht hinter der Bremse. Unbekannt, abgelaufen und schon verwendet klingen gleich. */
 async function suchen(c: Context<MitPfeffer>, eingabe: unknown): Promise<Gefunden | Response> {
@@ -168,9 +173,10 @@ function einloesen(
 					e.kind
 						? `INSERT OR IGNORE INTO kind_konten (kind, zugang, art, erstellt)
 							SELECT kind, ?3, CASE rolle WHEN 'jugend' THEN 'selbst' ELSE 'eltern' END, ?4
-							FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2`
+							FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2 AND ${gleicherRaum('?3')}`
 						: `INSERT OR IGNORE INTO rollen (zugang, art, gruppe, erstellt)
-							SELECT ?3, rolle, gruppe, ?4 FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2`
+							SELECT ?3, rolle, gruppe, ?4 FROM einladungen
+							WHERE pruefwert = ?1 AND einloesung = ?2 AND ${gleicherRaum('?3')}`
 				)
 				.bind(e.pruefwert, einloesung, wer, jetzt)
 		};
@@ -185,7 +191,7 @@ function einloesen(
 				`INSERT OR IGNORE INTO anfragen (id, zugang, art, gruppe, erstellt, vorname, nachname, geburtsdatum)
 				SELECT ?3, ?4, ?5, gruppe, ?2, ?6, ?7, ?8 FROM einladungen
 				WHERE pruefwert = ?1 AND ${GILT} AND ${platz}
-					AND EXISTS (SELECT 1 FROM zugaenge WHERE id = ?4)`
+					AND ${gleicherRaum('?4')}`
 			)
 			.bind(
 				e.pruefwert,
@@ -237,7 +243,15 @@ einladung.post('/ansehen', async (c) => {
 	const e = await suchen(c, (await daten(c)).code);
 	if (e instanceof Response) return e;
 	const { art, rolle, gruppenname, kindname, datumFehlt, bis } = e;
-	return c.json({ art, rolle, gruppenname, kindname, datumFehlt: !!datumFehlt, bis });
+	return c.json({
+		art,
+		rolle,
+		gruppenname,
+		kindname,
+		datumFehlt: !!datumFehlt,
+		bis,
+		testbereich: e.raum !== BETRIEB
+	});
 });
 
 einladung.post('/registrieren', async (c) => {
@@ -306,6 +320,8 @@ einladung.post('/annehmen', async (c) => {
 	const d = await daten(c);
 	const e = await suchen(c, d.code);
 	if (e instanceof Response) return e;
+	// Vor dem Einlösen: Der Link bleibt für die richtige Person gültig.
+	if (e.raum !== z.raum) return c.json({ fehler: 'anderer-bereich' }, 409);
 	const als = alsAus(d.als);
 	const kind = kindAus(d);
 	if (e.art === 'gruppe' && !(als && kind)) return c.json({ fehler: 'ungültig' }, 400);
@@ -363,6 +379,10 @@ const gruppenVon = async (c: Context<MitLeitung>) => {
 	return r.results.filter((g) => darfGruppe(c.get('rollen'), g.id));
 };
 
+/** Passkey oder eingeschaltete Code-App: ohne das gäbe es kein Admin-Konto (`z` ist das Konto). */
+const GESCHUETZT = `(EXISTS (SELECT 1 FROM passkeys WHERE zugang = z.id)
+	OR EXISTS (SELECT 1 FROM zweite_faktoren WHERE zugang = z.id AND aktiv_seit IS NOT NULL))`;
+
 /** Alles für die Seite „Einladen“, nur aus den Gruppen, für die diese Person zuständig ist. */
 leitung.get('/', async (c) => {
 	const db = c.env.DB;
@@ -392,7 +412,7 @@ leitung.get('/', async (c) => {
 		admin
 			? db
 					.prepare(
-						`SELECT z.id, z.name, z.email, z.testkonto,
+						`SELECT z.id, z.name, z.email, z.testkonto, ${GESCHUETZT} AS geschuetzt,
 							(SELECT json_group_array(json_object('art', art, 'gruppe', gruppe)) FROM rollen WHERE zugang = z.id) AS rollen,
 							(SELECT json_group_array(k.vorname) FROM kind_konten kk JOIN kinder k ON k.id = kk.kind WHERE kk.zugang = z.id) AS kinder
 						FROM zugaenge z WHERE z.raum = ?1 ORDER BY z.name LIMIT 1000`
@@ -403,6 +423,7 @@ leitung.get('/', async (c) => {
 						name: string;
 						email: string;
 						testkonto: number;
+						geschuetzt: number;
 						rollen: string;
 						kinder: string;
 					}>()
@@ -417,6 +438,7 @@ leitung.get('/', async (c) => {
 			konten?.results.map((k) => ({
 				...k,
 				testkonto: !!k.testkonto,
+				geschuetzt: !!k.geschuetzt,
 				ich: k.id === id,
 				rollen: JSON.parse(k.rollen) as Rolle[],
 				kinder: JSON.parse(k.kinder) as string[]
@@ -663,13 +685,81 @@ leitung.post('/passwort-link', async (c) => {
 	return neu.meta.changes ? c.json({ code, bis }) : nein(c);
 });
 
+/**
+ * Löschen oder entmachten zwei Admins einander gleichzeitig, gilt nur das erste:
+ * Es bleibt immer mindestens einer. `?3` ist, wer es tut.
+ */
+const NOCH_ADMIN = "EXISTS (SELECT 1 FROM rollen WHERE zugang = ?3 AND art = 'admin')";
+
+const KEIN_ADMIN = "NOT EXISTS (SELECT 1 FROM rollen WHERE zugang = ?1 AND art = 'admin')";
+
+/** Admin-Rechte geben oder nehmen (Entscheidung 0014), nie sich selbst und nie über Bereiche hinweg. */
+leitung.post('/admin', async (c) => {
+	if (!istAdmin(c.get('rollen'))) return nein(c);
+	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'admin-rolle');
+	if (r instanceof Response) return r;
+	const { an } = r.d;
+	if (typeof an !== 'boolean') return c.json({ fehler: 'ungültig' }, 400);
+	const db = c.env.DB;
+	const id = String(r.d.id);
+	const ziel = await db
+		.prepare(
+			`SELECT ${GESCHUETZT} AS geschuetzt,
+				EXISTS (SELECT 1 FROM rollen WHERE zugang = z.id AND art IN ('verantwortlich', 'gl', 'minis')) AS leitung
+			FROM zugaenge z WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3`
+		)
+		.bind(id, r.z.raum, r.z.id)
+		.first<{ geschuetzt: number; leitung: number }>();
+	if (!ziel) return nein(c);
+	if (an && !ziel.leitung) return nein(c);
+	if (an && !ziel.geschuetzt) return c.json({ fehler: 'konto-ungeschuetzt' }, 409);
+	const jetzt = Date.now();
+	const [neu] = await db.batch([
+		an
+			? db
+					.prepare(
+						`INSERT OR IGNORE INTO rollen (zugang, art, erstellt)
+						SELECT z.id, 'admin', ?4 FROM zugaenge z WHERE z.id = ?1 AND z.raum = ?2 AND ${GESCHUETZT} AND ${NOCH_ADMIN}`
+					)
+					.bind(id, r.z.raum, r.z.id, jetzt)
+			: db
+					.prepare(
+						`DELETE FROM rollen WHERE zugang = ?1 AND art = 'admin' AND ?2 = (SELECT raum FROM zugaenge WHERE id = ?1) AND ${NOCH_ADMIN}`
+					)
+					.bind(id, r.z.raum, r.z.id),
+		db
+			.prepare(
+				`INSERT INTO konto_protokoll (id, raum, zugang, von, aktion, am)
+				SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE changes() > 0`
+			)
+			.bind(
+				crypto.randomUUID(),
+				r.z.raum,
+				id,
+				r.z.id,
+				an ? 'admin-gegeben' : 'admin-entzogen',
+				jetzt
+			),
+		// Was nur ein Admin ausstellen darf, gilt ohne Adminrechte nicht weiter.
+		// Steht nach dem Protokoll, weil `changes()` dort die Rolle meint.
+		db.prepare(`DELETE FROM passwort_links WHERE von = ?1 AND ${KEIN_ADMIN}`).bind(id),
+		db
+			.prepare(
+				`DELETE FROM einladungen WHERE von = ?1 AND einloesung IS NULL
+					AND rolle IN ('verantwortlich', 'gl', 'minis') AND ${KEIN_ADMIN}`
+			)
+			.bind(id)
+	]);
+	return neu.meta.changes ? c.json({ ok: true }) : nein(c);
+});
+
 /** Konto löschen: nur der Admin, mit Passwort und Code. Sitzungen, Rollen und Passkeys gehen mit. */
 leitung.post('/entfernen', async (c) => {
 	if (!istAdmin(c.get('rollen'))) return nein(c);
 	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'konto-loeschen');
 	if (r instanceof Response) return r;
 	const weg = await c.env.DB.prepare(
-		'DELETE FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3'
+		`DELETE FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3 AND ${NOCH_ADMIN}`
 	)
 		.bind(String(r.d.id), r.z.raum, r.z.id)
 		.run();
