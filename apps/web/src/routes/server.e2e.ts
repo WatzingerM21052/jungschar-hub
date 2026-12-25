@@ -1032,6 +1032,31 @@ test('Erster Admin: Testkonto ausloggen, Konto anlegen, Rechte erst nach dem Abs
 	expect(await status()).toBe(403);
 	await page.goto(`/einrichten#${code}`);
 	await expect(page.getByText('Dieser Link gilt nicht (mehr).')).toBeVisible();
+
+	// Ganz am Anfang gibt es keine Gruppe. Einladen geht trotzdem, sonst bliebe der erste Admin allein.
+	await welt.db
+		.prepare(
+			"UPDATE sitzungen SET stark = 1 WHERE zugang = (SELECT id FROM zugaenge WHERE email = 'chef@example.org')"
+		)
+		.run();
+	await page.goto('/konto/einladen');
+	await expect(page.getByRole('heading', { name: 'Eine Person einladen' })).toBeVisible({
+		timeout: 20_000
+	});
+	await page.getByLabel('Rolle').click();
+	await expect(page.getByRole('option')).toHaveText([
+		'Jungschar-Verantwortliche*r',
+		'Minis-Verantwortliche*r'
+	]);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: 'Code erstellen' })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Link erstellen' }).click();
+	await expect(page.getByText('Gilt für eine Person')).toBeVisible();
+	expect(await welt.db.prepare('SELECT raum, rolle, gruppe FROM einladungen').first()).toEqual({
+		raum: 'betrieb',
+		rolle: 'verantwortlich',
+		gruppe: ''
+	});
 });
 
 test('Testkonto: E-Mail ändern, danach gilt nur noch die neue', async ({ welt }) => {

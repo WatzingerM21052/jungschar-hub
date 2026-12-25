@@ -74,9 +74,16 @@
 	const rollenWahl = $derived(
 		(['eltern', 'jugend', 'gl', 'verantwortlich', 'minis'] as const)
 			.filter((r) => daten?.admin || !LEITUNG.includes(r))
+			// Ganz am Anfang gibt es noch keine Gruppe: Dann gehen nur Rollen für alle Gruppen.
+			.filter((r) => gruppenWahl.length || !JE_GRUPPE.includes(r))
 			.map((r) => ({ wert: r, text: ROLLE_TEXT[r] }))
 	);
-	let rolle = $state<RollenArt>('eltern');
+	let gewaehlteRolle = $state<RollenArt>('eltern');
+	const rolle = $derived(
+		rollenWahl.some((r) => r.wert === gewaehlteRolle)
+			? gewaehlteRolle
+			: (rollenWahl[0]?.wert ?? gewaehlteRolle)
+	);
 	let gruppe = $state('');
 	const gewaehlt = $derived(gruppe || gruppenWahl[0]?.wert || '');
 	/** Familien und Mitglieder werden immer für ein bestimmtes Kind eingeladen. */
@@ -378,7 +385,7 @@
 			</section>
 		{/if}
 
-		{#if daten.gruppen.length}
+		{#if rollenWahl.length}
 			<div class="zwei">
 				<section class="karte" aria-labelledby="t-link">
 					<h2 id="t-link">Eine Person einladen</h2>
@@ -391,7 +398,7 @@
 								art="feld"
 								wert={rolle}
 								optionen={rollenWahl}
-								onwahl={(w) => (rolle = w as RollenArt)}
+								onwahl={(w) => (gewaehlteRolle = w as RollenArt)}
 							/>
 						</div>
 						{#if fuerKind}
@@ -442,22 +449,29 @@
 					<p class="leise">
 						Ein kurzer Code für die ganze Gruppe. Wer ihn verwendet, erscheint hier als Anfrage.
 					</p>
-					<div class="feld">
-						<label for="code-gruppe">Gruppe</label>
-						<Klappwahl
-							id="code-gruppe"
-							art="feld"
-							wert={codeFuer}
-							optionen={gruppenWahl}
-							onwahl={(w) => (codeGruppe = w)}
-						/>
-					</div>
-					{#if fehler.code}<p class="fehler" role="alert">{fehler.code}</p>{/if}
-					<Knopf
-						disabled={beschaeftigt}
-						onclick={() => (codeDa ? (codeFragen = true) : void codeErstellen())}
-						>Code erstellen</Knopf
-					>
+					{#if !gruppenWahl.length}
+						<p>
+							Leg zuerst unter <a href={resolve('/konto/gruppen')}>Gruppen und Kinder</a> eine Gruppe
+							an. Danach kannst du auch Familien und Gruppenleitungen einladen.
+						</p>
+					{:else}
+						<div class="feld">
+							<label for="code-gruppe">Gruppe</label>
+							<Klappwahl
+								id="code-gruppe"
+								art="feld"
+								wert={codeFuer}
+								optionen={gruppenWahl}
+								onwahl={(w) => (codeGruppe = w)}
+							/>
+						</div>
+						{#if fehler.code}<p class="fehler" role="alert">{fehler.code}</p>{/if}
+						<Knopf
+							disabled={beschaeftigt}
+							onclick={() => (codeDa ? (codeFragen = true) : void codeErstellen())}
+							>Code erstellen</Knopf
+						>
+					{/if}
 				</section>
 			</div>
 		{/if}
