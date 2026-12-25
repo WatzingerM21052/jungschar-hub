@@ -34,7 +34,8 @@ import { lagerMaterial, tagKurz, type Lagerplan } from './lagerplan';
 import { darfLagerPlanen, darfLagerSehen, lagerSammlung } from './lagerplanAktionen.svelte';
 import { aktuelleKiste } from './materialkiste.svelte';
 import { materialStatus } from './materialkiste';
-import { anmeldelisteMitApp, demo, type Umkehr } from './zustand.svelte';
+import { anmeldelisteMitApp } from './aktionAnmeldungen.svelte';
+import { demo, type Umkehr } from './zustand.svelte';
 
 export { darfLagerPlanen as darfOrgaAendern, darfLagerSehen as darfOrgaSehen };
 

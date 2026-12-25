@@ -28,7 +28,8 @@
 	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { aktionStatus, demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
+	import { aktionStatus } from '#lib/demo/aktionAnmeldungen.svelte.ts';
+	import { demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { formatDatumLang, formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { offeneVertretungen } from '#lib/leitung.ts';

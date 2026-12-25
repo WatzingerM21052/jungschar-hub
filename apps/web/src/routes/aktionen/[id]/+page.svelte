@@ -15,10 +15,9 @@
 		aktionAnmelden,
 		angemeldetIn,
 		angemeldetZahl,
-		aktionStatus,
-		demo,
-		demoJetzt
-	} from '#lib/demo/zustand.svelte.ts';
+		aktionStatus
+	} from '#lib/demo/aktionAnmeldungen.svelte.ts';
+	import { demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';

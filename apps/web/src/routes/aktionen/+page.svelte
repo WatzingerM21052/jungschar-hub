@@ -32,7 +32,12 @@
 	} from '#lib/demo/aktionen.ts';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { aktionStatus, angemeldetIn, angemeldetZahl, demo } from '#lib/demo/zustand.svelte.ts';
+	import {
+		aktionStatus,
+		angemeldetIn,
+		angemeldetZahl
+	} from '#lib/demo/aktionAnmeldungen.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));

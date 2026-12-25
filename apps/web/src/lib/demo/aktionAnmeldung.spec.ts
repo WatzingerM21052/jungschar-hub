@@ -8,10 +8,9 @@ import {
 	aktionStatus,
 	anmeldelisteMitApp,
 	angemeldetIn,
-	angemeldetZahl,
-	demo,
-	demoZuruecksetzen
-} from './zustand.svelte';
+	angemeldetZahl
+} from './aktionAnmeldungen.svelte';
+import { demo, demoZuruecksetzen } from './zustand.svelte';
 
 /* Feste Testuhr wie in den anderen Demo-Tests (Stichtag der Startdaten). */
 vi.hoisted(() => {

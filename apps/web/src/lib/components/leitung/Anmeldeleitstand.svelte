@@ -28,9 +28,9 @@
 	import {
 		aktionStatus,
 		anmeldelisteMitApp,
-		angemeldetZahl,
-		kuecheNamenAnsehen
-	} from '#lib/demo/zustand.svelte.ts';
+		angemeldetZahl
+	} from '#lib/demo/aktionAnmeldungen.svelte.ts';
+	import { kuecheNamenAnsehen } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { allergenUebersicht, ernaehrungUebersicht, ohneAllergene } from '#lib/kueche.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
