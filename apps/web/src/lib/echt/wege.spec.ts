@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { seiteOffen, wegFuer } from './wege';
+import { seiteFertig, seiteOffen, wegFuer } from './wege';
 
 describe('Wege für echte Konten (Entscheidung 0015)', () => {
-	it('öffnet nur, was der Server speichert', () => {
+	it('weiß, welche Seiten der Server ganz speichert', () => {
 		for (const ja of [
 			'/',
 			'/kalender',
@@ -12,7 +12,7 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			'/datenschutz',
 			null
 		])
-			expect(seiteOffen(ja, true), String(ja)).toBe(true);
+			expect(seiteFertig(ja, true), String(ja)).toBe(true);
 		for (const nein of [
 			'/leitung/minis',
 			'/leitung/elternbriefe',
@@ -23,7 +23,14 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			'/einloggen',
 			'/muster'
 		])
+			expect(seiteFertig(nein, true), nein).toBe(false);
+	});
+	it('öffnet der Verwaltung die ganze App, außer den Seiten der Testversion', () => {
+		for (const ja of ['/leitung/minis', '/galerie', '/fundbuero', '/archiv', null])
+			expect(seiteOffen(ja, true), String(ja)).toBe(true);
+		for (const nein of ['/einloggen', '/anmelden', '/muster', '/muster/tageszeit'])
 			expect(seiteOffen(nein, true), nein).toBe(false);
+		expect(seiteOffen('/galerie', false)).toBe(false);
 	});
 	it('gibt Termine und Leitungsraum nur der Verwaltung', () => {
 		for (const nein of ['/kalender', '/leitung', '/leitung/rezepte', '/organisation'])
@@ -34,6 +41,7 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 		expect(wegFuer('/leitung/verwaltung', true)).toBe('/konto/einladen');
 		expect(wegFuer('/mehr/kinder', false)).toBe('/konto/kinder');
 		expect(wegFuer('/kalender?neu', true)).toBe('/kalender?neu');
-		expect(wegFuer('/galerie', true)).toBeNull();
+		expect(wegFuer('/galerie', true)).toBe('/galerie');
+		expect(wegFuer('/galerie', false)).toBeNull();
 	});
 });

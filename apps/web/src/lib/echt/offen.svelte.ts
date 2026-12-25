@@ -1,7 +1,7 @@
 import { geraet } from '../testraum/art';
 import { kontoStand } from '../testraum/kontoStand.svelte';
 import { verwaltet } from './identitaet';
-import { hinweisFuer, seiteOffen, wegFuer } from './wege';
+import { hinweisFuer, seiteFertig, seiteOffen, wegFuer } from './wege';
 
 /** Darf das eingeloggte echte Konto Termine und Inhalte pflegen? */
 export const kontoVerwaltet = (): boolean =>
@@ -13,6 +13,10 @@ export const kontoKinder = (): number => (geraet.echt ? (kontoStand.wert?.kinder
 /** In der Testversion ist jede Seite offen. */
 export const routeOffen = (routeId: string | null): boolean =>
 	!geraet.echt || seiteOffen(routeId, kontoVerwaltet());
+
+/** Echtes Konto auf einer Seite, die der Server noch nicht (ganz) speichert. */
+export const speichertNochNicht = (routeId: string | null): boolean =>
+	geraet.echt && !seiteFertig(routeId, kontoVerwaltet());
 
 /** Lässt Einträge weg, deren Seite es für echte Konten noch nicht gibt, und lenkt die übrigen richtig. */
 export function mitOffenemWeg<T extends { pfad: string; hinweis?: string }>(

@@ -127,6 +127,15 @@
 	.inhalt:has(:global(.welt)) > :global(.welt) {
 		flex: 1;
 	}
+	/* Die Marke „Speichert noch nicht“ hält Abstand, auch wo die Seite bis an den Rand geht. */
+	.inhalt:has(:global(.welt)) > :global(.speichert-nicht) {
+		margin: 16px var(--inhalt-rand) 12px;
+		max-width: calc(100% - 2 * var(--inhalt-rand));
+		box-sizing: border-box;
+	}
+	.inhalt:has(:global(.randlos-oben)) > :global(.speichert-nicht) {
+		margin-top: 16px;
+	}
 	.rahmen > :global(.fusszeile) {
 		--fuss-rand: 16px;
 		--fuss-unten: calc(64px + env(safe-area-inset-bottom, 0px));

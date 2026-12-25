@@ -109,9 +109,7 @@
 				letter-spacing="1"
 				fill="#1d2b2c">LEERUNG</text
 			>
-			<text x="100" y="211" text-anchor="middle" font-size="7" fill="#4c6366"
-				>Testversion: keine</text
-			>
+			<text x="100" y="211" text-anchor="middle" font-size="7" fill="#4c6366">noch keine</text>
 			<!-- Nieten und Schloss -->
 			<circle cx="32" cy="236" r="3" fill="var(--bk-lack-dunkel)" />
 			<circle cx="168" cy="236" r="3" fill="var(--bk-lack-dunkel)" />

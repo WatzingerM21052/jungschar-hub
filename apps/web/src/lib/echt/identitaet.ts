@@ -30,9 +30,13 @@ const hat = (k: KontoStand, art: RollenArt) => k.rollen.some((r) => r.art === ar
 export const stufeVon = (k: KontoStand): Stufe | undefined =>
 	k.stark ? STUFEN.find((s) => hat(k, s)) : undefined;
 
-/** Admin und Verantwortliche: Nur sie laden und speichern Inhalte am Server (Entscheidung 0015). */
+/**
+ * Admin und Verantwortliche: Nur sie laden und speichern Inhalte am Server
+ * (Entscheidung 0015). Wen das Testkonto einlädt, der bleibt im Testbereich,
+ * und den lässt der Server nicht an die Inhalte des echten Betriebs.
+ */
 export const verwaltet = (k: KontoStand): boolean =>
-	['admin', 'verantwortlich'].includes(stufeVon(k) ?? '');
+	!k.testbereich && ['admin', 'verantwortlich'].includes(stufeVon(k) ?? '');
 
 /** Gruppenleitung und Minis arbeiten vorerst auf den Seiten unter `/konto`, ohne Leitungsraum. */
 export function rolleVon(k: KontoStand): Rolle {

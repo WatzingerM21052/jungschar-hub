@@ -1,9 +1,10 @@
 import { istFrei } from '../demo/freieSeiten';
 
 /*
- * Welche Seiten ein echtes Konto öffnet (Entscheidung 0015). Offen ist eine
- * Seite erst, wenn der Server alles speichert, was man dort ändern kann. Menü,
- * Werkzeuge und Rahmen fragen alle hier, damit kein Knopf ins Leere führt.
+ * Seiten für echte Konten (Entscheidung 0015). Admin und Verantwortliche sehen
+ * die ganze App. Speichert der Server auf einer Seite noch nicht alles, steht
+ * dort eine Marke (`SpeichertNochNicht.svelte`). Alle anderen Konten sehen nur,
+ * was für sie schon fertig ist.
  */
 
 /** Für jedes Konto: eigene Daten und Inhalte ohne Personen. */
@@ -41,7 +42,13 @@ const FUER_VERWALTUNG: ReadonlySet<string> = new Set([
 	'/leitung/rezepte/sammlungen/[id]'
 ]);
 /** Diese freien Seiten gehören zur Testversion. */
-const NUR_TEST: ReadonlySet<string> = new Set(['/einloggen', '/anmelden', '/muster']);
+const NUR_TEST: ReadonlySet<string> = new Set([
+	'/einloggen',
+	'/anmelden',
+	'/muster',
+	'/muster/landschaften',
+	'/muster/tageszeit'
+]);
 
 /** Was am Server schon eine eigene Seite hat, führt dorthin. */
 export const UMWEG = {
@@ -61,14 +68,17 @@ const UMWEG_HINWEIS: Record<keyof typeof UMWEG, string> = {
 export const hinweisFuer = (pfad: string): string | undefined =>
 	hatUmweg(pfad) ? UMWEG_HINWEIS[pfad] : undefined;
 
-/** `null` ist die Fehlerseite. */
-export const seiteOffen = (routeId: string | null, verwaltet: boolean): boolean =>
+/** Speichert der Server alles, was man auf dieser Seite ändern kann? `null` ist die Fehlerseite. */
+export const seiteFertig = (routeId: string | null, verwaltet: boolean): boolean =>
 	routeId === null ||
 	FUER_ALLE.has(routeId) ||
 	(verwaltet && FUER_VERWALTUNG.has(routeId)) ||
 	(istFrei(routeId) && !NUR_TEST.has(routeId));
 
-/** Wohin ein Menüpunkt oder Werkzeug führt. `null`: gibt es für echte Konten noch nicht. */
+export const seiteOffen = (routeId: string | null, verwaltet: boolean): boolean =>
+	verwaltet ? routeId === null || !NUR_TEST.has(routeId) : seiteFertig(routeId, verwaltet);
+
+/** Wohin ein Menüpunkt oder Werkzeug führt. `null`: gibt es für dieses Konto noch nicht. */
 export function wegFuer(pfad: string, verwaltet: boolean): string | null {
 	const seite = pfad.split(/[?#]/)[0];
 	if (hatUmweg(seite)) return UMWEG[seite];

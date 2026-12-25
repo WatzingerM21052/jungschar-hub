@@ -87,7 +87,7 @@
 			</li>
 		{/each}
 	</ul>
-	<p class="hinweis">Testversion: Platzhalter statt echter Fotos.</p>
+	<p class="hinweis">Noch sind es Platzhalter statt echter Fotos.</p>
 
 	<Bildbetrachter {fotos} titel={album.titel} bind:index bind:offen />
 {/if}

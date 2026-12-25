@@ -19,7 +19,8 @@
 	import EchtStart from '#lib/components/echt/EchtStart.svelte';
 	import NichtGeladen from '#lib/components/echt/NichtGeladen.svelte';
 	import NochNicht from '#lib/components/echt/NochNicht.svelte';
-	import { kontoVerwaltet, routeOffen } from '#lib/echt/offen.svelte.ts';
+	import SpeichertNochNicht from '#lib/components/echt/SpeichertNochNicht.svelte';
+	import { kontoVerwaltet, routeOffen, speichertNochNicht } from '#lib/echt/offen.svelte.ts';
 	import { artVeraltet, geraet } from '#lib/testraum/art.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
 	import Meldungen from '#lib/components/Meldungen.svelte';
@@ -186,7 +187,8 @@
 		<div class="schlank-rahmen">
 			<main id="inhalt" class="schlank" class:formular={nurFormular} tabindex="-1">
 				{@render children()}
-				{#if !(server.konto && page.route.id === '/einrichten')}
+				<!-- „Neues Passwort“ hat am Ende selbst einen Link zum Einloggen. -->
+				{#if page.route.id !== '/neues-passwort' && !(server.konto && page.route.id === '/einrichten')}
 					<a class="zum-login" href={resolve('/einloggen')}
 						>{server.konto ? 'Zur Auswahl' : `Zum ${wortschatz.einloggen.name}`}</a
 					>
@@ -203,6 +205,7 @@
 		{:else if page.route.id === '/' && geraet.echt && !kontoVerwaltet()}
 			<EchtStart />
 		{:else}
+			{#if speichertNochNicht(page.route.id)}<SpeichertNochNicht />{/if}
 			{@render children()}
 		{/if}
 	</AppRahmen>

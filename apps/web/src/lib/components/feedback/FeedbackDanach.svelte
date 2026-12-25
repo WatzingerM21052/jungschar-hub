@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { NOCH_NICHTS_VERSCHICKT } from '#lib/feedback.ts';
+
 	/*
 	 * „So geht's“ unter den Feedback-Formen (Design-Runde 13.12.). Beschreibt
 	 * nur, was die App wirklich macht; keine Antwortzeiten versprechen.
@@ -12,7 +14,8 @@
 		mitschicken.
 	</li>
 	<li>
-		<strong>Absenden</strong> In der Testversion wird nichts verschickt und nichts gespeichert.
+		<strong>Absenden</strong>
+		{NOCH_NICHTS_VERSCHICKT}
 	</li>
 </ol>
 

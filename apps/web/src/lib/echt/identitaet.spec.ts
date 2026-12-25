@@ -43,6 +43,7 @@ describe('Echtes Konto als Person der App', () => {
 		expect(
 			['admin', 'verantwortlich', 'gl', 'minis', 'eltern'].filter((a) => verwaltet(konto([a])))
 		).toEqual(['admin', 'verantwortlich']);
+		expect(verwaltet(konto(['admin'], { testbereich: true }))).toBe(false);
 	});
 	it('bildet Initialen', () => {
 		expect(['Pia Probe', 'Pia', 'Pia Maria Probe', ' '].map(initialen)).toEqual([

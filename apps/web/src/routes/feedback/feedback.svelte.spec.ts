@@ -18,7 +18,7 @@ import Seite from './+page.svelte';
  */
 vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn() }));
 
-const MELDUNG = 'In der Testversion wird nichts verschickt.';
+const MELDUNG = 'Noch wird nichts verschickt.';
 
 afterEach(() => designsZuruecksetzen());
 
@@ -86,7 +86,7 @@ describe('Feedback & Kontakt (Rework P4)', () => {
 		expect(meldungen.liste).toHaveLength(0);
 	});
 
-	it('mit Nachricht: Dialog schließt, Meldung „In der Testversion wird nichts verschickt.“', async () => {
+	it('mit Nachricht: Dialog schließt, Meldung „Noch wird nichts verschickt.“', async () => {
 		render(Seite);
 		render(Meldungen);
 		await page.getByRole('button', { name: /^Fehler melden/ }).click();
@@ -125,7 +125,7 @@ describe('Feedback & Kontakt (Rework P4)', () => {
 			await page.getByRole('button', { name: /^Kontaktanfrage/ }).click();
 			await expect.element(page.getByRole('dialog', { name: 'Kontaktanfrage' })).toBeVisible();
 			await expect
-				.element(page.getByText(/In der Testversion wird nichts verschickt und nichts gespeichert/))
+				.element(page.getByText(/Noch wird nichts verschickt und nichts gespeichert/))
 				.toBeVisible();
 		});
 });

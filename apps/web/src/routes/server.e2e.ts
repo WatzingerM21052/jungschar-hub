@@ -791,9 +791,10 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await b.getByRole('button', { name: 'Notfallkarte: Ida Echt' }).click();
 	await expect(b.getByRole('dialog')).toContainText('Erdnüsse');
 	expect(await blicke()).toBe(1);
-	// Eingeladene Konten sehen keine Seite mit Testpersonen (Entscheidung 0014).
+	// Der alte Weg führt zu den echten Kindern, nie zu Testpersonen (Entscheidung 0015).
 	await b.goto('/leitung/gruppe');
-	await expect(b.getByRole('heading', { level: 1 })).toHaveText('Hallo, Gabi!');
+	await expect(b).toHaveURL(/\/konto\/gruppen$/);
+	await expect(b.getByRole('listitem').filter({ hasText: 'Max Echt' })).toBeVisible();
 
 	await c.addInitScript(
 		([k]) => sessionStorage.setItem(k, JSON.stringify('leitung')),
@@ -886,7 +887,7 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 		for (const modus of ['dunkel', 'hell']) {
 			await p.evaluate((m) => localStorage.setItem('jh.modus', m), modus);
 			await p.reload();
-			await expect(p.getByText(/^Noch läuft alles zum Testen/)).toBeVisible();
+			await expect(p.getByRole('main').getByText('Ida').first()).toBeVisible();
 			const { violations } = await new AxeBuilder({ page: p })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 				.exclude('.profilbild')
@@ -1159,14 +1160,21 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 	await tab.close();
 	await starkMachen(welt);
 
-	// Jede Seite: offen und ohne Testdaten, oder mit klarer Auskunft.
+	// Jede Seite geht auf, ohne Testdaten. Was noch nicht speichert, sagt es.
 	const namen = [...startPersonen, ...startKonten, ...startKinder]
 		.map((p) => ('name' in p ? p.name : `${p.vorname} ${p.nachname}`))
 		.filter((n) => n.includes(' '));
 	expect(namen.length).toBeGreaterThan(10);
-	const NIE_ZEIGEN = [...namen, 'Testdaten', 'Testversion', 'Ansicht wechseln', 'zum Testen'];
+	const NIE_ZEIGEN = [
+		...namen,
+		'Testdaten',
+		'Testversion',
+		'Ansicht wechseln',
+		'Da ist etwas schiefgelaufen'
+	];
 	NIE_ZEIGEN.push('Gruppe Füchse', 'Gruppe Wichtel', 'Jungscharlager 2027', 'Christmette');
-	NIE_ZEIGEN.push('Da ist etwas schiefgelaufen', 'Protokoll-Archiv', 'Echtbetrieb', 'Dienstplan');
+	// Auf Seiten, die der Server schon ganz speichert, auch keine Vertröstungen mehr.
+	const NUR_UNFERTIG = ['zum Testen', 'Protokoll-Archiv'];
 	const BEISPIEL: Record<string, string> = {
 		'/spiele/[id]': '/spiele/pinguinspiel',
 		'/gruppenstunden/[id]': `/gruppenstunden/${startGruppenstunden[0].id}`,
@@ -1176,20 +1184,25 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/leitung/rezepte/sammlungen/[id]': `/leitung/rezepte/sammlungen/${START_SAMMLUNGEN[0].id}`
 	};
 	const befunde: string[] = [];
-	const offen: string[] = [];
+	const fertig: string[] = [];
 	const pruefen = async (p: Page, seite: string) => {
 		await p.evaluate(() => sessionStorage.setItem('jungschar-hub:anmeldung', '"leitung"'));
 		const adresse = BEISPIEL[seite] ?? seite.replace(/\[[^\]]+\]/g, 'x');
 		await p.goto(adresse);
-		const kopf = p.getByRole('heading', { level: 1 }).first();
+		const kopf = p
+			.getByRole('heading', { level: 1 })
+			.or(p.locator('main .leer[role=status]'))
+			.or(p.getByText('Diesen Verlauf kannst du nicht sehen.'))
+			.first();
 		await kopf.waitFor({ timeout: 20_000 }).catch(async () => {
 			const da = (await p.locator('body').innerText()).slice(0, 300);
 			throw new Error(`${seite} ohne Überschrift (${p.url()}): ${da}`);
 		});
-		const da = await p.getByRole('heading', { name: 'Noch nicht verfügbar' }).count();
-		if (!da && new URL(p.url()).pathname === adresse) offen.push(seite);
+		const marke = await p.getByText(/^(Speichert noch nicht\.|Noch nicht verfügbar)$/).count();
+		if (!marke && new URL(p.url()).pathname === adresse) fertig.push(seite);
 		const text = await p.locator('body').innerText();
-		for (const n of NIE_ZEIGEN) if (text.includes(n)) befunde.push(`${seite}: ${n}`);
+		const verboten = marke ? NIE_ZEIGEN : [...NIE_ZEIGEN, ...NUR_UNFERTIG];
+		for (const n of verboten) if (text.includes(n)) befunde.push(`${seite}: ${n}`);
 	};
 	// Vier Tabs nebeneinander, sonst dauert es Minuten.
 	const reihe = [...alleSeiten()];
@@ -1203,7 +1216,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		})
 	);
 	expect(befunde).toEqual([]);
-	expect(offen.sort()).toEqual([
+	expect(fertig.sort()).toEqual([
 		'/',
 		'/aktionen',
 		'/aktivitaeten',
