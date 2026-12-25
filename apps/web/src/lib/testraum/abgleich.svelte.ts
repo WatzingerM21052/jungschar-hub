@@ -12,8 +12,7 @@ import {
 } from './konto';
 import { REGELN } from './sammlungen';
 import {
-	codeLesen,
-	codeMerken,
+	altenCodeVergessen,
 	hatServer,
 	holen,
 	leeren,
@@ -30,11 +29,11 @@ import { positionen, zerlegen, zusammensetzen, type Eintrag } from './zerlegen';
  *
  * `demo` bleibt der Zustand der App, alle Aktionen ändern ihn wie bisher
  * sofort. Dieses Modul merkt sich je Datensatz die Fassung des Servers,
- * vergleicht nach jeder Änderung und schickt nur die Unterschiede. Ohne Code
+ * vergleicht nach jeder Änderung und schickt nur die Unterschiede. Ohne Konto
  * passiert nichts davon: Dann gilt wie bisher alles nur bis zum Neuladen.
  */
 export type Status =
-	/** Kein Code auf diesem Gerät. */
+	/** Ohne Konto oder ein eingeladenes Konto: Es gibt nichts abzugleichen. */
 	| 'aus'
 	| 'gespeichert'
 	| 'speichert'
@@ -42,14 +41,14 @@ export type Status =
 	| 'wartet'
 	/** Beim Start nicht erreichbar: Es laufen nur die Testdaten dieses Geräts. */
 	| 'nicht-geladen'
-	/** Der Code stimmt nicht (mehr). */
-	| 'code-falsch'
+	/** Die Sitzung gilt nicht mehr: neu einloggen. */
+	| 'abgelaufen'
 	/** Der Server nimmt eine Änderung nicht an (z. B. zu groß). Alle anderen speichert er weiter. */
 	| 'nicht-angenommen';
 
 export const server = $state<{
 	status: Status;
-	/** E-Mail, wenn das Gerät mit einem Konto eingeloggt ist, sonst gilt der Test-Code. */
+	/** E-Mail, wenn das Gerät mit einem Konto eingeloggt ist. */
 	konto: string | null;
 }>({ status: 'aus', konto: null });
 export { hatServer };
@@ -64,7 +63,6 @@ const INFO = '_info';
 const NAMEN = Object.keys(REGELN);
 const zustand = demo as unknown as Record<string, unknown>;
 
-let code = '';
 let epoche = 1;
 /** Sind die Daten vom Server da? Vorher wird nie etwas geschickt. */
 let geladen = false;
@@ -192,8 +190,8 @@ function neuLaden(): void {
 function gescheitert(e: unknown): void {
 	const grund = e instanceof ServerFehler ? e.grund : 'server';
 	if (grund === 'zurueckgesetzt') return neuLaden();
-	if (grund === 'code') {
-		server.status = 'code-falsch';
+	if (grund === 'ausgeloggt') {
+		server.status = 'abgelaufen';
 		return;
 	}
 	server.status = 'wartet';
@@ -203,7 +201,7 @@ function gescheitert(e: unknown): void {
 /** Schickt ein Paket. Lehnt der Server es ab, wird es geteilt, bis der eine Datensatz feststeht. */
 async function paketSenden(paket: Aenderung[], eilig: boolean): Promise<void> {
 	try {
-		const antwort = await senden(code, epoche, paket, eilig);
+		const antwort = await senden(epoche, paket, eilig);
 		bestaetigen(paket, antwort.stand, antwort.abgelehnt);
 	} catch (e) {
 		if (!(e instanceof ServerFehler) || e.grund !== 'abgelehnt') throw e;
@@ -242,7 +240,7 @@ async function speichern(eilig: boolean): Promise<void> {
 /** Schickt offene Änderungen, immer nur eine Übertragung gleichzeitig. */
 export function jetztSpeichern(eilig = false): Promise<void> {
 	clearTimeout(uhr);
-	if (server.status === 'code-falsch') return Promise.resolve();
+	if (server.status === 'abgelaufen') return Promise.resolve();
 	laeuft ??= speichern(eilig).finally(() => (laeuft = null));
 	return laeuft;
 }
@@ -258,14 +256,14 @@ async function nachsehen(): Promise<void> {
 	const ruhig = server.status === 'gespeichert' || server.status === 'nicht-angenommen';
 	if (!ruhig || laeuft || document.hidden) return;
 	try {
-		const neu = await holen(code, stand);
+		const neu = await holen(stand);
 		if (neu.epoche !== epoche) return neuLaden();
 		stand = neu.stand;
 		if (uebernehmen(neu.saetze))
 			melden('Das hat gerade jemand anderes geändert. Du siehst jetzt die neueste Fassung.');
 	} catch (e) {
-		// Beim bloßen Nachsehen ist nichts verloren: Nur ein falscher Code zählt.
-		if (e instanceof ServerFehler && e.grund === 'code') server.status = 'code-falsch';
+		// Beim bloßen Nachsehen ist nichts verloren: Nur eine abgelaufene Sitzung zählt.
+		if (e instanceof ServerFehler && e.grund === 'ausgeloggt') server.status = 'abgelaufen';
 	}
 }
 
@@ -297,7 +295,7 @@ function beobachten(): void {
 
 /** Lädt alle Datensätze. Fehlt etwas (neuer Raum, abgebrochenes Füllen), ergänzt es die Testdaten. */
 async function laden(): Promise<void> {
-	const alles = await holen(code, 0);
+	const alles = await holen(0);
 	epoche = alles.epoche;
 	stand = alles.stand;
 	bekannt = new Map();
@@ -311,7 +309,7 @@ async function laden(): Promise<void> {
 		for (const s of da) einsetzen(s);
 		const neue = NAMEN.filter((s) => !da.includes(s)).flatMap(unterschiede);
 		for (const p of pakete(neue)) {
-			const a = await senden(code, epoche, p);
+			const a = await senden(epoche, p);
 			bestaetigen(p, a.stand, a.abgelehnt);
 		}
 		return;
@@ -319,7 +317,7 @@ async function laden(): Promise<void> {
 	const fehlt = NAMEN.flatMap(unterschiede).filter((a) => a.basis === 0);
 	fehlt.push({ s: INFO, id: 'gefuellt', pos: 0, j: 'true', basis: 0 });
 	for (const p of pakete(fehlt)) {
-		const a = await senden(code, epoche, p);
+		const a = await senden(epoche, p);
 		bestaetigen(p, a.stand, a.abgelehnt);
 	}
 	for (const s of NAMEN) einsetzen(s);
@@ -330,17 +328,15 @@ let ladend: Promise<void> | null = null;
 
 /**
  * Beim Start der App, vor der ersten Seite. `null`: nichts abzuwarten (kein
- * Code oder schon geladen), die Seite startet ohne Umweg.
+ * Konto oder schon geladen), die Seite startet ohne Umweg.
  */
 export function serverStarten(): Promise<void> | null {
 	if (gestartet) return ladend;
 	gestartet = true;
 	if (!hatServer) return null;
 	server.konto = kontoMarke();
-	if (server.konto && ohneTestraum()) return null;
-	const gemerkt = server.konto ? '' : codeLesen();
-	if (gemerkt === null) return null;
-	code = gemerkt;
+	altenCodeVergessen();
+	if (!server.konto || ohneTestraum()) return null;
 	ladend = (async () => {
 		try {
 			await laden();
@@ -356,31 +352,16 @@ export function serverStarten(): Promise<void> | null {
 			}
 			// Nie mit Startdaten weiterschreiben: Erst ein neuer Versuch verbindet wieder.
 			server.status =
-				e instanceof ServerFehler && e.grund === 'code' ? 'code-falsch' : 'nicht-geladen';
+				e instanceof ServerFehler && e.grund === 'ausgeloggt' ? 'abgelaufen' : 'nicht-geladen';
 		}
 		ladend = null;
 	})();
 	return ladend;
 }
 
-export type VerbindenErgebnis = 'ok' | 'code' | 'netz' | 'speicher';
-
-/** Prüft den Code und merkt ihn auf diesem Gerät. Danach lädt die Seite neu. */
-export async function verbinden(eingabe: string): Promise<VerbindenErgebnis> {
-	const neu = eingabe.trim();
-	try {
-		await holen(neu, Number.MAX_SAFE_INTEGER);
-	} catch (e) {
-		return e instanceof ServerFehler && e.grund === 'code' ? 'code' : 'netz';
-	}
-	if (!codeMerken(neu)) return 'speicher';
-	neuLaden();
-	return 'ok';
-}
-
 /** Beim Öffnen war die Sitzung schon abgelaufen: Es sind keine eigenen Daten geladen. */
 export const sitzungAbgelaufen = (): boolean =>
-	!!server.konto && !geladen && server.status === 'code-falsch';
+	!!server.konto && !geladen && server.status === 'abgelaufen';
 
 /**
  * Nach dem Einloggen. Lief die Sitzung mitten in der Arbeit ab, werden die
@@ -397,9 +378,6 @@ export async function eingeloggt(email: string): Promise<'ok' | 'speicher'> {
 		await jetztSpeichern();
 		return 'ok';
 	}
-	// Vom Test-Code zum Konto: Eben noch Geändertes geht vorher hinaus.
-	if (geaendert.size) await jetztSpeichern();
-	codeMerken(null);
 	neuLaden();
 	return 'ok';
 }
@@ -420,18 +398,11 @@ export function kontoVergessen(): void {
 	server.konto = null;
 }
 
-/** Vergisst den Code. Die Daten am Server bleiben. */
-export async function trennen(): Promise<void> {
-	if (geaendert.size) await jetztSpeichern();
-	codeMerken(null);
-	neuLaden();
-}
-
 /** Setzt den Testraum für alle Geräte auf die Testdaten zurück. */
 export async function testraumZuruecksetzen(): Promise<boolean> {
 	try {
 		await laeuft;
-		await leeren(code);
+		await leeren();
 	} catch {
 		return false;
 	}

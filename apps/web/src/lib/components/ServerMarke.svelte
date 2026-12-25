@@ -15,7 +15,7 @@
 	> = {
 		wartet: 'serverWartet',
 		'nicht-geladen': 'serverNichtVerbunden',
-		'code-falsch': 'serverNichtVerbunden',
+		abgelaufen: 'serverNichtVerbunden',
 		'nicht-angenommen': 'serverNichtAngenommen'
 	};
 	const begriff = $derived(BEGRIFF[server.status]);

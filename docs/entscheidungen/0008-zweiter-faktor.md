@@ -22,6 +22,6 @@ Die Leitung sieht später Gesundheits- und Notfalldaten. Ein gestohlenes Passwor
 ## Folgen
 
 - **Noch freiwillig:** Der Server kennt noch keine Rollen. Pflicht für die Leitung wird der zweite Faktor mit den Rechten am Server.
-- **Der Test-Code umgeht den zweiten Faktor** (Zutritt zum Testraum und neues Testkonto). Für erfundene Daten ist das der Rückweg, **vor echten Daten muss er weg**.
+- Der Test-Code umging den zweiten Faktor. Seit [0013](0013-kein-test-code.md) gibt es ihn nicht mehr.
 - Geht `PFEFFER` verloren, gelten auch Code-App und Notfallcodes nicht mehr.
 - Als Nächstes: Passkeys, danach Google und GitHub zum Verknüpfen.

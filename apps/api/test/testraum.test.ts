@@ -2,12 +2,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import app, { type Env } from '../src/index';
 import { tabellenAnlegen } from './datenbank';
+import { testkontoAnlegen } from './testkonto';
 
 /* Gegen eine echte D1-Datenbank im Speicher (Miniflare), nie gegen Cloudflare. */
-const CODE = 'nur-fuer-diese-tests-1234';
+const B = 'https://app.example';
+const b64 = (n: number, laenge = 32) =>
+	btoa(String.fromCharCode(...new Uint8Array(laenge).fill(n)));
 let db: D1Database;
 let env: Env;
 let schliessen: () => Promise<void>;
+const kopf = {
+	Cookie: '',
+	'Content-Type': 'application/json',
+	Origin: B
+};
 
 beforeAll(async () => {
 	const p = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
@@ -16,22 +24,25 @@ beforeAll(async () => {
 	env = {
 		ALLOWED_ORIGIN: 'http://localhost:5173, https://app.example',
 		DB: db,
-		TESTCODE: CODE
+		PFEFFER: b64(9)
 	};
 	await tabellenAnlegen(db);
+	const konto = { email: 'test@example.org', salz: b64(3, 16), schluessel: b64(1) };
+	await testkontoAnlegen(db, env.PFEFFER!, konto);
+	const r = await app.request(
+		`${B}/api/konto/einloggen`,
+		{ method: 'POST', headers: kopf, body: JSON.stringify(konto) },
+		env
+	);
+	kopf.Cookie = r.headers.get('set-cookie')!.split(';')[0];
 }, 60_000);
 afterAll(() => schliessen());
 beforeEach(async () => {
 	await db.batch([db.prepare('DELETE FROM saetze'), db.prepare('DELETE FROM raeume')]);
 });
 
-const kopf = {
-	Authorization: `Bearer ${CODE}`,
-	'Content-Type': 'application/json',
-	Origin: 'http://localhost'
-};
 const holen = async (frage = '') =>
-	(await (await app.request(`/api/testraum${frage}`, { headers: kopf }, env)).json()) as {
+	(await (await app.request(`${B}/api/testraum${frage}`, { headers: kopf }, env)).json()) as {
 		stand: number;
 		epoche: number;
 		voll: boolean;
@@ -39,7 +50,7 @@ const holen = async (frage = '') =>
 	};
 const senden = (aenderungen: unknown, epoche = 1) =>
 	app.request(
-		'/api/testraum',
+		`${B}/api/testraum`,
 		{
 			method: 'POST',
 			headers: kopf,
@@ -56,36 +67,21 @@ const satz = (id: string, wert: unknown, basis = 0, pos = 1) => ({
 });
 
 describe('Zutritt zum Testraum', () => {
-	const mit = (Authorization?: string, e: Env = env) =>
-		app.request('/api/testraum', { headers: Authorization ? { Authorization } : {} }, e);
-
-	it('nur mit dem richtigen Code', async () => {
-		expect((await mit()).status).toBe(401);
-		expect((await mit('Bearer falsch')).status).toBe(401);
-		expect((await mit(CODE)).status).toBe(401);
-		expect((await mit(`Bearer ${CODE}`)).status).toBe(200);
-	});
-
-	it('auch Schreiben und Zurücksetzen brauchen den Code', async () => {
-		for (const pfad of ['/api/testraum', '/api/testraum/zuruecksetzen'])
-			expect(
-				(
-					await app.request(
-						pfad,
-						{
-							method: 'POST',
-							headers: { Origin: 'http://localhost' },
-							body: '{}'
-						},
-						env
-					)
-				).status
-			).toBe(401);
-	});
-
-	it('ohne oder mit zu kurzem Geheimnis bleibt alles zu', async () => {
-		expect((await mit('Bearer ', { ...env, TESTCODE: undefined })).status).toBe(503);
-		expect((await mit('Bearer kurz', { ...env, TESTCODE: 'kurz' })).status).toBe(503);
+	it('Lesen, Schreiben und Zurücksetzen brauchen die Sitzung des Testkontos', async () => {
+		const status = async (pfad: string, method: string, Cookie: string) =>
+			(
+				await app.request(
+					B + pfad,
+					{ method, headers: { ...kopf, Cookie }, ...(method === 'POST' ? { body: '{}' } : {}) },
+					env
+				)
+			).status;
+		expect(await status('/api/testraum', 'GET', kopf.Cookie)).toBe(200);
+		for (const Cookie of ['', '__Host-sitzung=erfunden']) {
+			expect(await status('/api/testraum', 'GET', Cookie)).toBe(401);
+			for (const pfad of ['/api/testraum', '/api/testraum/zuruecksetzen'])
+				expect(await status(pfad, 'POST', Cookie)).toBe(401);
+		}
 	});
 
 	it('erlaubt nur die eingetragenen Herkünfte', async () => {

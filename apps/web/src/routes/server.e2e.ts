@@ -1,10 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { D1Database } from '@cloudflare/workers-types';
 import { expect, test as basis, type BrowserContext, type Page } from '@playwright/test';
+import { argon2id } from 'hash-wasm';
 import { getPlatformProxy } from 'wrangler';
 import api, { type Env } from '../../../api/src/index';
 import { schrittVon, totp } from '../../../api/src/faktor';
 import { tabellenAnlegen } from '../../../api/test/datenbank';
+import { testkontoAnlegen } from '../../../api/test/testkonto';
+import { VERFAHREN } from '../../../api/src/konto';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
 import { glocke } from '#lib/e2e-hilfen.ts';
 
@@ -13,11 +16,30 @@ import { glocke } from '#lib/e2e-hilfen.ts';
  * mit einer echten D1-Datenbank im Speicher. `/api` liegt wie im
  * Betrieb unter derselben Adresse, dieser Test beantwortet es selbst.
  */
-const CODE = 'e2e-code-nur-fuer-tests';
+const EMAIL = 'testkonto@example.org';
+const PASSWORT = 'Grüne Wiese im Frühling';
 const HERKUNFT = 'http://127.0.0.1:4173';
 
 type Geraet = { page: Page; netz: (an: boolean) => void };
 type Welt = { db: D1Database; geraet: (minute: number, adresse?: string) => Promise<Geraet> };
+
+/** Rechnet wie die App am Gerät (`argon.worker.ts`), einmal je Testlauf. */
+let gerechnet: ReturnType<typeof rechnen> | undefined;
+const zugang = () => (gerechnet ??= rechnen());
+async function rechnen() {
+	const salz = new Uint8Array(16).fill(3);
+	const schluessel = await argon2id({
+		password: PASSWORT.normalize('NFKC'),
+		salt: salz,
+		memorySize: VERFAHREN.speicherKiB,
+		iterations: VERFAHREN.runden,
+		parallelism: VERFAHREN.parallel,
+		hashLength: 32,
+		outputType: 'binary'
+	});
+	const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+	return { email: EMAIL, salz: b64(salz), schluessel: b64(schluessel) };
+}
 
 const test = basis.extend<{ welt: Welt }>({
 	welt: async ({ browser, contextOptions }, nutzen) => {
@@ -30,9 +52,9 @@ const test = basis.extend<{ welt: Welt }>({
 		const env: Env = {
 			ALLOWED_ORIGIN: '',
 			DB: db,
-			TESTCODE: CODE,
 			PFEFFER: btoa('nur-fuer-tests-32-zeichen-lang!!')
 		};
+		await testkontoAnlegen(db, env.PFEFFER!, await zugang());
 		const offen: BrowserContext[] = [];
 		await nutzen({
 			db,
@@ -68,10 +90,17 @@ const test = basis.extend<{ welt: Welt }>({
 	}
 });
 
-async function verbinden(page: Page, code = CODE) {
+async function einloggen(page: Page, passwort = PASSWORT) {
+	await page.goto('/einloggen');
+	await page.getByLabel('E-Mail').fill(EMAIL);
+	await page.getByLabel('Passwort').fill(passwort);
+	await page.getByRole('button', { name: 'Einloggen', exact: true }).click();
+}
+/** Mit dem Testkonto einloggen und die Verbindung in den Einstellungen ansehen. */
+async function verbinden(page: Page) {
+	await einloggen(page);
+	await expect(page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
 	await page.goto('/einstellungen#geraet');
-	await page.getByLabel('Test-Code').fill(code);
-	await page.getByRole('button', { name: 'Verbinden' }).click();
 }
 async function verbunden(page: Page) {
 	await expect(page.getByText('Verbunden', { exact: true })).toBeVisible({ timeout: 20_000 });
@@ -99,7 +128,7 @@ async function umbenennen(page: Page, alt: string, neu: string) {
 }
 const spiel = (page: Page, name: string) => page.getByRole('link', { name });
 
-test('Ohne Code fragt die App nie beim Server an', async ({ welt }) => {
+test('Ohne Konto fragt die App nie beim Server an', async ({ welt }) => {
 	const { page } = await welt.geraet(0);
 	const anfragen: string[] = [];
 	page.on('request', (r) => {
@@ -113,11 +142,19 @@ test('Ohne Code fragt die App nie beim Server an', async ({ welt }) => {
 	await expect(spiel(page, 'Quietschkreis')).toHaveCount(0);
 });
 
-test('Ein falscher Code verbindet nicht', async ({ welt }) => {
+test('Ein alter Test-Code am Gerät verbindet nicht mehr und wird gelöscht', async ({ welt }) => {
 	const { page } = await welt.geraet(0);
-	await verbinden(page, 'geraten');
-	await expect(page.getByText('Dieser Code stimmt nicht.')).toBeVisible();
+	const anfragen: string[] = [];
+	page.on('request', (r) => {
+		if (r.url().includes('/api/')) anfragen.push(r.url());
+	});
+	await page.goto('/einstellungen#geraet');
+	await page.evaluate(() => localStorage.setItem('jungschar-hub:testcode', 'alter-code-1234567'));
+	await page.reload();
+	await expect(page.getByText('Ohne Konto gelten Änderungen nur')).toBeVisible();
+	await expect(page.getByLabel('Test-Code')).toHaveCount(0);
 	expect(await page.evaluate(() => localStorage.getItem('jungschar-hub:testcode'))).toBeNull();
+	expect(anfragen).toEqual([]);
 });
 
 test('Zwei Geräte: anlegen, ändern, löschen, Rückgängig und Zurücksetzen', async ({ welt }) => {
@@ -255,33 +292,14 @@ test('Server beim Öffnen weg: App läuft, sagt es und überschreibt später nic
 	expect(await zahl(welt.db, '')).toBe(vorher);
 });
 
-const EMAIL = 'testkonto@example.org';
-const PASSWORT = 'Grüne Wiese im Frühling';
-
-async function einloggen(page: Page, passwort = PASSWORT) {
-	await page.goto('/einloggen');
-	await page.getByLabel('E-Mail').fill(EMAIL);
-	await page.getByLabel('Passwort').fill(passwort);
-	await page.getByRole('button', { name: 'Einloggen', exact: true }).click();
-}
-
-test('Testkonto: anlegen, am zweiten Gerät einloggen, überall ausloggen', async ({ welt }) => {
+test('Testkonto: am zweiten Gerät einloggen, überall ausloggen', async ({ welt }) => {
 	test.setTimeout(150_000);
 	const a = await welt.geraet(0);
 	const b = await welt.geraet(1);
 	await verbinden(a.page);
 	await verbunden(a.page);
-	await a.page.getByLabel('E-Mail').fill(EMAIL);
-	await a.page.getByLabel('Neues Passwort').fill(PASSWORT);
-	await a.page.getByLabel('Passwort wiederholen').fill('etwas anderes');
-	await a.page.getByRole('button', { name: 'Testkonto anlegen' }).click();
-	await expect(a.page.getByText('Die beiden Passwörter sind nicht gleich.')).toBeVisible();
-	await a.page.getByLabel('Passwort wiederholen').fill(PASSWORT);
-	await a.page.getByRole('button', { name: 'Testkonto anlegen' }).click();
-	await expect(a.page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
-	// Der Test-Code bleibt nicht am Gerät liegen, und kein Skript sieht die Sitzung.
-	const offen = () => [localStorage.getItem('jungschar-hub:testcode'), document.cookie];
-	expect(await a.page.evaluate(offen)).toEqual([null, '']);
+	// Kein Skript sieht die Sitzung.
+	expect(await a.page.evaluate(() => document.cookie)).toBe('');
 	await spielAnlegen(a.page, 'Zwirbelzack');
 	await expect.poll(() => zahl(welt.db, 'Zwirbelzack')).toBeGreaterThan(0);
 
@@ -330,11 +348,6 @@ test('Sitzung beim Öffnen abgelaufen: neu einloggen, Daten da, Ausloggen im Pro
 	const { page } = await welt.geraet(0);
 	await verbinden(page);
 	await verbunden(page);
-	await page.getByLabel('E-Mail').fill(EMAIL);
-	await page.getByLabel('Neues Passwort').fill(PASSWORT);
-	await page.getByLabel('Passwort wiederholen').fill(PASSWORT);
-	await page.getByRole('button', { name: 'Testkonto anlegen' }).click();
-	await expect(page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
 	await spielAnlegen(page, 'Zwirbelzack');
 	await expect.poll(() => zahl(welt.db, 'Zwirbelzack')).toBeGreaterThan(0);
 	const vorher = await zahl(welt.db, '');
@@ -377,11 +390,6 @@ test('Zweiter Faktor: einrichten, mit Code und Notfallcode einloggen, ausschalte
 	const b = (await welt.geraet(1)).page;
 	await verbinden(a);
 	await verbunden(a);
-	await a.getByLabel('E-Mail').fill(EMAIL);
-	await a.getByLabel('Neues Passwort').fill(PASSWORT);
-	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
-	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
-	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
 
 	await a.goto('/konto');
 	await a.getByRole('button', { name: 'Zweiten Faktor einrichten' }).click();
@@ -454,11 +462,6 @@ test('Passwort ändern und Geräte ausloggen', async ({ welt }) => {
 	const [a, b] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
 	await verbinden(a);
 	await verbunden(a);
-	await a.getByLabel('E-Mail').fill(EMAIL);
-	await a.getByLabel('Neues Passwort').fill(PASSWORT);
-	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
-	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
-	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
 	const login = async (passwort: string) => {
 		await b.goto('/einloggen');
 		await b.getByLabel('E-Mail').fill(EMAIL);
@@ -532,11 +535,6 @@ test('Passkey: einrichten, am zweiten Gerät ohne Passwort einloggen, löschen',
 	const [sa, sb] = [await sensor(a), await sensor(b)];
 	await verbinden(a);
 	await verbunden(a);
-	await a.getByLabel('E-Mail').fill(EMAIL);
-	await a.getByLabel('Neues Passwort').fill(PASSWORT);
-	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
-	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
-	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
 
 	await a.goto('/konto');
 	// Mit eingeschaltetem zweitem Faktor, wie bei echten Konten.
@@ -640,11 +638,6 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 
 	await verbinden(a);
 	await verbunden(a);
-	await a.getByLabel('E-Mail').fill(EMAIL);
-	await a.getByLabel('Neues Passwort').fill(PASSWORT);
-	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
-	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
-	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
 	// Nur mit Passwort eingeloggt: Es gibt noch keine Leitungsrechte.
 	await a.goto('/konto');
 	await expect(a.getByText(/^Deine Leitungsrechte gelten erst/)).toBeVisible();
@@ -866,11 +859,6 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 	const { db } = welt;
 	await verbinden(a);
 	await verbunden(a);
-	await a.getByLabel('E-Mail').fill(EMAIL);
-	await a.getByLabel('Neues Passwort').fill(PASSWORT);
-	await a.getByLabel('Passwort wiederholen').fill(PASSWORT);
-	await a.getByRole('button', { name: 'Testkonto anlegen' }).click();
-	await expect(a.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
 	// Wie nach dem Einloggen mit Passkey, der hat oben seinen eigenen Test.
 	await db.prepare('UPDATE sitzungen SET stark = 1').run();
 

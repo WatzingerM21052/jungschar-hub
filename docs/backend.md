@@ -2,7 +2,7 @@
 
 Plan für das Backend (`apps/api`, Hono auf Cloudflare Workers). Stand 24.12.2026: Es gibt den **Testraum** für erfundene Daten ([Entscheidung 0005](entscheidungen/0005-testraum-am-server.md)). Dazu kommt das **Einloggen** mit E-Mail und Passwort für das Testkonto ([Entscheidung 0007](entscheidungen/0007-einloggen.md)) mit zweitem Faktor ([0008](entscheidungen/0008-zweiter-faktor.md)) und Passkeys ([0009](entscheidungen/0009-passkeys.md)), sowie **Einladungen und Rollen** ([0010](entscheidungen/0010-einladungen-und-rollen.md)) und als erster Bereich mit echten Tabellen und Rechten **Gruppen und Kinder** ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md)).
 
-**Lokal starten:** `apps/api/.dev.vars.example` nach `.dev.vars` kopieren (`PFEFFER` dort ist nur für den eigenen PC), in `apps/api` einmal `npx wrangler d1 migrations apply jungschar-hub --local`, dann im Hauptordner `npm run dev:api` und `npm run dev:web`.
+**Lokal starten:** `apps/api/.dev.vars.example` nach `.dev.vars` kopieren (`PFEFFER` dort ist nur für den eigenen PC), in `apps/api` einmal `npx wrangler d1 migrations apply jungschar-hub --local` und fürs Einloggen `npm run testkonto:lokal -- test@example.org "ein langes Passwort"`, dann im Hauptordner `npm run dev:api` und `npm run dev:web`.
 
 ## Speicher
 

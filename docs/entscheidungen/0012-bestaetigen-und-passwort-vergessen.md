@@ -24,4 +24,4 @@ Vor heiklen Aktionen fragt die App noch einmal, ob man es wirklich ist. Passwort
 - Ein Admin könnte einen Link selbst verwenden. Bei Konten ohne zweiten Faktor käme er damit hinein. Die Person merkt es am geänderten Passwort, und es steht in der Datenbank. Ganz verhindern lässt es sich ohne E-Mail nicht.
 - Hat jemand Passwort und zweiten Faktor verloren und keinen Passkey, braucht es ein neues Konto.
 - Es sollte immer zwei Admins geben, sonst hilft dem einzigen niemand.
-- Der Test-Code wird für vergessene Passwörter nicht mehr gebraucht und kommt als Nächstes weg.
+- Der Test-Code wurde für vergessene Passwörter nicht mehr gebraucht und ist seit [0013](0013-kein-test-code.md) weg.

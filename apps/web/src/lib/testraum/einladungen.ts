@@ -80,7 +80,7 @@ export async function registrieren(d: {
 			email: emailForm(d.email),
 			...neu
 		};
-		const e = await auswerten(await post('/registrieren', daten, undefined, 'einladung'));
+		const e = await auswerten(await post('/registrieren', daten, 'einladung'));
 		return e.art === 'code' ? { art: 'netz' } : e;
 	} catch {
 		return { art: 'netz' };

@@ -35,7 +35,7 @@ Passwörter brauchen eine absichtlich langsame Prüfung (Argon2id). Der Gratis-T
 
 **Testkonto**
 
-- Der Test-Code legt das Testkonto an und setzt sein Passwort neu. Bei vergessenem Passwort helfen seit [0012](0012-bestaetigen-und-passwort-vergessen.md) Passkey oder ein Link vom Admin.
+- Der Test-Code, der das Testkonto anlegte, ist seit [0013](0013-kein-test-code.md) weg. Bei vergessenem Passwort helfen seit [0012](0012-bestaetigen-und-passwort-vergessen.md) Passkey oder ein Link vom Admin.
 - Wer kein Konto hat, probiert die Testversion weiter ohne Server aus. Beim echten Start werden die Ansichten zu Testkonten mit eigenem Login.
 
 ## Folgen

@@ -11,7 +11,7 @@
 	<AppInstallieren />
 </div>
 {#if hatServer}
-	<!-- Testraum am Server (Entscheidung 0005), bis es Konten gibt. -->
+	<!-- Testraum am Server (Entscheidung 0005). -->
 	<div class="karte">
 		<h3>Testdaten speichern</h3>
 		<ServerKarte />

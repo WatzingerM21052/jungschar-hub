@@ -5,8 +5,8 @@ import app, { type Env } from '../src/index';
 import { schrittVon, totp } from '../src/faktor';
 import { AUFGABE_MS, alsUrl, nameForm } from '../src/passkeys';
 import { tabellenAnlegen } from './datenbank';
+import { testkontoAnlegen } from './testkonto';
 
-const CODE = 'nur-fuer-diese-tests-1234';
 const B = 'https://app.example';
 const b64 = (n: number, laenge = 32) =>
 	btoa(String.fromCharCode(...new Uint8Array(laenge).fill(n)));
@@ -21,7 +21,7 @@ beforeAll(async () => {
 	const p = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
 	db = p.env.DB;
 	schliessen = p.dispose;
-	env = { ALLOWED_ORIGIN: 'https://fremd.example', DB: db, TESTCODE: CODE, PFEFFER: b64(9) };
+	env = { ALLOWED_ORIGIN: 'https://fremd.example', DB: db, PFEFFER: b64(9) };
 	await tabellenAnlegen(db);
 }, 60_000);
 afterAll(() => schliessen());
@@ -196,11 +196,8 @@ type Geraet = Awaited<ReturnType<typeof geraet>>;
 async function konto(email = 'test@example.org') {
 	const b = browser();
 	const salz = b64(3, 16);
-	const r = await b.ruf(
-		'/einrichten',
-		{ email, salz, schluessel: RICHTIG },
-		{ Authorization: `Bearer ${CODE}` }
-	);
+	await testkontoAnlegen(db, env.PFEFFER!, { email, salz, schluessel: RICHTIG });
+	const r = await b.ruf('/einloggen', { email, schluessel: RICHTIG });
 	expect(r.status).toBe(200);
 	return b;
 }
@@ -466,7 +463,7 @@ describe('Löschen', () => {
 	});
 	// Auch mit derselben E-Mail: So setzt man ein vergessenes Passwort neu.
 	for (const email of ['test@example.org', 'neu@example.org'])
-		it(`mit dem Test-Code neu angelegt (${email}): Alte Passkeys gelten nicht mehr`, async () => {
+		it(`Konto gelöscht und neu angelegt (${email}): Alte Passkeys gelten nicht mehr`, async () => {
 			const { g } = await mitPasskey();
 			const b = await konto(email);
 			expect((await rein(browser(), g)).status).toBe(401);
