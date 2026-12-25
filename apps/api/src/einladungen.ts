@@ -379,6 +379,10 @@ const gruppenVon = async (c: Context<MitLeitung>) => {
 	return r.results.filter((g) => darfGruppe(c.get('rollen'), g.id));
 };
 
+/** Passkey oder eingeschaltete Code-App: ohne das gäbe es kein Admin-Konto (`z` ist das Konto). */
+const GESCHUETZT = `(EXISTS (SELECT 1 FROM passkeys WHERE zugang = z.id)
+	OR EXISTS (SELECT 1 FROM zweite_faktoren WHERE zugang = z.id AND aktiv_seit IS NOT NULL))`;
+
 /** Alles für die Seite „Einladen“, nur aus den Gruppen, für die diese Person zuständig ist. */
 leitung.get('/', async (c) => {
 	const db = c.env.DB;
@@ -408,7 +412,7 @@ leitung.get('/', async (c) => {
 		admin
 			? db
 					.prepare(
-						`SELECT z.id, z.name, z.email, z.testkonto,
+						`SELECT z.id, z.name, z.email, z.testkonto, ${GESCHUETZT} AS geschuetzt,
 							(SELECT json_group_array(json_object('art', art, 'gruppe', gruppe)) FROM rollen WHERE zugang = z.id) AS rollen,
 							(SELECT json_group_array(k.vorname) FROM kind_konten kk JOIN kinder k ON k.id = kk.kind WHERE kk.zugang = z.id) AS kinder
 						FROM zugaenge z WHERE z.raum = ?1 ORDER BY z.name LIMIT 1000`
@@ -419,6 +423,7 @@ leitung.get('/', async (c) => {
 						name: string;
 						email: string;
 						testkonto: number;
+						geschuetzt: number;
 						rollen: string;
 						kinder: string;
 					}>()
@@ -433,6 +438,7 @@ leitung.get('/', async (c) => {
 			konten?.results.map((k) => ({
 				...k,
 				testkonto: !!k.testkonto,
+				geschuetzt: !!k.geschuetzt,
 				ich: k.id === id,
 				rollen: JSON.parse(k.rollen) as Rolle[],
 				kinder: JSON.parse(k.kinder) as string[]
@@ -679,13 +685,70 @@ leitung.post('/passwort-link', async (c) => {
 	return neu.meta.changes ? c.json({ code, bis }) : nein(c);
 });
 
+/**
+ * Löschen oder entmachten zwei Admins einander gleichzeitig, gilt nur das erste:
+ * Es bleibt immer mindestens einer. `?3` ist, wer es tut.
+ */
+const NOCH_ADMIN = "EXISTS (SELECT 1 FROM rollen WHERE zugang = ?3 AND art = 'admin')";
+
+/** Admin-Rechte geben oder nehmen (Entscheidung 0014), nie sich selbst und nie über Bereiche hinweg. */
+leitung.post('/admin', async (c) => {
+	if (!istAdmin(c.get('rollen'))) return nein(c);
+	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'admin-rolle');
+	if (r instanceof Response) return r;
+	const { an } = r.d;
+	if (typeof an !== 'boolean') return c.json({ fehler: 'ungültig' }, 400);
+	const db = c.env.DB;
+	const id = String(r.d.id);
+	const ziel = await db
+		.prepare(
+			`SELECT ${GESCHUETZT} AS geschuetzt,
+				EXISTS (SELECT 1 FROM rollen WHERE zugang = z.id AND art IN ('verantwortlich', 'gl', 'minis')) AS leitung
+			FROM zugaenge z WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3`
+		)
+		.bind(id, r.z.raum, r.z.id)
+		.first<{ geschuetzt: number; leitung: number }>();
+	if (!ziel) return nein(c);
+	if (an && !ziel.leitung) return nein(c);
+	if (an && !ziel.geschuetzt) return c.json({ fehler: 'konto-ungeschuetzt' }, 409);
+	const jetzt = Date.now();
+	const [neu] = await db.batch([
+		an
+			? db
+					.prepare(
+						`INSERT OR IGNORE INTO rollen (zugang, art, erstellt)
+						SELECT z.id, 'admin', ?4 FROM zugaenge z WHERE z.id = ?1 AND z.raum = ?2 AND ${GESCHUETZT} AND ${NOCH_ADMIN}`
+					)
+					.bind(id, r.z.raum, r.z.id, jetzt)
+			: db
+					.prepare(
+						`DELETE FROM rollen WHERE zugang = ?1 AND art = 'admin' AND ?2 = (SELECT raum FROM zugaenge WHERE id = ?1) AND ${NOCH_ADMIN}`
+					)
+					.bind(id, r.z.raum, r.z.id),
+		db
+			.prepare(
+				`INSERT INTO konto_protokoll (id, raum, zugang, von, aktion, am)
+				SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE changes() > 0`
+			)
+			.bind(
+				crypto.randomUUID(),
+				r.z.raum,
+				id,
+				r.z.id,
+				an ? 'admin-gegeben' : 'admin-entzogen',
+				jetzt
+			)
+	]);
+	return neu.meta.changes ? c.json({ ok: true }) : nein(c);
+});
+
 /** Konto löschen: nur der Admin, mit Passwort und Code. Sitzungen, Rollen und Passkeys gehen mit. */
 leitung.post('/entfernen', async (c) => {
 	if (!istAdmin(c.get('rollen'))) return nein(c);
 	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'konto-loeschen');
 	if (r instanceof Response) return r;
 	const weg = await c.env.DB.prepare(
-		'DELETE FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3'
+		`DELETE FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3 AND ${NOCH_ADMIN}`
 	)
 		.bind(String(r.d.id), r.z.raum, r.z.id)
 		.run();

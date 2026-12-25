@@ -15,6 +15,7 @@
 	import { kopieren } from '#lib/kopieren.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
+		adminSetzen,
 		anfrageBeantworten,
 		einladen,
 		einladungsLink,
@@ -212,7 +213,22 @@
 
 	/* Konto löschen oder Link für ein vergessenes Passwort: beides nur mit eigener Bestätigung. */
 	let ziel = $state<Uebersicht['konten'][number]>();
-	let was = $state<'loeschen' | 'link'>('loeschen');
+	let was = $state<'loeschen' | 'link' | 'admin' | 'admin-weg'>('loeschen');
+	const TITEL = {
+		loeschen: 'Konto löschen',
+		link: 'Link für ein neues Passwort',
+		admin: 'Zum Admin machen',
+		'admin-weg': 'Admin-Rechte entziehen'
+	};
+	const KNOPF = {
+		loeschen: 'Löschen',
+		link: 'Link erstellen',
+		admin: 'Zum Admin machen',
+		'admin-weg': 'Entziehen'
+	};
+	const istAdmin = (k: Uebersicht['konten'][number]) => k.rollen.some((r) => r.art === 'admin');
+	const istLeitung = (k: Uebersicht['konten'][number]) =>
+		k.rollen.some((r) => LEITUNG.includes(r.art));
 	let dialog = $state<HTMLDialogElement>();
 	let bestaetigung = $state<Bestaetigen>();
 	let nachweise = $state<Nachweise | null>(null);
@@ -247,6 +263,14 @@
 			if (e.art === 'ok') {
 				const seite = new URL(resolve('/neues-passwort'), location.href).href;
 				neuerLink = { link: einladungsLink(seite, e.daten.code), bis: e.daten.bis };
+			} else bestaetigung?.absage(e);
+		} else if (beweis && was !== 'loeschen') {
+			const an = was === 'admin';
+			const e = await adminSetzen(ziel.id, an, server.konto, beweis);
+			if (e.art === 'ok') {
+				dialog?.close();
+				melden(an ? `${ziel.name} ist jetzt Admin.` : 'Admin-Rechte entzogen.');
+				await laden();
 			} else bestaetigung?.absage(e);
 		} else if (beweis) {
 			const e = await kontoEntfernen(ziel.id, server.konto, beweis);
@@ -492,6 +516,17 @@
 							</div>
 							{#if !k.testkonto && !k.ich}
 								<div class="knoepfe">
+									{#if istAdmin(k)}
+										<Knopf
+											aria-label="Admin-Rechte entziehen: {k.name}"
+											onclick={() => void oeffnen(k, 'admin-weg')}>Admin-Rechte entziehen</Knopf
+										>
+									{:else if istLeitung(k)}
+										<Knopf
+											aria-label="Zum Admin machen: {k.name}"
+											onclick={() => void oeffnen(k, 'admin')}>Zum Admin machen</Knopf
+										>
+									{/if}
 									<Knopf
 										aria-label="Passwort vergessen: {k.name}"
 										onclick={() => void oeffnen(k, 'link')}>Passwort vergessen</Knopf
@@ -603,7 +638,7 @@
 >
 	{#if ziel}
 		<form class="blatt" onsubmit={ausfuehren} novalidate>
-			<h2 id="t-konto">{was === 'link' ? 'Link für ein neues Passwort' : 'Konto löschen'}</h2>
+			<h2 id="t-konto">{TITEL[was]}</h2>
 			{#if neuerLink}
 				<p>
 					Schick den Link nur <strong>{ziel.name}</strong> selbst. Er gilt einmal, bis
@@ -624,6 +659,16 @@
 						gilt dann nicht mehr. Erstell ihn nur, wenn du sicher bist, dass die Person selbst gefragt
 						hat.
 					</p>
+				{:else if was === 'admin'}
+					<p>
+						<strong>{ziel.name}</strong> darf danach alles, was du darfst: alle Daten sehen, Leitung einladen,
+						Konten löschen und auch dir die Admin-Rechte nehmen. So könnt ihr einander helfen, wenn jemand
+						das Passwort vergisst.
+					</p>
+				{:else if was === 'admin-weg'}
+					<p>
+						<strong>{ziel.name}</strong> ist danach kein Admin mehr. Andere Rollen bleiben.
+					</p>
 				{:else}
 					<p>
 						Das Konto von <strong>{ziel.name}</strong> wird endgültig gelöscht und auf allen Geräten ausgeloggt.
@@ -633,21 +678,20 @@
 				<Bestaetigen
 					bind:this={bestaetigung}
 					email={server.konto ?? ''}
-					aktion={was === 'link' ? 'passwort-link' : 'konto-loeschen'}
+					aktion={was === 'link'
+						? 'passwort-link'
+						: was === 'loeschen'
+							? 'konto-loeschen'
+							: 'admin-rolle'}
 					passkeys={nachweise?.passkeys}
 					mitCode={nachweise?.aktiv}
 				/>
 				<div class="knoepfe">
 					<Knopf onclick={() => dialog?.close()}>Abbrechen</Knopf>
 					<Knopf
-						variante={was === 'link' ? 'haupt' : 'gefahr'}
+						variante={was === 'link' || was === 'admin' ? 'haupt' : 'gefahr'}
 						type="submit"
-						disabled={beschaeftigt}
-						>{beschaeftigt
-							? 'Einen Moment …'
-							: was === 'link'
-								? 'Link erstellen'
-								: 'Löschen'}</Knopf
+						disabled={beschaeftigt}>{beschaeftigt ? 'Einen Moment …' : KNOPF[was]}</Knopf
 					>
 				</div>
 			{/if}

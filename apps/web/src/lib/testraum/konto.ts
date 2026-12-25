@@ -100,6 +100,7 @@ type Absage =
 	| 'kind-waehlen'
 	| 'zu-jung'
 	| 'schon-verbunden'
+	| 'konto-ungeschuetzt'
 	/** Nur mit Passwort eingeloggt, obwohl es für die Leitung schon einen Passkey gibt. */
 	| 'passkey-noetig'
 	/** Vom Server abgelehnt: unbekannt, gelöscht oder abgelaufen. */
@@ -133,6 +134,7 @@ const VOM_SERVER: readonly string[] = [
 	'kind-waehlen',
 	'zu-jung',
 	'schon-verbunden',
+	'konto-ungeschuetzt',
 	'passkey-noetig',
 	'passkey-falsch'
 ] satisfies Absage[];
@@ -404,6 +406,8 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		'kind-waehlen': 'Bitte wähle, um welches Kind es geht.',
 		'zu-jung': 'Ein eigenes Konto gibt es erst ab 14 Jahren. Bis dahin machen das die Eltern.',
 		'schon-verbunden': 'Dieses Mitglied hat schon ein eigenes Konto.',
+		'konto-ungeschuetzt':
+			'Diese Person braucht zuerst einen Passkey oder den zweiten Faktor. Das richtet sie selbst unter „Konto & Sicherheit“ ein.',
 		'passkey-noetig':
 			'Für dieses Konto gibt es schon einen Passkey. Bestätige damit statt mit dem Passwort.',
 		'passkey-falsch': 'Dieser Passkey gilt hier nicht. Nimm einen anderen oder dein Passwort.',

@@ -218,7 +218,8 @@
 	}
 	@media (min-width: 960px) {
 		.kopf {
-			padding-inline: 40px;
+			/* Bündig mit dem Inhalt darunter. */
+			padding-inline: max(40px, calc((100% - 1180px) / 2 + 40px));
 		}
 		nav {
 			display: flex;

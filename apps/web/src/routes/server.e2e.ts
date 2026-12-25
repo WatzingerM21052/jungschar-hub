@@ -10,7 +10,6 @@ import { tabellenAnlegen } from '../../../api/test/datenbank';
 import { testkontoAnlegen } from '../../../api/test/testkonto';
 import { VERFAHREN } from '../../../api/src/konto';
 import { readdirSync } from 'node:fs';
-import { echtErlaubt } from '#lib/demo/freieSeiten.ts';
 import { startGruppenstunden } from '#lib/demo/gruppenstunden.ts';
 import { startRituale } from '#lib/demo/rituale.ts';
 import { startSpielgeschichten } from '#lib/demo/spielgeschichten.ts';
@@ -849,6 +848,16 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 		.poll(() => c.evaluate(() => fetch('/api/konto').then((r) => r.status)), { timeout: 30_000 })
 		.toBe(200);
 
+	// Zweiter Admin, damit die beiden einander helfen können (Entscheidung 0014).
+	await a.getByRole('button', { name: 'Zum Admin machen: Gabi' }).click();
+	const rolle = a.getByRole('dialog', { name: 'Zum Admin machen' });
+	await rolle.getByRole('button', { name: 'Zum Admin machen' }).click();
+	await expect(a.getByRole('button', { name: 'Admin-Rechte entziehen: Gabi' })).toBeVisible({
+		timeout: 20_000
+	});
+	await b.goto('/konto/einladen');
+	await expect(b.getByRole('heading', { name: 'Konten' })).toBeVisible();
+
 	await a.getByRole('button', { name: 'Löschen: Eva' }).click();
 	const weg = a.getByRole('dialog', { name: 'Konto löschen' });
 	await weg.getByRole('button', { name: 'Löschen' }).click();
@@ -1099,6 +1108,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 	await expect(page.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
 		timeout: 30_000
 	});
+	await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
 	// Der andere Tab lädt von selbst neu und zeigt das echte Konto.
 	await expect(tab.getByRole('button', { name: 'Spiel anlegen' })).toHaveCount(0, {
 		timeout: 20_000
@@ -1118,26 +1128,67 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 	};
 	const befunde: string[] = [];
 	const offen: string[] = [];
-	for (const seite of alleSeiten()) {
-		await page.evaluate(() => sessionStorage.setItem('jungschar-hub:anmeldung', '"leitung"'));
-		await page.goto(BEISPIEL[seite] ?? seite.replace(/\[[^\]]+\]/g, 'x'));
-		await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 20_000 });
-		const pfad = new URL(page.url()).pathname;
+	const pruefen = async (p: Page, seite: string) => {
+		await p.evaluate(() => sessionStorage.setItem('jungschar-hub:anmeldung', '"leitung"'));
+		await p.goto(BEISPIEL[seite] ?? seite.replace(/\[[^\]]+\]/g, 'x'));
+		const kopf = p.getByRole('heading', { level: 1 }).first();
+		await kopf.waitFor({ timeout: 20_000 }).catch(async () => {
+			const da = (await p.locator('body').innerText()).slice(0, 300);
+			throw new Error(`${seite} ohne Überschrift (${p.url()}): ${da}`);
+		});
+		const pfad = new URL(p.url()).pathname;
 		if (pfad !== '/' || seite === '/') offen.push(seite);
-		const text = await page.locator('body').innerText();
+		const text = await p.locator('body').innerText();
 		for (const n of namen) if (text.includes(n)) befunde.push(`${seite}: ${n}`);
 		for (const n of ['Bearbeiten', 'Einplanen', 'Spiel anlegen'])
-			if (await page.getByRole('button', { name: n }).count()) befunde.push(`${seite}: ${n}`);
-	}
+			if (await p.getByRole('button', { name: n }).count()) befunde.push(`${seite}: ${n}`);
+	};
+	// Vier Tabs nebeneinander, sonst dauert es Minuten.
+	const reihe = [...alleSeiten()];
+	expect(reihe.length).toBeGreaterThan(40);
+	await Promise.all(
+		Array.from({ length: 4 }, async () => {
+			const p = await page.context().newPage();
+			await p.goto('/hilfe');
+			for (let seite = reihe.shift(); seite; seite = reihe.shift()) await pruefen(p, seite);
+			await p.close();
+		})
+	);
 	expect(befunde).toEqual([]);
-	expect(offen.filter((s) => !echtErlaubt(s))).toEqual([]);
-	expect(offen).toContain('/spiele/[id]');
+	expect(offen.sort()).toEqual([
+		'/',
+		'/anleitung',
+		'/datenschutz',
+		'/einladung',
+		'/einrichten',
+		'/einstellungen',
+		'/gruppenstunden',
+		'/gruppenstunden/[id]',
+		'/hilfe',
+		'/impressum',
+		'/konto',
+		'/konto/einladen',
+		'/konto/gruppen',
+		'/konto/kinder',
+		'/neues-passwort',
+		'/nutzungsbedingungen',
+		'/rituale',
+		'/rituale/[id]',
+		'/spiele',
+		'/spiele/[id]',
+		'/spielgeschichten',
+		'/spielgeschichten/[id]'
+	]);
 	expect(testraum).toEqual([]);
 
 	// Zurück zum Testkonto: Alles ist noch da, nichts wurde gelöscht oder geändert.
 	await page.goto('/');
 	await expect(page.getByRole('heading', { name: 'Hallo, Chef!' })).toBeVisible();
-	await page.getByRole('button', { name: 'Ausloggen' }).click();
+	await Promise.all([
+		page.waitForEvent('load'),
+		page.getByRole('button', { name: 'Ausloggen' }).click()
+	]);
+	await expect(page.getByRole('heading', { name: 'Hallo, Chef!' })).toHaveCount(0);
 	await verbinden(page);
 	await verbunden(page);
 	expect(await stand()).toEqual(vorher);

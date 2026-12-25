@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import { PFARRE_KURZ } from '#lib/ort.ts';
 	import type { ThemeId } from '#lib/darstellung/themes.svelte.ts';
 
@@ -25,7 +26,7 @@
 		<div class="tv-inhalt">
 			<div class="tv-kopf">
 				<span class="tv-datum">Sonntag, 6. Dezember</span>
-				<span class="tv-gruss">Hallo, Familie Berger</span>
+				<span class="tv-gruss">{geraet.echt ? 'Hallo!' : 'Hallo, Familie Berger'}</span>
 			</div>
 			<div class="tv-reihe">
 				<div class="tv-karte">

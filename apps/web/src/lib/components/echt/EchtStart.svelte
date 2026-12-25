@@ -93,7 +93,7 @@
 				<a href={resolve('/konto')}>Zu Konto & Sicherheit</a>
 			</InfoBox>
 		{/if}
-		<UebersichtKarten eintraege={karten} bilder={{ ideen: 'bilder/bereiche/ideen.svg' }} />
+		<div class:paare={karten.length === 4}><UebersichtKarten eintraege={karten} /></div>
 		<InfoBox titel="Hier kommt noch mehr dazu"
 			>Kalender, Aktionen und Neuigkeiten folgen Schritt für Schritt.</InfoBox
 		>
@@ -105,6 +105,12 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-4);
+	}
+	/* Vier Karten: zwei mal zwei statt drei und eine. */
+	@media (min-width: 960px) {
+		.paare :global(.karten) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 	.karte {
 		padding: var(--abstand-4);

@@ -60,7 +60,8 @@ export type Aktion =
 	| 'faktor-ausschalten'
 	| 'konto-loeschen'
 	| 'passwort-link'
-	| 'email';
+	| 'email'
+	| 'admin-rolle';
 type AnmeldeOptionen = Parameters<typeof startAuthentication>[0]['optionsJSON'];
 /** Eingeloggt noch einmal zeigen, dass man es ist. */
 export async function mitPasskeyBestaetigen(aktion: Aktion): Promise<Antwort<unknown>> {

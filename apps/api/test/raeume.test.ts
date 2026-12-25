@@ -221,3 +221,82 @@ describe('Zwei Räume', () => {
 		expect(z).toEqual({ raum: 'betrieb', testkonto: 0 });
 	});
 });
+
+describe('Admin-Rechte', () => {
+	const schluessel = b64(1);
+	const passkey = (id: string) =>
+		db
+			.prepare(
+				"INSERT INTO passkeys (id, zugang, schluessel, zaehler, wege, name, erstellt) VALUES (?1, ?1, '', 0, '[]', '', 0)"
+			)
+			.bind(id)
+			.run();
+	const admins = async () =>
+		(
+			await db
+				.prepare(
+					"SELECT z.name FROM rollen r JOIN zugaenge z ON z.id = r.zugang WHERE r.art = 'admin' ORDER BY z.name"
+				)
+				.all<{ name: string }>()
+		).results
+			.map((x) => x.name)
+			.join();
+
+	it('gibt es nur für abgesicherte Leitung, mit eigener Bestätigung und mit Protokoll', async () => {
+		const a = await konto('betrieb', 'anna', 'admin');
+		const b = await konto('betrieb', 'bert', 'verantwortlich');
+		const gast = await konto('betrieb', 'gast', null);
+		await passkey(gast.id);
+		const geben = (id: string, mehr = {}) =>
+			a.ruf('/api/leitung/admin', { id, an: true, schluessel, ...mehr });
+		expect(await geben(b.id)).toEqual({ status: 409, d: { fehler: 'konto-ungeschuetzt' } });
+		await passkey(b.id);
+		expect((await geben(b.id, { schluessel: b64(2) })).status).toBe(401);
+		expect((await geben(b.id, { an: 'ja' })).status).toBe(400);
+		expect((await geben(gast.id)).status).toBe(403);
+		expect((await b.ruf('/api/leitung/admin', { id: b.id, an: true, schluessel })).status).toBe(
+			403
+		);
+		expect(await admins()).toBe('anna');
+		expect((await geben(b.id)).status).toBe(200);
+		expect(await admins()).toBe('anna,bert');
+		expect((await a.ruf('/api/leitung/admin', { id: a.id, an: false, schluessel })).status).toBe(
+			403
+		);
+		expect(await db.prepare('SELECT aktion, zugang, von FROM konto_protokoll').first()).toEqual({
+			aktion: 'admin-gegeben',
+			zugang: b.id,
+			von: a.id
+		});
+	});
+
+	it('zwei Admins können einander nicht gleichzeitig entfernen', async () => {
+		for (const art of ['admin', 'entfernen'] as const) {
+			await db.prepare('DELETE FROM zugaenge').run();
+			const a = await konto('betrieb', 'anna', 'admin');
+			const b = await konto('betrieb', 'bert', 'admin');
+			const r = await Promise.all([
+				a.ruf(`/api/leitung/${art}`, { id: b.id, an: false, schluessel }),
+				b.ruf(`/api/leitung/${art}`, { id: a.id, an: false, schluessel })
+			]);
+			expect(r.filter((x) => x.status === 200).length, art).toBe(1);
+			expect((await admins()).split(',').length, art).toBe(1);
+		}
+	});
+
+	it('Admin-Rechte, Passwort-Link und Löschen wirken nie im anderen Bereich', async () => {
+		const a = await konto('testdaten', 'anna', 'admin');
+		const b = await konto('betrieb', 'bert', 'verantwortlich');
+		const chef = await konto('betrieb', 'chef', 'admin');
+		await passkey(b.id);
+		const vorher = await abbild();
+		for (const [pfad, id, an] of [
+			['admin', b.id, true],
+			['admin', chef.id, false],
+			['passwort-link', b.id, undefined],
+			['entfernen', b.id, undefined]
+		] as const)
+			expect((await a.ruf(`/api/leitung/${pfad}`, { id, an, schluessel })).status, pfad).toBe(403);
+		expect(await abbild()).toBe(vorher);
+	});
+});

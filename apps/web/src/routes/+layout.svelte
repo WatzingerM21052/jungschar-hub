@@ -166,7 +166,7 @@
 	{/if}
 {:else if page.route.id === '/einloggen'}
 	{@render children()}
-{:else if !sitzung.angemeldet}
+{:else if !sitzung.angemeldet || page.route.id === '/einrichten'}
 	<!--
 		Ohne Login erreichbar sind nur die freien Seiten: /hilfe und seit P4 die
 		Ziele des Footers (Wächter in +layout.ts, gleiche Prüfung hier über istFrei). Ohne Login macht der volle Rahmen
@@ -175,14 +175,17 @@
 		wir hier absichtlich nichts: der Effekt oben navigiert weg, aber bis das
 		passiert, darf kein geschützter Inhalt im abgemeldeten Rahmen aufblitzen
 		(Race Browser-Zurück beim Ausloggen).
+		`/einrichten` legt ein echtes Konto an: nie mit Leiste und Menü einer Testperson.
 	-->
-	{#if offenOhnePerson}
+	{#if offenOhnePerson || page.route.id === '/einrichten'}
 		<div class="schlank-rahmen">
 			<main id="inhalt" class="schlank" tabindex="-1">
 				{@render children()}
-				<a class="zum-login" href={resolve('/einloggen')}
-					>{server.konto ? 'Zur Auswahl' : `Zum ${wortschatz.einloggen.name}`}</a
-				>
+				{#if !(server.konto && page.route.id === '/einrichten')}
+					<a class="zum-login" href={resolve('/einloggen')}
+						>{server.konto ? 'Zur Auswahl' : `Zum ${wortschatz.einloggen.name}`}</a
+					>
+				{/if}
 			</main>
 			<Meldungen />
 			<Fusszeile />
@@ -222,6 +225,10 @@
 		gap: var(--abstand-5);
 		background: var(--hintergrund);
 		outline: none;
+	}
+	/* Kurze Formulare (`SeitenKopf schmal`): nicht über die ganze Breite. */
+	.schlank:has(:global(.seitenkopf[data-breite='schmal'])) {
+		max-width: 640px;
 	}
 	.zum-login {
 		align-self: center;

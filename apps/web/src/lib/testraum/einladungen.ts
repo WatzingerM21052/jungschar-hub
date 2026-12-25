@@ -139,6 +139,8 @@ export type Uebersicht = {
 		name: string;
 		email: string;
 		testkonto: boolean;
+		/** Passkey oder zweiter Faktor eingerichtet. */
+		geschuetzt: boolean;
 		ich: boolean;
 		rollen: { art: RollenArt; gruppe: string }[];
 		kinder: string[];
@@ -171,6 +173,9 @@ export const anfrageBeantworten = (id: string, annehmen: boolean, kind?: string)
 	leitung<{ ok: true }>('/anfrage', { id, annehmen, kind });
 export const kontoEntfernen = (id: string, email: string, beweis: Beweis) =>
 	mitBeweis<{ ok: true }>('/entfernen', email, beweis, { id }, 'leitung');
+/** Admin-Rechte geben oder nehmen (Entscheidung 0014). */
+export const adminSetzen = (id: string, an: boolean, email: string, beweis: Beweis) =>
+	mitBeweis<{ ok: true }>('/admin', email, beweis, { id, an }, 'leitung');
 /** Link, mit dem jemand sein vergessenes Passwort selbst neu setzt. */
 export const passwortLink = (id: string, email: string, beweis: Beweis) =>
 	mitBeweis<Neu>('/passwort-link', email, beweis, { id }, 'leitung');
