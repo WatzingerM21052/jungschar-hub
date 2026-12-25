@@ -164,7 +164,7 @@
 				<span class="wann"><b>{kurzTag(g.start)}</b>{formatUhrzeit(g.start)}</span>
 				<span class="was">
 					<span class="titel" class:feiertag={g.feiertag}
-						>{#if g.feiertag}<span aria-hidden="true">✦ </span><span class="vorlesen"
+						>{#if g.feiertag}<span class="stern" aria-hidden="true">✦</span><span class="vorlesen"
 								>Feiertag:
 							</span>{/if}{g.titel}</span
 					>
@@ -1130,5 +1130,8 @@
 		.form-messbuch .dienst .anwesend {
 			justify-self: start;
 		}
+	}
+	.stern {
+		margin-right: 0.3em;
 	}
 </style>

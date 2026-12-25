@@ -58,7 +58,7 @@
 		}
 	});
 
-	// „Trennen…“: Link erzeugen, danach bleibt der Dialog offen und zeigt ihn.
+	// „Trennen…“: Link erstellen, danach bleibt der Dialog offen und zeigt ihn.
 	let trennenKind = $state<Kind>();
 	let trennenOffen = $state(false);
 	const trennenEinladung = $derived(
@@ -80,7 +80,7 @@
 			melden('Das war nicht möglich.');
 			return;
 		}
-		melden(ersetzt ? 'Neuer Link erzeugt. Der alte gilt nicht mehr.' : 'Link erzeugt.');
+		melden(ersetzt ? 'Neuer Link erstellt. Der alte gilt nicht mehr.' : 'Link erstellt.');
 		trennenOffen = true;
 	}
 </script>
@@ -174,7 +174,7 @@
 		bind:offen={trennenOffen}
 		rueckmeldung="erzeugen"
 		titel="{trennenKind.vorname} trennen"
-		bestaetigenText={trennenEinladung ? 'Neuen Link erzeugen' : 'Link erzeugen'}
+		bestaetigenText={trennenEinladung ? 'Neuen Link erstellen' : 'Link erstellen'}
 		abbrechenText="Schließen"
 		onbestaetigen={linkErzeugen}
 	>

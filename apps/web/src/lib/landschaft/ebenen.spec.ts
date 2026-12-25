@@ -18,8 +18,10 @@ describe('Welten je Theme', () => {
 		expect(wieseFuer('wald').oben).toBe('#b9d6a8');
 	});
 
-	it('jedes Theme außer Wald hat eine eigene Welt', () => {
-		expect([...EIGENE_WELTEN].sort()).toEqual(THEME_IDS.filter((t) => t !== 'wald').sort());
+	it('jedes Theme hat eine eigene Welt, außer Wald und die drei vom 25.12.', () => {
+		// Schlicht und Kontrast zeigen keine Landschaft, Sternenlager nutzt die vom Wald.
+		const ohne = ['wald', 'schlicht', 'kontrast', 'sternenlager'];
+		expect([...EIGENE_WELTEN].sort()).toEqual(THEME_IDS.filter((t) => !ohne.includes(t)).sort());
 	});
 
 	it.each([...EIGENE_WELTEN])('%s: alle Dateien da, Wolken geteilt, Maße wie beim Wald', (t) => {

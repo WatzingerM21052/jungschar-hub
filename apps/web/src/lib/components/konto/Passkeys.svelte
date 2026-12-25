@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount, tick } from 'svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Bestaetigen from './Bestaetigen.svelte';
@@ -124,7 +125,7 @@
 		>
 		<span class="leise" role="status">
 			{#if liste === undefined}
-				Einen Moment …
+				<Ladegeruest zeile />
 			{:else if liste === null}
 				Deine Passkeys lassen sich gerade nicht laden. Prüfe deine Verbindung oder logg dich neu
 				ein.

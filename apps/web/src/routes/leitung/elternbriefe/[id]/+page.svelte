@@ -234,7 +234,7 @@
 				{/if}
 			</p>
 		</div>
-		<div class="kopf-aktionen">
+		<div class="kopf-aktionen" class:unten={darf}>
 			<Knopf variante="neben" onclick={drucken}><Icon name="printer" groesse={18} /> Drucken</Knopf>
 			{#if darf}
 				<Knopf variante="haupt" onclick={() => (verschickenOffen = true)}
@@ -622,6 +622,36 @@
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);
+	}
+
+	/*
+	 * Handy: Ein Brief ist lang. Drucken und Verschicken bleiben darum über der
+	 * unteren Navigation stehen. `--leiste-unten` hält Meldungen und das
+	 * Seitenende davon frei (Meldungen, Fusszeile).
+	 */
+	@media (max-width: 959.98px) {
+		.kopf-aktionen.unten {
+			position: fixed;
+			/* Höhe der unteren Navigation, wie `--fuss-unten` in AppRahmen (gilt nur in der Fußzeile). */
+			inset: auto 0 calc(60px + env(safe-area-inset-bottom, 0px));
+			z-index: 5;
+			padding: var(--abstand-2) var(--abstand-4);
+			border-top: 1px solid var(--farbe-linie);
+			background: var(--flaeche);
+		}
+		.kopf-aktionen.unten :global(.knopf) {
+			flex: 1 1 0;
+			padding-inline: var(--abstand-2);
+		}
+		:global(html:has(.kopf-aktionen.unten)) {
+			--leiste-unten: 64px;
+			scroll-padding-bottom: 140px;
+		}
+	}
+	@media print {
+		.kopf-aktionen {
+			display: none;
+		}
 	}
 
 	.handy-umschalter {

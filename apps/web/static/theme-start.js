@@ -9,7 +9,7 @@
  * passen (geprüft in themes.spec.ts).
  */
 (function () {
-	var THEMES = ['wald', 'klar', 'bento', 'kirchenjahr', 'abenteuer', 'zelt', 'alm', 'hofkirchen', 'wiese'];
+	var THEMES = ['wald', 'klar', 'bento', 'kirchenjahr', 'abenteuer', 'zelt', 'alm', 'hofkirchen', 'wiese', 'schlicht', 'kontrast', 'sternenlager'];
 	var ZEITEN = ['advent', 'weihnachten', 'jahreskreis', 'fastenzeit', 'ostern', 'pfingsten'];
 	var el = document.documentElement;
 	var theme = 'wald';

@@ -124,7 +124,7 @@
 	function linkErzeugen() {
 		const ersetzt = einladungGueltig;
 		if (einladungErneuern(kind.id, stichtag) === null) return;
-		melden(ersetzt ? 'Neuer Link erzeugt. Der alte gilt nicht mehr.' : 'Link erzeugt.');
+		melden(ersetzt ? 'Neuer Link erstellt. Der alte gilt nicht mehr.' : 'Link erstellt.');
 		// Der Dialog bleibt offen und zeigt gleich den neuen Link.
 		linkOffen = true;
 	}
@@ -253,7 +253,7 @@
 		bind:offen={linkOffen}
 		rueckmeldung="erzeugen"
 		titel="Einladungs-Link für die Eltern"
-		bestaetigenText={einladungGueltig ? 'Neuen Link erzeugen' : 'Link erzeugen'}
+		bestaetigenText={einladungGueltig ? 'Neuen Link erstellen' : 'Link erstellen'}
 		abbrechenText="Schließen"
 		onbestaetigen={linkErzeugen}
 	>

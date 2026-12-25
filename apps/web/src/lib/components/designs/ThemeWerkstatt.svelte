@@ -27,7 +27,8 @@
 	const eintrag = $derived(themeEintrag(gewaehlt));
 	const gruppen = [
 		{ id: 'favorit', titel: 'Favoriten' },
-		{ id: 'neu', titel: 'Neu dazu' }
+		{ id: 'ruhig', titel: 'Ruhig und gut lesbar' },
+		{ id: 'neu', titel: 'Mit eigener Stimmung' }
 	] as const;
 
 	$effect(() => {
@@ -159,7 +160,7 @@
 		grid-template-rows: auto minmax(0, 1fr) auto;
 	}
 
-	/* Kopf: neun Stoffbänder, eins je Theme, in den Farben des Musters. */
+	/* Kopf: Stoffbänder, eins je Theme, in den Farben des Musters. */
 	.kopf {
 		position: relative;
 		min-height: 104px;

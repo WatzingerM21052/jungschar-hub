@@ -23,8 +23,8 @@ describe('ElternInformiert (Mitglied Elias)', () => {
 	it('Dialog: Termine immer dabei, Auswahl landet in der Einladung, der Link steht da', async () => {
 		render(ElternInformiert, { kind: elias(), stichtag: STICHTAG });
 
-		await page.getByRole('button', { name: 'Link für die Eltern erzeugen' }).click();
-		const dialog = page.getByRole('dialog', { name: 'Link für die Eltern erzeugen' });
+		await page.getByRole('button', { name: 'Link für die Eltern erstellen' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Link für die Eltern erstellen' });
 		await expect
 			.element(
 				dialog.getByText(
@@ -46,7 +46,7 @@ describe('ElternInformiert (Mitglied Elias)', () => {
 		await expect.element(dialog.getByRole('switch', { name: 'Abenteuer-Pass' })).not.toBeChecked();
 
 		await dialog.getByRole('switch', { name: 'Abenteuer-Pass' }).click();
-		await dialog.getByRole('button', { name: 'Link erzeugen' }).click();
+		await dialog.getByRole('button', { name: 'Link erstellen' }).click();
 
 		const einladung = demo.einladungen.find((e) => e.kindId === 'k-elias' && e.art === 'info');
 		expect(einladung?.info).toEqual({

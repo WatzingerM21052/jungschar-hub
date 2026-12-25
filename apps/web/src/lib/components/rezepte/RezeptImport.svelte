@@ -249,7 +249,7 @@
 			</p>{/if}
 
 		<div class="spaeter">
-			<p class="leise"><b>Kommt mit dem Server:</b></p>
+			<p class="leise"><b>Kommt später:</b></p>
 			<ul>
 				<li><Icon name="link" groesse={16} /> Rezept von einer Webseite über den Link holen</li>
 				<li>

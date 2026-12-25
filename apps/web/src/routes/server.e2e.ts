@@ -749,8 +749,10 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await kontakt.getByLabel('Telefon').fill('+43 660 000');
 	await karte.getByLabel('Erdnüsse').check();
 	await karte.getByRole('button', { name: 'Speichern' }).click();
-	await expect(karte.getByRole('alert')).toContainText('Ohne deine Einwilligung');
-	await karte.getByLabel(/Ich willige ein/).check();
+	const einwilligung = karte.getByLabel(/Ich willige ein/);
+	await expect(einwilligung).toBeFocused();
+	await expect(einwilligung).toHaveAccessibleDescription(/^Ohne deine Einwilligung/);
+	await einwilligung.check();
 	await karte.getByRole('button', { name: 'Speichern' }).click();
 	await expect(c.getByText('Ausgefüllt')).toBeVisible();
 
@@ -872,7 +874,7 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 	await a.goto('/konto/gruppen');
 	await a.getByRole('button', { name: 'Neue Gruppe' }).click();
 	await dialog.getByLabel('Name').fill('Bären');
-	await speichern(a);
+	await speichern(a, 'Anlegen');
 	await a.getByRole('button', { name: 'Gruppe bearbeiten' }).click();
 	await dialog.getByLabel('Name').fill('Braunbären');
 	await speichern(a);

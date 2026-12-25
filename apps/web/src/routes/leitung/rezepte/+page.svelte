@@ -14,6 +14,7 @@
 	import KuecheReiter from '#lib/components/KuecheReiter.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import RezeptBearbeiten from '#lib/components/rezepte/RezeptBearbeiten.svelte';
 	import RezeptImport from '#lib/components/rezepte/RezeptImport.svelte';
@@ -339,7 +340,7 @@
 <p class="anzahl" aria-live="polite">
 	{#if gefiltert}{treffer.length} von {imBereich.length}{:else}{treffer.length}{/if}
 	{archiv ? 'im Archiv' : treffer.length === 1 ? 'Rezept' : 'Rezepte'}
-	{#if gefiltert}
+	{#if gefiltert && treffer.length}
 		<button type="button" class="archiv-link" onclick={zuruecksetzen}
 			><Icon name="x" groesse={16} /> Filter zurücksetzen</button
 		>
@@ -361,7 +362,11 @@
 			: archiv
 				? 'Rezepte, die gerade niemand braucht, kommen hierher.'
 				: 'Leg das erste an oder importiere Rezepte aus Text, PDF oder Datei.'}
-	/>
+	>
+		{#snippet aktion()}
+			{#if gefiltert}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
+		{/snippet}
+	</Leer>
 {:else}
 	<ul class="rezepte">
 		{#each sichtbar as r (r.id)}
@@ -395,15 +400,14 @@
 		bind:offen={spaeterOffen}
 		groesse="klein"
 		icon="camera"
-		titel="Kommt mit dem Server"
+		titel="Kommt später"
 		abbrechen={false}
 		bestaetigenText="Verstanden"
 		onbestaetigen={() => {}}
 	>
 		<p>
-			Rezepte von einer Webseite holen oder ein Foto eines Kochbuchs lesen geht erst, wenn die App
-			einen eigenen Server hat. Bis dahin: Text von der Seite kopieren und „Aus Text einfügen“
-			wählen.
+			Rezepte von einer Webseite holen oder ein Foto eines Kochbuchs lesen kann die App noch nicht.
+			Bis dahin: Text von der Seite kopieren und „Aus Text einfügen“ wählen.
 		</p>
 	</Bestaetigung>
 

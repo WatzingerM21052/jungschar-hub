@@ -94,8 +94,8 @@
 		},
 		{
 			art: 'erzeugen',
-			knopf: 'Code erzeugen',
-			wofuer: 'Code oder Link erzeugen',
+			knopf: 'Code erstellen',
+			wofuer: 'Code oder Link erstellen',
 			variante: 'neben'
 		},
 		{ art: 'feiern', knopf: 'Abzeichen vergeben', wofuer: 'Große Momente', variante: 'haupt' },

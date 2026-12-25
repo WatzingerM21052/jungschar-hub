@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy, type Snippet } from 'svelte';
+	import { onDestroy, tick, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import Rueckmeldung from './Rueckmeldung.svelte';
 	import type { IconName } from '#lib/icons.ts';
@@ -52,6 +52,10 @@
 	 * `absenden` (24.12.) für alles, was der Server erst annehmen muss: Der Dialog
 	 * wartet auf die Antwort und bleibt mit dem Fehlertext offen, wenn es nicht
 	 * geklappt hat. So geht keine Eingabe verloren.
+	 *
+	 * Sagt `pruefen` Nein, springt der Fokus auf das erste falsche Feld
+	 * (`aria-invalid`), außer die Seite hat ihn schon selbst gesetzt. So sieht
+	 * man auch in langen Formularen sofort, was fehlt.
 	 */
 	let {
 		offen = $bindable(false),
@@ -171,9 +175,29 @@
 		if (offen) absage = undefined;
 	});
 
+	const BEDIENBAR = 'input, select, textarea, button, [tabindex]';
+	async function zumFehler(vorher: Element | null) {
+		await tick();
+		if (!dialog?.open || document.activeElement !== vorher) return;
+		const falsch = dialog.querySelector<HTMLElement>('.text [aria-invalid="true"]');
+		if (falsch) {
+			const ziel = falsch.matches(BEDIENBAR)
+				? falsch
+				: falsch.querySelector<HTMLElement>(BEDIENBAR);
+			ziel?.focus();
+		} else {
+			// Meldung zu einer Auswahl oder Liste: wenigstens ins Bild holen.
+			dialog.querySelector('.text [role="alert"]')?.scrollIntoView({ block: 'nearest' });
+		}
+	}
+
 	async function bestaetigen() {
 		if (laeuft || wartet) return;
-		if (pruefen && !pruefen()) return;
+		const vorher = document.activeElement;
+		if (pruefen && !pruefen()) {
+			void zumFehler(vorher);
+			return;
+		}
 		if (absenden) {
 			wartet = true;
 			absage = undefined;

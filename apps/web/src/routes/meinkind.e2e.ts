@@ -201,7 +201,7 @@ test('Kind hinzufügen mit Gruppen-Code: Eltern melden an, die Leitung sieht die
 }) => {
 	await page.goto('/');
 	await alsKatrinZumAufnehmen(page);
-	await page.getByRole('button', { name: 'Code erzeugen' }).click();
+	await page.getByRole('button', { name: 'Code erstellen' }).click();
 	const code = (await page.getByText(/^FUE-[A-Z0-9]{4}$/).textContent())!;
 
 	await zurStartseite(page);
@@ -280,11 +280,11 @@ async function alsEliasZuEltern(page: Page) {
 }
 
 async function linkMitPassErzeugen(page: Page): Promise<string> {
-	await page.getByRole('button', { name: 'Link für die Eltern erzeugen' }).click();
-	const dialog = page.getByRole('dialog', { name: 'Link für die Eltern erzeugen' });
+	await page.getByRole('button', { name: 'Link für die Eltern erstellen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Link für die Eltern erstellen' });
 	await expect(dialog.getByRole('switch', { name: /^Termine und Aktionen/ })).toBeDisabled();
 	await dialog.getByRole('switch', { name: 'Abenteuer-Pass' }).check();
-	await dialog.getByRole('button', { name: 'Link erzeugen' }).click();
+	await dialog.getByRole('button', { name: 'Link erstellen' }).click();
 	const link = page.getByRole('textbox', { name: 'Einladungs-Link für die Eltern' });
 	await expect(link).toBeVisible();
 	return link.inputValue();

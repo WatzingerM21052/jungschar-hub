@@ -111,6 +111,7 @@
 	);
 	const aktuelleId = $derived(gruppe?.id ?? '');
 	const kinder = $derived(kinderDerGruppe(aktuelleId));
+	let kindAnlegen = $state<KindAnlegen>();
 	const namen = $derived(anzeigeNamen(ohneGruppe ? ohneGruppeKinder : kinder));
 
 	const darfVerwalten = $derived(gruppe !== undefined && darfGruppeVerwalten(aktuelleId));
@@ -264,7 +265,11 @@
 		text={istVerwaltung(ich())
 			? 'Gerade gibt es keine Gruppe. In der Verwaltung kannst du eine anlegen.'
 			: 'Du leitest gerade keine Gruppe. Die Jungschar-Verantwortlichen können dich einer Gruppe zuweisen.'}
-	/>
+	>
+		{#snippet aktion()}
+			{#if istVerwaltung(ich())}<a href={resolve('/leitung/verwaltung')}>Zur Verwaltung</a>{/if}
+		{/snippet}
+	</Leer>
 {/if}
 
 {#if !ohneGruppe && gruppe && darfVerwalten}
@@ -340,9 +345,14 @@
 	{:else if teil === 'kinder'}
 		{@const druckKinder = kinder.filter((k) => darfIchSehen(k, heute))}
 		{#if (darfVerwalten && !ohneAufnehmen) || druckKinder.length}
-			<div class="leiste">
+			<div class="leiste" class:ruht={kinder.length === 0}>
 				{#key gruppe.id}
-					{#if darfVerwalten && !ohneAufnehmen}<KindAnlegen {gruppe} stichtag={heute} />{/if}
+					{#if darfVerwalten && !ohneAufnehmen}<KindAnlegen
+							bind:this={kindAnlegen}
+							{gruppe}
+							stichtag={heute}
+							knopf={kinder.length > 0}
+						/>{/if}
 					{#if druckKinder.length}<NotfallblattKnopf
 							titel="Gruppe {gruppe.name}"
 							kinder={druckKinder}
@@ -351,7 +361,12 @@
 				{/key}
 			</div>
 		{/if}
-		{#key gruppe.id}<KinderReiter {gruppe} {heute} />{/key}
+		{#key gruppe.id}<KinderReiter
+				{gruppe}
+				{heute}
+				oneinladen={() => (teil = 'aufnehmen')}
+				onanlegen={darfVerwalten && !ohneAufnehmen ? () => kindAnlegen?.oeffnen() : undefined}
+			/>{/key}
 		{#if darfVerwalten && !jahreswechselTab}
 			<p class="jahreswechsel-link">
 				<a href="#jahreswechsel" onclick={() => (teil = 'jahreswechsel')}
@@ -495,6 +510,10 @@
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
 		margin-bottom: var(--abstand-3);
+	}
+	/* Leere Gruppe: Die Knöpfe stehen im Leerzustand. */
+	.leiste.ruht {
+		margin: 0;
 	}
 	.kinder {
 		list-style: none;

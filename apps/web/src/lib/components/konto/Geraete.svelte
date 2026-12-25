@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -36,7 +37,7 @@
 		<span class="etikett">Deine Geräte</span>
 		<span class="leise" role="status">
 			{#if liste === undefined}
-				Einen Moment …
+				<Ladegeruest zeile />
 			{:else if liste === null}
 				Deine Geräte lassen sich gerade nicht laden. Prüfe deine Verbindung oder logg dich neu ein.
 			{:else if liste.length > 1}

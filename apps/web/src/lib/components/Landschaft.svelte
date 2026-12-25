@@ -141,7 +141,7 @@
 </script>
 
 <div
-	class="landschaft"
+	class={['landschaft', (horizont || theme) && 'fest']}
 	data-tageszeit={zeit}
 	aria-hidden="true"
 	style="--wiese-ab: {wieseAb(ebenen, false)}px; --wiese-ab-handy: {wieseAb(

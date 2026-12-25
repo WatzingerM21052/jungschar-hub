@@ -133,7 +133,7 @@
 	<p class="anzahl" role="status">
 		{treffer.length}
 		{treffer.length === 1 ? 'Eintrag' : 'Einträge'}
-		{#if gefiltert}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
+		{#if gefiltert && treffer.length}<FilterZuruecksetzen onclick={zuruecksetzen} />{/if}
 	</p>
 </div>
 
@@ -141,8 +141,10 @@
 	<Leer
 		bild="lichtung"
 		titel="Nichts gefunden"
-		text="Probier einen anderen Suchbegriff oder setz die Filter zurück."
-	/>
+		text="Probier einen anderen Suchbegriff oder weniger Filter."
+	>
+		{#snippet aktion()}<FilterZuruecksetzen onclick={zuruecksetzen} />{/snippet}
+	</Leer>
 {:else}
 	<ul class="karten">
 		{#each sichtbar as r (r.id)}

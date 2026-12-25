@@ -6,6 +6,7 @@
 	import BottomSheet from '#lib/components/BottomSheet.svelte';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MarkenKreis from '#lib/components/MarkenKreis.svelte';
 	import AufEinenBlick from '#lib/components/stammblatt/AufEinenBlick.svelte';
@@ -37,7 +38,18 @@
 	 * ab 13 eine Suche, ab 40 A–Z als Filter, nie mehr als 60 Zeilen, darüber
 	 * Blättern. Die Filter stapeln sich: Marke, Suche, Buchstabe, Sortierung, Seite.
 	 */
-	let { gruppe, heute }: { gruppe: Verwaltungsgruppe; heute: string } = $props();
+	let {
+		gruppe,
+		heute,
+		oneinladen,
+		onanlegen
+	}: {
+		gruppe: Verwaltungsgruppe;
+		heute: string;
+		/** Nur wer aufnehmen darf: Knöpfe in der leeren Gruppe. */
+		oneinladen?: () => void;
+		onanlegen?: () => void;
+	} = $props();
 
 	const SUCHE_AB = 13;
 	const BUCHSTABEN_AB = 40;
@@ -408,9 +420,18 @@
 {#if kinder.length === 0}
 	<Leer
 		titel="Noch keine Kinder in der Gruppe"
-		text="Sobald ein Kind aufgenommen ist, steht es hier."
+		text={onanlegen
+			? 'Lad die Eltern mit einem Code ein oder leg das erste Kind selbst an.'
+			: 'Sobald ein Kind aufgenommen ist, steht es hier.'}
 		bild="lichtung"
-	/>
+	>
+		{#snippet aktion()}
+			{#if onanlegen}
+				<Knopf variante="haupt" onclick={oneinladen}>Eltern einladen</Knopf>
+				<Knopf onclick={onanlegen}>Kind anlegen</Knopf>
+			{/if}
+		{/snippet}
+	</Leer>
 {:else}
 	<div class="kinder-reiter form-{form}" class:mit-steckbrief={seitlich}>
 		<section class="liste" aria-label="Kinder">

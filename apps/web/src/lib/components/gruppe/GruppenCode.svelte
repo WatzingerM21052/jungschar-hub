@@ -26,7 +26,7 @@
 	function erzeugen() {
 		const neu = !eintrag;
 		if (!gruppenCodeErzeugen(gruppe.id, stichtag)) return;
-		melden(neu ? 'Code erzeugt.' : 'Neuer Code erzeugt. Der alte gilt nicht mehr.');
+		melden(neu ? 'Code erstellt.' : 'Neuer Code erstellt. Der alte gilt nicht mehr.');
 	}
 </script>
 
@@ -42,8 +42,8 @@
 
 	{#if !eintrag}
 		<div class="knoepfe">
-			<ErfolgKnopf art="erzeugen" ansage="Code erzeugt" variante="haupt" onaktion={erzeugen}
-				>Code erzeugen</ErfolgKnopf
+			<ErfolgKnopf art="erzeugen" ansage="Code erstellt" variante="haupt" onaktion={erzeugen}
+				>Code erstellen</ErfolgKnopf
 			>
 		</div>
 	{:else}
@@ -65,10 +65,10 @@
 					pruefen={() => !!navigator.clipboard}
 					onaktion={() => kopieren(eintrag.code, 'Code kopiert.')}>Kopieren</ErfolgKnopf
 				>
-				<Knopf variante="leise" onclick={() => (rueckfrage = true)}>Neuen Code erzeugen</Knopf>
+				<Knopf variante="leise" onclick={() => (rueckfrage = true)}>Neuen Code erstellen</Knopf>
 			{:else}
-				<ErfolgKnopf ansage="Neuer Code erzeugt" variante="haupt" onaktion={erzeugen}
-					>Neuen Code erzeugen</ErfolgKnopf
+				<ErfolgKnopf ansage="Neuer Code erstellt" variante="haupt" onaktion={erzeugen}
+					>Neuen Code erstellen</ErfolgKnopf
 				>
 			{/if}
 		</div>
@@ -79,8 +79,8 @@
 <Bestaetigung
 	bind:offen={rueckfrage}
 	rueckmeldung="erzeugen"
-	titel="Neuen Code erzeugen?"
-	bestaetigenText="Neuen Code erzeugen"
+	titel="Neuen Code erstellen?"
+	bestaetigenText="Neuen Code erstellen"
 	onbestaetigen={erzeugen}
 >
 	Der alte Code gilt dann nicht mehr.

@@ -2104,7 +2104,7 @@ describe('Paket 4 „Mein Kind“: Daten bestätigen, Sichtbarkeit, Löschung, E
 		expect(codeEinloesen(code, '2026-10-16')).toEqual({ fehler: 'abgelaufen' });
 	});
 
-	it('codeEinloesen: Gruppen-Code erzeugt eine wartende Anmeldung', () => {
+	it('codeEinloesen: Gruppen-Code erstellt eine wartende Anmeldung', () => {
 		const code = gruppenCodeErzeugen('fuechse', '2026-10-01')!;
 		const ergebnis = codeEinloesen(code, '2026-10-05', { vorname: 'Tom', nachname: 'Test' });
 		expect(ergebnis).toEqual({ art: 'anmeldung', gruppeId: 'fuechse' });

@@ -39,6 +39,27 @@ describe('Verwaltung: Zugriff', () => {
 		expect(document.body.textContent).not.toContain('Kein Zugriff');
 	});
 
+	it('der Hauptknopf im Kopf passt zum Teil, das Protokoll steht im ⋯-Menü', async () => {
+		demo.rolle = 'leitung';
+		demo.ichId = 'p-theresa';
+		await render(Seite, {} as never);
+
+		await page.getByRole('radio', { name: 'Leitung' }).click();
+		expect(page.getByRole('button', { name: 'Gruppe anlegen' }).elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'Person hinzufügen' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Person hinzufügen' });
+		// Leer absenden: Meldung am Feld, Fokus im Feld.
+		await dialog.getByRole('button', { name: 'Hinzufügen' }).click();
+		await expect.element(dialog.getByText('Bitte gib einen Namen ein.')).toBeVisible();
+		expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true');
+		await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+
+		await page.getByRole('radio', { name: 'Papierkorb' }).click();
+		expect(page.getByRole('button', { name: 'Person hinzufügen' }).elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'Weitere Aktionen: Verwaltung' }).click();
+		await expect.element(page.getByRole('button', { name: 'Protokoll ansehen' })).toBeVisible();
+	});
+
 	it('jede Gruppe ist ein Link zur Gruppenseite (Wunschliste 30.11.)', async () => {
 		demo.rolle = 'leitung';
 		demo.ichId = 'p-theresa';

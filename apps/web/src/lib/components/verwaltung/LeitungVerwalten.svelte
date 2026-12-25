@@ -5,7 +5,6 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
-	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import EinteilungAnlegen, {
@@ -62,7 +61,7 @@
 	 * dürfen Verantwortliche und Admin, Stufen ändern nur der Admin. Für einen
 	 * selbst und für Admins gibt es kein Menü, außer für den Ursprungs-Admin
 	 * bei anderen Admins (Paket 7: herabstufen, Ursprungs-Rolle weitergeben).
-	 * Hauptaktion: „Person hinzufügen“.
+	 * „Person hinzufügen“ steht im Seitenkopf und öffnet über `neuOeffnen`.
 	 *
 	 * Paket 5b Task 6 (Spez. §1): Der Admin schränkt die Rechte einer GL ein
 	 * („GL (eingeschränkt)“), die Verwaltung teilt eine GL für eine Aktion ein.
@@ -535,7 +534,7 @@
 		return undefined;
 	});
 
-	function neuOeffnen() {
+	export function neuOeffnen() {
 		neuName = '';
 		neuGruppe = '';
 		neuStufe = 'gl';
@@ -567,21 +566,6 @@
 	}
 </script>
 
-<div class="leiste">
-	<Knopf variante="haupt" onclick={neuOeffnen}>Person hinzufügen</Knopf>
-	<!-- Design-Runde B2 (L-43, L-44, L-52): was die Rollen dürfen, warum ⋯ fehlt. -->
-	<Erklaerung begriff="rollen">
-		<dl class="rollen">
-			{#each ['rolleGl', 'rolleMinis', 'rolleVerantwortlich', 'rolleAdmin', 'ursprungsAdmin'] as const as s (s)}
-				<div>
-					<dt>{wortschatz[s].name}</dt>
-					<dd>{wortschatz[s].erklaerung}</dd>
-				</div>
-			{/each}
-		</dl>
-	</Erklaerung>
-</div>
-
 <div class="filter">
 	<div class="suche">
 		<label class="unsichtbar" for="l-suche-{uid}">Leitung durchsuchen</label>
@@ -595,6 +579,17 @@
 		/>
 	</div>
 	<div class="rollen-filter">
+		<!-- Design-Runde B2 (L-43, L-44, L-52): was die Rollen dürfen, warum ⋯ fehlt. -->
+		<Erklaerung begriff="rollen">
+			<dl class="rollen">
+				{#each ['rolleGl', 'rolleMinis', 'rolleVerantwortlich', 'rolleAdmin', 'ursprungsAdmin'] as const as s (s)}
+					<div>
+						<dt>{wortschatz[s].name}</dt>
+						<dd>{wortschatz[s].erklaerung}</dd>
+					</div>
+				{/each}
+			</dl>
+		</Erklaerung>
 		<Umschalter bezeichnung="Rolle" optionen={rollenOptionen} bind:wert={rolle} />
 	</div>
 </div>
@@ -1003,12 +998,6 @@
 </Bestaetigung>
 
 <style>
-	.leiste {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		margin-bottom: var(--abstand-3);
-	}
 	.filter {
 		display: grid;
 		gap: var(--abstand-2);
@@ -1017,6 +1006,9 @@
 		margin-bottom: var(--abstand-3);
 	}
 	.rollen-filter {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
 		min-width: 0;
 	}
 	.suche {

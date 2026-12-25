@@ -88,7 +88,7 @@
 			kassaWaehlbar(orga.kassaKategorien, kassaArt(a))[0]
 		)?.id ?? '';
 	let entwurf = $state({ datum: heute, text: '', betrag: '', kategorie: '' });
-	let fehler = $state<{ text?: string; betrag?: string }>({});
+	let fehler = $state<{ text?: string; betrag?: string; datum?: string }>({});
 	function neu() {
 		art = 'aus';
 		entwurf = { datum: heute, text: '', betrag: '', kategorie: vorschlag('aus') };
@@ -101,9 +101,10 @@
 	function pruefen() {
 		fehler = {
 			text: entwurf.text.trim() ? undefined : 'Wofür war es?',
-			betrag: centAus(entwurf.betrag) ? undefined : 'Bitte einen Betrag wie 12,50 eingeben.'
+			betrag: centAus(entwurf.betrag) ? undefined : 'Bitte einen Betrag wie 12,50 eingeben.',
+			datum: /^\d{4}-\d{2}-\d{2}$/.test(entwurf.datum) ? undefined : 'Bitte ein Datum wählen.'
 		};
-		return !fehler.text && !fehler.betrag && /^\d{4}-\d{2}-\d{2}$/.test(entwurf.datum);
+		return !fehler.text && !fehler.betrag && !fehler.datum;
 	}
 	function speichern() {
 		const r = buchen(aktionId, {
@@ -160,6 +161,18 @@
 	// Budget
 	let budgetOffen = $state(false);
 	let budgetEntwurf = $state<Record<string, string>>({});
+	let budgetGeprueft = $state(false);
+	/** Leer und 0 heißen „kein Budget“. Alles andere muss ein Betrag sein, sonst ginge der alte still verloren. */
+	const budgetFehler = (id: string) => {
+		const t = (budgetEntwurf[id] ?? '').replace(/[€\s]/g, '');
+		return !t || /^0+([.,]0*)?$/.test(t) || centAus(t)
+			? undefined
+			: 'Bitte einen Betrag wie 12,50 eingeben.';
+	};
+	function budgetPruefen() {
+		budgetGeprueft = true;
+		return budgetKats.every((k) => !budgetFehler(k.id));
+	}
 	function budgetOeffnen() {
 		budgetEntwurf = Object.fromEntries(
 			budgetKats.map((k) => [
@@ -167,6 +180,7 @@
 				orga.budget[k.id] ? (orga.budget[k.id] / 100).toFixed(2).replace('.', ',') : ''
 			])
 		);
+		budgetGeprueft = false;
 		budgetOffen = true;
 	}
 	function budgetSpeichern() {
@@ -369,7 +383,7 @@
 						/>
 					{/snippet}
 				</Feld>
-				<Feld id="{uid}-datum" label="Datum" pflicht>
+				<Feld id="{uid}-datum" label="Datum" pflicht fehler={fehler.datum}>
 					{#snippet children(a)}
 						<input {...a} type="date" bind:value={entwurf.datum} />
 					{/snippet}
@@ -426,11 +440,16 @@
 		titel="Budget planen"
 		bestaetigenText="Speichern"
 		rueckmeldung="speichern"
+		pruefen={budgetPruefen}
 		onbestaetigen={budgetSpeichern}
 	>
 		<div class="form budget-form">
 			{#each budgetKats as k (k.id)}
-				<Feld id="{uid}-budget-{k.id}" label={k.name}>
+				<Feld
+					id="{uid}-budget-{k.id}"
+					label={k.name}
+					fehler={budgetGeprueft ? budgetFehler(k.id) : undefined}
+				>
 					{#snippet children(a)}
 						<input
 							{...a}

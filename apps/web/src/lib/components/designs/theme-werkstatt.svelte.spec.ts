@@ -30,7 +30,7 @@ describe('Themes-Editor', () => {
 	it('öffnet sich aus den Einstellungen und wählt sofort', async () => {
 		location.hash = 'aussehen';
 		render(Einstellungen);
-		await expect.element(page.getByText('9 Themes zur Wahl', { exact: false })).toBeVisible();
+		await expect.element(page.getByText('12 Themes zur Wahl', { exact: false })).toBeVisible();
 		await page.getByRole('button', { name: 'Theme wählen' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Themes' });
 		await expect.element(dialog).toBeVisible();
@@ -55,7 +55,7 @@ describe('Themes-Editor', () => {
 		themeSetzen('alm');
 		location.hash = 'aussehen';
 		render(Einstellungen);
-		await expect.element(page.getByText(/Enzianblau und Bergkamm\. 9 Themes/)).toBeVisible();
+		await expect.element(page.getByText(/Enzianblau und Bergkamm\. 12 Themes/)).toBeVisible();
 		expect(document.querySelector('.theme-bild [data-theme]')?.getAttribute('data-theme')).toBe(
 			'alm'
 		);

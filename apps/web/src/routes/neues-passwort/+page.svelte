@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Feld from '#lib/components/Feld.svelte';
@@ -105,7 +106,7 @@
 
 <div class="karte">
 	{#if schritt === 'laden'}
-		<p role="status">Einen Moment …</p>
+		<p role="status"><Ladegeruest zeile /></p>
 	{:else if schritt === 'ohne'}
 		{#if fehler.alles}<p class="fehler" role="alert">{fehler.alles}</p>{/if}
 		<p>

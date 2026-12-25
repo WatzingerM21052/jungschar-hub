@@ -223,7 +223,7 @@ for (const a of ANSICHTEN) {
 			await page.getByRole('option', { name: '2021/22' }).click();
 			await expect.poll(() => namen(a)).not.toEqual(vorher);
 			expect(text()).not.toContain('noch frei');
-			expect(text()).toContain('Filter löschen');
+			expect(text()).toContain('Filter zurücksetzen');
 			// Seite eintippen springt im Jahr.
 			const seite = wege.getByRole('textbox', { name: /im Jungscharjahr 2021\/22/ });
 			const erste = namen(a);

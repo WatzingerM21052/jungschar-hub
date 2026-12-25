@@ -1,13 +1,18 @@
 <script lang="ts">
 	import { randVerlauf } from '#lib/randVerlauf.ts';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Icon from '#lib/components/Icon.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import AnfragenBearbeiten, {
 		anfragenZahlen
 	} from '#lib/components/verwaltung/AnfragenBearbeiten.svelte';
+	import GruppeAnlegen from '#lib/components/verwaltung/GruppeAnlegen.svelte';
 	import GruppenVerwalten from '#lib/components/verwaltung/GruppenVerwalten.svelte';
 	import LeitungVerwalten from '#lib/components/verwaltung/LeitungVerwalten.svelte';
 	import Papierkorb from '#lib/components/verwaltung/Papierkorb.svelte';
@@ -21,7 +26,8 @@
 	 * Bereich „Verwaltung“ (Paket 5a, Spez. §7): Gruppen, Leitung, Anfragen und
 	 * Papierkorb für die ganze Jungschar. Nur für Verantwortliche und Admin;
 	 * alle anderen sehen „Kein Zugriff“. „#leitung“ usw. wählt den Teil vor.
-	 * Das Protokoll (Paket 6) ist kein fünfter Teil, sondern ein Link im Kopf.
+	 * Das Protokoll (Paket 6) ist kein fünfter Teil, sondern steht im
+	 * ⋯-Menü. Der Hauptknopf im Kopf gehört zum gewählten Teil.
 	 */
 	type Teil = 'gruppen' | 'leitung' | 'anfragen' | 'papierkorb';
 	const teile: Teil[] = ['gruppen', 'leitung', 'anfragen', 'papierkorb'];
@@ -29,6 +35,7 @@
 	let teil = $state<Teil>(teile.includes(ausHash) ? ausHash : 'gruppen');
 
 	const darf = $derived(demo.rolle === 'leitung' && istVerwaltung(ich()));
+	let leitung = $state<LeitungVerwalten>();
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	// Dieselbe Zahl wie „Alle (n)“ im Teil „Anfragen“ (Rework P12c), ohne Hinweise.
 	const anfragen = $derived(darf ? anfragenZahlen(heute).alle : 0);
@@ -39,7 +46,23 @@
 <SeitenKopf titel="Verwaltung" untertitel="Gruppen, Leitung und Anfragen für die ganze Jungschar.">
 	{#snippet aktionen()}
 		{#if darf}
-			<a class="kopf-link" href={resolve('/leitung/verwaltung/protokoll')}>Protokoll ansehen</a>
+			{#if teil === 'gruppen'}
+				<GruppeAnlegen />
+			{:else if teil === 'leitung'}
+				<Knopf variante="haupt" onclick={() => leitung?.neuOeffnen()}
+					><Icon name="plus" groesse={18} /> Person hinzufügen</Knopf
+				>
+			{/if}
+			<MehrMenue
+				bezeichnung="Verwaltung"
+				eintraege={[
+					{
+						text: 'Protokoll ansehen',
+						icon: 'history',
+						aktion: () => void goto(resolve('/leitung/verwaltung/protokoll'))
+					}
+				]}
+			/>
 		{/if}
 	{/snippet}
 </SeitenKopf>
@@ -67,7 +90,7 @@
 	{#if teil === 'gruppen'}
 		<GruppenVerwalten />
 	{:else if teil === 'leitung'}
-		<LeitungVerwalten />
+		<LeitungVerwalten bind:this={leitung} />
 	{:else if teil === 'anfragen'}
 		<AnfragenBearbeiten />
 	{:else}
@@ -76,22 +99,6 @@
 {/if}
 
 <style>
-	.kopf-link {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		min-height: 44px;
-		padding: 0 var(--abstand-4);
-		border: 1.5px solid var(--farbe-linie);
-		border-radius: var(--radius-knopf);
-		background: var(--flaeche);
-		color: var(--text);
-		font-weight: 700;
-		text-decoration: none;
-	}
-	.kopf-link:hover {
-		background: var(--akzent-hell);
-	}
 	.werkzeug {
 		padding-bottom: var(--abstand-4);
 		overflow-x: auto;

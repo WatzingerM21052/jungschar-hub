@@ -129,9 +129,14 @@
 		.marke :global(.badge::after) {
 			display: none;
 		}
+		/* Wie das Logo: gleich groß, sonst liegt es bei großer Schrift auf der Glocke. */
+		.marke :global(.badge) {
+			--schrift: 1;
+			font-size: 12px;
+		}
 	}
 	@media (max-width: 339px) {
-		.wortmarke {
+		.handy .wortmarke {
 			font-size: 18px;
 		}
 	}

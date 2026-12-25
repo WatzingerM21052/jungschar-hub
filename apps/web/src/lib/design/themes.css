@@ -320,6 +320,111 @@
 	--karte-schatten: 4px 4px 0 #2a1b3d;
 }
 
+/* ── Schlicht: Grau und Tintenblau, feine Linien, ohne Landschaft ── */
+[data-theme='schlicht'] {
+	--farbe-petrol-900: #16294a;
+	--farbe-petrol-700: #23457a;
+	--farbe-petrol-500: #5575a6;
+	--farbe-petrol-100: #e3e9f3;
+	--farbe-petrol-50: #f1f4f9;
+	--farbe-ocker: #7b8592;
+	--farbe-ocker-dunkel: #46515f;
+	--farbe-ocker-hell: #eceff3;
+	--farbe-gelb: #dfe4ec;
+	--farbe-grund: #f5f6f8;
+	--farbe-tinte: #1a2330;
+	--farbe-text-2: #525d6b;
+	--farbe-linie: #dfe3e9;
+
+	--navigation-leise: #a9b8d2;
+	--hinweis-flaeche: #eef1f6;
+	--hinweis-text: #3b4757;
+	--papier: #ffffff;
+	--papier-tief: #f5f6f8;
+	--papier-rand: #dfe3e9;
+	--goldbraun: #525d6b;
+
+	--leiste: #ffffff;
+	--leiste-text: #374252;
+	--leiste-leise: #5d6876;
+	--leiste-stark: #1a2330;
+	--leiste-hover: #f1f4f9;
+	--leiste-linie: #e8ebf0;
+	--leiste-aktiv: #e3e9f3;
+	--leiste-aktiv-text: #16294a;
+	--leiste-marke: #23457a;
+	--leiste-rand: #dfe3e9;
+
+	--schrift-anzeige: 'IBM Plex Sans', system-ui, sans-serif;
+	--schrift-text: 'IBM Plex Sans', system-ui, sans-serif;
+
+	--radius-gross: 10px;
+	--radius-mittel: 8px;
+	--radius-klein: 5px;
+	--radius-knopf: 8px;
+}
+
+/* ── Kontrast: Schwarz auf Weiß, deutliche Ränder, größere Schrift ── */
+[data-theme='kontrast'] {
+	--farbe-petrol-900: #00265e;
+	--farbe-petrol-700: #003c96;
+	--farbe-petrol-500: #1f5fc4;
+	--farbe-petrol-100: #d6e4ff;
+	--farbe-petrol-50: #eef4ff;
+	--farbe-ocker: #7a4a00;
+	--farbe-ocker-dunkel: #4a2c00;
+	--farbe-ocker-hell: #ffedc2;
+	--farbe-gelb: #ffd400;
+	--farbe-grund: #ffffff;
+	--farbe-tinte: #000000;
+	--farbe-text-2: #2b2b2b;
+	--farbe-linie: #595959;
+
+	--navigation: #000000;
+	--navigation-leise: #e4e4e4;
+	--leiste-hover: #2b2b2b;
+	--leiste-linie: #8a8a8a;
+	--leiste-aktiv: #ffd400;
+	--leiste-aktiv-text: #000000;
+	--papier: #ffffff;
+	--papier-tief: #ffffff;
+	--papier-rand: #000000;
+	--glas: #ffffff;
+	--glas-rand: #000000;
+
+	--schrift-anzeige: 'Barlow', system-ui, sans-serif;
+	--schrift-text: 'Barlow', system-ui, sans-serif;
+
+	--radius-gross: 12px;
+	--radius-mittel: 10px;
+	--radius-klein: 6px;
+	--radius-knopf: 10px;
+
+	--karte-rand: #000000;
+	--karte-randbreite: 2px;
+}
+
+/* ── Sternenlager: Nachtblau und Laternengelb, Landschaft vom Wald ── */
+[data-theme='sternenlager'] {
+	--farbe-petrol-900: #1a2150;
+	--farbe-petrol-700: #3a45a0;
+	--farbe-petrol-500: #6570c8;
+	--farbe-petrol-100: #e2e5f8;
+	--farbe-petrol-50: #f0f2fc;
+	--farbe-ocker: #b0701a;
+	--farbe-ocker-dunkel: #7a4708;
+	--farbe-ocker-hell: #fdecd0;
+	--farbe-gelb: #ffc65c;
+	--farbe-grund: #f3f4fb;
+	--farbe-tinte: #1a1f3d;
+	--farbe-text-2: #525878;
+	--farbe-linie: #d9dcef;
+
+	--navigation-leise: #aab2e6;
+
+	--schrift-anzeige: 'Fraunces', Georgia, serif;
+}
+
 /*
  * ── Erkennungszeichen am <html> ──────────────────────────────────────────
  * Nur wenn das gewählte Theme eines hat. `:root` hebt die Regeln über die
@@ -355,4 +460,100 @@
 	background: var(--streifen);
 	z-index: 40;
 	pointer-events: none;
+}
+
+/*
+ * ── Ruhige Themes (25.12.): Schlicht und Kontrast ────────────────────────
+ * Keine Landschaft, kein Himmel, keine Kulisse, nur eine zarte Hügellinie aus
+ * der Schriftfarbe. Hier statt in den Komponenten, damit beim Laden nicht
+ * kurz die Landschaft aufblitzt (`data-theme` steht vor dem ersten Bild).
+ * `.fest`: Sternkarte im Pass und Vergleichsseite brauchen ihren Himmel.
+ */
+:root:is([data-theme='schlicht'], [data-theme='kontrast']) {
+	& .landschaft:not(.fest),
+	& .seitenhimmel {
+		background: var(--hintergrund) !important;
+	}
+	& .landschaft:not(.fest) > *,
+	& .seitenhimmel > svg,
+	& .tageshimmel,
+	& .kulisse:not(.bild *),
+	& .fusszeile .kante {
+		display: none;
+	}
+	& .landschaft:not(.fest)::after {
+		content: '';
+		position: absolute;
+		inset: 120px 0 auto;
+		height: 260px;
+		background: var(--text);
+		opacity: 0.12;
+		/* Unten weich auslaufend, damit keine Kante quer über der Seite steht. */
+		mask-image:
+			url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201440%20260%22%20preserveAspectRatio%3D%22xMidYMax%20slice%22%3E%3Cpath%20fill-opacity%3D%22.35%22%20d%3D%22M0%20120C160%2060%20300%2040%20460%2088s260%2040%20420-14%20300-46%20560%2034v152H0Z%22%2F%3E%3Cpath%20fill-opacity%3D%22.45%22%20d%3D%22M0%20172C220%20104%20420%20118%20640%20158s460%2026%20800-32v134H0Z%22%2F%3E%3Cpath%20fill-opacity%3D%22.55%22%20d%3D%22M0%20216c260-46%20520-34%20780-8s440%2014%20660-14v66H0Z%22%2F%3E%3C%2Fsvg%3E'),
+			linear-gradient(#000 45%, transparent);
+		mask-position: center bottom;
+		mask-size: cover;
+		mask-repeat: no-repeat;
+		mask-composite: intersect;
+	}
+	& :is(h1, h2) {
+		font-weight: 700 !important;
+	}
+	& .karte {
+		box-shadow: none;
+	}
+}
+:root[data-theme='kontrast'] .karte {
+	border: var(--karte-randbreite) solid var(--karte-rand);
+}
+/* Links bleibt: Dort steht oft die Farbe der Gruppe. */
+:root[data-theme='kontrast'] .theme-karte {
+	border-top: 1.5px solid var(--karte-rand);
+	border-right: 1.5px solid var(--karte-rand);
+	border-bottom: 1.5px solid var(--karte-rand);
+}
+:root[data-theme='kontrast'] main a:not([class]) {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+:root[data-theme='kontrast'] :is(.gruppen > .gruppe, .personen > .person) {
+	border: 1px solid var(--farbe-linie);
+}
+/* Dunkel auf Dunkel: Die gewählte Option bekommt im Dunkeln die Akzentfarbe. */
+:root[data-modus='dunkel']:is(
+		[data-theme='kontrast'],
+		[data-theme='schlicht'],
+		[data-theme='sternenlager']
+	)
+	.umschalter {
+	--navigation: var(--akzent);
+	--auf-navigation: var(--akzent-text);
+}
+:root[data-modus='dunkel'][data-theme='kontrast'] .fusszeile {
+	--fuss-flaeche: var(--flaeche-zart);
+}
+/* Kontrast: von Haus aus eine Stufe größer; „Sehr groß“ bleibt die Obergrenze. */
+@media screen {
+	:root[data-theme='kontrast'] {
+		--schrift: 1.12;
+	}
+	:root[data-theme='kontrast'][data-schrift='gross'] {
+		--schrift: 1.2;
+	}
+	:root[data-theme='kontrast'][data-schrift='sehr-gross'] {
+		--schrift: 1.25;
+	}
+}
+/* Sternenlager: ein paar Sterne in der Navigation. */
+:root[data-theme='sternenlager'] :is(.kopfleiste, .seitenleiste, .untere-navigation) {
+	background-image:
+		radial-gradient(circle at 8% 14%, #ffe9bd 1.4px, transparent 2px),
+		radial-gradient(circle at 23% 62%, #ffe9bd 1px, transparent 1.6px),
+		radial-gradient(circle at 41% 30%, #ffe9bd 1.7px, transparent 2.3px),
+		radial-gradient(circle at 57% 80%, #ffe9bd 1.1px, transparent 1.7px),
+		radial-gradient(circle at 72% 20%, #ffe9bd 1.3px, transparent 1.9px),
+		radial-gradient(circle at 88% 52%, #ffe9bd 1px, transparent 1.6px),
+		radial-gradient(circle at 33% 90%, #ffe9bd 1.2px, transparent 1.8px),
+		radial-gradient(circle at 94% 86%, #ffe9bd 1.5px, transparent 2.1px);
 }

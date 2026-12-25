@@ -304,9 +304,9 @@
 				<div class="aktion">
 					<ErfolgKnopf
 						art="erzeugen"
-						ansage="Neuer Link erzeugt"
+						ansage="Neuer Link erstellt"
 						variante="leise"
-						onaktion={einladen}>Neuen Link erzeugen</ErfolgKnopf
+						onaktion={einladen}>Neuen Link erstellen</ErfolgKnopf
 					>
 				</div>
 			{:else}
