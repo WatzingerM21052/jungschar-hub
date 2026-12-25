@@ -43,7 +43,6 @@ Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt `__Host-sitzung` da
 | `jungschar-hub:ansicht`        | zuletzt gewählte Test-Ansicht, nur mit Konto        |
 | `jungschar-hub:ohne-testraum`  | merkt, dass das Konto keinen Testraum hat           |
 | `jungschar-hub:code-offen`     | bis wann der Code beim Einloggen fehlt, 10 Minuten  |
-| `jungschar-hub:testcode`       | Test-Code, nur in der Übergangszeit ohne Konto      |
 
 Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwindet mit dem Tab. Der Offline-Speicher für das Lager kommt später dazu und wird hier ergänzt.
 

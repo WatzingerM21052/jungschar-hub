@@ -22,7 +22,7 @@
 	 * die Karte vor derselben Landschaft wie die Startseite (`Landschaft.svelte`),
 	 * unten bleibt der Lagerplatz frei, die Fußzeile ist die helle mit Hügelkante.
 	 */
-	const abgelaufen = $derived(!!server.konto && server.status === 'code-falsch');
+	const abgelaufen = $derived(!!server.konto && server.status === 'abgelaufen');
 	const familien: Ansicht[] = ['eltern', 'grossfamilie', 'jugend', 'mitglied'];
 	const leitung: Ansicht[] = [
 		'leitung',

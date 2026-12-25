@@ -5,8 +5,8 @@ import { base32, codeForm, schrittVon, totp } from '../src/faktor';
 import app, { type Env } from '../src/index';
 import { HALB_MS } from '../src/konto';
 import { tabellenAnlegen } from './datenbank';
+import { testkontoAnlegen } from './testkonto';
 
-const CODE = 'nur-fuer-diese-tests-1234';
 const B = 'https://app.example';
 const EMAIL = 'test@example.org';
 const b64 = (n: number, laenge = 32) =>
@@ -22,7 +22,7 @@ beforeAll(async () => {
 	const p = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
 	db = p.env.DB;
 	schliessen = p.dispose;
-	env = { ALLOWED_ORIGIN: '', DB: db, TESTCODE: CODE, PFEFFER: b64(9) };
+	env = { ALLOWED_ORIGIN: '', DB: db, PFEFFER: b64(9) };
 	await tabellenAnlegen(db);
 }, 60_000);
 afterAll(() => schliessen());
@@ -79,11 +79,12 @@ const spaeter = (ms: number) => vi.setSystemTime(Date.now() + ms);
 
 async function konto() {
 	const a = geraet();
-	await a.ruf(
-		'/api/konto/einrichten',
-		{ email: EMAIL, salz: b64(3, 16), schluessel: RICHTIG },
-		{ Authorization: `Bearer ${CODE}` }
-	);
+	await testkontoAnlegen(db, env.PFEFFER!, {
+		email: EMAIL,
+		salz: b64(3, 16),
+		schluessel: RICHTIG
+	});
+	expect((await a.login()).status).toBe(200);
 	return a;
 }
 async function mitFaktor() {
@@ -282,7 +283,7 @@ describe('Ändern', () => {
 		const stand = (await a.ruf('/api/konto')).d;
 		expect([stand.stark, (stand.faktor as { aktiv: boolean }).aktiv]).toEqual([true, true]);
 	});
-	it('mit dem Test-Code neu angelegt: Der alte Faktor ist weg', async () => {
+	it('Konto gelöscht und neu angelegt: Der alte Faktor ist weg', async () => {
 		await mitFaktor();
 		await konto();
 		for (const t of ['zweite_faktoren', 'notfallcodes'])

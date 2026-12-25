@@ -182,7 +182,7 @@ export const wortschatz = {
 	testdatenServer: {
 		name: 'Testdaten',
 		erklaerung:
-			'Das ist eine Testversion mit erfundenen Daten, gib bitte keine echten Namen ein. Was du änderst, bleibt am Server gespeichert, und alle Geräte mit demselben Code sehen es. Fotos und Dateien werden nicht gespeichert, Mails nicht verschickt.'
+			'Das ist eine Testversion mit erfundenen Daten, gib bitte keine echten Namen ein. Was du änderst, bleibt am Server gespeichert, und alle Geräte, auf denen du eingeloggt bist, sehen es. Fotos und Dateien werden nicht gespeichert, Mails nicht verschickt.'
 	},
 	serverWartet: {
 		name: 'Noch nicht gespeichert',
@@ -192,7 +192,7 @@ export const wortschatz = {
 	serverNichtVerbunden: {
 		name: 'Nicht verbunden',
 		erklaerung:
-			'Der Server war beim Öffnen nicht erreichbar oder der Code stimmt nicht mehr. Du siehst die Testdaten dieses Geräts, Änderungen werden nicht gespeichert. Lade die Seite neu oder prüfe den Code in den Einstellungen.'
+			'Der Server war beim Öffnen nicht erreichbar oder deine Sitzung ist abgelaufen. Du siehst die Testdaten dieses Geräts, Änderungen werden nicht gespeichert. Lade die Seite neu oder logg dich in den Einstellungen neu ein.'
 	},
 	serverNichtAngenommen: {
 		name: 'Nicht gespeichert',

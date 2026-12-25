@@ -2,11 +2,10 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
-import konto, { bremse, einrichten, zugangAus } from './konto';
+import konto, { bremse, zugangAus } from './konto';
 import { einladung, leitung } from './einladungen';
 import { kinder } from './kinder';
 import { neuesPasswort } from './neues-passwort';
-import { gleicherText } from './krypto';
 import {
 	formFehler,
 	HOECHSTENS_ZEICHEN_JE_ANFRAGE,
@@ -23,16 +22,12 @@ export type Env = {
 	/** Erlaubte Herkunft des Frontends, mehrere mit Komma. */
 	ALLOWED_ORIGIN: string;
 	DB: D1Database;
-	/** Geheimer Code für den Testraum (`wrangler secret put TESTCODE`). */
-	TESTCODE?: string;
 	/** Geheimnis für die Passwörter: 32 zufällige Bytes in Base64 (Entscheidung 0007). */
 	PFEFFER?: string;
 	/** Grobe Bremse je Anschluss, bevor die Datenbank gefragt wird. */
 	BREMSE?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 };
 export type App = { Bindings: Env; Variables: { raum: string } };
-
-const CODE_MINDESTENS = 16;
 
 const app = new Hono<App>();
 
@@ -42,7 +37,7 @@ app.use('/api/*', async (c, next) => {
 	const middleware = cors({
 		origin: erlaubt,
 		allowMethods: ['GET', 'POST'],
-		allowHeaders: ['Authorization', 'Content-Type'],
+		allowHeaders: ['Content-Type'],
 		maxAge: 86_400
 	});
 	return middleware(c, next);
@@ -68,12 +63,8 @@ app.use('/api/*', async (c, next) => {
 
 app.get('/api/status', (c) => c.json({ status: 'ok', version: '0.1.0' }));
 
-/**
- * Wer darf in welchen Raum? Der Raum ergibt sich aus dem Konto. Bis das
- * Testkonto auf allen Geräten eingerichtet ist, öffnet ihn auch der Test-Code.
- */
+/** Wer darf in welchen Raum? Das ergibt sich nur aus dem Konto der Sitzung (Entscheidung 0013). */
 const zutritt: MiddlewareHandler<App> = async (c, next) => {
-	if (c.req.header('Authorization')) return mitCode(c, next);
 	const zugang = await zugangAus(c);
 	if (!zugang) return c.json({ fehler: 'ausgeloggt' }, 401);
 	// Der Testraum kennt keine Rechte: Alle anderen Konten bleiben draußen (Entscheidung 0010).
@@ -81,18 +72,7 @@ const zutritt: MiddlewareHandler<App> = async (c, next) => {
 	c.set('raum', zugang.raum);
 	return next();
 };
-const mitCode: MiddlewareHandler<App> = async (c, next) => {
-	const code = c.env.TESTCODE;
-	if (!code || code.length < CODE_MINDESTENS) return c.json({ fehler: 'nicht-eingerichtet' }, 503);
-	const kopfzeile = c.req.header('Authorization') ?? '';
-	const eingabe = kopfzeile.startsWith('Bearer ') ? kopfzeile.slice(7) : '';
-	if (!eingabe || !(await gleicherText(eingabe, code)))
-		return c.json({ fehler: 'code-falsch' }, 401);
-	c.set('raum', 'testdaten');
-	return next();
-};
 app.use('/api/konto/*', bremse);
-app.post('/api/konto/einrichten', mitCode, einrichten);
 app.route('/api/konto', konto);
 app.use('/api/einladung/*', bremse);
 app.route('/api/einladung', einladung);

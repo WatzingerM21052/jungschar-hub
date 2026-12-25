@@ -7,8 +7,8 @@ import app, { type Env } from '../src/index';
 import { darfEinladen, type Rolle } from '../src/rollen';
 import worker from '../src/worker';
 import { tabellenAnlegen } from './datenbank';
+import { testkontoAnlegen } from './testkonto';
 
-const CODE = 'nur-fuer-diese-tests-1234';
 const B = 'https://app.example';
 const b64 = (n: number, laenge = 32) =>
 	btoa(String.fromCharCode(...new Uint8Array(laenge).fill(n)));
@@ -20,7 +20,7 @@ beforeAll(async () => {
 	const p = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
 	db = p.env.DB;
 	schliessen = p.dispose;
-	env = { ALLOWED_ORIGIN: '', DB: db, TESTCODE: CODE, PFEFFER: b64(9) };
+	env = { ALLOWED_ORIGIN: '', DB: db, PFEFFER: b64(9) };
 	await tabellenAnlegen(db);
 }, 60_000);
 afterAll(() => schliessen());
@@ -76,9 +76,8 @@ const zahl = (tabelle: string) =>
 async function admin(): Promise<Geraet> {
 	const g = geraet();
 	const daten = { email: 'admin@example.org', salz: b64(3, 16), schluessel: b64(1) };
-	await g.ruf('/api/konto/einrichten', daten, {
-		Authorization: `Bearer ${CODE}`
-	});
+	await testkontoAnlegen(db, env.PFEFFER!, daten);
+	expect((await g.ruf('/api/konto/einloggen', daten)).status).toBe(200);
 	await staerken('admin@example.org');
 	return g;
 }
@@ -126,18 +125,6 @@ describe('Testraum bleibt dem Testkonto vorbehalten', () => {
 				expect([r.status, r.d.fehler]).toEqual([403, 'kein-zutritt']);
 		}
 		expect(await zahl('saetze')).toBe(0);
-	});
-	it('das Testkonto neu anlegen lässt eingeladene Konten in Ruhe', async () => {
-		const g = await person(await admin(), 'eltern', 'Eva', 'fuechse');
-		await admin();
-		expect((await g.ruf('/api/konto')).d).toMatchObject({ name: 'Eva', testkonto: false });
-		const r = await geraet().ruf(
-			'/api/konto/einrichten',
-			{ email: 'eva@example.org', salz: b64(3, 16), schluessel: b64(1) },
-			{ Authorization: `Bearer ${CODE}` }
-		);
-		expect([r.status, r.d.fehler]).toEqual([409, 'email-vergeben']);
-		expect(await zahl('zugaenge')).toBe(2);
 	});
 });
 

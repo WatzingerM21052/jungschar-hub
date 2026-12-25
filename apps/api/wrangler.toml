@@ -37,7 +37,5 @@ name = "BREMSE"
 namespace_id = "1001"
 simple = { limit = 100, period = 60 }
 
-# PFEFFER, 32 zufällige Bytes in Base64: Geht es verloren, gilt kein Passwort mehr (0007).
+# Geheimnis, nie hier eintragen: PFEFFER, 32 zufällige Bytes in Base64: Geht es verloren, gilt kein Passwort mehr (0007).
 #   npx wrangler secret put PFEFFER
-# Geheimnis, nie hier eintragen: TESTCODE (mindestens 16 Zeichen) öffnet den Testraum.
-#   npx wrangler secret put TESTCODE

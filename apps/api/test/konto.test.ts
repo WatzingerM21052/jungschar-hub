@@ -5,6 +5,7 @@ import { anschluss } from '../src/bremse';
 import app, { type Env } from '../src/index';
 import { emailForm, HOECHSTENS_MS, RUHE_MS, VERFAHREN } from '../src/konto';
 import { tabellenAnlegen } from './datenbank';
+import { testkontoAnlegen } from './testkonto';
 
 const CODE = 'nur-fuer-diese-tests-1234';
 const B = 'https://app.example';
@@ -21,7 +22,7 @@ beforeAll(async () => {
 	const p = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
 	db = p.env.DB;
 	schliessen = p.dispose;
-	env = { ALLOWED_ORIGIN: '', DB: db, TESTCODE: CODE, PFEFFER: b64(9) };
+	env = { ALLOWED_ORIGIN: '', DB: db, PFEFFER: b64(9) };
 	await tabellenAnlegen(db);
 }, 60_000);
 afterAll(() => schliessen());
@@ -67,42 +68,48 @@ const post = (
 		},
 		e
 	);
-const einrichten = (mehr: Mehr = {}, schluessel = RICHTIG, email = EMAIL) =>
-	post(
-		'/api/konto/einrichten',
-		{ email, salz: b64(3, 16), schluessel },
-		{ ...mehr, kopf: { Authorization: `Bearer ${CODE}`, ...mehr.kopf } }
-	);
+/** Legt das Testkonto an und loggt es ein. */
+async function einrichten(): Promise<Response> {
+	await testkontoAnlegen(db, env.PFEFFER!, {
+		email: EMAIL,
+		salz: b64(3, 16),
+		schluessel: RICHTIG
+	});
+	return einloggen();
+}
 const einloggen = (schluessel = RICHTIG, mehr: Mehr = {}, email = EMAIL) =>
 	post('/api/konto/einloggen', { email, schluessel }, mehr);
 const cookieAus = (r: Response) => r.headers.get('set-cookie')!.split(';')[0];
 const wer = (cookie: string) => app.request(`${B}/api/konto`, { headers: { Cookie: cookie } }, env);
 
-describe('Testkonto einrichten', () => {
-	it('nur mit dem Test-Code', async () => {
-		expect((await einrichten({ kopf: { Authorization: 'Bearer falsch' } })).status).toBe(401);
-		expect((await post('/api/konto/einrichten', {})).status).toBe(401);
-		expect((await einrichten()).status).toBe(200);
+describe('Kein Generalschlüssel (Entscheidung 0013)', () => {
+	// Auch wenn am Server noch ein altes Secret liegt, zählt nur die Sitzung.
+	const mitCode = { kopf: { Authorization: `Bearer ${CODE}` } };
+	it('der frühere Test-Code legt kein Konto an und ersetzt keines', async () => {
+		await einrichten();
+		const daten = { email: 'neu@example.org', salz: b64(3, 16), schluessel: FALSCH };
+		const r = await post('/api/konto/einrichten', daten, {
+			...mitCode,
+			e: { ...env, TESTCODE: CODE } as Env
+		});
+		expect(r.status).toBe(404);
+		const da = await db.prepare('SELECT email FROM zugaenge').all();
+		expect(da.results).toEqual([{ email: EMAIL }]);
+		expect((await einloggen()).status).toBe(200);
 	});
-	it('noch einmal: ersetzt das Konto und beendet alle Sitzungen', async () => {
-		const alt = cookieAus(await einrichten());
-		const neu = cookieAus(await einrichten({}, FALSCH, 'neu@example.org'));
-		expect((await wer(alt)).status).toBe(401);
-		expect(await (await wer(neu)).json()).toMatchObject({ email: 'neu@example.org' });
-		expect(await db.prepare('SELECT count(*) AS n FROM zugaenge').first('n')).toBe(1);
-		expect((await einloggen(RICHTIG)).status).toBe(401);
+	it('und öffnet den Testraum nicht', async () => {
+		const mitSecret = { ...env, TESTCODE: CODE } as Env;
+		const r = await app.request(`${B}/api/testraum`, { headers: mitCode.kopf }, mitSecret);
+		expect(r.status).toBe(401);
+		for (const pfad of ['/api/testraum', '/api/testraum/zuruecksetzen'])
+			expect((await post(pfad, {}, { ...mitCode, e: mitSecret })).status).toBe(401);
 	});
-	it('ohne oder mit zu kurzem Geheimnis geht nichts', async () => {
-		for (const PFEFFER of [undefined, btoa('kurz')]) {
-			const e = { ...env, PFEFFER };
-			expect((await einrichten({ e })).status).toBe(503);
-			expect((await einloggen(RICHTIG, { e })).status).toBe(503);
-		}
-	});
-	it('lehnt falsche Formen ab', async () => {
-		expect((await einrichten({}, b64(1, 31))).status).toBe(400);
-		expect((await einrichten({}, RICHTIG, 'keine-adresse')).status).toBe(400);
-	});
+});
+
+it('ohne oder mit zu kurzem Geheimnis geht nichts', async () => {
+	await einrichten();
+	for (const PFEFFER of [undefined, btoa('kurz')])
+		expect((await einloggen(RICHTIG, { e: { ...env, PFEFFER } })).status).toBe(503);
 });
 
 describe('Einloggen', () => {
@@ -296,7 +303,6 @@ describe('Bremse', () => {
 	it('die grobe Bremse greift vor allem anderen', async () => {
 		const e = { ...env, BREMSE: { limit: async () => ({ success: false }) } };
 		expect((await einloggen(RICHTIG, { e })).status).toBe(429);
-		expect((await einrichten({ e })).status).toBe(429);
 	});
 	it('IPv6 zählt als Netz', () => {
 		expect(anschluss('2001:db8:0:1::5')).toBe(anschluss('2001:0db8:0000:0001:aaaa:bbbb:cccc:dddd'));
@@ -313,8 +319,6 @@ describe('Testraum mit Konto', () => {
 		expect((await holen({ Cookie: cookie })).status).toBe(200);
 		expect((await holen({})).status).toBe(401);
 		expect((await holen({ Cookie: '__Host-sitzung=erfunden' })).status).toBe(401);
-		// Der Test-Code gilt in der Übergangszeit weiter.
-		expect((await holen({ Authorization: `Bearer ${CODE}` })).status).toBe(200);
 	});
 	it('schreiben nur von der eigenen Adresse', async () => {
 		const cookie = cookieAus(await einrichten());

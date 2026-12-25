@@ -27,7 +27,7 @@ Bisher gibt es nur das Testkonto. Für den Betrieb braucht jede Person ein eigen
 
 - Vergisst eine eingeladene Person ihr Passwort, muss der Admin das Konto bis zum Mailversand löschen und neu einladen.
 - Jede Registrierung speichert Name und E-Mail. Bis zur Freigabe durch Pfarre und Datenschutzreferat werden keine Familien eingeladen.
-- **Der Test-Code muss weg, bevor andere Personen eingeladen werden.** Wer ihn hat, kann das Testkonto neu anlegen, ist damit Admin und sieht Namen und E-Mails aller Konten.
+- Der Test-Code, mit dem man Admin werden konnte, ist seit [0013](0013-kein-test-code.md) weg. **Echte Personen werden trotzdem erst eingeladen, wenn der echte Betrieb einen eigenen Raum hat.**
 - Wer einen gültigen Code hat, erfährt beim Registrieren, ob es zu einer E-Mail schon ein Konto gibt. Ohne Mailversand lässt sich das nicht anders lösen.
 - Eine zweite Person als Admin braucht später eine eigene Übergabe.
 - Als Nächstes: Rechte je Bereich mit echten Tabellen, zuerst Gruppen und Kinder.

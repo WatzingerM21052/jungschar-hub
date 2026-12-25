@@ -152,18 +152,10 @@ export type Ergebnis =
 	| { art: Absage }
 	| { art: 'warten'; sekunden: number };
 
-export async function post(
-	pfad: string,
-	daten: unknown,
-	code?: string,
-	bereich = 'konto'
-): Promise<Response> {
+export async function post(pfad: string, daten: unknown, bereich = 'konto'): Promise<Response> {
 	return fetch(`${API}/api/${bereich}${pfad}`, {
 		method: 'POST',
-		headers: {
-			'Content-Type': 'application/json',
-			...(code ? { Authorization: `Bearer ${code}` } : {})
-		},
+		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify(daten),
 		credentials: 'same-origin',
 		cache: 'no-store',
@@ -246,7 +238,7 @@ export async function nachweiseHolen(): Promise<Nachweise | null> {
 export type Antwort<T> = { art: 'ok'; daten: T } | Nein;
 export async function ruf<T>(pfad: string, daten: unknown, bereich?: string): Promise<Antwort<T>> {
 	try {
-		const r = await post(pfad, daten, undefined, bereich);
+		const r = await post(pfad, daten, bereich);
 		const d = (await r.json().catch(() => ({}))) as T & { fehler?: string; sekunden?: number };
 		return r.ok ? { art: 'ok', daten: d } : absage(r.status, d);
 	} catch {
@@ -365,23 +357,6 @@ export async function neuesPasswort(
 		verfahren: VERFAHREN
 	}).catch(() => null);
 	return schluessel ? { salz: alsBase64(salz), schluessel } : null;
-}
-
-/** Testkonto anlegen oder sein Passwort neu setzen. Dafür braucht es den Test-Code. */
-export async function einrichten(
-	email: string,
-	passwort: string,
-	code: string
-): Promise<Exclude<Ergebnis, { art: 'code' }>> {
-	try {
-		const neu = await neuesPasswort(passwort);
-		if (!neu) return { art: 'geraet' };
-		const daten = { email: emailForm(email), ...neu };
-		const e = await auswerten(await post('/einrichten', daten, code));
-		return e.art === 'code' ? { art: 'netz' } : e;
-	} catch {
-		return { art: 'netz' };
-	}
 }
 
 /** `false`: Der Server war nicht erreichbar, die Sitzung gilt noch. */

@@ -4,26 +4,20 @@
 		kontoAusloggen,
 		server,
 		testraumZuruecksetzen,
-		trennen,
-		verbinden,
 		type Status
 	} from '#lib/testraum/abgleich.svelte.ts';
 	import { abmelden } from '#lib/demo/sitzung.svelte.ts';
 	import { resolve } from '$app/paths';
 	import type { IconName } from '#lib/icons.ts';
 	import Bestaetigung from './Bestaetigung.svelte';
-	import Feld from './Feld.svelte';
 	import Icon from './Icon.svelte';
 	import Knopf from './Knopf.svelte';
 	import LoginFormular from './LoginFormular.svelte';
-	import TestkontoAnlegen from './TestkontoAnlegen.svelte';
 
 	/*
-	 * Verbindung zum Testraum am Server: mit Konto (Entscheidung 0007) oder in der
-	 * Übergangszeit mit dem Test-Code. Stand sehen, ausloggen, zurücksetzen.
+	 * Verbindung zum Testraum am Server mit dem Testkonto (Entscheidung 0007).
+	 * Stand sehen, ausloggen, zurücksetzen.
 	 */
-	let code = $state('');
-	let fehler = $state('');
 	let beschaeftigt = $state(false);
 	let fragen = $state(false);
 	let ruecksetzFehler = $state(false);
@@ -32,7 +26,7 @@
 		gespeichert: {
 			icon: 'cloud',
 			titel: 'Verbunden',
-			text: 'Alles gespeichert. Alle Geräte mit demselben Code sehen dieselben Testdaten.'
+			text: 'Alles gespeichert.'
 		},
 		speichert: {
 			icon: 'cloud',
@@ -49,10 +43,10 @@
 			titel: 'Nicht verbunden',
 			text: 'Der Server war beim Öffnen nicht erreichbar. Änderungen werden gerade nicht gespeichert.'
 		},
-		'code-falsch': {
+		abgelaufen: {
 			icon: 'cloud-off',
-			titel: 'Der Code stimmt nicht mehr',
-			text: 'Änderungen werden gerade nicht gespeichert. Gib den neuen Code ein.'
+			titel: 'Bitte neu einloggen',
+			text: 'Deine Sitzung ist abgelaufen. Logg dich hier ein, dann werden offene Änderungen gespeichert.'
 		},
 		'nicht-angenommen': {
 			icon: 'cloud-off',
@@ -63,37 +57,11 @@
 	const stand = $derived.by(() => {
 		if (server.status === 'aus') return null;
 		const s = STAND[server.status];
-		if (!server.konto) return s;
 		if (server.status === 'gespeichert')
 			return { ...s, text: `Eingeloggt als ${server.konto}. Alles gespeichert.` };
-		if (server.status === 'code-falsch')
-			return {
-				...s,
-				titel: 'Bitte neu einloggen',
-				text: 'Deine Sitzung ist abgelaufen. Logg dich hier ein, dann werden offene Änderungen gespeichert.'
-			};
 		return s;
 	});
-	const mitFeld = $derived(
-		!server.konto && (server.status === 'aus' || server.status === 'code-falsch')
-	);
 	const verbunden = $derived(['gespeichert', 'speichert', 'wartet'].includes(server.status));
-
-	async function absenden(e: SubmitEvent) {
-		e.preventDefault();
-		if (beschaeftigt) return;
-		fehler = code.trim() ? '' : 'Bitte gib den Code ein.';
-		if (fehler) return;
-		beschaeftigt = true;
-		const ergebnis = await verbinden(code);
-		if (ergebnis === 'ok') return; // Die Seite lädt neu.
-		beschaeftigt = false;
-		fehler = {
-			code: 'Dieser Code stimmt nicht.',
-			netz: 'Der Server ist gerade nicht erreichbar. Versuche es später noch einmal.',
-			speicher: 'Dein Browser erlaubt hier kein Speichern, zum Beispiel in einem privaten Fenster.'
-		}[ergebnis];
-	}
 
 	let ausloggenFehler = $state(false);
 	async function ausloggen(ueberall: boolean) {
@@ -137,38 +105,17 @@
 	<p>
 		Ohne Konto gelten Änderungen nur, bis du die Seite neu lädst. <a href={resolve('/einloggen')}
 			>Logg dich ein</a
-		> oder gib den Test-Code ein, dann bleiben sie gespeichert.
+		>, dann bleiben sie gespeichert.
 	</p>
 {/if}
 
-{#if server.konto && server.status === 'code-falsch'}
+{#if server.konto && server.status === 'abgelaufen'}
 	<LoginFormular
 		onfertig={async (email) => {
 			if ((await eingeloggt(email)) === 'speicher')
 				return 'Dein Browser erlaubt hier kein Speichern.';
 		}}
 	/>
-{/if}
-
-{#if mitFeld}
-	<form onsubmit={absenden}>
-		<Feld id="testcode" label="Test-Code" pflicht fehler={fehler || undefined}>
-			{#snippet children(attribute)}
-				<input
-					{...attribute}
-					type="password"
-					autocomplete="off"
-					autocapitalize="none"
-					spellcheck="false"
-					maxlength="200"
-					bind:value={code}
-				/>
-			{/snippet}
-		</Feld>
-		<Knopf variante="haupt" type="submit" disabled={beschaeftigt}
-			>{beschaeftigt ? 'Verbindet …' : 'Verbinden'}</Knopf
-		>
-	</form>
 {/if}
 
 {#if server.status !== 'aus' || server.konto}
@@ -190,10 +137,6 @@
 					>Auf allen Geräten ausloggen</Knopf
 				>
 			{/if}
-		{:else}
-			<Knopf variante="neben" disabled={beschaeftigt} onclick={() => void trennen()}
-				>Gerät trennen</Knopf
-			>
 		{/if}
 	</div>
 	{#if ausloggenFehler}
@@ -201,7 +144,6 @@
 			Ausloggen geht gerade nicht, der Server ist nicht erreichbar. Versuche es später noch einmal.
 		</p>
 	{/if}
-	{#if verbunden && !server.konto}<TestkontoAnlegen />{/if}
 	{#if ruecksetzFehler}
 		<p class="fehler" role="alert">Das hat nicht geklappt. Versuche es später noch einmal.</p>
 	{/if}
@@ -245,20 +187,11 @@
 		color: var(--text-leise);
 		font-size: var(--text-mittel);
 	}
-	form,
 	.knoepfe {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--abstand-3);
 		margin-top: var(--abstand-2);
-	}
-	form {
-		flex-direction: column;
-		align-items: flex-start;
-	}
-	form :global(.feld) {
-		width: 100%;
-		max-width: 420px;
 	}
 	.fehler {
 		color: var(--fehler, inherit);

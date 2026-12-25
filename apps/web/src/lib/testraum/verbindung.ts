@@ -10,23 +10,12 @@ const ADRESSE: string = import.meta.env.VITE_API_URL || LOKAL;
 export const hatServer = ADRESSE !== '';
 export const API = ADRESSE.replace(/\/+$/, '');
 
-const SCHLUESSEL = 'jungschar-hub:testcode';
-
-export function codeLesen(): string | null {
+/** Früher lag am Gerät ein Test-Code. Er gilt nicht mehr und soll nicht liegen bleiben (Entscheidung 0013). */
+export function altenCodeVergessen(): void {
 	try {
-		return localStorage.getItem(SCHLUESSEL);
+		localStorage.removeItem('jungschar-hub:testcode');
 	} catch {
-		return null;
-	}
-}
-/** `false`: Der Browser lässt kein Speichern zu (z. B. privates Fenster). */
-export function codeMerken(code: string | null): boolean {
-	try {
-		if (code === null) localStorage.removeItem(SCHLUESSEL);
-		else localStorage.setItem(SCHLUESSEL, code);
-		return true;
-	} catch {
-		return false;
+		// Ohne Speicher gibt es auch nichts zu vergessen.
 	}
 }
 
@@ -36,7 +25,8 @@ export type Seite = { stand: number; epoche: number; voll: boolean; saetze: Zeil
 export type Aenderung = { s: string; id: string; pos: number; j: string | null; basis: number };
 export type Antwort = { stand: number; epoche: number; abgelehnt: Zeile[] };
 
-export type Grund = 'netz' | 'code' | 'kein-zutritt' | 'zurueckgesetzt' | 'server' | 'abgelehnt';
+export type Grund =
+	'netz' | 'ausgeloggt' | 'kein-zutritt' | 'zurueckgesetzt' | 'server' | 'abgelehnt';
 export class ServerFehler extends Error {
 	constructor(readonly grund: Grund) {
 		super(grund);
@@ -45,26 +35,23 @@ export class ServerFehler extends Error {
 
 const WARTEN_MS = 12_000;
 
-/** `code` leer: Es zählt die Sitzung des Kontos (Cookie). */
-async function anfrage<T>(code: string, pfad: string, init: RequestInit = {}): Promise<T> {
+/** Es zählt die Sitzung des Kontos (Cookie). */
+async function anfrage<T>(pfad: string, init: RequestInit = {}): Promise<T> {
 	let r: Response;
 	try {
 		r = await fetch(`${API}/api/testraum${pfad}`, {
 			...init,
-			headers: {
-				...(code ? { Authorization: `Bearer ${code}` } : {}),
-				'Content-Type': 'application/json'
-			},
+			headers: { 'Content-Type': 'application/json' },
 			credentials: 'same-origin',
 			cache: 'no-store',
 			signal: AbortSignal.timeout(WARTEN_MS)
 		});
 		if (r.ok) return (await r.json()) as T;
 	} catch {
-		// Kein Netz, Zeit abgelaufen oder ein Code, der nicht in eine Kopfzeile passt.
+		// Kein Netz oder Zeit abgelaufen.
 		throw new ServerFehler('netz');
 	}
-	if (r.status === 401) throw new ServerFehler('code');
+	if (r.status === 401) throw new ServerFehler('ausgeloggt');
 	if (r.status === 403) {
 		// Nur die Absage unserer API zählt. Eine Sperrseite davor ist eine Störung wie jede andere.
 		const d = (await r.json().catch(() => null)) as { fehler?: string } | null;
@@ -75,12 +62,12 @@ async function anfrage<T>(code: string, pfad: string, init: RequestInit = {}): P
 }
 
 /** Alles, was nach `seit` geändert wurde, über alle Seiten. */
-export async function holen(code: string, seit: number): Promise<Omit<Seite, 'voll'>> {
+export async function holen(seit: number): Promise<Omit<Seite, 'voll'>> {
 	const zeilen: Zeile[] = [];
 	let erste: Seite | null = null;
 	let nach = '';
 	for (;;) {
-		const seite = await anfrage<Seite>(code, `?seit=${seit}${nach}`);
+		const seite = await anfrage<Seite>(`?seit=${seit}${nach}`);
 		// Der Stand der ersten Seite zählt: Was währenddessen dazukommt, holt die nächste Abfrage.
 		erste ??= seite;
 		if (seite.epoche !== erste.epoche) throw new ServerFehler('zurueckgesetzt');
@@ -92,15 +79,15 @@ export async function holen(code: string, seit: number): Promise<Omit<Seite, 'vo
 	return { stand: erste.stand, epoche: erste.epoche, saetze: zeilen };
 }
 
-export const senden = (code: string, epoche: number, aenderungen: Aenderung[], eilig = false) =>
-	anfrage<Antwort>(code, '', {
+export const senden = (epoche: number, aenderungen: Aenderung[], eilig = false) =>
+	anfrage<Antwort>('', {
 		method: 'POST',
 		body: JSON.stringify({ epoche, aenderungen }),
 		keepalive: eilig
 	});
 
-export const leeren = (code: string) =>
-	anfrage<{ stand: number; epoche: number }>(code, '/zuruecksetzen', { method: 'POST' });
+export const leeren = () =>
+	anfrage<{ stand: number; epoche: number }>('/zuruecksetzen', { method: 'POST' });
 
 const ZEICHEN = 200_000;
 const ANZAHL = 200;

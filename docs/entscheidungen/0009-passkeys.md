@@ -22,6 +22,6 @@ Passwort und Code sind sicher, aber umständlich. Ein Passkey geht schneller und
 
 - **Passkeys gelten nur für die Adresse, unter der sie angelegt wurden.** Bei einer eigenen Domain muss jeder dort einen neuen anlegen. Passwort und Code gelten weiter.
 - Das Passwort bleibt der zweite Weg ins Konto, wenn ein Gerät fehlt.
-- Wird das Testkonto mit dem Test-Code neu angelegt, sind seine Passkeys weg. Am Gerät bleiben sie stehen und werden abgelehnt.
+- Wird ein Konto gelöscht und neu angelegt, sind seine Passkeys weg. Am Gerät bleiben sie stehen und werden abgelehnt.
 - Vorschläge direkt im E-Mail-Feld gibt es nicht: Dafür müsste die App bei jedem Besuch der Seite beim Server anfragen, auch ohne Konto.
 - Google und GitHub zum Verknüpfen kommen später, zuerst Einladungen und Rechte ([0010](0010-einladungen-und-rollen.md)).

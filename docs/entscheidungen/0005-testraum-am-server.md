@@ -12,7 +12,7 @@ Die Testversion verliert jede Änderung beim Neuladen. Vor der Kontoverwaltung s
 ## Entscheidung
 
 - Die API hat einen **Testraum**: eine Tabelle mit einem JSON-Datensatz je Eintrag (Termin, Spiel, Kind …) in Cloudflare D1 mit EU-Jurisdiktion.
-- **Lesen und Schreiben nur mit einem Test-Code**, einem Wrangler-Secret mit mindestens 16 Zeichen. Er wird einmal je Gerät in den Einstellungen eingegeben und als `Authorization`-Kopfzeile geschickt, nie als Cookie.
+- **Überholt durch [0013](0013-kein-test-code.md), seither nur mit Konto:** Lesen und Schreiben nur mit einem Test-Code, einem Wrangler-Secret mit mindestens 16 Zeichen. Er wird einmal je Gerät in den Einstellungen eingegeben und als `Authorization`-Kopfzeile geschickt, nie als Cookie.
 - **Ohne Code ändert sich nichts:** Die öffentliche Testversion läuft ohne Server, Änderungen gelten bis zum Neuladen.
 - `demo` bleibt der Zustand der App. Eine Schicht darunter (`apps/web/src/lib/testraum`) lädt beim Start, vergleicht nach jeder Änderung und schickt nur die Unterschiede.
 - **Gleichzeitige Änderungen:** Jeder Datensatz hat einen Stand. Passt er nicht, bleibt die Fassung am Server stehen, das Gerät übernimmt sie und sagt es.
