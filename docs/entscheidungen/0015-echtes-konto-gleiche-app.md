@@ -9,6 +9,7 @@ Stand: 25.12.2026. Ergänzt 0014 und ersetzt dort die eigene, reduzierte Ansicht
 - Admin und Verantwortliche sehen von Anfang an alle Bereiche. Speichert der Server auf einer Seite noch nicht alles, steht oben die Marke „Speichert noch nicht“. Sie fällt weg, sobald der Bereich angeschlossen ist.
 - Alle anderen Konten sehen nur Seiten, die für sie fertig sind. Wer was sieht, steht nur in `apps/web/src/lib/echt/wege.ts`. Menü, Werkzeuge und Rahmen fragen dort nach, damit kein Knopf ins Leere führt.
 - Termine und Inhalte ohne Personen liegen im Raum `betrieb` und gehen über `/api/inhalte`. Schreiben und lesen dürfen sie vorerst nur Admin und Verantwortliche in einer starken Sitzung.
+- Aktionen (seit 26.12.2026) liegen ebenfalls dort, je mit ihrem Kalendertermin. Wer angemeldet ist, steht nie in einer Aktion oder einem Termin: Anmeldungen bekommen eine eigene Tabelle, bis dahin sind sie für echte Konten gesperrt. Lagerprogramm und Organisation speichert der Server noch nicht.
 - Kinder, Gruppen und Notfallkarten bleiben auf ihren eigenen Wegen (0010, 0011) und kommen nie als JSON in die Inhalte.
 - Kann die App die Daten nicht laden, zeigt sie das mit „Noch einmal“. Sie öffnet nie einen bearbeitbaren Stand, den sie nicht speichern kann.
 

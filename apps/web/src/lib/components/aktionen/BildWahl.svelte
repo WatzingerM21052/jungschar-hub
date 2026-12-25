@@ -11,24 +11,35 @@
 	const uid = $props.id();
 </script>
 
-<div class="bilder" role="radiogroup" aria-label="Titelbild">
-	{#each aktionsMotive as m (m.id)}
-		<label class="bild">
-			<input type="radio" name="bild-{uid}" value={m.id} bind:group={wert} />
-			<span class="rahmen">
-				<img src={asset(aktionsBild(m.id))} alt="" width="600" height="400" loading="lazy" />
-				<span class="haken" aria-hidden="true"><Icon name="check" groesse={14} /></span>
-			</span>
-			<span class="name">{m.name}</span>
-		</label>
-	{/each}
+<div class="rahmen-breite">
+	<div class="bilder" role="radiogroup" aria-label="Titelbild">
+		{#each aktionsMotive as m (m.id)}
+			<label class="bild">
+				<input type="radio" name="bild-{uid}" value={m.id} bind:group={wert} />
+				<span class="rahmen">
+					<img src={asset(aktionsBild(m.id))} alt="" width="600" height="400" loading="lazy" />
+					<span class="haken" aria-hidden="true"><Icon name="check" groesse={14} /></span>
+				</span>
+				<span class="name">{m.name}</span>
+			</label>
+		{/each}
+	</div>
 </div>
 
 <style>
 	.bilder {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
-		gap: var(--abstand-3);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--abstand-3) var(--abstand-2);
+	}
+	/* Acht Bilder: zwei volle Reihen, am schmalen Handy vier. */
+	.rahmen-breite {
+		container-type: inline-size;
+	}
+	@container (min-width: 320px) {
+		.bilder {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
 	}
 	.bild {
 		position: relative;

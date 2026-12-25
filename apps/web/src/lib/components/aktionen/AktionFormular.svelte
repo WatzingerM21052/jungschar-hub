@@ -258,9 +258,7 @@
 				<AblaufFelder bind:punkte={form.ablauf} />
 			</section>
 			<section class="spalte" aria-labelledby="ak-mit-{uid}">
-				<h3 class="ueberzeile" id="ak-mit-{uid}">
-					Mitbringen <span class="freiwillig">(freiwillig)</span>
-				</h3>
+				<h3 class="ueberzeile" id="ak-mit-{uid}">Mitbringen</h3>
 				<Feld id="ak-mitbringen-{uid}" label="Was die Kinder brauchen" hilfe="Eine Sache je Zeile.">
 					{#snippet children(a)}
 						<textarea

@@ -72,6 +72,17 @@
 	input {
 		width: 100%;
 		min-width: 0;
+		min-height: 44px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+	}
+	input:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 1px;
 	}
 	button {
 		font: inherit;

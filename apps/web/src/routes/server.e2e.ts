@@ -1219,6 +1219,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 	expect(fertig.sort()).toEqual([
 		'/',
 		'/aktionen',
+		'/aktionen/[id]',
 		'/aktivitaeten',
 		'/anleitung',
 		'/datenschutz',
@@ -1266,6 +1267,64 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 	await verbunden(page);
 	expect(await stand()).toEqual(vorher);
 	expect(testraum.filter((x) => x.startsWith('POST'))).toEqual([]);
+});
+
+test('Echter Betrieb: Aktion anlegen, ändern und löschen, der Kalender geht mit', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const { page } = await welt.geraet(0);
+	await erstenAdminAusfuellen(page, welt, 'h');
+	await page.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(page.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+
+	await page.goto('/aktionen');
+	await page.getByRole('button', { name: 'Aktion anlegen' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Name').fill('Probe-Badetag');
+	await dialog.getByLabel('Beschreibung').fill('Nur ein Versuch.');
+	await dialog.getByLabel('Beginn').fill('2027-01-08');
+	await dialog.getByLabel('Ende').fill('2027-01-09');
+	await dialog.getByRole('combobox', { name: 'Ort' }).fill('Badesee');
+	await dialog.getByLabel('Anmeldung möglich bis').fill('2027-01-05');
+	await dialog.getByRole('button', { name: 'Anlegen', exact: true }).click();
+	const titel = (name: string) => page.getByRole('heading', { level: 1, name });
+	await expect(titel('Probe-Badetag')).toBeVisible();
+	// Aktion und Kalendertermin.
+	await expect.poll(() => zahl(welt.db, 'Probe-Badetag')).toBe(2);
+	await page.reload();
+	await expect(titel('Probe-Badetag')).toBeVisible({ timeout: 20_000 });
+	await expect(page.getByText(/^Speichert noch nicht/)).toHaveCount(0);
+
+	const menue = async (name: string, punkt: string) => {
+		await page.getByRole('button', { name: new RegExp(name) }).click();
+		await page.getByRole('button', { name: punkt, exact: true }).click();
+	};
+	await menue('Probe-Badetag', 'Bearbeiten');
+	await dialog.getByLabel('Name').fill('Probe-Seetag');
+	await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(titel('Probe-Seetag')).toBeVisible();
+	await expect.poll(() => zahl(welt.db, 'Probe-Seetag')).toBe(2);
+	await page.goto('/kalender');
+	await expect(page.getByRole('link', { name: 'Probe-Seetag' }).first()).toBeVisible();
+
+	await page.goto('/aktionen');
+	await page.getByRole('link', { name: /Probe-Seetag/ }).click();
+	await menue('Probe-Seetag', 'Aktion löschen');
+	await dialog.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(page.getByText('Gerade keine Aktionen')).toBeVisible();
+	const uebrig = () =>
+		welt.db
+			.prepare(
+				"SELECT count(*) AS n FROM saetze WHERE geloescht = 0 AND json LIKE '%Probe-Seetag%'"
+			)
+			.first<number>('n');
+	await expect.poll(uebrig).toBe(0);
+	await page.reload();
+	await expect(page.getByText('Gerade keine Aktionen')).toBeVisible({ timeout: 20_000 });
 });
 
 test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweiten Gerät an', async ({
