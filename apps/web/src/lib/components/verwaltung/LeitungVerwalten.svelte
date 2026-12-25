@@ -5,7 +5,6 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
-	import Knopf from '#lib/components/Knopf.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import EinteilungAnlegen, {

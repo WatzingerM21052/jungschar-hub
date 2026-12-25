@@ -93,6 +93,7 @@
 	.rahmen {
 		--kork: #c49663;
 		--kork-licht: rgb(255 240 210 / 0.22);
+		--papier-glanz: rgb(255 255 255 / 0.5);
 		--rahmen-hell: #c99a62;
 		--rahmen-dunkel: #8a6236;
 		margin-top: var(--abstand-4);
@@ -116,6 +117,7 @@
 	:global(:root[data-modus='dunkel']) .rahmen {
 		--kork: #6e5232;
 		--kork-licht: rgb(160 190 230 / 0.06);
+		--papier-glanz: rgb(255 255 255 / 0.07);
 		--rahmen-hell: #5d4327;
 		--rahmen-dunkel: #3a2914;
 	}
@@ -206,7 +208,7 @@
 		width: 100%;
 		padding: var(--abstand-4) var(--abstand-3) 0;
 		background:
-			linear-gradient(170deg, rgb(255 255 255 / 0.5), transparent 30%),
+			linear-gradient(170deg, var(--papier-glanz), transparent 30%),
 			linear-gradient(to bottom, transparent 70%, rgb(0 0 0 / 0.035)), var(--papier);
 		color: var(--papier-text);
 		cursor: pointer;
@@ -318,7 +320,7 @@
 	/* Abgerissener Streifen: dort scheint der Kork durch. */
 	.ist-gemeldet .oeffnen {
 		background:
-			linear-gradient(170deg, rgb(255 255 255 / 0.5), transparent 30%),
+			linear-gradient(170deg, var(--papier-glanz), transparent 30%),
 			linear-gradient(var(--papier), var(--papier)) 0 0 / 100% calc(100% - var(--streifen-h))
 				no-repeat,
 			linear-gradient(to right, var(--papier) 20%, transparent 20% 40%, var(--papier) 40%) 0 100% /

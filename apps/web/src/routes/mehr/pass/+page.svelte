@@ -370,6 +370,27 @@
 		--klapp-liste: #fffdf6;
 		font-weight: 700;
 	}
+	/* Dunkel: Schilder aus dunklem Glas, sonst leuchten sie als einziges weiß. */
+	:global(:root[data-modus='dunkel']) .kinder {
+		background: rgb(16 30 44 / 0.78);
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.22),
+			0 8px 24px -12px rgb(0 0 0 / 0.6);
+		--klapp-tinte: #f2f6f7;
+		--klapp-leise: #c3d0d6;
+		--klapp-hover: rgb(255 255 255 / 0.12);
+		--klapp-liste: #16262f;
+	}
+	:global(:root[data-modus='dunkel']) .kinder button {
+		color: #f2f6f7;
+	}
+	:global(:root[data-modus='dunkel']) .kinder button:hover {
+		background: rgb(255 255 255 / 0.12);
+	}
+	:global(:root[data-modus='dunkel']) .kinder button[aria-pressed='true'] {
+		background: rgb(255 255 255 / 0.2);
+		box-shadow: 0 0 0 2px #f2f6f7;
+	}
 	.kinder button:focus-visible {
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;

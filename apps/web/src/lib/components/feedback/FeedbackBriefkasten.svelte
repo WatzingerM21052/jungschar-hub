@@ -359,11 +359,11 @@
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
-	/* Poststempel: Kreis mit Text, Wellenlinien links, halb über der Marke. */
+	/* Poststempel: Kreis mit Text, Wellenlinien links, knapp über den Rand der Marke, das Bild bleibt frei. */
 	.stempel {
 		position: absolute;
 		top: 30px;
-		right: 46px;
+		right: 55px;
 		width: 58px;
 		height: 58px;
 		display: grid;
@@ -441,7 +441,7 @@
 		.stempel {
 			width: 48px;
 			height: 48px;
-			right: 34px;
+			right: 44px;
 			top: 34px;
 			font-size: 8px;
 		}
