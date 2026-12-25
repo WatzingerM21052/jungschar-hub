@@ -32,6 +32,7 @@ const FUER_VERWALTUNG: ReadonlySet<string> = new Set([
 	'/kalender',
 	'/aktivitaeten',
 	'/aktionen',
+	'/aktionen/[id]',
 	'/organisation',
 	'/leitung',
 	'/leitung/aufgaben',

@@ -14,6 +14,10 @@
 		type AktionenFilter,
 		type AktionenSortierung
 	} from '#lib/aktionenListe.ts';
+	import { goto } from '$app/navigation';
+	import AktionFormular from '#lib/components/aktionen/AktionFormular.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import { darfAktionenPflegen } from '#lib/demo/aktionPflege.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import { listeMerken } from '#lib/listeMerken.ts';
@@ -37,6 +41,7 @@
 	import { tagSchluessel } from '#lib/kalender.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
+	let neuOffen = $state(false);
 
 	// Design-Runde D1 (Spez. §2): Familie und Jugend sehen in der Fußzeile den
 	// Stand der eigenen Kinder. Die Karte der Leitung bleibt, wie sie ist.
@@ -130,7 +135,21 @@
 	archiv="aktionen"
 	titel={wortschatz.aktionen.name}
 	untertitel="Ausflüge, Sternsingen und Lager. Alles, wofür man sich anmelden kann."
-/>
+>
+	{#snippet aktionen()}
+		{#if darfAktionenPflegen()}
+			<Knopf variante="haupt" onclick={() => (neuOffen = true)}
+				><Icon name="plus" groesse={18} /> Aktion anlegen</Knopf
+			>
+		{/if}
+	{/snippet}
+</SeitenKopf>
+{#if darfAktionenPflegen()}
+	<AktionFormular
+		bind:offen={neuOffen}
+		ongespeichert={(id) => goto(resolve('/aktionen/[id]', { id }))}
+	/>
+{/if}
 
 <div class="werkzeuge">
 	<FilterLade aktiv={filter !== filterOptionen[0] ? 1 : 0}>
@@ -188,7 +207,9 @@
 		titel={gefiltert ? 'Keine Aktion passt' : 'Gerade keine Aktionen'}
 		text={gefiltert
 			? 'Probier einen anderen Suchbegriff oder zeig alle Aktionen.'
-			: 'Sobald die Leitung etwas ausschreibt, steht es hier.'}
+			: darfAktionenPflegen()
+				? 'Leg mit „Aktion anlegen“ die erste an.'
+				: 'Sobald die Leitung etwas ausschreibt, steht es hier.'}
 	>
 		{#snippet aktion()}
 			{#if gefiltert}
@@ -233,10 +254,10 @@
 							><Icon name={STATUS_ICON[status]} groesse={16} />{statusText[status]}</span
 						>
 						<h2>{aktion.titel}</h2>
-						<p class="kurz">{aktion.kurz}</p>
+						{#if aktion.kurz}<p class="kurz">{aktion.kurz}</p>{/if}
 						<ul class="fakten">
 							<li><Icon name="map-pin" groesse={16} />{aktion.ort}</li>
-							<li><Icon name="users" groesse={16} />{aktion.fuer}</li>
+							{#if aktion.fuer}<li><Icon name="users" groesse={16} />{aktion.fuer}</li>{/if}
 						</ul>
 						<div class="unten">
 							{#if dabei}

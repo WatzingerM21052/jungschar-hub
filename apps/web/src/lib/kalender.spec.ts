@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	abTag,
+	jeTag,
 	monatsRaster,
 	monatVon,
 	nachTag,
@@ -83,5 +84,27 @@ describe('monatVon und punkteFuer (Rework P8)', () => {
 		expect(punkteFuer([1, 2, 3])).toEqual({ sichtbar: [1, 2, 3], mehr: 0 });
 		expect(punkteFuer([1, 2, 3, 4])).toEqual({ sichtbar: [1, 2, 3, 4], mehr: 0 });
 		expect(punkteFuer([1, 2, 3, 4, 5, 6])).toEqual({ sichtbar: [1, 2, 3, 4], mehr: 2 });
+	});
+});
+
+describe('Termine über mehrere Tage', () => {
+	const lager = {
+		id: 'lager',
+		start: '2027-07-30T09:00',
+		ende: '2027-08-01T16:00',
+		titel: 'Lager',
+		ort: 'Hof',
+		gruppe: 'aktion'
+	};
+	const stunde = { ...lager, id: 'stunde', start: '2027-07-31T16:00', ende: undefined };
+
+	it('stehen im Raster an jedem Tag, in der richtigen Reihenfolge', () => {
+		const tage = jeTag([stunde, lager]);
+		expect([...tage.keys()].sort()).toEqual(['2027-07-30', '2027-07-31', '2027-08-01']);
+		expect(tage.get('2027-07-31')!.map((t) => t.id)).toEqual(['lager', 'stunde']);
+	});
+	it('bleiben in der Liste, bis sie vorbei sind', () => {
+		expect(abTag([lager], '2027-08-01')).toHaveLength(1);
+		expect(abTag([lager], '2027-08-02')).toHaveLength(0);
 	});
 });

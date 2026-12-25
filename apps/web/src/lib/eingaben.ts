@@ -31,11 +31,11 @@ export type TerminEingabe = {
 
 export type Fehler<T> = Partial<Record<keyof T, string>>;
 
-const DATUM = /^\d{4}-\d{2}-\d{2}$/;
-const ZEIT = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const DATUM = /^\d{4}-\d{2}-\d{2}$/;
+export const ZEIT = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Gibt es das Datum wirklich (kein 31. Februar)? */
-function gueltigesDatum(datum: string): boolean {
+export function gueltigesDatum(datum: string): boolean {
 	if (!DATUM.test(datum)) return false;
 	const [j, m, t] = datum.split('-').map(Number);
 	const d = new Date(j, m - 1, t);

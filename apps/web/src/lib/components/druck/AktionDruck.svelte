@@ -30,23 +30,27 @@
 			<dt>Wo</dt>
 			<dd>{a.ort}</dd>
 		</div>
-		<div>
-			<Icon name="users" groesse={20} />
-			<dt>Für wen</dt>
-			<dd>{a.fuer}</dd>
-		</div>
-		<div>
-			<Icon name="tag" groesse={20} />
-			<dt>Kosten</dt>
-			<dd>{a.kosten}</dd>
-		</div>
+		{#if a.fuer}
+			<div>
+				<Icon name="users" groesse={20} />
+				<dt>Für wen</dt>
+				<dd>{a.fuer}</dd>
+			</div>
+		{/if}
+		{#if a.kosten}
+			<div>
+				<Icon name="tag" groesse={20} />
+				<dt>Kosten</dt>
+				<dd>{a.kosten}</dd>
+			</div>
+		{/if}
 	</dl>
 	<div class="zwei">
 		{#if a.ablauf.length}
 			<section>
 				<h2>{a.art === 'lager' ? 'So läuft das Lager' : 'So läuft der Tag'}</h2>
 				<ol class="ablauf">
-					{#each a.ablauf as s (s.wann + s.was)}<li><b>{s.wann}</b><span>{s.was}</span></li>{/each}
+					{#each a.ablauf as s, i (i)}<li><b>{s.wann}</b><span>{s.was}</span></li>{/each}
 				</ol>
 			</section>
 		{/if}

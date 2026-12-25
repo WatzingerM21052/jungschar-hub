@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { schlussText, zeitraumText } from '#lib/aktionDatum.ts';
+	import { schlussText, uhrzeitText, zeitraumText } from '#lib/aktionDatum.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
@@ -31,6 +31,11 @@
 	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
 	import { druckWahl } from '#lib/druckwahl.svelte.ts';
 	import type { AktionDetail } from '#lib/demo/aktionen.ts';
+
+	import AktionMenue from './AktionMenue.svelte';
+	import { darfAktionenPflegen } from '#lib/demo/aktionPflege.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
+	import { goto } from '$app/navigation';
 
 	let { aktion }: { aktion: AktionDetail } = $props();
 	const status = $derived(aktionStatus(aktion, demoStichtag(tagSchluessel(new Date()))));
@@ -99,6 +104,9 @@
 			onclick={() => (druckenOffen = true)}
 			><Icon name="printer" groesse={18} /><span class="knopf-text">Drucken</span></Knopf
 		>
+		{#if darfAktionenPflegen()}
+			<AktionMenue {aktion} ongeloescht={() => goto(resolve('/aktionen'))} />
+		{/if}
 	{/snippet}
 </SeitenKopf>
 <DruckDialog bind:offen={druckenOffen} />
@@ -122,38 +130,50 @@
 		<ElternbriefKarte aktionId={aktion.id} vorlage={aktion.art === 'lager' ? 'lager' : 'aktion'} />
 		<section class="karte">
 			<h2>Worum geht's?</h2>
-			<p>{aktion.beschreibung}</p>
+			<p class="beschreibung">{aktion.beschreibung}</p>
 			<dl class="fakten">
 				<div>
 					<dt>Wo</dt>
 					<dd>{aktion.ort}</dd>
 				</div>
 				<div>
-					<dt>Für wen</dt>
-					<dd>{aktion.fuer}</dd>
+					<dt>Wann</dt>
+					<dd>{uhrzeitText(aktion)}</dd>
 				</div>
-				<div>
-					<dt>Kosten</dt>
-					<dd>{aktion.kosten}</dd>
-				</div>
+				{#if aktion.fuer}
+					<div>
+						<dt>Für wen</dt>
+						<dd>{aktion.fuer}</dd>
+					</div>
+				{/if}
+				{#if aktion.kosten}
+					<div>
+						<dt>Kosten</dt>
+						<dd>{aktion.kosten}</dd>
+					</div>
+				{/if}
 			</dl>
 		</section>
 
-		<section class="karte">
-			<h2>Ablauf</h2>
-			<ol class="ablauf">
-				{#each aktion.ablauf as schritt (schritt.wann + schritt.was)}
-					<li><span class="wann">{schritt.wann}</span><span>{schritt.was}</span></li>
-				{/each}
-			</ol>
-		</section>
+		{#if aktion.ablauf.length}
+			<section class="karte">
+				<h2>Ablauf</h2>
+				<ol class="ablauf">
+					{#each aktion.ablauf as schritt, i (i)}
+						<li><span class="wann">{schritt.wann}</span><span>{schritt.was}</span></li>
+					{/each}
+				</ol>
+			</section>
+		{/if}
 
-		<section class="karte">
-			<h2>Mitbringen</h2>
-			<ul class="mitbringen">
-				{#each aktion.mitbringen as ding (ding)}<li>{ding}</li>{/each}
-			</ul>
-		</section>
+		{#if aktion.mitbringen.length}
+			<section class="karte">
+				<h2>Mitbringen</h2>
+				<ul class="mitbringen">
+					{#each aktion.mitbringen as ding (ding)}<li>{ding}</li>{/each}
+				</ul>
+			</section>
+		{/if}
 	</div>
 
 	<aside class="anmeldung" id="anmeldung" aria-labelledby="anmeldung-titel">
@@ -161,7 +181,9 @@
 		<StatusChip {status} />
 		<Fortschritt angemeldet={zahl} plaetze={aktion.plaetze} />
 		<p class="schluss">Anmeldeschluss: <strong>{schlussText(aktion)}</strong></p>
-		{#if demo.rolle === 'leitung' && jungscharLeitung}
+		{#if geraet.echt}
+			<p>Anmelden geht hier bald.</p>
+		{:else if demo.rolle === 'leitung' && jungscharLeitung}
 			<a class="liste" href={resolve('/leitung/aktionen')}
 				>Anmeldeliste im Leitungsraum <Icon name="chevron-right" groesse="1em" /></a
 			>
@@ -243,10 +265,12 @@
 			<dt>Wann</dt>
 			<dd>{zeitraumText(aktion)}</dd>
 		</div>
-		<div>
-			<dt>Kosten</dt>
-			<dd>{aktion.kosten}</dd>
-		</div>
+		{#if aktion.kosten}
+			<div>
+				<dt>Kosten</dt>
+				<dd>{aktion.kosten}</dd>
+			</div>
+		{/if}
 	</dl>
 	<p class="gesundheit">
 		<Icon name={gesundheitDa ? 'check' : 'info'} groesse={18} />
@@ -403,6 +427,9 @@
 	p {
 		margin: 0;
 		line-height: 1.6;
+	}
+	.beschreibung {
+		white-space: pre-line;
 	}
 	.fakten {
 		margin: 0;

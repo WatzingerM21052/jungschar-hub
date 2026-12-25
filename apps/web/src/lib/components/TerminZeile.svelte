@@ -11,7 +11,8 @@
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { formatUhrzeit } from '#lib/format.ts';
+	import { formatTag, formatUhrzeit } from '#lib/format.ts';
+	import { mehrtaegig } from '#lib/kalender.ts';
 	import { gruppenFarbe } from '#lib/gruppenFarben.ts';
 
 	/*
@@ -72,7 +73,11 @@
 		(kinder.length ? `${kinder.map((k) => k.vorname).join(', ')} · ` : '') +
 			gruppenMarke(termin.gruppe)
 	);
-	const ortZeile = $derived([termin.ort, termin.hinweis].filter(Boolean).join(' · '));
+	const ortZeile = $derived(
+		[mehrtaegig(termin) && `bis ${formatTag(termin.ende!)}`, termin.ort, termin.hinweis]
+			.filter(Boolean)
+			.join(' · ')
+	);
 </script>
 
 <!-- Klasse gruppe-<id> nur als Kennung (Tests), die Farbe kommt aus gruppenFarbe(). -->
@@ -85,7 +90,7 @@
 	style="--gruppenfarbe: {gruppenFarbe(termin.gruppe)}"
 >
 	<span class="zeit">
-		{formatUhrzeit(termin.start)}{#if termin.ende}<span class="bis"
+		{formatUhrzeit(termin.start)}{#if termin.ende && !mehrtaegig(termin)}<span class="bis"
 				>–{formatUhrzeit(termin.ende)}</span
 			>{/if}
 	</span>
