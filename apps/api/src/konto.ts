@@ -194,7 +194,7 @@ const zuGross = (c: Context) => c.json({ fehler: 'ungültig' }, 413);
 export const klein = bodyLimit({ maxSize: 2_000, onError: zuGross });
 /** Die Antwort eines Geräts enthält Schlüssel und Nachweise, Windows Hello braucht am meisten. */
 export const passkeyGross = bodyLimit({ maxSize: 16_000, onError: zuGross });
-const MIT_PASSKEY = /^\/api\/konto\/(passkeys|faktor|passwort)(\/|$)/;
+const MIT_PASSKEY = /^\/api\/konto\/(passkeys|faktor|passwort|email)(\/|$)/;
 konto.use('*', (c, next) => (MIT_PASSKEY.test(c.req.path) ? passkeyGross : klein)(c, next));
 export const mitPfeffer: MiddlewareHandler<MitPfeffer> = async (c, next) => {
 	const pfeffer = await pfefferAus(c.env.PFEFFER);
@@ -411,7 +411,8 @@ const AKTIONEN = [
 	'faktor-notfallcodes',
 	'faktor-ausschalten',
 	'konto-loeschen',
-	'passwort-link'
+	'passwort-link',
+	'email'
 ] as const;
 export type Aktion = (typeof AKTIONEN)[number];
 
@@ -556,6 +557,35 @@ export async function starkBestaetigt(
 konto.post('/passwort', async (c) => {
 	const r = await starkBestaetigt(c, 'passwort');
 	return r instanceof Response ? r : neuSetzen(c, r.z.id, r.d);
+});
+
+/**
+ * Neue E-Mail, vorerst nur fürs Testkonto: Eine Adresse, die niemand bestätigt
+ * hat, darf an einem echten Konto nicht stehen (Entscheidung 0014).
+ */
+konto.post('/email', async (c) => {
+	const r = await starkBestaetigt(c, 'email');
+	if (r instanceof Response) return r;
+	if (!r.z.testkonto) return c.json({ fehler: 'kein-zutritt' }, 403);
+	const email = emailForm(r.d.neueEmail);
+	if (!email) return c.json({ fehler: 'ungültig' }, 400);
+	const db = c.env.DB;
+	const vergeben = () =>
+		db.prepare('SELECT 1 FROM zugaenge WHERE email = ?1 AND id <> ?2').bind(email, r.z.id).first();
+	if (await vergeben()) return c.json({ fehler: 'email-vergeben' }, 409);
+	try {
+		await db.batch([
+			db
+				.prepare('UPDATE zugaenge SET email = ?2 WHERE id = ?1 AND testkonto = 1')
+				.bind(r.z.id, email),
+			// Andere Geräte kennen nur die alte Adresse und könnten nichts mehr bestätigen.
+			...(await andereBeenden(c, r.z.id))
+		]);
+	} catch (fehler) {
+		if (await vergeben()) return c.json({ fehler: 'email-vergeben' }, 409);
+		throw fehler;
+	}
+	return c.json({ email });
 });
 
 /** Speichert das neue Passwort und beendet alles andere. Wer das darf, ist hier schon geprüft. */

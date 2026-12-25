@@ -281,6 +281,9 @@ export async function passwortAendern(
 	if (!n) return { art: 'geraet' };
 	return mitBeweis('/passwort', email, beweis, { neuSalz: n.salz, neuSchluessel: n.schluessel });
 }
+/** Neue E-Mail, vorerst nur fürs Testkonto (Entscheidung 0014). */
+export const emailAendern = (email: string, beweis: Beweis, neueEmail: string) =>
+	mitBeweis<{ email: string }>('/email', email, beweis, { neueEmail: emailForm(neueEmail) });
 /** Link vom Admin für ein vergessenes Passwort: zu welchem Konto er gehört. */
 export const linkAnsehen = (code: string) =>
 	ruf<{ email: string }>('/ansehen', { code }, 'neues-passwort');

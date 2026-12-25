@@ -1020,3 +1020,27 @@ test('Erster Admin: Testkonto ausloggen, Konto anlegen, Rechte erst nach dem Abs
 	await page.goto(`/einrichten#${code}`);
 	await expect(page.getByText('Dieser Link gilt nicht (mehr).')).toBeVisible();
 });
+
+test('Testkonto: E-Mail ändern, danach gilt nur noch die neue', async ({ welt }) => {
+	test.setTimeout(150_000);
+	const { page } = await welt.geraet(0);
+	await einloggen(page);
+	await expect(page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	await page.goto('/konto');
+	await page.getByRole('button', { name: 'Adresse ändern' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+	await dialog.getByLabel('Neue E-Mail').fill(EMAIL);
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog.getByText('Das ist schon die aktuelle Adresse.')).toBeVisible();
+	await dialog.getByLabel('Neue E-Mail').fill('neu@example.org');
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog).toBeHidden({ timeout: 20_000 });
+	await expect(page.getByText('neu@example.org', { exact: true }).first()).toBeVisible();
+	expect(await welt.db.prepare('SELECT email FROM zugaenge').first('email')).toBe(
+		'neu@example.org'
+	);
+	// Nach dem Neuladen gilt die Sitzung weiter, auch mit dem Testraum.
+	await page.goto('/einstellungen#geraet');
+	await verbunden(page);
+});

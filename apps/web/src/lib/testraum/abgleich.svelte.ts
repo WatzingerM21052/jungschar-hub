@@ -382,6 +382,12 @@ export async function eingeloggt(email: string): Promise<'ok' | 'speicher'> {
 	return 'ok';
 }
 
+/** Dasselbe Konto hat jetzt eine andere E-Mail. */
+export function kontoUmbenannt(email: string): void {
+	kontoMerken(email);
+	server.konto = email;
+}
+
 /** Speichert Offenes und beendet die Sitzung. `false`: Server nicht erreichbar, nichts passiert. */
 export async function kontoAusloggen(ueberall = false): Promise<boolean> {
 	if (geaendert.size) await jetztSpeichern();

@@ -17,6 +17,8 @@ Bisher gab es am Server nur den Raum `testdaten`. Auch eingeladene Konten landet
 - **Vom Schlüssel liegt nur SHA-256 in der Datenbank,** ohne `PFEFFER`, den das Werkzeug nicht kennt. Bei 256 Bit Zufall lässt er sich daraus nicht erraten.
 - **Adminrechte gelten erst mit Passkey oder zweitem Faktor,** wie bei jeder Leitung ([0010](0010-einladungen-und-rollen.md)).
 
+- **Die E-Mail des Testkontos lässt sich ändern,** bestätigt wie ein neues Passwort ([0012](0012-bestaetigen-und-passwort-vergessen.md)). Für echte Konten kommt das erst, wenn die App neue Adressen per E-Mail bestätigen kann.
+
 ## Folgen
 
 - Eine E-Mail-Adresse gehört zu genau einem Konto, über beide Räume. Das echte Konto braucht also eine andere Adresse als das Testkonto.

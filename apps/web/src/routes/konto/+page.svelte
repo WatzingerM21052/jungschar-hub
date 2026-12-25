@@ -10,8 +10,10 @@
 	import Geraete from '#lib/components/konto/Geraete.svelte';
 	import PasswortAendern from '#lib/components/konto/PasswortAendern.svelte';
 	import Passkeys from '#lib/components/konto/Passkeys.svelte';
+	import TestkontoEmail from '#lib/components/konto/TestkontoEmail.svelte';
 	import ZweiterFaktor from '#lib/components/konto/ZweiterFaktor.svelte';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
+	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
 	import { ansichtVon, konten } from '#lib/demo/konten.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
@@ -52,7 +54,14 @@
 				<h2 id="konto-rollen">Dein Konto</h2>
 				<p>Womit du eingeloggt bist und was du damit darfst.</p>
 			</div>
-			<div class="karte"><div class="zeile"><KontoRollen /></div></div>
+			<div class="karte">
+				<div class="zeile"><KontoRollen /></div>
+				{#if kontoStand.wert?.testkonto}
+					<div class="zeile">
+						<TestkontoEmail email={server.konto} fertig={() => void geraete?.laden()} />
+					</div>
+				{/if}
+			</div>
 		</section>
 	{/if}
 	<section class="abschnitt" aria-labelledby="konto-daten">
