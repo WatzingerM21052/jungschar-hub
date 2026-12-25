@@ -100,6 +100,7 @@ type Absage =
 	| 'einladung-ungueltig'
 	| 'link-ungueltig'
 	| 'schon-dabei'
+	| 'anderer-bereich'
 	| 'testkonto'
 	| 'kein-zutritt'
 	| 'zweiter-faktor'
@@ -132,6 +133,7 @@ const VOM_SERVER: readonly string[] = [
 	'einladung-ungueltig',
 	'link-ungueltig',
 	'schon-dabei',
+	'anderer-bereich',
 	'testkonto',
 	'kein-zutritt',
 	'zweiter-faktor',
@@ -395,6 +397,8 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		'link-ungueltig': 'Dieser Link gilt nicht (mehr). Bitte um einen neuen.',
 		'schon-dabei':
 			'Das hast du schon: Es ist schon mit deinem Konto verbunden oder wartet auf Bestätigung.',
+		'anderer-bereich':
+			'Diese Einladung gehört zu einem anderen Bereich als dein Konto. Logg dich aus und leg dafür ein eigenes Konto an.',
 		testkonto: 'Das Testkonto darf schon alles. Öffne die Einladung in einem anderen Browser.',
 		'kein-zutritt': 'Dafür fehlt deinem Konto die Berechtigung.',
 		'zweiter-faktor': 'Dafür musst du mit Passkey oder zweitem Faktor eingeloggt sein.',

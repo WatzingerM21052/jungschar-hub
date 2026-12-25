@@ -104,6 +104,10 @@ const KIND_GILT = `((kind IS NULL AND rolle NOT IN ('eltern', 'jugend')) OR EXIS
 		AND kg.gruppe = einladungen.gruppe AND (einladungen.rolle <> 'jugend'
 			OR NOT EXISTS (SELECT 1 FROM kind_konten s WHERE s.kind = k.id AND s.art = 'selbst'))))`;
 
+/** Rollen haben keinen eigenen Raum: Ein Link aus dem Testraum gäbe sonst Rechte im echten Betrieb. */
+const gleicherRaum = (konto: string) =>
+	`EXISTS (SELECT 1 FROM zugaenge z WHERE z.id = ${konto} AND z.raum = einladungen.raum)`;
+
 /** Sucht hinter der Bremse. Unbekannt, abgelaufen und schon verwendet klingen gleich. */
 async function suchen(c: Context<MitPfeffer>, eingabe: unknown): Promise<Gefunden | Response> {
 	const db = c.env.DB;
@@ -168,9 +172,10 @@ function einloesen(
 					e.kind
 						? `INSERT OR IGNORE INTO kind_konten (kind, zugang, art, erstellt)
 							SELECT kind, ?3, CASE rolle WHEN 'jugend' THEN 'selbst' ELSE 'eltern' END, ?4
-							FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2`
+							FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2 AND ${gleicherRaum('?3')}`
 						: `INSERT OR IGNORE INTO rollen (zugang, art, gruppe, erstellt)
-							SELECT ?3, rolle, gruppe, ?4 FROM einladungen WHERE pruefwert = ?1 AND einloesung = ?2`
+							SELECT ?3, rolle, gruppe, ?4 FROM einladungen
+							WHERE pruefwert = ?1 AND einloesung = ?2 AND ${gleicherRaum('?3')}`
 				)
 				.bind(e.pruefwert, einloesung, wer, jetzt)
 		};
@@ -185,7 +190,7 @@ function einloesen(
 				`INSERT OR IGNORE INTO anfragen (id, zugang, art, gruppe, erstellt, vorname, nachname, geburtsdatum)
 				SELECT ?3, ?4, ?5, gruppe, ?2, ?6, ?7, ?8 FROM einladungen
 				WHERE pruefwert = ?1 AND ${GILT} AND ${platz}
-					AND EXISTS (SELECT 1 FROM zugaenge WHERE id = ?4)`
+					AND ${gleicherRaum('?4')}`
 			)
 			.bind(
 				e.pruefwert,
@@ -306,6 +311,8 @@ einladung.post('/annehmen', async (c) => {
 	const d = await daten(c);
 	const e = await suchen(c, d.code);
 	if (e instanceof Response) return e;
+	// Vor dem Einlösen: Der Link bleibt für die richtige Person gültig.
+	if (e.raum !== z.raum) return c.json({ fehler: 'anderer-bereich' }, 409);
 	const als = alsAus(d.als);
 	const kind = kindAus(d);
 	if (e.art === 'gruppe' && !(als && kind)) return c.json({ fehler: 'ungültig' }, 400);
