@@ -3,13 +3,8 @@ import { untrack } from 'svelte';
 import { melden } from '../meldung.svelte';
 import { TESTFAMILIE_ID, testfamilieAbzeichen } from '../demo/testfamilie';
 import { demo } from '../demo/zustand.svelte';
-import {
-	ausloggenAmServer,
-	kontoMarke,
-	kontoMerken,
-	ohneTestraum,
-	ohneTestraumMerken
-} from './konto';
+import { artVeraltet, geraet, kontoMarke, ohneTestraum } from './art';
+import { ausloggenAmServer, kontoMerken, ohneTestraumMerken } from './konto';
 import { REGELN } from './sammlungen';
 import {
 	altenCodeVergessen,
@@ -33,7 +28,7 @@ import { positionen, zerlegen, zusammensetzen, type Eintrag } from './zerlegen';
  * passiert nichts davon: Dann gilt wie bisher alles nur bis zum Neuladen.
  */
 export type Status =
-	/** Ohne Konto oder ein eingeladenes Konto: Es gibt nichts abzugleichen. */
+	/** Ohne Konto oder ein echtes Konto: Es gibt nichts abzugleichen. */
 	| 'aus'
 	| 'gespeichert'
 	| 'speichert'
@@ -336,7 +331,11 @@ export function serverStarten(): Promise<void> | null {
 	if (!hatServer) return null;
 	server.konto = kontoMarke();
 	altenCodeVergessen();
-	if (!server.konto || ohneTestraum()) return null;
+	// Ein anderer Tab hat das Konto gewechselt: Test und echt nie im selben Zustand (0014).
+	addEventListener('storage', () => {
+		if (artVeraltet() || (geraet.echt && kontoMarke() !== server.konto)) neuLaden();
+	});
+	if (!server.konto || geraet.echt) return null;
 	ladend = (async () => {
 		try {
 			await laden();
@@ -345,10 +344,10 @@ export function serverStarten(): Promise<void> | null {
 			beobachten();
 		} catch (e) {
 			if (e instanceof ServerFehler && e.grund === 'kein-zutritt') {
-				// Ein eingeladenes Konto: Es gibt nichts zu laden, die App zeigt die Testdaten.
+				// Ein echtes Konto, das dieses Gerät noch für das Testkonto hielt.
 				ohneTestraumMerken(true);
-				ladend = null;
-				return;
+				neuLaden();
+				return new Promise<void>(() => {});
 			}
 			// Nie mit Startdaten weiterschreiben: Erst ein neuer Versuch verbindet wieder.
 			server.status =
@@ -366,14 +365,16 @@ export const sitzungAbgelaufen = (): boolean =>
 /**
  * Nach dem Einloggen. Lief die Sitzung mitten in der Arbeit ab, werden die
  * offenen Änderungen jetzt nachgeschickt, statt sie mit dem Neuladen zu verlieren.
+ * `hierBleiben`: Die Seite hat noch weitere Schritte und zeigt keine Testdaten.
+ * Beim Verlassen lädt die App dann neu (`+layout.svelte`).
  */
-export async function eingeloggt(email: string): Promise<'ok' | 'speicher'> {
+export async function eingeloggt(email: string, hierBleiben = false): Promise<'ok' | 'speicher'> {
 	if (!kontoMerken(email)) return 'speicher';
-	if (ohneTestraum() && server.status === 'aus') {
+	if (hierBleiben && ohneTestraum() && server.status === 'aus') {
 		server.konto = email;
 		return 'ok';
 	}
-	if (geladen && server.konto === email) {
+	if (geladen && server.konto === email && !ohneTestraum()) {
 		server.status = 'wartet';
 		await jetztSpeichern();
 		return 'ok';

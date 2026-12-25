@@ -38,6 +38,8 @@ export type Einladung = {
 	/** Mitglied ohne eingetragenes Geburtsdatum: Dann fragt die Seite danach. */
 	datumFehlt: boolean;
 	bis: number;
+	/** Führt in den Testbereich, nicht in den echten Betrieb (Entscheidung 0014). */
+	testbereich: boolean;
 };
 /** Beim Gruppen-Code: um wen es geht. */
 export type KindName = { vorname: string; nachname: string };

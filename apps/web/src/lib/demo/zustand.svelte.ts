@@ -3,6 +3,8 @@
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
 import type { Benachrichtigung } from '../benachrichtigung/modell';
+import { geraet } from '../testraum/art';
+import { INHALTE } from '../testraum/sammlungen';
 import { startGewaender } from './sakristeiStart';
 import type { Gewand } from '../minis/sakristei';
 import {
@@ -387,7 +389,24 @@ function startzustand() {
 	};
 }
 
-export const demo = $state(startzustand());
+/** Für echte Konten: nur Inhalte, keine erfundenen Personen, Gruppen oder Termine (0014). */
+export function ohnePersonen(z: ReturnType<typeof startzustand>): typeof z {
+	const leer = (k: string, w: unknown) =>
+		INHALTE.includes(k) || k === 'rolle' || k === 'hauptrolle'
+			? w
+			: k === 'ichId'
+				? ''
+				: k === 'kontoId'
+					? null
+					: Array.isArray(w)
+						? []
+						: w && typeof w === 'object'
+							? {}
+							: w;
+	return Object.fromEntries(Object.entries(z).map(([k, w]) => [k, leer(k, w)])) as typeof z;
+}
+
+export const demo = $state(geraet.echt ? ohnePersonen(startzustand()) : startzustand());
 
 /*
  * Was außerhalb von `demo` im Tab liegt (z. B. die Anhänge der Extra-Dienste

@@ -88,7 +88,7 @@
 		const e = await einrichten({ code, name, email, passwort });
 		if (e.art === 'ok') {
 			passwort = nochmal = code = '';
-			if ((await eingeloggt(e.email)) === 'ok') schritt = 'fertig';
+			if ((await eingeloggt(e.email, true)) === 'ok') schritt = 'fertig';
 			else fehler = { alles: 'Dein Browser erlaubt hier kein Speichern.' };
 		} else if (e.art === 'email-vergeben')
 			fehler = {

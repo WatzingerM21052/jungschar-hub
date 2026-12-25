@@ -9,6 +9,7 @@ import { ansichten, konten, type Ansicht } from './konten';
 import { demo } from './zustand.svelte';
 import { dabeiSeit } from './gruppen';
 import { testfamilieEinsetzen } from './testfamilie';
+import { geraet } from '../testraum/art';
 import { ansichtMerken, letzteAnsicht } from '../testraum/konto';
 
 export const sitzung = $state({ angemeldet: false });
@@ -61,6 +62,11 @@ export function abmelden(): void {
 
 /** Nach dem Neuladen: gespeicherte Anmeldung übernehmen. */
 export function sitzungWiederherstellen(): boolean {
+	// Ein echtes Konto ist nie eine Testperson, auch wenn der Tab noch eine kennt (0014).
+	if (geraet.echt) {
+		anmeldungLoeschen(speicher());
+		return false;
+	}
 	// Mit Konto gilt die letzte Ansicht auch in einem neuen Tab.
 	const letzte = letzteAnsicht();
 	const ansicht =

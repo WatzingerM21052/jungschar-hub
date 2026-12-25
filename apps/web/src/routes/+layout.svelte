@@ -9,13 +9,16 @@
 	import '#lib/darstellung/schriften.ts';
 	import { asset, resolve } from '$app/paths';
 	import { untrack } from 'svelte';
-	import { goto, onNavigate } from '$app/navigation';
+	import { beforeNavigate, goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AktualisierungsHinweis from '#lib/components/AktualisierungsHinweis.svelte';
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
 	import { bereichDerRoute } from '#lib/demo/bereich.svelte.ts';
-	import { istFrei, nurMitKonto } from '#lib/demo/freieSeiten.ts';
+	import { echtErlaubt, istFrei, nurMitKonto } from '#lib/demo/freieSeiten.ts';
+	import EchtRahmen from '#lib/components/echt/EchtRahmen.svelte';
+	import EchtStart from '#lib/components/echt/EchtStart.svelte';
+	import { artVeraltet, geraet } from '#lib/testraum/art.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
 	import Meldungen from '#lib/components/Meldungen.svelte';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
@@ -62,6 +65,13 @@
 	// Druckblätter entstehen erst beim Drucken.
 	$effect(() => druckBeobachten());
 
+	// Nach dem Wechsel zwischen Testkonto und echtem Konto nie im alten Zustand weiter (0014).
+	beforeNavigate((navigation) => {
+		if (navigation.willUnload || !navigation.to || !artVeraltet()) return;
+		navigation.cancel();
+		location.assign(navigation.to.url.href);
+	});
+
 	// Sanfte Seitenübergänge, wo der Browser View Transitions kann.
 	onNavigate((navigation) => {
 		if (!document.startViewTransition) return;
@@ -90,6 +100,7 @@
 		const routeId = page.route.id;
 		void demo.hauptrolle;
 		void demo.ichId;
+		if (geraet.echt) return;
 		untrack(() => bereichDerRoute(routeId));
 	});
 
@@ -129,7 +140,7 @@
 	// `children()`, damit nichts Geschütztes zwischen Ausloggen und Ankunft auf
 	// /einloggen aufblitzt.
 	$effect(() => {
-		if (!sitzung.angemeldet && !offenOhnePerson) {
+		if (!geraet.echt && !sitzung.angemeldet && !offenOhnePerson) {
 			goto(resolve('/einloggen'), { replaceState: true });
 		}
 	});
@@ -146,7 +157,14 @@
 	<title>Jungschar-Hub</title>
 </svelte:head>
 
-{#if page.route.id === '/einloggen'}
+{#if geraet.echt}
+	<!-- Echtes Konto (Entscheidung 0014): eigener Rahmen, keine Seite mit Testpersonen. -->
+	{#if echtErlaubt(page.route.id)}
+		<EchtRahmen wiese={mitWiese || page.route.id === '/'}>
+			{#if page.route.id === '/'}<EchtStart />{:else}{@render children()}{/if}
+		</EchtRahmen>
+	{/if}
+{:else if page.route.id === '/einloggen'}
 	{@render children()}
 {:else if !sitzung.angemeldet}
 	<!--

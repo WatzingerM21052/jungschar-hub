@@ -2,7 +2,9 @@
  * Einloggen am Server (Entscheidung 0007). Das Passwort bleibt am Gerät:
  * Argon2id rechnet daraus einen Schlüssel, nur der geht an den Server.
  */
+import { kontoMarke, lesen, MARKE, OHNE_TESTRAUM } from './art';
 import { API } from './verbindung';
+export { kontoMarke, ohneTestraum } from './art';
 
 export type Verfahren = { art: string; speicherKiB: number; runden: number; parallel: number };
 export type Rechnung = { passwort: string; salz: Uint8Array; verfahren: Verfahren };
@@ -18,23 +20,13 @@ export const PASSWORT_MINDESTENS = 12;
 
 /*
  * Der Sitzungsschlüssel liegt in einem Cookie, das kein Skript lesen kann. Diese
- * Marke sagt nur, dass es einen gibt: Ohne Konto fragt die App nie beim Server an.
+ * Marke (`art.ts`) sagt nur, dass es einen gibt: Ohne Konto fragt die App nie beim Server an.
  */
-const MARKE = 'jungschar-hub:konto';
-/** Eingeladene Konten dürfen nicht in den Testraum (Entscheidung 0010): Dann fragt die App nicht danach. */
-const OHNE_TESTRAUM = 'jungschar-hub:ohne-testraum';
 const ANSICHT = 'jungschar-hub:ansicht';
 /** Bis wann der Code noch fehlt: Wer dafür in die Code-App wechselt, findet den Schritt wieder. */
 const CODE_OFFEN = 'jungschar-hub:code-offen';
 const CODE_OFFEN_MS = 10 * 60_000;
 
-const lesen = (k: string): string | null => {
-	try {
-		return localStorage.getItem(k);
-	} catch {
-		return null;
-	}
-};
 const merken = (k: string, wert: string | null): boolean => {
 	try {
 		if (wert === null) localStorage.removeItem(k);
@@ -44,8 +36,6 @@ const merken = (k: string, wert: string | null): boolean => {
 		return false;
 	}
 };
-/** E-Mail des Kontos, mit dem dieses Gerät eingeloggt ist. */
-export const kontoMarke = (): string | null => lesen(MARKE);
 export const kontoMerken = (email: string | null): boolean => {
 	if (email === null) {
 		merken(ANSICHT, null);
@@ -53,7 +43,6 @@ export const kontoMerken = (email: string | null): boolean => {
 	}
 	return merken(MARKE, email);
 };
-export const ohneTestraum = (): boolean => lesen(OHNE_TESTRAUM) !== null;
 export const ohneTestraumMerken = (ohne: boolean): void =>
 	void merken(OHNE_TESTRAUM, ohne ? '1' : null);
 export const codeOffen = (): boolean => {
@@ -207,6 +196,8 @@ export type KontoStand = {
 	email: string;
 	name: string;
 	testkonto: boolean;
+	/** Das Konto gehört zum Testbereich, nicht zum echten Betrieb. */
+	testbereich: boolean;
 	/** Mit Code oder Passkey eingeloggt: Nur dann gelten Leitungsrechte. */
 	stark: boolean;
 	faktor: FaktorStand;

@@ -25,6 +25,7 @@ import { alsBase64, ausBase64, zufall, type Pfeffer } from './krypto';
 import { LINK_MS, linkWert } from './neues-passwort';
 import { alsUrl } from './passkeys';
 import {
+	BETRIEB,
 	darfEinladen,
 	darfGruppe,
 	istAdmin,
@@ -242,7 +243,15 @@ einladung.post('/ansehen', async (c) => {
 	const e = await suchen(c, (await daten(c)).code);
 	if (e instanceof Response) return e;
 	const { art, rolle, gruppenname, kindname, datumFehlt, bis } = e;
-	return c.json({ art, rolle, gruppenname, kindname, datumFehlt: !!datumFehlt, bis });
+	return c.json({
+		art,
+		rolle,
+		gruppenname,
+		kindname,
+		datumFehlt: !!datumFehlt,
+		bis,
+		testbereich: e.raum !== BETRIEB
+	});
 });
 
 einladung.post('/registrieren', async (c) => {

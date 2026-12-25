@@ -23,7 +23,7 @@ import {
 } from './faktor';
 import { geraetAus } from './geraet';
 import type { App } from './index';
-import { istLeitung, rollenVon } from './rollen';
+import { BETRIEB, istLeitung, rollenVon } from './rollen';
 import {
 	anlegen,
 	anlegenBeginnen,
@@ -233,11 +233,12 @@ konto.get('/', async (c) => {
 			.bind(z.id)
 			.all<{ id: string; vorname: string; art: string }>()
 	]);
-	const { email, name, testkonto, stark } = z;
+	const { email, name, raum, testkonto, stark } = z;
 	return c.json({
 		email,
 		name,
 		testkonto,
+		testbereich: raum !== BETRIEB,
 		stark,
 		faktor,
 		passkeys: passkeys.length,

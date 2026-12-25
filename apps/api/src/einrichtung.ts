@@ -15,6 +15,7 @@ import {
 	VERFAHREN,
 	type MitPfeffer
 } from './konto';
+import { BETRIEB } from './rollen';
 import { alsBase64, ausBase64 } from './krypto';
 
 /*
@@ -22,7 +23,6 @@ import { alsBase64, ausBase64 } from './krypto';
  * `werkzeuge/erster-admin.mjs` direkt in der Datenbank, die App kann das nicht.
  * Gibt es im echten Raum einen Admin, ist dieser Weg zu.
  */
-export const BETRIEB = 'betrieb';
 
 /**
  * Ohne Pfeffer: Das Werkzeug kennt ihn nicht. Der Schlüssel hat 256 Bit Zufall,

@@ -1,0 +1,114 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import InfoBox from '#lib/components/InfoBox.svelte';
+	import KontoRollen from '#lib/components/konto/KontoRollen.svelte';
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
+	import type { MenueEintrag } from '#lib/navigation.ts';
+	import { LEITUNG, rolleText } from '#lib/testraum/einladungen.ts';
+	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
+
+	/* Startseite für echte Konten (Entscheidung 0014): was schon geht, je nach Rolle. */
+	const k = $derived(kontoStand.wert);
+	const leitet = $derived(!!k?.rollen.some((r) => LEITUNG.includes(r.art)));
+	const verwaltet = $derived(
+		!!k?.stark && k.rollen.some((r) => LEITUNG.includes(r.art) && r.art !== 'minis')
+	);
+	const wer = $derived(
+		[
+			...(k?.rollen.map((r) => rolleText(r.art, r.gruppenname)) ?? []),
+			...(k?.kinder.map((x) => (x.art === 'selbst' ? 'Mitglied' : `Elternteil von ${x.vorname}`)) ??
+				[])
+		].join(' · ')
+	);
+	const karten = $derived<MenueEintrag[]>([
+		...(k?.kinder.length
+			? [
+					{
+						id: 'infos',
+						label: 'Daten und Notfallkarte',
+						pfad: '/konto/kinder',
+						icon: 'heart-pulse',
+						hinweis: k.kinder.map((x) => x.vorname).join(', ')
+					} as const
+				]
+			: []),
+		...(verwaltet
+			? [
+					{
+						id: 'gruppen',
+						label: 'Gruppen und Kinder',
+						pfad: '/konto/gruppen',
+						icon: 'gruppen',
+						hinweis: 'Gruppen anlegen, Kinder eintragen'
+					} as const,
+					{
+						id: 'leitung-aktionen',
+						label: 'Einladen und Anfragen',
+						pfad: '/konto/einladen',
+						icon: 'mail',
+						hinweis: 'Eltern und Leitung einladen, Anfragen bestätigen'
+					} as const
+				]
+			: []),
+		{
+			id: 'ideen',
+			label: 'Ideenkiste',
+			pfad: '/spiele',
+			icon: 'spiele',
+			hinweis: 'Spiele, Gruppenstunden, Spielgeschichten, Rituale'
+		},
+		{
+			id: 'konto',
+			label: 'Konto & Sicherheit',
+			pfad: '/konto',
+			icon: 'lock',
+			hinweis: 'Passwort, Passkeys, deine Geräte'
+		}
+	]);
+</script>
+
+<svelte:head><title>Start · Jungschar-Hub</title></svelte:head>
+
+{#if k === undefined}
+	<SeitenKopf titel="Hallo!" />
+	<div role="status"><Ladegeruest /></div>
+{:else if k === null}
+	<SeitenKopf titel="Hallo!" />
+	<div class="karte"><KontoRollen /></div>
+{:else}
+	<SeitenKopf titel="Hallo, {k.name.split(' ')[0]}!" untertitel={wer || undefined} />
+	<div class="stapel">
+		{#each k.anfragen as a (a.id)}
+			<InfoBox titel="Deine Anfrage wartet"
+				>{a.vorname || rolleText(a.art, '')}, {a.gruppenname}: Die Leitung muss sie noch bestätigen.</InfoBox
+			>
+		{/each}
+		{#if leitet && !k.stark}
+			<InfoBox art="fehlt" titel="Ein Schritt fehlt noch">
+				{k.faktor.aktiv || k.passkeys
+					? 'Deine Leitungsrechte gelten erst, wenn du dich mit Passkey oder Code einloggst.'
+					: 'Deine Leitungsrechte gelten erst mit einem Passkey oder zweitem Faktor.'}
+				<a href={resolve('/konto')}>Zu Konto & Sicherheit</a>
+			</InfoBox>
+		{/if}
+		<UebersichtKarten eintraege={karten} bilder={{ ideen: 'bilder/bereiche/ideen.svg' }} />
+		<InfoBox titel="Hier kommt noch mehr dazu"
+			>Kalender, Aktionen und Neuigkeiten folgen Schritt für Schritt.</InfoBox
+		>
+	</div>
+{/if}
+
+<style>
+	.stapel {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-4);
+	}
+	.karte {
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
+	}
+</style>
