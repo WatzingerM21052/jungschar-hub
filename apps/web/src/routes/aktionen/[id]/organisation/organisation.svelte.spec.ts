@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { aktionen } from '#lib/demo/aktionen.ts';
+import { startAktionen } from '#lib/demo/aktionen.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
@@ -13,10 +13,10 @@ vi.hoisted(() => {
 });
 
 /* Block E2 (19.12.): Lager-Organisation an der Lager-Aktion. */
-const lager = aktionen.find((a) => a.id === 'lager-2027')!;
+const lager = startAktionen.find((a) => a.id === 'lager-2027')!;
 const o = () => demo.lagerorga[lager.id];
 const zeigen = () =>
-	render(Organisation, { data: { aktion: lager }, params: { id: lager.id } } as never);
+	render(Organisation, { data: { id: lager.id }, params: { id: lager.id } } as never);
 const reiter = async (name: string) => {
 	document
 		.querySelectorAll<HTMLInputElement>('.reiter input[type=radio]')

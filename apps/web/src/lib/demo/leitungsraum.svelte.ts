@@ -14,7 +14,7 @@ import type { Verwaltungsgruppe } from '../verwaltung/modell';
 import { kinderAmServer } from '../echt/anmelden.svelte';
 import { routeOffen } from '../echt/offen.svelte';
 import { geraet } from '../testraum/art';
-import { aktionen } from './aktionen';
+import { alleAktionen } from './aktionenJetzt.svelte';
 import { elternAufgabenDerLeitung, type AufgabenBereich } from './aufgabenJetzt.svelte';
 import { ich, kinderDerGruppe, sichtbareGruppen } from './auswahl.svelte';
 import { kontoSicht } from './bereich.svelte';
@@ -81,7 +81,7 @@ export function kinderAnzahl(): number {
 
 /** Aktionen mit offener Anmeldung, die nächste zuerst. */
 export function offeneAktionen(heute: string): { id: string; titel: string; angemeldet: number }[] {
-	return aktionen
+	return alleAktionen()
 		.filter((a) => a.anmeldeschluss >= heute)
 		.sort((a, b) => a.anmeldeschluss.localeCompare(b.anmeldeschluss))
 		.map(({ id, titel, angemeldet }) => ({ id, titel, angemeldet }));

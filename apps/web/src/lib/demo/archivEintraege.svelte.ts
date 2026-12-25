@@ -4,6 +4,7 @@
  * den Listen je Bereich (`terminArchiv`, `aktionArchiv` …), hier wird nur
  * vereinheitlicht: Datum, Titel, eine Zeile darunter, Marken, Link oder Text.
  */
+import { zeitraumText } from '#lib/aktionDatum.ts';
 import type { ArchivBereich } from '../archiv';
 import { formatTag } from '../format';
 import { albumAlsNeuigkeitErlaubt } from '../neuigkeiten';
@@ -61,7 +62,7 @@ function aktionen(): ArchivEintrag[] {
 		bereich: 'aktionen',
 		datum: tag(z.ende),
 		titel: z.aktion.titel,
-		unter: [z.aktion.zeitraum, z.aktion.ort].filter(Boolean).join(' · '),
+		unter: [zeitraumText(z.aktion), z.aktion.ort].filter(Boolean).join(' · '),
 		marken: z.dabei.length ? [{ text: `dabei: ${z.dabei.join(', ')}`, art: 'gut' }] : [],
 		link: { pfad: '/aktionen/[id]', id: z.aktion.id }
 	}));

@@ -5,7 +5,7 @@
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import RezeptBild from '#lib/components/rezepte/RezeptBild.svelte';
 	import Stepper from '#lib/components/Stepper.svelte';
-	import { aktionen } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { mengeText } from '#lib/demo/lagerorga.ts';
 	import { einkaufRezeptDazu, lagerPortionen } from '#lib/demo/lagerorgaAktionen.svelte.ts';
 	import { rezeptGeplantIn } from '#lib/demo/rezepteAktionen.svelte.ts';
@@ -25,7 +25,7 @@
 	}: { offen?: boolean; rezept: Rezept | null; personenStart: number } = $props();
 	const uid = $props.id();
 
-	const lager = $derived(aktionen.filter((a) => a.art === 'lager' && a.id in demo.lagerorga));
+	const lager = $derived(alleAktionen().filter((a) => a.art === 'lager' && a.id in demo.lagerorga));
 	let lagerId = $state('');
 	let personen = $state(10);
 	let warOffen = false;

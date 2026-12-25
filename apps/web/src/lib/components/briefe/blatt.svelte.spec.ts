@@ -3,14 +3,14 @@ import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
 import '#lib/design/tokens.css';
 import BriefBlatt from './BriefBlatt.svelte';
-import { aktionen } from '../../demo/aktionen';
+import { startAktionen } from '../../demo/aktionen';
 import { briefAusVorlage } from '../../elternbriefe/vorlagen';
 import type { BriefKontext } from '../../elternbriefe/platzhalter';
 import type { Bezug, BriefVorlageId } from '../../elternbriefe/modell';
 import { FOTO_ZUSTIMMUNG } from '../../verwaltung/fotoZustimmung';
 
 /* Block F1: ein Blatt für Vorschau, Lesen und Druck. */
-const lager = aktionen.find((a) => a.id === 'lager-2027')!;
+const lager = startAktionen.find((a) => a.id === 'lager-2027')!;
 let n = 0;
 const brief = (v: BriefVorlageId, bezug: Bezug = { art: 'aktion', id: 'lager-2027' }) =>
 	briefAusVorlage(v, bezug, {

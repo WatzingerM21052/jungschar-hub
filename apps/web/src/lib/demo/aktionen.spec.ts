@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aktionen, angemeldeteKinder, anmeldeStatus, naechsteAktion } from './aktionen';
+import { startAktionen, angemeldeteKinder, anmeldeStatus, naechsteAktion } from './aktionen';
 import type { KalenderTermin } from './termine';
 
 const basis = { plaetze: 40, angemeldet: 23, anmeldeschluss: '2027-03-31' };
@@ -58,10 +58,10 @@ describe('angemeldeteKinder', () => {
 describe('naechsteAktion (Rework P2)', () => {
 	it('erste Aktion der Liste, deren Anmeldung noch nicht beendet ist', () => {
 		// herbstausflug: Schluss 30.10., sternsingen-2027: 1.12., lager: 31.3.2027
-		expect(naechsteAktion(aktionen, '2026-11-07')?.id).toBe('sternsingen-2027');
-		expect(naechsteAktion(aktionen, '2026-10-20')?.id).toBe('herbstausflug');
+		expect(naechsteAktion(startAktionen, '2026-11-07')?.id).toBe('sternsingen-2027');
+		expect(naechsteAktion(startAktionen, '2026-10-20')?.id).toBe('herbstausflug');
 	});
 	it('keine offene Anmeldung: undefined', () => {
-		expect(naechsteAktion(aktionen, '2027-04-01')).toBeUndefined();
+		expect(naechsteAktion(startAktionen, '2027-04-01')).toBeUndefined();
 	});
 });

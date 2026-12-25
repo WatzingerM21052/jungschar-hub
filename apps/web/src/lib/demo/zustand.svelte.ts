@@ -47,7 +47,7 @@ import { START_REZEPTE, START_SAMMLUNGEN, type Rezept, type RezeptSammlung } fro
 import { startLagerplaene, type Lagerplan } from './lagerplan';
 import { startRituale } from './rituale';
 import { abzeichenKatalog, startAbzeichen, startAnwesenheit, type AbzeichenArt } from './gruppen';
-import { aktionen as startAktionen } from './aktionen';
+import { startAktionen, type AktionDetail } from './aktionen';
 import {
 	startEinladungen,
 	startGruppenCodes,
@@ -234,6 +234,7 @@ function startzustand() {
 		minisEntwurfText: {} as { titel?: string; gruss?: string },
 		/** P9b: von Hand verbundene Geschwister (Kind-ID → Hand-Familie). */
 		minisFamilien: {} as MinisHandFamilien,
+		aktionen: structuredClone(startAktionen) as AktionDetail[],
 		termine: [
 			...structuredClone(starttermine),
 			...extras.termine,
@@ -513,7 +514,7 @@ export function protokollieren(
 		? demo.abzeichenKatalog.find((a) => a.id === ziel.abzeichenId)?.titel.replaceAll('­', '')
 		: undefined;
 	const aktionName = ziel.aktionId
-		? startAktionen.find((a) => a.id === ziel.aktionId)?.titel
+		? demo.aktionen.find((a) => a.id === ziel.aktionId)?.titel
 		: undefined;
 	demo.protokoll.push({
 		// Mit Zeit: Die Nummer allein beginnt nach jedem Neuladen wieder bei 1.

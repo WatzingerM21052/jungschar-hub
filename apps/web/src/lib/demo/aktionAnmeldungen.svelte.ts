@@ -7,7 +7,9 @@ import { elternKontoVon } from '../verwaltung/doppelrolle';
 import { istEigenesKind } from '../verwaltung/rechte';
 import type { Kind } from '../verwaltung/modell';
 import { tagSchluessel } from '../kalender';
-import { aktionen as startAktionen, anmeldeStatus, type AnmeldeStatus } from './aktionen';
+import { geraet } from '../testraum/art';
+import { anmeldeStatus, type AnmeldeStatus } from './aktionen';
+import { aktionVon } from './aktionenJetzt.svelte';
 import { allergeneFuerAnmeldung, ernaehrungFuerAnmeldung, type Anmeldung } from './anmeldungen';
 import { demo, demoJetzt, gruppenNameAufloesen, protokollieren } from './zustand.svelte';
 
@@ -31,7 +33,7 @@ export function aktionStatus(
 
 /** Anmeldung zu: nach dem Anmeldeschluss nimmt das Backend nichts mehr an. */
 function aktionGeschlossen(aktionId: string): boolean {
-	const a = startAktionen.find((x) => x.id === aktionId);
+	const a = aktionVon(aktionId);
 	return !a || anmeldeStatus(a, tagSchluessel(demoJetzt())) === 'geschlossen';
 }
 
@@ -53,6 +55,8 @@ function eigenesKindFuerAktion(kind: Kind): boolean {
  * eigene Kinder. `false`, wenn nicht erlaubt oder schon angemeldet.
  */
 export function aktionAnmelden(aktionId: string, kindId: string): boolean {
+	// Echte Anmeldungen bekommen eine eigene Tabelle: Kinder stehen nie in Terminen oder Inhalten.
+	if (geraet.echt) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !eigenesKindFuerAktion(kind) || aktionGeschlossen(aktionId)) return false;
 	if (angemeldetIn(aktionId, [kindId]).length) return false;

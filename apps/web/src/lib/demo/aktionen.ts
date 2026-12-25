@@ -1,5 +1,5 @@
 /** Fantasie-Aktionen mit Anmeldung (Testversion). */
-import { geraet } from '../testraum/art';
+import type { AktionsMotiv } from '../bilder';
 import { tagSchluessel } from '../kalender';
 import { demoStichtag, zeitVor, type KalenderTermin } from './termine';
 
@@ -7,10 +7,11 @@ export type AktionDetail = {
 	id: string;
 	titel: string;
 	kurz: string;
-	zeitraum: string;
+	/** Beginn und Ende (ISO, lokale Zeit, bis zur Minute). Texte dazu macht `aktionDatum.ts`. */
+	beginn: string;
+	ende: string;
 	ort: string;
 	anmeldeschluss: string; // ISO-Datum
-	anmeldeschlussText: string;
 	plaetze: number;
 	angemeldet: number;
 	kosten: string;
@@ -20,6 +21,8 @@ export type AktionDetail = {
 	ablauf: { wann: string; was: string }[];
 	/** Seit wann die Aktion ausgeschrieben ist (ISO), für die Neuigkeiten der Startseite (Rework P6). */
 	ausgeschrieben: string;
+	/** Titelbild aus der Bildwelt; ohne Angabe die Wanderung. */
+	motiv?: AktionsMotiv;
 	/** Block E: Ein Lager bekommt ein Lagerprogramm (Tage × Blöcke) für die Leitung. */
 	art?: 'lager';
 	/** Alter der Kinder, für die Prüfung des Lagerprogramms. */
@@ -33,10 +36,11 @@ const grunddaten: Omit<AktionDetail, 'ausgeschrieben'>[] = [
 		id: 'herbstausflug',
 		titel: 'Herbstausflug Tierpark',
 		kurz: 'Ein Tag mit Tieren, Picknick und Rätselrallye',
-		zeitraum: 'Sa, 7. November 2026',
+		beginn: '2026-11-07T08:30',
+		ende: '2026-11-07T17:00',
+		motiv: 'tierpark',
 		ort: 'Tierpark, Abfahrt Kirchenplatz',
 		anmeldeschluss: '2026-10-30',
-		anmeldeschlussText: '30. Oktober',
 		plaetze: 25,
 		angemeldet: 18,
 		kosten: '12 € (Eintritt und Bus)',
@@ -55,10 +59,11 @@ const grunddaten: Omit<AktionDetail, 'ausgeschrieben'>[] = [
 		id: 'sternsingen-2027',
 		titel: 'Sternsingen 2027',
 		kurz: 'Als Königinnen und Könige Segen bringen und Spenden sammeln',
-		zeitraum: '2.–5. Jänner 2027',
+		beginn: '2027-01-02T09:00',
+		ende: '2027-01-05T17:00',
+		motiv: 'sternsingen',
 		ort: 'Pfarrgebiet, Start Pfarrsaal',
 		anmeldeschluss: '2026-12-01',
-		anmeldeschlussText: '1. Dezember',
 		plaetze: 30,
 		angemeldet: 14,
 		kosten: 'kostenlos',
@@ -80,10 +85,11 @@ const grunddaten: Omit<AktionDetail, 'ausgeschrieben'>[] = [
 		alterBis: 13,
 		titel: 'Jungscharlager 2027',
 		kurz: 'Eine Woche Abenteuer, Lagerfeuer und Gemeinschaft',
-		zeitraum: '12.–18. Juli 2027',
+		beginn: '2027-07-12T09:00',
+		ende: '2027-07-18T16:00',
+		motiv: 'zeltlager',
 		ort: 'Jungscharhaus im Mühlviertel',
 		anmeldeschluss: '2027-03-31',
-		anmeldeschlussText: '31. März',
 		plaetze: 40,
 		angemeldet: 23,
 		kosten: '190 € (Ermäßigung möglich, bitte ansprechen)',
@@ -115,10 +121,13 @@ export function aktionenAm(heute: string): AktionDetail[] {
 	}));
 }
 
-/** Echte Konten beginnen ohne Aktionen (Entscheidung 0014). */
-export const aktionen: AktionDetail[] = geraet.echt
-	? []
-	: aktionenAm(demoStichtag(tagSchluessel(new Date())));
+/**
+ * Die Beispiele zum Start. Angezeigt werden die Aktionen aus dem Zustand
+ * (`aktionenJetzt.svelte.ts`); echte Konten beginnen dort ohne (Entscheidung 0014).
+ */
+export const startAktionen: readonly AktionDetail[] = aktionenAm(
+	demoStichtag(tagSchluessel(new Date()))
+);
 
 export type AnmeldeStatus = 'offen' | 'fast-voll' | 'warteliste' | 'geschlossen';
 

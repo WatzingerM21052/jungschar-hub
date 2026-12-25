@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { aktionen } from './aktionen';
+import { startAktionen } from './aktionen';
 import { anmeldungen } from './anmeldungen';
 import { anmelden } from './sitzung.svelte';
 import {
@@ -21,8 +21,8 @@ vi.hoisted(() => {
  * Anmeldung zu Aktionen (User 13.12.): Die Demo verhält sich wie der
  * Echtbetrieb – kein „Noch nicht verfügbar“, sondern echte An- und Abmeldung.
  */
-const lager = aktionen.find((a) => a.id === 'lager-2027')!;
-const ausflug = aktionen.find((a) => a.id === 'herbstausflug')!;
+const lager = startAktionen.find((a) => a.id === 'lager-2027')!;
+const ausflug = startAktionen.find((a) => a.id === 'herbstausflug')!;
 
 beforeEach(() => {
 	vi.setSystemTime(new Date(2026, 11, 12, 10, 0));

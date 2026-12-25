@@ -11,7 +11,7 @@
 	import { kistenGruppe } from '#lib/demo/materialkiste.svelte.ts';
 	import type { Aufgabe } from '#lib/aufgaben.ts';
 	import { naechsterTermin } from '#lib/aufgaben.ts';
-	import { aktionen as alleAktionen } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
 	import { istGruppenstunde } from '#lib/demo/wochenplan.svelte.ts';
@@ -78,7 +78,7 @@
 	const jetzt = jetztLokal();
 	// Entscheidung 28.11.: Bereichskarte zählt wie „Bitte erledigen“ auf /leitung/minis.
 	const minisSache = $derived(minisStand(minisErledigen(jetzt)));
-	const anmeldungen = $derived(offeneAnmeldungen(alleAktionen, heute));
+	const anmeldungen = $derived(offeneAnmeldungen(alleAktionen(), heute));
 	const gruppenListe = $derived(sichtbareGruppen());
 	const gruppe = $derived(gruppenListe[0]);
 	const anzahlKinder = $derived(

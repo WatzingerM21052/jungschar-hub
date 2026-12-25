@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { aktionen } from './demo/aktionen';
+import { startAktionen } from './demo/aktionen';
 import { anmeldungen } from './demo/anmeldungen';
 import { allergenUebersicht, ernaehrungUebersicht, ohneAllergene } from './kueche';
 
 describe('Anmeldungen und Küche', () => {
 	it('hat genau so viele Anmeldungen wie bei der Aktion angezeigt', () => {
-		for (const a of aktionen) expect(anmeldungen[a.id]).toHaveLength(a.angemeldet);
+		for (const a of startAktionen) expect(anmeldungen[a.id]).toHaveLength(a.angemeldet);
 	});
 
 	it('Lena ist beim Herbstausflug angemeldet, beim Lager noch nicht', () => {

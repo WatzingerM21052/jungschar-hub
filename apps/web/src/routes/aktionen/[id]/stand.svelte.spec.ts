@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { klappOptionen } from '#lib/klappwahl-test.ts';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { aktionen, type AktionDetail } from '#lib/demo/aktionen.ts';
+import { schlussText } from '#lib/aktionDatum.ts';
+import { startAktionen, type AktionDetail } from '#lib/demo/aktionen.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demoStichtag } from '#lib/demo/termine.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
@@ -17,13 +18,12 @@ import Liste from '../+page.svelte';
  * ihre Termine selbst, relativ zum Stichtag, damit sie nicht am echten Datum hängen.
  */
 const heute = demoStichtag(tagSchluessel(new Date()));
-const basis = aktionen.find((a) => a.id === 'lager-2027')!;
+const basis = startAktionen.find((a) => a.id === 'lager-2027')!;
 const aktion = (schlussInTagen: number): AktionDetail => ({
 	...structuredClone(basis),
 	id: 'test-aktion',
 	titel: 'Testaktion',
 	anmeldeschluss: tagPlus(heute, schlussInTagen),
-	anmeldeschlussText: 'Testtag',
 	angemeldet: 0
 });
 function angemeldet(...fuer: string[]) {
@@ -37,6 +37,11 @@ function angemeldet(...fuer: string[]) {
 		aktionId: 'test-aktion'
 	});
 }
+/** Legt die Testaktion an und öffnet ihre Seite. */
+function zeigen(schlussInTagen: number) {
+	demo.aktionen.push(aktion(schlussInTagen));
+	return render(Detail, { data: { id: 'test-aktion' } } as never);
+}
 const knoepfe = () => page.getByRole('button', { name: /anmelden$|auf die Warteliste$/ });
 const text = () => (document.body.textContent ?? '').replace(/\s+/g, ' ');
 const BEENDET = 'Anmeldung beendet. Fragen? Die Gruppenleitung hilft weiter.';
@@ -47,7 +52,7 @@ describe('Aktionen-Detail: Anmeldestand je Kind', () => {
 	it('Kette 1: Eltern, beendet, Lena angemeldet: Stand je Kind, kein Formular, Satz', async () => {
 		anmelden('eltern');
 		angemeldet('k-lena');
-		await render(Detail, { data: { aktion: aktion(-1) } } as never);
+		await zeigen(-1);
 		const stand = page.getByRole('list', { name: 'Anmeldestand' });
 		await expect.element(stand.getByText('Lena angemeldet')).toBeVisible();
 		await expect.element(stand.getByText('Jonas – nicht angemeldet')).toBeVisible();
@@ -60,7 +65,7 @@ describe('Aktionen-Detail: Anmeldestand je Kind', () => {
 		anmelden('eltern');
 		demo.kind = 'k-lena'; // Filter auf das Kind, das schon angemeldet ist
 		angemeldet('k-lena');
-		await render(Detail, { data: { aktion: aktion(5) } } as never);
+		await zeigen(5);
 		await expect.element(knoepfe()).toHaveTextContent('Jonas anmelden');
 		expect(knoepfe().elements()).toHaveLength(1);
 		expect(document.querySelector('select')).toBeNull();
@@ -70,7 +75,7 @@ describe('Aktionen-Detail: Anmeldestand je Kind', () => {
 	it('Kette 3: Eltern, offen, beide angemeldet: kein Knopf', async () => {
 		anmelden('eltern');
 		angemeldet('k-lena', 'k-jonas');
-		await render(Detail, { data: { aktion: aktion(5) } } as never);
+		await zeigen(5);
 		await expect.element(page.getByText('Jonas angemeldet')).toBeVisible();
 		expect(knoepfe().elements()).toHaveLength(0);
 		expect(text()).not.toContain(BEENDET);
@@ -78,7 +83,7 @@ describe('Aktionen-Detail: Anmeldestand je Kind', () => {
 
 	it('Eltern, offen, keiner angemeldet: Auswahl mit beiden, wie bisher', async () => {
 		anmelden('eltern');
-		await render(Detail, { data: { aktion: aktion(0) } } as never);
+		await zeigen(0);
 		const wen = page.getByLabelText('Wen anmelden?');
 		await expect.element(wen).toBeVisible();
 		expect((await klappOptionen(wen)).map((o) => o.text)).toEqual(['Lena', 'Jonas']);
@@ -86,7 +91,7 @@ describe('Aktionen-Detail: Anmeldestand je Kind', () => {
 
 	it('Kette 4: Jugend, beendet, nicht angemeldet: „Du bist nicht angemeldet“, kein Knopf', async () => {
 		anmelden('jugend');
-		await render(Detail, { data: { aktion: aktion(-1) } } as never);
+		await zeigen(-1);
 		await expect.element(page.getByText('Du bist nicht angemeldet')).toBeVisible();
 		await expect.element(page.getByText(BEENDET)).toBeVisible();
 		expect(knoepfe().elements()).toHaveLength(0);
@@ -95,7 +100,7 @@ describe('Aktionen-Detail: Anmeldestand je Kind', () => {
 	it('Jugend, offen, angemeldet: „Du bist angemeldet“ mit Haken, kein Knopf', async () => {
 		anmelden('jugend');
 		angemeldet(...demo.kinder.filter((k) => k.vorname === 'Sophie').map((k) => k.id));
-		await render(Detail, { data: { aktion: aktion(5) } } as never);
+		await zeigen(5);
 		await expect.element(page.getByText('Du bist angemeldet', { exact: true })).toBeVisible();
 		expect(knoepfe().elements()).toHaveLength(0);
 	});
@@ -103,7 +108,7 @@ describe('Aktionen-Detail: Anmeldestand je Kind', () => {
 	it('Leitung mit eigenem Kind (Katrin, Ben): dieselben Regeln, Ben angemeldet, kein Knopf', async () => {
 		anmelden('leitung');
 		angemeldet('k-ben');
-		await render(Detail, { data: { aktion: aktion(5) } } as never);
+		await zeigen(5);
 		await expect.element(page.getByText('Ben angemeldet')).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: /Anmeldeliste im Leitungsraum/ }))
@@ -115,13 +120,7 @@ describe('Aktionen-Detail: Anmeldestand je Kind', () => {
 describe('Aktionen-Liste: Fußzeile mit dem Stand der eigenen Kinder', () => {
 	beforeEach(() => {
 		demoZuruecksetzen();
-		aktionen.push(aktion(-1));
-	});
-	afterEach(() => {
-		aktionen.splice(
-			aktionen.findIndex((a) => a.id === 'test-aktion'),
-			1
-		);
+		demo.aktionen.push(aktion(-1));
 	});
 	// Nur die eigene Testkarte: Herbstausflug und Sternsingen haben in den
 	// Startterminen schon angemeldete Kinder.
@@ -155,7 +154,7 @@ describe('Aktionen-Liste: Fußzeile mit dem Stand der eigenen Kinder', () => {
 		angemeldet('k-ben');
 		await render(Liste);
 		// Eintrittskarte (5.12.): Die Frist steht im Abriss, bei der Leitung ohne Kindernamen.
-		await expect.poll(() => karte('Testaktion')).toContain('bis Testtag');
+		await expect.poll(() => karte('Testaktion')).toContain(`bis ${schlussText(aktion(-1))}`);
 		expect(karte('Testaktion')).not.toContain('angemeldet');
 	});
 });

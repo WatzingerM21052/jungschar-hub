@@ -11,7 +11,7 @@
 	import AlsNaechstes from '#lib/components/start/AlsNaechstes.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { naechsterTermin, type Aufgabe } from '#lib/aufgaben.ts';
-	import { aktionen } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { startAufgaben } from '#lib/demo/aufgabenJetzt.svelte.ts';
 	import {
 		eigeneKinder,
@@ -146,7 +146,7 @@
 	// Weitere Erlebnisse: Karten je Rolle, jede mit einer Zeile Live-Vorschau.
 	const karten = $derived(erlebnisKarten(demo.rolle, minis.length > 0));
 	const offeneAktionen = $derived(
-		aktionen.filter((a) => aktionStatus(a, heute) !== 'geschlossen').length
+		alleAktionen().filter((a) => aktionStatus(a, heute) !== 'geschlossen').length
 	);
 	// Wie auf der Minis-Seite: offene Vertretungen fremder Minis zu kommenden Gottesdiensten.
 	const gesuche = $derived(

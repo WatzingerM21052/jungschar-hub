@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { kalenderblatt } from '#lib/aktionDatum.ts';
+	import { kalenderblatt, schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -33,21 +33,21 @@
 		knapp: boolean;
 	} = $props();
 
-	const blatt = $derived(kalenderblatt(aktion.zeitraum));
+	const blatt = $derived(kalenderblatt(aktion));
 	const beendet = $derived(status === 'geschlossen');
 	const frist = $derived(
-		`${beendet ? 'Anmeldung war bis' : 'Anmeldung bis'} ${aktion.anmeldeschlussText}`
+		`${beendet ? 'Anmeldung war bis' : 'Anmeldung bis'} ${schlussText(aktion)}`
 	);
 </script>
 
 <a class={['karte', form, { beendet }]} href={resolve('/aktionen/[id]', { id: aktion.id })}>
 	{#if form === 'buehne'}
 		<div class="motiv">
-			<AktionsBild id={aktion.id} />
+			<AktionsBild motiv={aktion.motiv} />
 			<span class="status {status}"
 				><Icon name={statusIcon} groesse={16} />{statusText[status]}</span
 			>
-			<span class="blatt" aria-label={aktion.zeitraum}>
+			<span class="blatt" aria-label={zeitraumText(aktion)}>
 				{#if blatt.monat}<span class="monat" aria-hidden="true">{blatt.monat}</span>{/if}
 				<span class="tag" aria-hidden="true">{blatt.tag}</span>
 				{#if blatt.jahr}<span class="jahr" aria-hidden="true">{blatt.jahr}</span>{/if}
@@ -75,8 +75,8 @@
 		</div>
 	{:else}
 		<div class="rahmen">
-			<div class="bogen"><AktionsBild id={aktion.id} /></div>
-			<span class="datum">{aktion.zeitraum.toUpperCase()}</span>
+			<div class="bogen"><AktionsBild motiv={aktion.motiv} /></div>
+			<span class="datum">{zeitraumText(aktion).toUpperCase()}</span>
 			<h2>{aktion.titel}</h2>
 			<span class="zier" aria-hidden="true"
 				><i></i><svg width="12" height="12" viewBox="0 0 12 12"

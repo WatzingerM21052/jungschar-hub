@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { aktionen } from '../demo/aktionen';
+import { startAktionen } from '../demo/aktionen';
 import { VORLAGEN_REIHENFOLGE, type Baustein, type Bezug, type BriefVorlageId } from './modell';
 import { briefAusVorlage, datumPlusMonate } from './vorlagen';
 
 /* Block F1: Jede Vorlage liefert einen fertigen, guten Entwurf. */
-const lager = aktionen.find((a) => a.id === 'lager-2027')!;
-const ausflug = aktionen.find((a) => a.id === 'herbstausflug')!;
+const lager = startAktionen.find((a) => a.id === 'lager-2027')!;
+const ausflug = startAktionen.find((a) => a.id === 'herbstausflug')!;
 let n = 0;
 const neu = (
 	v: BriefVorlageId,

@@ -101,7 +101,7 @@ export function anwesenheitOffen(
 }
 
 /** Anmeldungen über alle Aktionen mit offenem Anmeldeschluss. */
-export function offeneAnmeldungen(aktionen: AktionDetail[], stichtag: string): number {
+export function offeneAnmeldungen(aktionen: readonly AktionDetail[], stichtag: string): number {
 	return aktionen
 		.filter((a) => a.anmeldeschluss >= stichtag)
 		.reduce((summe, a) => summe + a.angemeldet, 0);

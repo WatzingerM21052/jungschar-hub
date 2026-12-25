@@ -5,7 +5,8 @@
  * `ArchivAbschnitt`.
  */
 import type { KalenderTermin } from './termine';
-import { aktionen, angemeldeteKinder, type AktionDetail } from './aktionen';
+import { angemeldeteKinder, type AktionDetail } from './aktionen';
+import { alleAktionen } from './aktionenJetzt.svelte';
 import { sichtbareGruppen } from './auswahl.svelte';
 import { eigeneKinder, kinderDesKontos, kinderFuer } from './familie.svelte';
 import { lokalIso } from './minis';
@@ -152,35 +153,15 @@ export function fundArchiv(): FundArchivZeile[] {
 
 /* ---------- Aktionen ---------- */
 
-/** Letzter Tag einer Aktion aus ihren Terminen (fehlt: unbekannt). */
-function aktionEnde(id: string): string | undefined {
-	const tage = demo.termine
-		.filter((t) => t.aktionId === id)
-		.map((t) => (t.ende ?? t.start).slice(0, 10))
-		.sort();
-	return tage.at(-1);
-}
-
-/** Erster Tag der Aktion (ISO) laut ihren Kalenderterminen, für die Sortierung der Aktionen-Liste. */
-export function aktionBeginn(id: string): string | undefined {
-	return demo.termine
-		.filter((t) => t.aktionId === id)
-		.map((t) => t.start.slice(0, 10))
-		.sort()[0];
-}
-
-/** Vorbei: Alle Termine der Aktion liegen vor heute. */
-export const aktionVorbei = (a: AktionDetail): boolean => {
-	const ende = aktionEnde(a.id);
-	return !!ende && ende < heute();
-};
+/** Vorbei: Der letzte Tag der Aktion liegt vor heute. */
+export const aktionVorbei = (a: AktionDetail): boolean => a.ende.slice(0, 10) < heute();
 
 export type AktionArchivZeile = { aktion: AktionDetail; ende: string; dabei: string[] };
 
 /** Vergangene Aktionen; Familie nur, wo ein eigenes Kind angemeldet war. */
 export function aktionArchiv(): AktionArchivZeile[] {
 	const kinder = leitung() ? [] : kinderDesKontos();
-	return aktionen
+	return alleAktionen()
 		.filter(aktionVorbei)
 		.map((aktion) => {
 			const ids = angemeldeteKinder(
@@ -190,7 +171,7 @@ export function aktionArchiv(): AktionArchivZeile[] {
 			);
 			return {
 				aktion,
-				ende: aktionEnde(aktion.id)!,
+				ende: aktion.ende,
 				dabei: kinder.filter((k) => ids.includes(k.id)).map((k) => k.vorname)
 			};
 		})

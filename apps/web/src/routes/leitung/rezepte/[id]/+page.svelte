@@ -18,7 +18,7 @@
 	import RezeptKarte from '#lib/components/rezepte/RezeptKarte.svelte';
 	import SammlungWahl from '#lib/components/rezepte/SammlungWahl.svelte';
 	import { allergene } from '#lib/allergene.ts';
-	import { aktionen } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { lagerPortionen } from '#lib/demo/lagerorgaAktionen.svelte.ts';
 	import { aehnlicheRezepte, quellenLink, rezeptMenge } from '#lib/demo/rezepte.ts';
 	import {
@@ -51,7 +51,7 @@
 	const uid = $props.id();
 
 	// ---------- Personen ----------
-	const ersteLager = aktionen.find((a) => a.art === 'lager' && a.id in demo.lagerorga);
+	const ersteLager = alleAktionen().find((a) => a.art === 'lager' && a.id in demo.lagerorga);
 	const lagerZahl = ersteLager ? lagerPortionen(ersteLager.id) : 0;
 	let personen = $state(10);
 	let abgehakt = $state<number[]>([]);

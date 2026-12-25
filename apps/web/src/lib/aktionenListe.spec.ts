@@ -7,7 +7,8 @@ const aktion = (id: string, teile: Partial<AktionDetail> = {}): AktionDetail =>
 		id,
 		titel: id,
 		kurz: '',
-		zeitraum: '',
+		beginn: '2027-01-01T09:00',
+		ende: '2027-01-01T17:00',
 		ort: '',
 		fuer: '',
 		anmeldeschluss: '2027-01-01',
@@ -15,23 +16,25 @@ const aktion = (id: string, teile: Partial<AktionDetail> = {}): AktionDetail =>
 	}) as AktionDetail;
 
 const liste = [
-	aktion('Zeltlager', { ort: 'Mühlviertel', anmeldeschluss: '2027-03-31' }),
-	aktion('Ausflug', { kurz: 'Tierpark und Rätselrallye', anmeldeschluss: '2026-10-30' }),
-	aktion('Sternsingen', { anmeldeschluss: '2026-12-01' })
+	aktion('Zeltlager', {
+		beginn: '2027-07-12T09:00',
+		ort: 'Mühlviertel',
+		anmeldeschluss: '2027-03-31'
+	}),
+	aktion('Ausflug', {
+		beginn: '2026-11-07T08:30',
+		kurz: 'Tierpark und Rätselrallye',
+		anmeldeschluss: '2026-10-30'
+	}),
+	aktion('Sternsingen', { beginn: '2027-01-02T09:00', anmeldeschluss: '2026-12-01' })
 ];
 const status: Record<string, AnmeldeStatus> = {
 	Zeltlager: 'offen',
 	Ausflug: 'fast-voll',
 	Sternsingen: 'geschlossen'
 };
-const beginn: Record<string, string> = {
-	Zeltlager: '2027-07-12',
-	Ausflug: '2026-11-07',
-	Sternsingen: '2027-01-02'
-};
 const hilfe = {
 	status: (a: AktionDetail) => status[a.id],
-	beginn: (a: AktionDetail) => beginn[a.id],
 	dabei: (a: AktionDetail) => a.id === 'Ausflug'
 };
 const ids = (r: AktionDetail[]) => r.map((a) => a.id);
@@ -82,7 +85,7 @@ describe('aktionenFiltern', () => {
 		const r = aktionenFiltern(
 			viele,
 			{ ...wahl, suche: 'a12' },
-			{ ...hilfe, status: () => 'offen', beginn: () => undefined }
+			{ ...hilfe, status: () => 'offen' }
 		);
 		expect(r.length).toBeGreaterThan(0);
 		expect(performance.now() - t).toBeLessThan(500);

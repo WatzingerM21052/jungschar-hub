@@ -3,7 +3,7 @@
 	import FilterLade from '#lib/components/FilterLade.svelte';
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
-	import { aktionArchiv, aktionBeginn, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
+	import { aktionArchiv, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import {
@@ -22,14 +22,10 @@
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { datumsAbriss } from '#lib/aktionDatum.ts';
+	import { datumsAbriss, schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
-	import {
-		statusText,
-		type AnmeldeStatus,
-		aktionen,
-		type AktionDetail
-	} from '#lib/demo/aktionen.ts';
+	import { statusText, type AnmeldeStatus, type AktionDetail } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
@@ -84,14 +80,13 @@
 			(f) => f !== 'angemeldet' || demo.rolle !== 'leitung'
 		)
 	);
-	const aktuelle = $derived(aktionen.filter((a) => !aktionVorbei(a)));
+	const aktuelle = $derived(alleAktionen().filter((a) => !aktionVorbei(a)));
 	const treffer = $derived(
 		aktionenFiltern(
 			aktuelle,
 			{ suche, filter, sortierung },
 			{
 				status: (a) => aktionStatus(a, heute),
-				beginn: (a) => aktionBeginn(a.id),
 				dabei: (a) => angemeldetText(a) !== ''
 			}
 		)
@@ -208,7 +203,7 @@
 	{#each sichtbar as aktion (aktion.id)}
 		{@const status = aktionStatus(aktion, heute)}
 		{@const frei = Math.max(0, aktion.plaetze - angemeldetZahl(aktion))}
-		{@const datum = datumsAbriss(aktion.zeitraum)}
+		{@const datum = datumsAbriss(aktion)}
 		{@const dabei = angemeldetText(aktion)}
 		<li class="platz">
 			{#if form !== 'ticket'}
@@ -232,7 +227,7 @@
 					class:beendet={status === 'geschlossen'}
 					href={resolve('/aktionen/[id]', { id: aktion.id })}
 				>
-					<div class="bild"><AktionsBild id={aktion.id} /></div>
+					<div class="bild"><AktionsBild motiv={aktion.motiv} /></div>
 					<div class="inhalt">
 						<span class="status {status}"
 							><Icon name={STATUS_ICON[status]} groesse={16} />{statusText[status]}</span
@@ -258,14 +253,14 @@
 						</div>
 					</div>
 					<div class="abriss">
-						<span class="datum" aria-label={aktion.zeitraum}>
+						<span class="datum" aria-label={zeitraumText(aktion)}>
 							{#if datum.oben}<span class="klein" aria-hidden="true">{datum.oben}</span>{/if}
 							<span class="gross" aria-hidden="true">{datum.gross}</span>
 							{#if datum.unten}<span class="klein" aria-hidden="true">{datum.unten}</span>{/if}
 						</span>
 						<span class="frist"
 							>{status === 'geschlossen' ? 'Anmeldung war bis' : 'Anmeldung bis'}
-							<span class="ohne-umbruch">{aktion.anmeldeschlussText}</span></span
+							<span class="ohne-umbruch">{schlussText(aktion)}</span></span
 						>
 					</div>
 				</a>

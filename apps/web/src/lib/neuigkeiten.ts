@@ -6,6 +6,8 @@
  * Datensparsam: nur Titel und ein Link auf den Inhalt, keine Gesundheitsdaten,
  * keine Nachnamen, kein Text der Info selbst.
  */
+import { zeitraumText } from '#lib/aktionDatum.ts';
+import { aktionsBild } from './bilder';
 import { anmeldeStatus, statusText, type AktionDetail } from './demo/aktionen';
 import type { Album } from './demo/galerie';
 import { gruppenName } from './demo/gruppenNamen.svelte';
@@ -137,9 +139,10 @@ export function neuigkeitenFuer(e: {
 			id: `aktion:${a.id}`,
 			art: 'aktion',
 			titel: a.titel,
-			unter: `${a.zeitraum} · ${statusText[anmeldeStatus(a, e.heute)]}`,
+			unter: `${zeitraumText(a)} · ${statusText[anmeldeStatus(a, e.heute)]}`,
 			pfad: `/aktionen/${a.id}`,
-			zeit: a.ausgeschrieben
+			zeit: a.ausgeschrieben,
+			bild: aktionsBild(a.motiv)
 		}));
 
 	const alben: Neuigkeit[] = e.alben

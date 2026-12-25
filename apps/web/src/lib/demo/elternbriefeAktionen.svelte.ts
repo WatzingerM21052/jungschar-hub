@@ -11,7 +11,8 @@
  */
 import { neueKennung } from '../kennung';
 import { elternabendKalenderAbgleichen } from './abendKalender.svelte';
-import { aktionen, type AktionDetail } from './aktionen';
+import type { AktionDetail } from './aktionen';
+import { aktionVon } from './aktionenJetzt.svelte';
 import { eigeneKinder } from './familie.svelte';
 import { lokalIso } from './minis';
 import { packGruppen } from './lagerorga';
@@ -68,9 +69,7 @@ export const briefeDarfAnlegen = () => briefGruppenErlaubt().length > 0 && !glRe
 
 /** Die Aktion eines Briefs, falls er eine hat. */
 export const briefAktion = (b: Pick<Elternbrief, 'bezug'>): AktionDetail | undefined =>
-	b.bezug.art === 'aktion'
-		? aktionen.find((a) => a.id === (b.bezug as { id: string }).id)
-		: undefined;
+	b.bezug.art === 'aktion' ? aktionVon((b.bezug as { id: string }).id) : undefined;
 
 /** Alles, was die Platzhalter und Bausteine eines Briefs brauchen. */
 export function briefKontext(b: Pick<Elternbrief, 'gruppen' | 'bezug'>): BriefKontext {
@@ -132,7 +131,7 @@ export function briefAnlegen(
 	const p = ichPerson();
 	if (!p || !briefDarfSchreiben({ gruppen }) || (gruppen !== 'alle' && !gruppen.length))
 		return null;
-	const aktion = bezug.art === 'aktion' ? aktionen.find((a) => a.id === bezug.id) : undefined;
+	const aktion = bezug.art === 'aktion' ? aktionVon(bezug.id) : undefined;
 	if (bezug.art === 'aktion' && !aktion) return null;
 	if (bezug.art === 'elternabend' && !demo.elternabende.some((a) => a.id === bezug.id)) return null;
 	const id = neueKennung('b');

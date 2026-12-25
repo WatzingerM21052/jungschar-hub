@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import RitualWahl from '#lib/components/rituale/RitualWahl.svelte';
-import { aktionen } from '#lib/demo/aktionen.ts';
+import { startAktionen } from '#lib/demo/aktionen.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
@@ -12,9 +12,9 @@ import AktionDetail from '../+page.svelte';
 vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
 
 /* Block E1 (19.12.): Lagerprogramm an der Lager-Aktion. */
-const lager = aktionen.find((a) => a.id === 'lager-2027')!;
+const lager = startAktionen.find((a) => a.id === 'lager-2027')!;
 const zeigen = () =>
-	render(Programm, { data: { aktion: lager }, params: { id: lager.id } } as never);
+	render(Programm, { data: { id: lager.id }, params: { id: lager.id } } as never);
 
 beforeEach(() => {
 	demoZuruecksetzen();
@@ -168,12 +168,12 @@ describe('Block E1: Lagerprogramm', () => {
 
 	it('Aktionsseite: Karte zum Lagerprogramm nur für die Leitung', async () => {
 		anmelden('leitung');
-		const { unmount } = await render(AktionDetail, { data: { aktion: lager } } as never);
+		const { unmount } = await render(AktionDetail, { data: { id: lager.id } } as never);
 		await expect.element(page.getByRole('link', { name: /Lagerprogramm/ })).toBeVisible();
 		await expect.element(page.getByRole('link', { name: /Lager-Organisation/ })).toBeVisible();
 		unmount();
 		anmelden('eltern');
-		await render(AktionDetail, { data: { aktion: lager } } as never);
+		await render(AktionDetail, { data: { id: lager.id } } as never);
 		expect(document.querySelector('.lager-karte')).toBeNull();
 	});
 });

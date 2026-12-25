@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { aktionen } from '#lib/demo/aktionen.ts';
+import { startAktionen } from '#lib/demo/aktionen.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Seite from './+page.svelte';
@@ -16,7 +16,7 @@ import Seite from './+page.svelte';
  * Prüffenster offen und hat keine Anmeldung in den Startterminen; der
  * Herbstausflug ist ab 31.10. beendet und zeigt dann keinen Knopf mehr.
  */
-const lager = aktionen.find((a) => a.id === 'lager-2027')!;
+const lager = startAktionen.find((a) => a.id === 'lager-2027')!;
 const knopf = () => page.getByRole('button', { name: /anmelden$|auf die Warteliste$/ });
 /** Text des Knopfs ohne Leerzeichen am Rand. */
 async function knopfText() {
@@ -30,7 +30,7 @@ describe('Aktionen-Detail: Anmelden für eigene Kinder', () => {
 	it('Katrin mit altem Kinder-Filter Lena (Familie Berger): Knopf für Ben, Link zur Liste', async () => {
 		demo.kind = 'k-lena';
 		anmelden('leitung');
-		await render(Seite, { data: { aktion: lager } } as never);
+		await render(Seite, { data: { id: lager.id } } as never);
 		await expect
 			.element(page.getByRole('link', { name: /Anmeldeliste im Leitungsraum/ }))
 			.toBeVisible();
@@ -39,7 +39,7 @@ describe('Aktionen-Detail: Anmelden für eigene Kinder', () => {
 
 	it('Theresa (ohne Eltern-Konto): nur der Link, kein Anmelde-Knopf', async () => {
 		anmelden('verantwortlich');
-		await render(Seite, { data: { aktion: lager } } as never);
+		await render(Seite, { data: { id: lager.id } } as never);
 		await expect
 			.element(page.getByRole('link', { name: /Anmeldeliste im Leitungsraum/ }))
 			.toBeVisible();
@@ -49,7 +49,7 @@ describe('Aktionen-Detail: Anmelden für eigene Kinder', () => {
 	it('Familie Berger mit Filter Jonas: Auswahl vorbelegt mit Jonas', async () => {
 		anmelden('eltern');
 		demo.kind = 'k-jonas';
-		await render(Seite, { data: { aktion: lager } } as never);
+		await render(Seite, { data: { id: lager.id } } as never);
 		expect(await knopfText()).toMatch(/^Jonas (anmelden|auf die Warteliste)$/);
 	});
 });

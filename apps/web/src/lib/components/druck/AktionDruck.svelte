@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 	import { asset } from '$app/paths';
 	import { aktionsBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -11,7 +12,7 @@
 		vorbei,
 		bunt
 	}: { aktion: AktionDetail; vorbei: boolean; bunt: boolean } = $props();
-	const bild = $derived(asset(aktionsBild(a.id)));
+	const bild = $derived(asset(aktionsBild(a.motiv)));
 </script>
 
 <svelte:head>
@@ -20,7 +21,7 @@
 
 <DruckBlatt art={a.art === 'lager' ? 'Lager' : 'Aktion'} {bunt}>
 	{#if bunt}<img class="titelbild" src={bild} alt="" />{/if}
-	<p class="wann" class:ohne-bild={!bunt}>{a.zeitraum}</p>
+	<p class="wann" class:ohne-bild={!bunt}>{zeitraumText(a)}</p>
 	<h1>{a.titel}</h1>
 	<p class="worum">{a.beschreibung}</p>
 	<dl class="eckdaten">
@@ -60,7 +61,7 @@
 	</div>
 	{#if !vorbei}
 		<p class="achtung anmelden">
-			<b>Anmeldung bis {a.anmeldeschlussText}</b> im Jungschar-Hub oder bei der Gruppenleitung.
+			<b>Anmeldung bis {schlussText(a)}</b> im Jungschar-Hub oder bei der Gruppenleitung.
 		</p>
 	{/if}
 </DruckBlatt>

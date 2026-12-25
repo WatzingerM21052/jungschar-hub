@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import { asset, resolve } from '$app/paths';
+	import { aktionVon } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import { albumBild } from '#lib/bilder.ts';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
@@ -69,7 +70,9 @@
 									{:else if n.art === 'aktion'}
 										<span class="streifen links" aria-hidden="true"></span>
 										<span class="streifen rechts" aria-hidden="true"></span>
-										<span class="plakat-bild"><AktionsBild id={idOhneArt(n)} form="klein" /></span>
+										<span class="plakat-bild"
+											><AktionsBild motiv={aktionVon(idOhneArt(n))?.motiv} form="klein" /></span
+										>
 										<strong class="titel">{n.titel}</strong>
 										<span class="fuss">{n.unter}</span>
 									{:else}

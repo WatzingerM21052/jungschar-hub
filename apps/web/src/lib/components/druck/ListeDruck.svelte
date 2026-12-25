@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { zeitraumText } from '#lib/aktionDatum.ts';
 	import type { AktionDetail } from '#lib/demo/aktionen.ts';
 	import type { Anmeldung } from '#lib/demo/anmeldungen.ts';
 	import DruckBlatt from './DruckBlatt.svelte';
@@ -33,7 +34,7 @@
 
 <DruckBlatt art="Teilnehmerliste" {bunt}>
 	<h1>{a.titel}</h1>
-	<p class="unter">{a.zeitraum} · {fix.length} von {a.plaetze} Plätzen</p>
+	<p class="unter">{zeitraumText(a)} · {fix.length} von {a.plaetze} Plätzen</p>
 	<table>
 		<thead>
 			<tr>

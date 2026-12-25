@@ -3,7 +3,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import Anmeldeleitstand from '#lib/components/leitung/Anmeldeleitstand.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { aktionen } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 </script>
 
@@ -16,7 +16,7 @@
 	untertitel="Wer kommt mit, und was muss die Küche wissen?"
 />
 <KuecheReiter aktuell="anmeldungen" />
-{#if aktionen.length > 0}
+{#if alleAktionen().length > 0}
 	<Anmeldeleitstand />
 {:else}
 	<Leer
