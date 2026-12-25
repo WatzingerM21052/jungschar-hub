@@ -9,6 +9,7 @@
  * eines vergebenen Gewands, zieht die Größe beim Mini mit. Rückgängig nimmt
  * beides zurück.
  */
+import { neueKennung } from '../kennung';
 import { gewandNormal, istGewandGroesse } from '../minis/gewand';
 import {
 	freieGewaender,
@@ -19,7 +20,7 @@ import {
 } from '../minis/sakristei';
 import { alleMinis, darfPlanFuehren, jetztLokal } from './minisAktionen.svelte';
 import { gewandSetzen } from './minisGewand.svelte';
-import { demo, neueId, type Umkehr } from './zustand.svelte';
+import { demo, type Umkehr } from './zustand.svelte';
 
 const finden = (id: string) => demo.minisGewaender.find((g) => g.id === id);
 const kopie = (g: Gewand): Gewand => ({ ...g });
@@ -51,7 +52,7 @@ const gueltig = (e: GewandEingabe, ausser?: string) =>
 
 export function gewandAnlegen(e: GewandEingabe): { id: string; umkehr: Umkehr } | null {
 	if (!darfPlanFuehren() || !gueltig(e)) return null;
-	const id = neueId('gw');
+	const id = neueKennung('gw');
 	demo.minisGewaender.push({
 		id,
 		nummer: e.nummer,

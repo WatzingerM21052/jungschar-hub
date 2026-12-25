@@ -9,8 +9,7 @@
 	import { eigeneGruppen, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { familie, gruppenText } from '#lib/demo/familie.svelte.ts';
-	import { ansichtVon, konten } from '#lib/demo/konten.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { meinKonto } from '#lib/demo/meinKonto.svelte.ts';
 	import type { ProfilDaten, ProfilZeile } from '#lib/profil.ts';
 
 	/*
@@ -20,7 +19,7 @@
 	 * 30.11. (Nr. 7) weg: Dieselben Ziele stehen schon im Menü. Die Form wählt
 	 * das Design `profil` (13.12.); berechnet wird hier, angezeigt in der Form.
 	 */
-	const konto = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)]);
+	const konto = $derived(meinKonto());
 	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (#79), wie die Navigation.
 	const rolle = $derived(navRolle());
 	const sicht = $derived(kontoSicht());

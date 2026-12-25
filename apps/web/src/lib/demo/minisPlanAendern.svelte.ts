@@ -14,6 +14,7 @@
  * - Die Umkehr greift nur, solange der Plan seither unverändert ist, und
  *   sagt sonst, warum es nicht mehr geht.
  */
+import { neueKennung } from '../kennung';
 import { tagMonat } from '../minis/abschied';
 import {
 	ersatzMeldungen,
@@ -34,7 +35,6 @@ import {
 	kennungenFuerKind,
 	melden as glockeMelden,
 	meldungenEntfernen,
-	neueId,
 	type Umkehr
 } from './zustand.svelte';
 
@@ -133,7 +133,7 @@ function mitUmkehr(aendern: (lauf: Lauf) => boolean): Umkehr | null {
 
 function glocke(lauf: Lauf, text: string, an: string[]) {
 	if (an.length === 0) return;
-	const id = `minisplan-geaendert:${neueId('glocke')}`;
+	const id = `minisplan-geaendert:${neueKennung('glocke')}`;
 	glockeMelden({ id, art: 'minis', text, pfad: '/minis', an });
 	lauf.glocken.push(id);
 }

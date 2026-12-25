@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { meineLeiste } from '#lib/demo/menue.svelte.ts';
 	import { PFARRE_KURZ } from '#lib/ort.ts';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -6,18 +7,14 @@
 	import Icon from './Icon.svelte';
 	import KlappPfeil from './KlappPfeil.svelte';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
-	import { ich } from '#lib/demo/auswahl.svelte.ts';
-	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
-	import { ansichtVon, konten } from '#lib/demo/konten.ts';
+	import { meinKonto } from '#lib/demo/meinKonto.svelte.ts';
 	import { darfPlanFuehren } from '#lib/demo/minisAktionen.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import {
 		eintragAktiv,
 		istAktiv,
 		kategorieAktiv,
 		navPfad,
 		ohneBasis,
-		pcKategorien,
 		uebersichtPfade,
 		type NavEintrag,
 		type PcKategorie
@@ -29,7 +26,6 @@
 		leiste,
 		modusSetzen
 	} from '#lib/shell/leiste.svelte.ts';
-	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 
 	/*
 	 * PC-Seitenleiste (Rework P3, Spez. §3.2): offen (272 px) mit einklappbaren
@@ -43,17 +39,9 @@
 	);
 	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (#79): So bleibt die
 	// Navigation beim Wechsel zwischen Leitungsraum und „Meine Kinder“ stabil.
-	const rolle = $derived(navRolle());
-	const sicht = $derived(kontoSicht());
-	const bloecke = $derived(
-		pcKategorien(
-			rolle,
-			rolle === 'leitung' && !!sicht.elternKonto,
-			rolle === 'leitung' && sicht.leitung ? leitungsWerkzeuge(ich()) : []
-		)
-	);
+	const bloecke = $derived(meineLeiste());
 	const kompakt = $derived(leiste.modus === 'kompakt');
-	const startPfad = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].start);
+	const startPfad = $derived(meinKonto().start);
 
 	/*
 	 * Von selbst ist nur die Kategorie der aktuellen Seite offen (User 24.12.).

@@ -1,24 +1,14 @@
 <script lang="ts">
+	import { meinMenue } from '#lib/demo/menue.svelte.ts';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { ich } from '#lib/demo/auswahl.svelte.ts';
-	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
-	import { menueNavigation, uebersichtPfade, type MenueKategorie } from '#lib/navigation.ts';
-	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
+	import { uebersichtPfade, type MenueKategorie } from '#lib/navigation.ts';
 
 	// Nach Hauptrolle und Konto, nie nach der wirkenden Rolle (GL zugleich Elternteil, #79).
 	// Leitungsrechte nur mit echter Leitungsperson: Bei Eltern- und Jugendkonten
 	// steht `demo.ichId` weiter auf der Standardperson.
-	const rolle = $derived(navRolle());
-	const sicht = $derived(kontoSicht());
-	const kategorien = $derived(
-		menueNavigation(
-			rolle,
-			rolle === 'leitung' && !!sicht.elternKonto,
-			rolle === 'leitung' && sicht.leitung ? leitungsWerkzeuge(ich()) : []
-		)
-	);
+	const kategorien = $derived(meinMenue());
 
 	/*
 	 * Rework P3: Die Kategorietitel führen zur Übersicht der Kategorie, außer

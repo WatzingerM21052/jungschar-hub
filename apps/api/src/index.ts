@@ -7,11 +7,13 @@ import { einladung, leitung } from './einladungen';
 import { einrichtung } from './einrichtung';
 import { kinder } from './kinder';
 import { neuesPasswort } from './neues-passwort';
+import { BETRIEB, istVerwaltung, rollenVon } from './rollen';
 import {
 	formFehler,
 	HOECHSTENS_ZEICHEN_JE_ANFRAGE,
 	leeren,
 	lesen,
+	NUR_INHALTE,
 	schreiben,
 	type Aenderung
 } from './testraum';
@@ -89,13 +91,25 @@ app.route('/api/kinder', kinder);
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);
 
+/** Inhalte des echten Betriebs (Entscheidung 0015): nur wer ohnehin alles sehen und ändern darf. */
+app.use('/api/inhalte', async (c, next) => {
+	const zugang = await zugangAus(c);
+	if (!zugang) return c.json({ fehler: 'ausgeloggt' }, 401);
+	if (zugang.raum !== BETRIEB || zugang.testkonto || !zugang.stark)
+		return c.json({ fehler: 'kein-zutritt' }, 403);
+	if (!istVerwaltung(await rollenVon(c.env.DB, zugang.id)))
+		return c.json({ fehler: 'kein-zutritt' }, 403);
+	c.set('raum', zugang.raum);
+	return next();
+});
+
 const alsJson = (text: string, status = 200) =>
 	new Response(text, {
 		status,
 		headers: { 'Content-Type': 'application/json; charset=utf-8' }
 	});
 
-app.get('/api/testraum', async (c) => {
+app.on('GET', ['/api/testraum', '/api/inhalte'], async (c) => {
 	const seit = Number(c.req.query('seit') ?? 0);
 	if (!Number.isSafeInteger(seit) || seit < 0) return c.json({ fehler: 'seit ungültig' }, 400);
 	const s = c.req.query('nachSammlung');
@@ -103,8 +117,9 @@ app.get('/api/testraum', async (c) => {
 	return alsJson(await lesen(c.env.DB, c.get('raum'), seit, s && id ? { s, id } : null));
 });
 
-app.post(
-	'/api/testraum',
+app.on(
+	'POST',
+	['/api/testraum', '/api/inhalte'],
 	bodyLimit({
 		maxSize: HOECHSTENS_ZEICHEN_JE_ANFRAGE * 2,
 		onError: (c) => c.json({ fehler: 'Anfrage zu groß' }, 413)
@@ -112,7 +127,10 @@ app.post(
 	async (c) => {
 		const daten = await c.req.json<{ epoche?: unknown; aenderungen?: unknown }>().catch(() => null);
 		if (!daten || !Number.isSafeInteger(daten.epoche)) return c.json({ fehler: 'ungültig' }, 400);
-		const fehler = formFehler(daten.aenderungen);
+		const fehler = formFehler(
+			daten.aenderungen,
+			c.get('raum') === BETRIEB ? NUR_INHALTE : undefined
+		);
 		if (fehler) return c.json({ fehler }, 400);
 		const e = await schreiben(
 			c.env.DB,

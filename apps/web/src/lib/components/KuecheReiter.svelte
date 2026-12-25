@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import SeitenReiter, { type Reiter } from '#lib/components/SeitenReiter.svelte';
 
 	/*
@@ -27,4 +28,6 @@
 	];
 </script>
 
-<SeitenReiter {seiten} {aktuell} bezeichnung="Anmeldungen und Küche" />
+{#if routeOffen('/leitung/aktionen')}
+	<SeitenReiter {seiten} {aktuell} bezeichnung="Anmeldungen und Küche" />
+{/if}

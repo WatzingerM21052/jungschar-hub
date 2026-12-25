@@ -12,6 +12,7 @@ import { VERFAHREN } from '../../../api/src/konto';
 import { readdirSync } from 'node:fs';
 import { startGruppenstunden } from '#lib/demo/gruppenstunden.ts';
 import { startRituale } from '#lib/demo/rituale.ts';
+import { START_REZEPTE, START_SAMMLUNGEN } from '#lib/demo/rezepte.ts';
 import { startSpielgeschichten } from '#lib/demo/spielgeschichten.ts';
 import { startKinder, startKonten, startPersonen } from '#lib/demo/verwaltung.ts';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
@@ -790,9 +791,10 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await b.getByRole('button', { name: 'Notfallkarte: Ida Echt' }).click();
 	await expect(b.getByRole('dialog')).toContainText('Erdnüsse');
 	expect(await blicke()).toBe(1);
-	// Eingeladene Konten sehen keine Seite mit Testpersonen (Entscheidung 0014).
+	// Der alte Weg führt zu den echten Kindern, nie zu Testpersonen (Entscheidung 0015).
 	await b.goto('/leitung/gruppe');
-	await expect(b.getByRole('heading', { level: 1 })).toHaveText('Hallo, Gabi!');
+	await expect(b).toHaveURL(/\/konto\/gruppen$/);
+	await expect(b.getByRole('listitem').filter({ hasText: 'Max Echt' })).toBeVisible();
 
 	await c.addInitScript(
 		([k]) => sessionStorage.setItem(k, JSON.stringify('leitung')),
@@ -885,7 +887,7 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 		for (const modus of ['dunkel', 'hell']) {
 			await p.evaluate((m) => localStorage.setItem('jh.modus', m), modus);
 			await p.reload();
-			await expect(p.getByText(/^Noch läuft alles zum Testen/)).toBeVisible();
+			await expect(p.getByRole('main').getByText('Ida').first()).toBeVisible();
 			const { violations } = await new AxeBuilder({ page: p })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 				.exclude('.profilbild')
@@ -1099,6 +1101,31 @@ const alleSeiten = () =>
 		.map((d) => `/${d.slice(0, -'+page.svelte'.length).replace(/\/$/, '')}`)
 		.sort();
 
+/** Füllt die Einrichtung des ersten Admins aus, bis nur noch „Admin-Konto anlegen“ fehlt. */
+async function erstenAdminAusfuellen(page: Page, welt: Welt, zeichen: string) {
+	const code = zeichen.repeat(43);
+	await welt.db
+		.prepare('INSERT INTO einrichtung (pruefwert, bis) VALUES (?1, ?2)')
+		.bind(await einrichtungsWert(code), Date.now() + 60 * 60_000)
+		.run();
+	await page.goto(`/einrichten#${code}`);
+	const ausloggen = page.getByRole('button', { name: 'Ausloggen und weiter' });
+	const name = page.getByLabel('Dein Name');
+	await expect(ausloggen.or(name)).toBeVisible({ timeout: 20_000 });
+	if (await ausloggen.isVisible()) await ausloggen.click();
+	await name.fill('Chef');
+	await page.getByLabel('E-Mail').fill('chef@example.org');
+	await page.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await page.getByLabel('Passwort wiederholen').fill(PASSWORT);
+}
+/** Als hätte sich der Admin mit Passkey eingeloggt. */
+const starkMachen = (welt: Welt) =>
+	welt.db
+		.prepare(
+			"UPDATE sitzungen SET stark = 1 WHERE zugang = (SELECT id FROM zugaenge WHERE email = 'chef@example.org')"
+		)
+		.run();
+
 test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({ welt }) => {
 	test.setTimeout(300_000);
 	const { page } = await welt.geraet(0);
@@ -1106,7 +1133,9 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 	await verbunden(page);
 	const stand = () =>
 		welt.db
-			.prepare('SELECT count(*) AS n, sum(geloescht) AS weg, max(stand) AS stand FROM saetze')
+			.prepare(
+				"SELECT count(*) AS n, sum(geloescht) AS weg, max(stand) AS stand FROM saetze WHERE raum = 'testdaten'"
+			)
 			.first();
 	const vorher = await stand();
 	// Ein zweiter Tab bleibt mit den geladenen Testdaten offen.
@@ -1114,17 +1143,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 	await tab.goto('/spiele');
 	await expect(tab.getByRole('heading', { level: 1 })).toBeVisible();
 
-	const code = 'f'.repeat(43);
-	await welt.db
-		.prepare('INSERT INTO einrichtung (pruefwert, bis) VALUES (?1, ?2)')
-		.bind(await einrichtungsWert(code), Date.now() + 60 * 60_000)
-		.run();
-	await page.goto(`/einrichten#${code}`);
-	await page.getByRole('button', { name: 'Ausloggen und weiter' }).click();
-	await page.getByLabel('Dein Name').fill('Chef');
-	await page.getByLabel('E-Mail').fill('chef@example.org');
-	await page.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
-	await page.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await erstenAdminAusfuellen(page, welt, 'f');
 	const testraum: string[] = [];
 	page.context().on('request', (r) => {
 		if (r.url().includes('/api/testraum')) testraum.push(`${r.method()} ${r.url()}`);
@@ -1135,38 +1154,55 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 	});
 	await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
 	// Der andere Tab lädt von selbst neu und zeigt das echte Konto.
-	await expect(tab.getByRole('button', { name: 'Spiel anlegen' })).toHaveCount(0, {
+	await expect(tab.getByRole('button', { name: 'Was heißt „Testdaten“?' })).toHaveCount(0, {
 		timeout: 20_000
 	});
 	await tab.close();
+	await starkMachen(welt);
 
-	// Jede Seite: erlaubt und ohne Testperson, oder zurück zum Start.
+	// Jede Seite geht auf, ohne Testdaten. Was noch nicht speichert, sagt es.
 	const namen = [...startPersonen, ...startKonten, ...startKinder]
 		.map((p) => ('name' in p ? p.name : `${p.vorname} ${p.nachname}`))
 		.filter((n) => n.includes(' '));
 	expect(namen.length).toBeGreaterThan(10);
+	const NIE_ZEIGEN = [
+		...namen,
+		'Testdaten',
+		'Testversion',
+		'Ansicht wechseln',
+		'Da ist etwas schiefgelaufen'
+	];
+	NIE_ZEIGEN.push('Gruppe Füchse', 'Gruppe Wichtel', 'Jungscharlager 2027', 'Christmette');
+	// Auf Seiten, die der Server schon ganz speichert, auch keine Vertröstungen mehr.
+	const NUR_UNFERTIG = ['zum Testen', 'Protokoll-Archiv'];
 	const BEISPIEL: Record<string, string> = {
 		'/spiele/[id]': '/spiele/pinguinspiel',
 		'/gruppenstunden/[id]': `/gruppenstunden/${startGruppenstunden[0].id}`,
 		'/spielgeschichten/[id]': `/spielgeschichten/${startSpielgeschichten[0].id}`,
-		'/rituale/[id]': `/rituale/${startRituale[0].id}`
+		'/rituale/[id]': `/rituale/${startRituale[0].id}`,
+		'/leitung/rezepte/[id]': `/leitung/rezepte/${START_REZEPTE[0].id}`,
+		'/leitung/rezepte/sammlungen/[id]': `/leitung/rezepte/sammlungen/${START_SAMMLUNGEN[0].id}`
 	};
 	const befunde: string[] = [];
-	const offen: string[] = [];
+	const fertig: string[] = [];
 	const pruefen = async (p: Page, seite: string) => {
 		await p.evaluate(() => sessionStorage.setItem('jungschar-hub:anmeldung', '"leitung"'));
-		await p.goto(BEISPIEL[seite] ?? seite.replace(/\[[^\]]+\]/g, 'x'));
-		const kopf = p.getByRole('heading', { level: 1 }).first();
+		const adresse = BEISPIEL[seite] ?? seite.replace(/\[[^\]]+\]/g, 'x');
+		await p.goto(adresse);
+		const kopf = p
+			.getByRole('heading', { level: 1 })
+			.or(p.locator('main .leer[role=status]'))
+			.or(p.getByText('Diesen Verlauf kannst du nicht sehen.'))
+			.first();
 		await kopf.waitFor({ timeout: 20_000 }).catch(async () => {
 			const da = (await p.locator('body').innerText()).slice(0, 300);
 			throw new Error(`${seite} ohne Überschrift (${p.url()}): ${da}`);
 		});
-		const pfad = new URL(p.url()).pathname;
-		if (pfad !== '/' || seite === '/') offen.push(seite);
+		const marke = await p.getByText(/^(Speichert noch nicht\.|Noch nicht verfügbar)$/).count();
+		if (!marke && new URL(p.url()).pathname === adresse) fertig.push(seite);
 		const text = await p.locator('body').innerText();
-		for (const n of namen) if (text.includes(n)) befunde.push(`${seite}: ${n}`);
-		for (const n of ['Bearbeiten', 'Einplanen', 'Spiel anlegen'])
-			if (await p.getByRole('button', { name: n }).count()) befunde.push(`${seite}: ${n}`);
+		const verboten = marke ? NIE_ZEIGEN : [...NIE_ZEIGEN, ...NUR_UNFERTIG];
+		for (const n of verboten) if (text.includes(n)) befunde.push(`${seite}: ${n}`);
 	};
 	// Vier Tabs nebeneinander, sonst dauert es Minuten.
 	const reihe = [...alleSeiten()];
@@ -1180,23 +1216,37 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		})
 	);
 	expect(befunde).toEqual([]);
-	expect(offen.sort()).toEqual([
+	expect(fertig.sort()).toEqual([
 		'/',
+		'/aktionen',
+		'/aktivitaeten',
 		'/anleitung',
 		'/datenschutz',
 		'/einladung',
 		'/einrichten',
 		'/einstellungen',
+		'/entdecken',
 		'/gruppenstunden',
 		'/gruppenstunden/[id]',
 		'/hilfe',
 		'/impressum',
+		'/kalender',
 		'/konto',
 		'/konto/einladen',
 		'/konto/gruppen',
 		'/konto/kinder',
+		'/leitung',
+		'/leitung/aufgaben',
+		'/leitung/rezepte',
+		'/leitung/rezepte/[id]',
+		'/leitung/rezepte/sammlungen',
+		'/leitung/rezepte/sammlungen/[id]',
+		'/leitung/werkzeuge',
+		'/mehr',
 		'/neues-passwort',
 		'/nutzungsbedingungen',
+		'/organisation',
+		'/profil',
 		'/rituale',
 		'/rituale/[id]',
 		'/spiele',
@@ -1207,15 +1257,73 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 	expect(testraum).toEqual([]);
 
 	// Zurück zum Testkonto: Alles ist noch da, nichts wurde gelöscht oder geändert.
-	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'Hallo, Chef!' })).toBeVisible();
+	await page.goto('/einstellungen#geraet');
 	await Promise.all([
 		page.waitForEvent('load'),
-		page.getByRole('button', { name: 'Ausloggen' }).click()
+		page.getByRole('button', { name: 'Ausloggen', exact: true }).click()
 	]);
-	await expect(page.getByRole('heading', { name: 'Hallo, Chef!' })).toHaveCount(0);
 	await verbinden(page);
 	await verbunden(page);
 	expect(await stand()).toEqual(vorher);
 	expect(testraum.filter((x) => x.startsWith('POST'))).toEqual([]);
+});
+
+test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweiten Gerät an', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const { page } = await welt.geraet(0);
+	await erstenAdminAusfuellen(page, welt, 'g');
+	await page.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(page.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	// Nur mit Passwort: normale App, aber noch ohne Leitungsrechte.
+	await page.goto('/');
+	await expect(page.getByText(/^Deine Leitungsrechte gelten erst/)).toBeVisible();
+	await starkMachen(welt);
+	await welt.db
+		.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-echt', 'betrieb', 'Sonnenkinder', '', 1)"
+		)
+		.run();
+
+	await page.goto('/leitung');
+	await expect(page.getByRole('heading', { name: 'Leitungsraum' })).toBeVisible();
+	await page.goto('/kalender?neu');
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Titel').fill('Erste echte Stunde');
+	await dialog.getByLabel('Datum').fill('2026-12-18');
+	await dialog.getByLabel('Beginn').fill('16:00');
+	await dialog.getByRole('combobox', { name: 'Ort' }).fill('Pfarrheim');
+	await dialog.getByRole('button', { name: 'Termin speichern' }).click();
+	await expect(page.getByText('Erste echte Stunde').first()).toBeVisible();
+	await expect.poll(() => zahl(welt.db, 'Erste echte Stunde')).toBeGreaterThan(0);
+	await spielAnlegen(page, 'Echtes Zwinkerspiel');
+	await expect.poll(() => zahl(welt.db, 'Echtes Zwinkerspiel')).toBeGreaterThan(0);
+	await page.goto('/einstellungen#geraet');
+	await verbunden(page);
+	await expect(page.getByRole('button', { name: 'Testdaten zurücksetzen' })).toHaveCount(0);
+	await page.goto('/kalender');
+	await expect(page.getByText('Erste echte Stunde').first()).toBeVisible();
+
+	const { page: zweites } = await welt.geraet(1);
+	await zweites.goto('/einloggen');
+	await zweites.getByLabel('E-Mail').fill('chef@example.org');
+	await zweites.getByLabel('Passwort').fill(PASSWORT);
+	await zweites.getByRole('button', { name: 'Einloggen', exact: true }).click();
+	await expect(zweites.getByText(/^Deine Leitungsrechte gelten erst/)).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await zweites.goto('/kalender');
+	await expect(zweites.getByText('Erste echte Stunde').first()).toBeVisible();
+	await zweites.goto('/spiele');
+	await expect(spiel(zweites, 'Echtes Zwinkerspiel')).toBeVisible();
+	expect(
+		await welt.db
+			.prepare('SELECT DISTINCT raum FROM saetze')
+			.all()
+			.then((x) => x.results)
+	).toEqual([{ raum: 'betrieb' }]);
 });

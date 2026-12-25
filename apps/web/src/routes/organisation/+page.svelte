@@ -1,23 +1,22 @@
 <script lang="ts">
+	import { kinderAnzahl } from '#lib/demo/leitungsraum.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
+	import { meineKategorie } from '#lib/demo/menue.svelte.ts';
 	import { resolve } from '$app/paths';
 	import Leer from '#lib/components/Leer.svelte';
 	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import { aktionen } from '#lib/demo/aktionen.ts';
-	import { ich, kinderDerGruppe, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
+	import { kinderDerGruppe, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { verwaltungAnfragenAnzahl } from '#lib/demo/verwaltungAktionen.svelte.ts';
-	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
-	import { ansichtVon, konten } from '#lib/demo/konten.ts';
+	import { meinKonto } from '#lib/demo/meinKonto.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { offeneAnmeldungen } from '#lib/leitung.ts';
 	import { minisErledigen } from '#lib/demo/minisErledigen.svelte.ts';
 	import { minisStand } from '#lib/minis/leitung.ts';
-	import { pcKategorien } from '#lib/navigation.ts';
-	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 
 	/*
 	 * Kategorieübersicht „Organisation“ (Rework P3, Spez. §5): je Leitungswerkzeug
@@ -26,20 +25,14 @@
 	 * Werkzeug gibt es keine Karten. Die Vorschauen nutzen dieselben Zähler wie
 	 * die Bereichskarten im Leitungsraum, ohne neue Fachlogik.
 	 */
-	const rolle = $derived(navRolle());
-	const sicht = $derived(kontoSicht());
-	const kategorie = $derived(
-		pcKategorien(
-			rolle,
-			rolle === 'leitung' && !!sicht.elternKonto,
-			rolle === 'leitung' && sicht.leitung ? leitungsWerkzeuge(ich()) : []
-		).find((b) => b.art === 'kategorie' && b.id === 'organisation')
-	);
-	const start = $derived(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].start);
+	const kategorie = $derived(meineKategorie('organisation'));
+	const start = $derived(meinKonto().start);
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const vorschau = $derived.by((): Record<string, string> => {
-		if (kategorie?.art !== 'kategorie') return {};
+		if (!kategorie) return {};
+		// Offene Anfragen kennt bei echten Konten nur die Seite „Einladen“, also hier keine Zahl.
+		if (geraet.echt) return { gruppe: mehrzahl(kinderAnzahl(), 'Kind', 'Kinder') };
 		const kinder = sichtbareGruppen().reduce((s, g) => s + kinderDerGruppe(g.id).length, 0);
 		// Dieselbe Zahl wie die Verwaltungskarte im Leitungsraum (Fix-Runde 1, I1).
 		const anfragen = verwaltungAnfragenAnzahl(heute);
@@ -59,7 +52,7 @@
 
 <SeitenKopf titel="Organisation" untertitel="Werkzeuge für die Leitung." />
 
-{#if kategorie?.art === 'kategorie'}
+{#if kategorie}
 	<UebersichtKarten eintraege={kategorie.eintraege} {vorschau} />
 {:else}
 	<Leer

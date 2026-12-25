@@ -52,7 +52,7 @@ const kurz = (t: unknown, max: number) =>
 const heute = () => demoStichtag(tagSchluessel(new Date()));
 
 /** Neue ID aus dem Namen („Linsen-Dal“ → „linsen-dal“), eindeutig in der Sammlung. */
-function neueId(name: string): string {
+function neueKennung(name: string): string {
 	const basis = slug(name, 'rezept');
 	return eindeutig(basis, (id) => RESERVIERT.includes(id) || demo.rezepte.some((r) => r.id === id));
 }
@@ -158,7 +158,7 @@ export function rezeptSpeichern(e: RezeptEntwurf): { id: string; umkehr: Umkehr 
 		};
 	}
 	if (demo.rezepte.length >= REZEPT_MAX.rezepte) return null;
-	const id = neueId(sauber.name);
+	const id = neueKennung(sauber.name);
 	demo.rezepte.push({ ...sauber, id, geaendert: heute() });
 	return {
 		id,
@@ -213,7 +213,7 @@ export function rezepteImportieren(
 		if (demo.rezepte.length >= REZEPT_MAX.rezepte) break;
 		const sauber = rezeptSaeubern(e);
 		if (!sauber) continue;
-		const id = neueId(sauber.name);
+		const id = neueKennung(sauber.name);
 		demo.rezepte.push({ ...sauber, id, geaendert: heute() });
 		ids.push(id);
 	}

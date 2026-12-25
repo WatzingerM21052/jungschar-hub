@@ -63,7 +63,7 @@
 			id: 'listen',
 			titel: 'Listen und Seiten',
 			icon: 'list-checks',
-			stand: `Karten ${kartenbilder() ? 'mit' : 'ohne'} Bild${geraet.echt ? '' : angepasst ? `, ${angepasst} eigene Designs` : ', Designs im Standard'}`
+			stand: `Karten ${kartenbilder() ? 'mit' : 'ohne'} Bild${angepasst ? `, ${angepasst} eigene Designs` : ', Designs im Standard'}`
 		},
 		{
 			id: 'benachrichtigungen',
@@ -92,9 +92,7 @@
 		? 'Wie die App auf diesem Gerät aussieht.'
 		: 'Woran dich die App erinnert und wie sie aussieht.'}
 />
-{#if !geraet.echt}
-	<div class={['wege', { drin: gewaehlt }]}><ProfilSeitenWege aktuell="einstellungen" /></div>
-{/if}
+<div class={['wege', { drin: gewaehlt }]}><ProfilSeitenWege aktuell="einstellungen" /></div>
 
 <div class={['einstellungen', { drin: gewaehlt }]}>
 	<nav aria-label="Bereiche der Einstellungen">

@@ -9,6 +9,7 @@
  * gespeichert in `demo.elternabendZusagen`. Familien antworten in der App bis
  * zum Tag des Abends; die Leitung trägt Antworten vom Papier ein.
  */
+import { neueKennung } from '../kennung';
 import { elternabendKalenderAbgleichen } from './abendKalender.svelte';
 import {
 	briefAnlegen,
@@ -19,7 +20,7 @@ import {
 	empfaengerGruppen
 } from './elternbriefeAktionen.svelte';
 import { lokalIso } from './minis';
-import { demo, demoJetzt, familienKonto, neueId } from './zustand.svelte';
+import { demo, demoJetzt, familienKonto } from './zustand.svelte';
 import { tagSchluessel } from '../kalender';
 import { verschickteEinladung } from '../elternbriefe/abendKalender';
 import {
@@ -74,8 +75,7 @@ export type AbendEckdaten = Pick<
 	'titel' | 'datum' | 'beginn' | 'ende' | 'ort' | 'gruppen'
 >;
 
-let schluessel = 0;
-const neuerSchluessel = () => `a${Date.now().toString(36)}${(++schluessel).toString(36)}`;
+const neuerSchluessel = () => neueKennung('a');
 
 /** Vorschlag für die Tagesordnung eines neuen Elternabends. */
 const START_PUNKTE: Omit<AbendPunkt, 'k'>[] = [
@@ -99,7 +99,7 @@ export function abendAnlegen(e: AbendEckdaten): string | null {
 	const p = ich();
 	const daten = sauber(e);
 	if (!p || !abendDarfSchreiben(daten) || Object.keys(abendFehler(daten)).length) return null;
-	const id = neueId('ea');
+	const id = neueKennung('ea');
 	const abend: Elternabend = {
 		id,
 		...daten,
@@ -230,7 +230,7 @@ export function protokollAnlegen(abendId: string): string | null {
 	const p = ich();
 	if (!a || !p || !abendDarfSchreiben(a) || !a.notizen.some((n) => n.text.trim())) return null;
 	if (a.protokollBriefId && briefPerId(a.protokollBriefId)) return a.protokollBriefId;
-	const id = neueId('b');
+	const id = neueKennung('b');
 	demo.elternbriefe.unshift(
 		briefAusVorlage(
 			'protokoll',

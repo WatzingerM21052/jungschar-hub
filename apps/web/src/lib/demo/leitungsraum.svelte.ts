@@ -11,6 +11,9 @@ import { ostersonntag } from '../minis/kirchenjahr';
 import type { Tageszeit } from '../tageszeit';
 import { darfMinisFuehren, istJungscharLeitung } from '../verwaltung/rechte';
 import type { Verwaltungsgruppe } from '../verwaltung/modell';
+import { kinderAmServer } from '../echt/anmelden.svelte';
+import { routeOffen } from '../echt/offen.svelte';
+import { geraet } from '../testraum/art';
 import { aktionen } from './aktionen';
 import { elternAufgabenDerLeitung, type AufgabenBereich } from './aufgabenJetzt.svelte';
 import { ich, kinderDerGruppe, sichtbareGruppen } from './auswahl.svelte';
@@ -69,6 +72,7 @@ export function anwesenheitVierWochen(gruppen: string[], heute: string): Anwesen
 
 /** Verschiedene Kinder in den Gruppen, die die Person sieht. */
 export function kinderAnzahl(): number {
+	if (geraet.echt) return kinderAmServer();
 	const gruppen = sichtbareGruppen().map((g) => g.id);
 	return demo.kinder.filter(
 		(k) => k.status === 'aktiv' && k.gruppen.some((id) => gruppen.includes(id))
@@ -279,7 +283,7 @@ export function kennzahlen(heute: string): Kennzahl[] {
 		pfad: '/kalender'
 	});
 	if (!jungschar || liste.length < 4)
-		if (darfMinisFuehren(ich()))
+		if (darfMinisFuehren(ich()) && routeOffen('/leitung/minis'))
 			liste.push({
 				id: 'minis',
 				titel: 'Minis',

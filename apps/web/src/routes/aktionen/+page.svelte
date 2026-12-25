@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import FilterLade from '#lib/components/FilterLade.svelte';
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
@@ -283,7 +284,7 @@
 	</div>
 {/if}
 
-{#if vergangen > 0}
+{#if vergangen > 0 && routeOffen('/archiv')}
 	<p class="vergangen">
 		<a href="{resolve('/archiv')}?bereich=aktionen"
 			><Icon name="history" groesse={18} />Vergangene Aktionen im Archiv ({vergangen})<Icon

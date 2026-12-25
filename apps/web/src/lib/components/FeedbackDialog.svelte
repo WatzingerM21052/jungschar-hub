@@ -65,7 +65,7 @@
 
 	function senden() {
 		// Testversion: nichts verschicken, nichts speichern (Backend #38).
-		melden('In der Testversion wird nichts verschickt.');
+		melden('Noch wird nichts verschickt.');
 	}
 </script>
 

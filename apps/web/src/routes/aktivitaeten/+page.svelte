@@ -1,18 +1,17 @@
 <script lang="ts">
+	import { meineWerkzeuge } from '#lib/demo/menue.svelte.ts';
+	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import { asset, resolve } from '$app/paths';
 	import { aktionsBild, szeneBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { aktionen, naechsteAktion } from '#lib/demo/aktionen.ts';
-	import { ich } from '#lib/demo/auswahl.svelte.ts';
-	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
 	import { eigeneKinder, meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import { naechsteDienstwoche, wochenZeitraum } from '#lib/demo/minis.ts';
 	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { leitungsWerkzeuge } from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
@@ -34,10 +33,7 @@
 					.join(', ')
 			: ''
 	);
-	// Leitungsrechte nur mit echter Leitungsperson (siehe Menüseite).
-	const werkzeuge = $derived(
-		navRolle() === 'leitung' && kontoSicht().leitung ? leitungsWerkzeuge(ich()) : []
-	);
+	const werkzeuge = $derived(meineWerkzeuge());
 </script>
 
 <svelte:head><title>Aktivitäten · Jungschar-Hub</title></svelte:head>
@@ -68,38 +64,40 @@
 				<Icon name="chevron-right" groesse={18} />
 			</span>
 		</a>
-		{#if werkzeuge.includes('aktionen')}
+		{#if werkzeuge.includes('aktionen') && routeOffen('/leitung/aktionen')}
 			<a class="leitung" href={resolve('/leitung/aktionen')}>
 				<Icon name="leitung" groesse={16} /><span>Anmeldungen & Küche</span>
 			</a>
 		{/if}
 	</section>
 
-	<section class="karte" data-ton="ocker">
-		<a class="haupt" href={resolve('/minis')}>
-			<img class="bild" src={asset(szeneBild('kirchweg'))} alt="" width="1312" height="300" />
-			<span class="zeile">
-				<span class="icon"><Icon name="minis" groesse={24} /></span>
-				<span class="text">
-					<strong>Minis</strong>
-					<span>Dienstwochen und wo Minis gebraucht werden</span>
-					<span class="vorschau">
-						{#if woche}
-							Nächste Dienstwoche{minis.length > 1 ? ` von ${wocheNamen}` : ''}: {wochenZeitraum(
-								woche.beginn
-							)}
-						{:else}Keine Dienstwoche eingeteilt{/if}
+	{#if routeOffen('/minis')}
+		<section class="karte" data-ton="ocker">
+			<a class="haupt" href={resolve('/minis')}>
+				<img class="bild" src={asset(szeneBild('kirchweg'))} alt="" width="1312" height="300" />
+				<span class="zeile">
+					<span class="icon"><Icon name="minis" groesse={24} /></span>
+					<span class="text">
+						<strong>Minis</strong>
+						<span>Dienstwochen und wo Minis gebraucht werden</span>
+						<span class="vorschau">
+							{#if woche}
+								Nächste Dienstwoche{minis.length > 1 ? ` von ${wocheNamen}` : ''}: {wochenZeitraum(
+									woche.beginn
+								)}
+							{:else}Keine Dienstwoche eingeteilt{/if}
+						</span>
 					</span>
+					<Icon name="chevron-right" groesse={18} />
 				</span>
-				<Icon name="chevron-right" groesse={18} />
-			</span>
-		</a>
-		{#if werkzeuge.includes('minis')}
-			<a class="leitung" href={resolve('/leitung/minis')}>
-				<Icon name="minisplan" groesse={16} /><span>Plan führen</span>
 			</a>
-		{/if}
-	</section>
+			{#if werkzeuge.includes('minis') && routeOffen('/leitung/minis')}
+				<a class="leitung" href={resolve('/leitung/minis')}>
+					<Icon name="minisplan" groesse={16} /><span>Plan führen</span>
+				</a>
+			{/if}
+		</section>
+	{/if}
 </div>
 
 <style>

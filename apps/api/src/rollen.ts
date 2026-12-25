@@ -27,11 +27,13 @@ export const istLeitung = (rollen: readonly Rolle[]): boolean =>
 const hat = (rollen: readonly Rolle[], ...arten: RollenArt[]): boolean =>
 	rollen.some((r) => arten.includes(r.art));
 
+/** Darf alles sehen und ändern, was die Jungschar betrifft. */
+export const istVerwaltung = (rollen: readonly Rolle[]): boolean =>
+	hat(rollen, 'admin', 'verantwortlich');
 export const istAdmin = (rollen: readonly Rolle[]): boolean => hat(rollen, 'admin');
 /** Familien einladen und Anfragen bestätigen: in allen Gruppen oder nur in der eigenen. */
 export const darfGruppe = (rollen: readonly Rolle[], gruppe: string): boolean =>
-	hat(rollen, 'admin', 'verantwortlich') ||
-	rollen.some((r) => r.art === 'gl' && r.gruppe === gruppe);
+	istVerwaltung(rollen) || rollen.some((r) => r.art === 'gl' && r.gruppe === gruppe);
 
 /** Darf jemand mit `rollen` zu `art` in `gruppe` einladen? Neue Leitung lädt nur der Admin ein. */
 export function darfEinladen(rollen: readonly Rolle[], art: RollenArt, gruppe: string): boolean {

@@ -233,8 +233,9 @@ konto.get('/', async (c) => {
 			.bind(z.id)
 			.all<{ id: string; vorname: string; art: string }>()
 	]);
-	const { email, name, raum, testkonto, stark } = z;
+	const { id, email, name, raum, testkonto, stark } = z;
 	return c.json({
+		id,
 		email,
 		name,
 		testkonto,

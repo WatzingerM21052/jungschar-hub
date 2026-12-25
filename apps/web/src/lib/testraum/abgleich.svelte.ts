@@ -4,8 +4,11 @@ import { melden } from '../meldung.svelte';
 import { TESTFAMILIE_ID, testfamilieAbzeichen } from '../demo/testfamilie';
 import { demo } from '../demo/zustand.svelte';
 import { artVeraltet, geraet, kontoMarke, ohneTestraum } from './art';
+import { alsKontoAnmelden, gruppenLaden } from '../echt/anmelden.svelte';
+import { verwaltet } from '../echt/identitaet';
 import { ausloggenAmServer, kontoMerken, ohneTestraumMerken } from './konto';
-import { REGELN } from './sammlungen';
+import { kontoLaden, kontoStand } from './kontoStand.svelte';
+import { BETRIEB_SAMMLUNGEN, REGELN } from './sammlungen';
 import {
 	altenCodeVergessen,
 	hatServer,
@@ -20,7 +23,8 @@ import {
 import { positionen, zerlegen, zusammensetzen, type Eintrag } from './zerlegen';
 
 /*
- * Abgleich mit dem Testraum am Server (Entscheidung 0005).
+ * Abgleich mit dem Speicher am Server: beim Testkonto der ganze Testraum
+ * (Entscheidung 0005), bei echten Konten nur Inhalte und Termine (0015).
  *
  * `demo` bleibt der Zustand der App, alle Aktionen ändern ihn wie bisher
  * sofort. Dieses Modul merkt sich je Datensatz die Fassung des Servers,
@@ -28,7 +32,7 @@ import { positionen, zerlegen, zusammensetzen, type Eintrag } from './zerlegen';
  * passiert nichts davon: Dann gilt wie bisher alles nur bis zum Neuladen.
  */
 export type Status =
-	/** Ohne Konto oder ein echtes Konto: Es gibt nichts abzugleichen. */
+	/** Ohne Konto oder ein Konto ohne Verwaltung: Es gibt nichts abzugleichen. */
 	| 'aus'
 	| 'gespeichert'
 	| 'speichert'
@@ -55,7 +59,7 @@ type Fassung = { j: string | null; pos: number; stand: number };
 type Bekannt = Map<string, Fassung>;
 
 const INFO = '_info';
-const NAMEN = Object.keys(REGELN);
+const NAMEN = geraet.echt ? BETRIEB_SAMMLUNGEN : Object.keys(REGELN);
 const zustand = demo as unknown as Record<string, unknown>;
 
 let epoche = 1;
@@ -335,27 +339,56 @@ export function serverStarten(): Promise<void> | null {
 	addEventListener('storage', () => {
 		if (artVeraltet() || (geraet.echt && kontoMarke() !== server.konto)) neuLaden();
 	});
-	if (!server.konto || geraet.echt) return null;
-	ladend = (async () => {
-		try {
-			await laden();
-			geladen = true;
-			server.status = 'gespeichert';
-			beobachten();
-		} catch (e) {
-			if (e instanceof ServerFehler && e.grund === 'kein-zutritt') {
-				// Ein echtes Konto, das dieses Gerät noch für das Testkonto hielt.
-				ohneTestraumMerken(true);
-				neuLaden();
-				return new Promise<void>(() => {});
-			}
-			// Nie mit Startdaten weiterschreiben: Erst ein neuer Versuch verbindet wieder.
-			server.status =
-				e instanceof ServerFehler && e.grund === 'ausgeloggt' ? 'abgelaufen' : 'nicht-geladen';
-		}
-		ladend = null;
-	})();
+	if (!server.konto) return null;
+	ladend = (geraet.echt ? echtStarten() : testraumStarten()).finally(() => (ladend = null));
 	return ladend;
+}
+
+/** Holt den gespeicherten Stand und gleicht ab jetzt laufend ab. */
+async function abgleichStarten(): Promise<void> {
+	await laden();
+	geladen = true;
+	server.status = 'gespeichert';
+	beobachten();
+}
+
+/** Nie mit Startdaten weiterschreiben: Erst ein neuer Versuch verbindet wieder. */
+function nichtGeladen(e: unknown): void {
+	server.status =
+		e instanceof ServerFehler && e.grund === 'ausgeloggt' ? 'abgelaufen' : 'nicht-geladen';
+}
+
+async function testraumStarten(): Promise<void> {
+	try {
+		await abgleichStarten();
+	} catch (e) {
+		if (e instanceof ServerFehler && e.grund === 'kein-zutritt') {
+			// Ein echtes Konto, das dieses Gerät noch für das Testkonto hielt.
+			ohneTestraumMerken(true);
+			neuLaden();
+			return new Promise<void>(() => {});
+		}
+		nichtGeladen(e);
+	}
+}
+
+/**
+ * Echtes Konto: erst wer es ist, dann seine Daten. Klappt eines davon nicht,
+ * bleibt `sitzung.angemeldet` falsch, und das Layout bietet einen neuen Versuch an.
+ */
+async function echtStarten(): Promise<void> {
+	await kontoLaden();
+	const konto = kontoStand.wert;
+	if (!konto) return void (server.status = 'nicht-geladen');
+	if (verwaltet(konto)) {
+		try {
+			if (!(await gruppenLaden())) throw new ServerFehler('server');
+			await abgleichStarten();
+		} catch (e) {
+			return nichtGeladen(e);
+		}
+	}
+	alsKontoAnmelden(konto);
 }
 
 /** Beim Öffnen war die Sitzung schon abgelaufen: Es sind keine eigenen Daten geladen. */
@@ -374,7 +407,7 @@ export async function eingeloggt(email: string, hierBleiben = false): Promise<'o
 		server.konto = email;
 		return 'ok';
 	}
-	if (geladen && server.konto === email && !ohneTestraum()) {
+	if (geladen && server.konto === email && !artVeraltet()) {
 		server.status = 'wartet';
 		await jetztSpeichern();
 		return 'ok';
@@ -398,9 +431,9 @@ export async function kontoAusloggen(ueberall = false): Promise<boolean> {
 	return true;
 }
 
-/** Eingeladenes Konto mit abgelaufener Sitzung: am Gerät vergessen, damit man sich neu einloggen kann. */
+/** Konto mit abgelaufener Sitzung: am Gerät vergessen, damit man sich neu einloggen kann. Nie mit geladenen Daten. */
 export function kontoVergessen(): void {
-	if (server.status !== 'aus') return;
+	if (geladen) return;
 	kontoMerken(null);
 	server.konto = null;
 }

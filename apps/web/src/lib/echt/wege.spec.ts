@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { seiteFertig, seiteOffen, wegFuer } from './wege';
+
+describe('Wege für echte Konten (Entscheidung 0015)', () => {
+	it('weiß, welche Seiten der Server ganz speichert', () => {
+		for (const ja of [
+			'/',
+			'/kalender',
+			'/leitung',
+			'/leitung/rezepte/[id]',
+			'/spiele/[id]',
+			'/datenschutz',
+			null
+		])
+			expect(seiteFertig(ja, true), String(ja)).toBe(true);
+		for (const nein of [
+			'/leitung/minis',
+			'/leitung/elternbriefe',
+			'/leitung/gruppe/[kind]',
+			'/galerie',
+			'/fundbuero',
+			'/feedback',
+			'/einloggen',
+			'/muster'
+		])
+			expect(seiteFertig(nein, true), nein).toBe(false);
+	});
+	it('öffnet der Verwaltung die ganze App, außer den Seiten der Testversion', () => {
+		for (const ja of ['/leitung/minis', '/galerie', '/fundbuero', '/archiv', null])
+			expect(seiteOffen(ja, true), String(ja)).toBe(true);
+		for (const nein of ['/einloggen', '/anmelden', '/muster', '/muster/tageszeit'])
+			expect(seiteOffen(nein, true), nein).toBe(false);
+		expect(seiteOffen('/galerie', false)).toBe(false);
+	});
+	it('gibt Termine und Leitungsraum nur der Verwaltung', () => {
+		for (const nein of ['/kalender', '/leitung', '/leitung/rezepte', '/organisation'])
+			expect(seiteOffen(nein, false), nein).toBe(false);
+	});
+	it('führt zu den Seiten, die der Server schon hat', () => {
+		expect(wegFuer('/leitung/gruppe#aufnehmen', true)).toBe('/konto/gruppen');
+		expect(wegFuer('/leitung/verwaltung', true)).toBe('/konto/einladen');
+		expect(wegFuer('/mehr/kinder', false)).toBe('/konto/kinder');
+		expect(wegFuer('/kalender?neu', true)).toBe('/kalender?neu');
+		expect(wegFuer('/galerie', true)).toBe('/galerie');
+		expect(wegFuer('/galerie', false)).toBeNull();
+	});
+});

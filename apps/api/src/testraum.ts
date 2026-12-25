@@ -1,11 +1,12 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { SAMMLUNGEN } from './sammlungen';
+import { BETRIEB_SAMMLUNGEN, SAMMLUNGEN } from './sammlungen';
 
 /*
  * Testraum (Entscheidung 0005): speichert die Fantasiedaten der Testversion
  * Datensatz für Datensatz. Der Server prüft Form und Größe, aber keine
- * fachlichen Regeln. Darum ist er NUR für erfundene Daten da. Echte Daten
- * bekommen eigene Endpunkte, die jede Regel selbst durchsetzen.
+ * fachlichen Regeln. Darum ist er nur für erfundene Daten da und, für Admin
+ * und Verantwortliche, für Inhalte ohne Personen (Entscheidung 0015). Alles
+ * andere bekommt eigene Endpunkte, die jede Regel selbst durchsetzen.
  *
  * Gratis-Tarif: 10 ms Rechenzeit je Anfrage. Deshalb baut die Datenbank das
  * JSON zusammen und zerlegt es, nicht der Worker.
@@ -26,10 +27,11 @@ export const HOECHSTENS_ZEICHEN_JE_SATZ = 64_000;
 export const HOECHSTENS_ZEICHEN_JE_ANFRAGE = 300_000;
 const SEITE = 250;
 
-const bekannt = new Set<string>(SAMMLUNGEN);
+export const ALLE: ReadonlySet<string> = new Set(SAMMLUNGEN);
+export const NUR_INHALTE: ReadonlySet<string> = new Set(BETRIEB_SAMMLUNGEN);
 
 /** Prüft die Form einer Schreibanfrage. Gibt einen Fehlertext oder `null` zurück. */
-export function formFehler(x: unknown): string | null {
+export function formFehler(x: unknown, bekannt: ReadonlySet<string> = ALLE): string | null {
 	if (!Array.isArray(x)) return 'aenderungen fehlt';
 	if (x.length === 0) return 'nichts zu speichern';
 	if (x.length > HOECHSTENS_AENDERUNGEN) return 'zu viele Änderungen';

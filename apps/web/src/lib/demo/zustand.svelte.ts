@@ -2,6 +2,7 @@
  * Gemeinsamer Zustand der Testversion. Lebt nur im Browser-Tab und wird beim
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
+import { neueKennung } from '../kennung';
 import type { Benachrichtigung } from '../benachrichtigung/modell';
 import { geraet } from '../testraum/art';
 import { INHALTE } from '../testraum/sammlungen';
@@ -403,7 +404,9 @@ export function ohnePersonen(z: ReturnType<typeof startzustand>): typeof z {
 						: w && typeof w === 'object'
 							? {}
 							: w;
-	return Object.fromEntries(Object.entries(z).map(([k, w]) => [k, leer(k, w)])) as typeof z;
+	const ohne = Object.fromEntries(Object.entries(z).map(([k, w]) => [k, leer(k, w)])) as typeof z;
+	// Die gemeinsame Kiste der Pfarre gibt es immer, anfangs leer (`kistenGruppen`).
+	return { ...ohne, materialkiste: { [PFARR_KISTE]: [] } };
 }
 
 export const demo = $state(geraet.echt ? ohnePersonen(startzustand()) : startzustand());
@@ -453,8 +456,6 @@ export function abzeichenVergeben(abzeichenId: string, kinder: string[], datum: 
 	}
 	return neu;
 }
-
-let protokollNummer = 0;
 
 /**
  * Gruppenname zu einer Gruppen-ID, wie `demo/gruppenNamen.svelte.ts` (eigene,
@@ -517,7 +518,7 @@ export function protokollieren(
 		: undefined;
 	demo.protokoll.push({
 		// Mit Zeit: Die Nummer allein beginnt nach jedem Neuladen wieder bei 1.
-		id: `pr-${Date.now().toString(36)}-${++protokollNummer}`,
+		id: neueKennung('pr'),
 		zeit: demoJetzt().getTime(),
 		wer,
 		werName,
@@ -546,11 +547,6 @@ export function notfallkarteOeffnen(kindId: string): void {
 export function kuecheNamenAnsehen(aktionId: string): void {
 	protokollieren('kueche-namen-angesehen', { aktionId });
 }
-
-let laufendeNummer = 0;
-/** Eindeutige, nachvollziehbare ID, z. B. „k-m3x2z1-7“ (Präfix, Zeit, laufende Nummer). */
-export const neueId = (praefix: string) =>
-	`${praefix}-${Date.now().toString(36)}-${++laufendeNummer}`;
 
 /**
  * Wächter für die GL-Rechte (Spez. §1, Paket 5b Task 2): `true`, wenn die
@@ -704,7 +700,7 @@ export function darfGottesdienstAnlegen(): boolean {
  */
 export function gottesdienstAnlegen(e: TerminEingabe): string | null {
 	if (!darfGottesdienstAnlegen()) return null;
-	const id = neueId('g');
+	const id = neueKennung('g');
 	demo.termine.push({
 		id,
 		start: `${e.datum}T${e.beginn}`,
@@ -721,7 +717,7 @@ export function gottesdienstAnlegen(e: TerminEingabe): string | null {
 
 export function terminAnlegen(e: TerminEingabe, gruppe: Gruppe): string | null {
 	if (glRechtFehlt('planen')) return null;
-	const id = neueId('t');
+	const id = neueKennung('t');
 	demo.termine.push({
 		id,
 		start: `${e.datum}T${e.beginn}`,
@@ -768,7 +764,7 @@ export function terminAendern(id: string, e: TerminEingabe, stichtag: string): b
 	if (familienMelden) {
 		const neu = demo.termine[index];
 		melden({
-			id: neueId(`termin:${id}:geaendert`),
+			id: neueKennung(`termin:${id}:geaendert`),
 			art: 'termin',
 			text: `${neu.titel}: neu am ${formatTag(neu.start)}, ${formatUhrzeit(neu.start)}, ${neu.ort}`,
 			pfad: '/kalender',
@@ -803,7 +799,7 @@ export function infoSenden(
 	von: string
 ): string | null {
 	if (glRechtFehlt('planen')) return null;
-	const id = neueId('i');
+	const id = neueKennung('i');
 	demo.infos.unshift({
 		id,
 		gruppe,
@@ -884,7 +880,7 @@ export function fundSpeichern(daten: FundDaten, id?: string): string | null {
 		if (!sauber.bild) delete stueck.bild;
 		return id;
 	}
-	const neu = neueId('fs');
+	const neu = neueKennung('fs');
 	demo.fundstuecke.unshift({ id: neu, farbe: '#7b8a8c', ...sauber });
 	if (!sauber.bild) delete demo.fundstuecke[0].bild;
 	return neu;
@@ -1095,7 +1091,7 @@ export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
 		}
 		return id;
 	}
-	const neu = neueId('spiel');
+	const neu = neueKennung('spiel');
 	const k = klassikerNach(undefined, orte ?? []);
 	demo.spiele.unshift({ id: neu, ...sauber, ...(k ? { klassiker: k } : {}) });
 	return neu;
@@ -1165,7 +1161,7 @@ export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): 
 		Object.assign(g, sauber);
 		return id;
 	}
-	const neu = neueId('gs');
+	const neu = neueKennung('gs');
 	demo.gruppenstunden.unshift({ id: neu, ...sauber, angelegt: tagSchluessel(demoJetzt()) });
 	return neu;
 }
@@ -1186,7 +1182,7 @@ export function gruppenstundeKopieren(id: string): string | null {
 		const z = ` (Kopie ${n})`;
 		titel = `${kopie.titel.slice(0, 40 - z.length).trimEnd()}${z}`;
 	}
-	const neu = neueId('gs');
+	const neu = neueKennung('gs');
 	demo.gruppenstunden.splice(index + 1, 0, {
 		...kopie,
 		id: neu,
@@ -1296,7 +1292,7 @@ export function spielgeschichteSpeichern(daten: SpielgeschichteDaten, id?: strin
 		} as Spielgeschichte;
 		return id;
 	}
-	const neu = neueId('sg');
+	const neu = neueKennung('sg');
 	demo.spielgeschichten.unshift({
 		...sauber,
 		id: neu,
@@ -1315,7 +1311,7 @@ export function spielgeschichteKopieren(id: string): string | null {
 	let titel = `${kopie.titel.slice(0, 32).trimEnd()} (Kopie)`;
 	for (let n = 2; vergeben.includes(titel); n++)
 		titel = `${kopie.titel.slice(0, 30).trimEnd()} (Kopie ${n})`;
-	const neu = neueId('sg');
+	const neu = neueKennung('sg');
 	demo.spielgeschichten.splice(index + 1, 0, {
 		...kopie,
 		id: neu,
@@ -1810,7 +1806,7 @@ export function vorschlagMachen(kindId: string, aenderung: Aenderung, datum: str
 	aenderungAnwenden(kind, aenderung);
 	const vonId = demo.ichId;
 	const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
-	kind.vorschlaege.push({ id: neueId('v'), aenderung, vonId, vonName, datum, vorher });
+	kind.vorschlaege.push({ id: neueKennung('v'), aenderung, vonId, vonName, datum, vorher });
 	protokollieren('vorschlag-gemacht', { kindId });
 	return true;
 }
@@ -1902,7 +1898,7 @@ export function kindAnlegen(
 	const n = nachname.trim();
 	const gruppe = demo.gruppen.find((g) => g.id === gruppeId);
 	if (!v || !n || v.length > KIND_NAME_MAX || n.length > KIND_NAME_MAX || !gruppe) return null;
-	const kindId = neueId('k');
+	const kindId = neueKennung('k');
 	const kind: Kind = {
 		id: kindId,
 		vorname: v,
@@ -1967,7 +1963,7 @@ export function anmeldungBestaetigen(id: string): string | null {
 	const index = demo.wartend.findIndex((w) => w.id === id);
 	if (index < 0) return null;
 	const w = demo.wartend[index];
-	const kindId = neueId('k');
+	const kindId = neueKennung('k');
 	const kind: Kind = {
 		id: kindId,
 		vorname: w.vorname,
@@ -2044,7 +2040,7 @@ export function wechselVorschlagen(
 	const vonId = demo.ichId;
 	const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
 	const eintrag: Wechselanfrage = {
-		id: neueId('x'),
+		id: neueKennung('x'),
 		kindId,
 		vonGruppe,
 		nachGruppe,
@@ -2181,7 +2177,7 @@ export function nichtMehrDabei(kindId: string, gruppeId: string, datum: string):
 		const vonId = demo.ichId;
 		const vonName = demo.personen.find((p) => p.id === vonId)?.name ?? vonId;
 		demo.loeschanfragen.push({
-			id: neueId('l'),
+			id: neueKennung('l'),
 			kindId,
 			grund: 'nicht-mehr-dabei',
 			vonId,
@@ -2757,7 +2753,7 @@ export function loeschungBeantragen(kindId: string, stichtag: string): boolean {
 	const vonName = demo.konten.find((k) => k.id === vonId)?.name ?? vonId;
 	kind.loeschAblehnung = undefined;
 	demo.loeschanfragen.push({
-		id: neueId('l'),
+		id: neueKennung('l'),
 		kindId,
 		grund: 'eltern',
 		vonId,
@@ -2938,7 +2934,7 @@ export function codeEinloesen(
 		if (!vorname || !nachname) return { fehler: 'ungueltig' };
 		const elternName = demo.konten.find((k) => k.id === kontoId)?.name ?? kontoId;
 		demo.wartend.push({
-			id: neueId('w'),
+			id: neueKennung('w'),
 			gruppeId: gruppenCode.gruppeId,
 			vorname,
 			nachname,

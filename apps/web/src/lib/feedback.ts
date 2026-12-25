@@ -1,9 +1,11 @@
 /**
  * Feedback & Kontakt (Rework P4, Spez. §5): drei Arten mit vorbelegtem
- * Betreff. In der Testversion wird nichts verschickt und nichts gespeichert,
- * mit Backend #38 geht es dann wirklich raus.
+ * Betreff. Noch wird nichts verschickt und nichts gespeichert, mit Backend #38
+ * geht es dann wirklich raus.
  */
 import type { IconName } from './icons';
+
+export const NOCH_NICHTS_VERSCHICKT = 'Noch wird nichts verschickt und nichts gespeichert.';
 
 export type FeedbackArt = 'feedback' | 'fehler' | 'kontakt';
 

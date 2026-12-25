@@ -8,8 +8,8 @@
 	import { serverStoerung } from '#lib/testraum/abgleich.svelte.ts';
 	import ServerMarke from './ServerMarke.svelte';
 	import TestdatenHinweis from './TestdatenHinweis.svelte';
-	import { ansichtVon, konten } from '#lib/demo/konten.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
+	import { meinKonto } from '#lib/demo/meinKonto.svelte.ts';
 	import { leiste, leisteUmschalten } from '#lib/shell/leiste.svelte.ts';
 
 	/** `pc`: Variante für die Inhaltsspalte ab 960 px, sonst die Handy-Kopfleiste. */
@@ -45,13 +45,9 @@
 	{/if}
 	<div class="marke" class:offline={!pwa.online} class:stoerung={serverStoerung()}>
 		{#if !pc || aus}
-			<a
-				class="wortmarke"
-				href={resolve(konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].start)}
-				>Jungschar-Hub</a
-			>
+			<a class="wortmarke" href={resolve(meinKonto().start)}>Jungschar-Hub</a>
 		{/if}
-		<TestdatenHinweis />
+		{#if !geraet.echt}<TestdatenHinweis />{/if}
 		<OfflineMarke />
 		<ServerMarke />
 	</div>

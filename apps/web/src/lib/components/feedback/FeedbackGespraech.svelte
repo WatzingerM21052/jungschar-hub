@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { feedbackArten, type FeedbackArt } from '#lib/feedback.ts';
+	import { feedbackArten, NOCH_NICHTS_VERSCHICKT, type FeedbackArt } from '#lib/feedback.ts';
 
 	/*
 	 * Feedback & Kontakt „Gespräch“ (Design-Runde 13.12.): wie ein Messenger.
@@ -43,7 +43,7 @@
 			<span class="bild" aria-hidden="true">JH</span>
 			<p>
 				Der Betreff steht dann schon da. Bei Fehlern kannst du die Seite und dein Gerät mitschicken.
-				In der Testversion wird nichts verschickt und nichts gespeichert.
+				{NOCH_NICHTS_VERSCHICKT}
 			</p>
 		</div>
 	</div>

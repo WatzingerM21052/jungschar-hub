@@ -4,6 +4,7 @@
  * nur als Einträge in diesen Bereichen.
  */
 import type { Rolle } from './demo/konten';
+import { mitOffenemWeg } from './echt/offen.svelte';
 import type { IconName } from './icons';
 import type { LeitungsWerkzeug } from './verwaltung/rechte';
 import { wortschatz } from './wortschatz';
@@ -78,7 +79,7 @@ const profilEintraege: ProfilEintrag[] = [
  * in `profilAktionIcons`.
  */
 export function profilMenue(): ProfilEintrag[] {
-	return [...profilEintraege];
+	return mitOffenemWeg(profilEintraege);
 }
 
 /** Icons der zwei Aktionen im Profilmenü, verschieden von allen Punkten. */
@@ -129,7 +130,9 @@ const ichEintraege: NavEintrag[] = [
 
 /** Untere Leiste am Handy je Kontoart: genau vier Punkte. */
 export function hauptNavigation(rolle: Rolle): NavEintrag[] {
-	return rolle === 'leitung' ? [leitungsraum, ...handyNavigation.slice(1)] : handyNavigation;
+	return mitOffenemWeg(
+		rolle === 'leitung' ? [leitungsraum, ...handyNavigation.slice(1)] : handyNavigation
+	);
 }
 
 export type MenueEintrag = NavEintrag & { hinweis: string };
@@ -253,7 +256,9 @@ export function menueNavigation(
 		{ id: 'entdecken', titel: 'Entdecken', eintraege: entdeckenEintraege.map(mitHinweis) },
 		{ id: 'organisation', titel: 'Organisation', eintraege: organisation }
 	];
-	return kategorien.filter((k) => k.eintraege.length > 0);
+	return kategorien
+		.map((k) => ({ ...k, eintraege: mitOffenemWeg(k.eintraege) }))
+		.filter((k) => k.eintraege.length > 0);
 }
 
 /** Übersichtsseite je Kategorie (Rework P3, Spez. §5). */
@@ -314,12 +319,12 @@ export function pcKategorien(
 				];
 	return [
 		{ art: 'punkt', eintrag: start },
-		{ art: 'punkt', eintrag: handyNavigation[1] },
+		...mitOffenemWeg([handyNavigation[1]]).map((eintrag): PcBlock => ({ art: 'punkt', eintrag })),
 		...kategorie(
 			'aktivitaeten',
 			'Aktivitäten',
 			'aktivitaeten',
-			aktivitaetenEintraege.map(mitHinweis)
+			mitOffenemWeg(aktivitaetenEintraege.map(mitHinweis))
 		),
 		...kategorie('bereich', 'Mein Bereich', 'person', aus('bereich')),
 		...kategorie('entdecken', 'Entdecken', 'entdecken', aus('entdecken')),

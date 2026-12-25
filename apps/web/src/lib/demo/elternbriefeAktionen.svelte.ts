@@ -9,6 +9,7 @@
  * Lesestand wie bei den Infos (User 6.12.): Nur der Knopf „Gelesen“ zählt,
  * gespeichert je Elternkonto in `demo.briefBestaetigt`.
  */
+import { neueKennung } from '../kennung';
 import { elternabendKalenderAbgleichen } from './abendKalender.svelte';
 import { aktionen, type AktionDetail } from './aktionen';
 import { eigeneKinder } from './familie.svelte';
@@ -20,7 +21,6 @@ import {
 	familienKonto,
 	gelesenMerken,
 	glRechtFehlt,
-	neueId,
 	protokollieren
 } from './zustand.svelte';
 import type { Konto } from '../verwaltung/modell';
@@ -120,9 +120,8 @@ export function briefTitel(b: Elternbrief): string {
 	return fuellenText(b.titel, briefWerte(b, briefKontext(b)));
 }
 
-let schluessel = 0;
 /** Neuer, im Zustand eindeutiger Baustein-Schlüssel. */
-export const neuerSchluessel = () => `n${Date.now().toString(36)}${(++schluessel).toString(36)}`;
+export const neuerSchluessel = () => neueKennung('n');
 
 /** Neuer Entwurf aus einer Vorlage. Ohne Recht oder mit fremder Gruppe: `null`. */
 export function briefAnlegen(
@@ -136,7 +135,7 @@ export function briefAnlegen(
 	const aktion = bezug.art === 'aktion' ? aktionen.find((a) => a.id === bezug.id) : undefined;
 	if (bezug.art === 'aktion' && !aktion) return null;
 	if (bezug.art === 'elternabend' && !demo.elternabende.some((a) => a.id === bezug.id)) return null;
-	const id = neueId('b');
+	const id = neueKennung('b');
 	demo.elternbriefe.unshift(
 		briefAusVorlage(vorlage, bezug, {
 			id,
@@ -233,7 +232,7 @@ export function briefKopieren(id: string): string | null {
 	if (!briefDarfSchreiben({ gruppen }) || (gruppen !== 'alle' && !gruppen.length)) return null;
 	const neu: Elternbrief = {
 		...kopie(b),
-		id: neueId('b'),
+		id: neueKennung('b'),
 		titel: b.titel.length > 70 ? b.titel : `${b.titel} (Kopie)`,
 		gruppen: gruppen === 'alle' ? 'alle' : [...gruppen],
 		bausteine: kopie(b.bausteine).map((x) => ({ ...x, k: neuerSchluessel() })),

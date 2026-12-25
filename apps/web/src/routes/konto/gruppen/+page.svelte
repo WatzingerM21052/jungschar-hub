@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { bestandMerken } from '#lib/echt/anmelden.svelte.ts';
+	import { kontoVerwaltet } from '#lib/echt/offen.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -44,7 +47,10 @@
 
 	async function laden() {
 		const [e, k] = await Promise.all([kinderHolen(), kontoHolen()]);
-		if (e.art === 'ok') daten = e.daten;
+		if (e.art === 'ok') {
+			daten = e.daten;
+			if (kontoVerwaltet()) bestandMerken(e.daten);
+		}
 		absage = absageText(e) ?? '';
 		konto = k;
 	}
@@ -260,10 +266,12 @@
 			</p>
 		</div>
 	{:else if daten}
-		<InfoBox
-			>Noch läuft alles zum Testen. Leg bitte nur erfundene Kinder an. Die Kinder der Testversion
-			stehen nicht hier.</InfoBox
-		>
+		{#if !geraet.echt}
+			<InfoBox
+				>Noch läuft alles zum Testen. Leg bitte nur erfundene Kinder an. Die Kinder der Testversion
+				stehen nicht hier.</InfoBox
+			>
+		{/if}
 		<section class="karte" aria-label="Kinder">
 			<div class="filter">
 				<Klappwahl

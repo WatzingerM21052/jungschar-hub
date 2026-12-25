@@ -9,6 +9,7 @@
  * Feiertage und die Weihnachtswoche. Die Adventkranzsegnung (Samstag) zählt
  * bewusst nicht als Gottesdienst, Christkönig (Pfarre, Sonntag) schon.
  */
+import { geraet } from '../testraum/art';
 export type Sondergruppe = 'minis' | 'pfarre' | 'aktion' | 'eltern';
 /** Jungschar-Gruppen-ID (aus demo.gruppen) oder eine Sondergruppe. */
 export type Gruppe = string;
@@ -319,7 +320,7 @@ const utcTag = (tag: string) => {
  * wie im Echtbetrieb, statt auf einem Tag stehen zu bleiben.
  */
 export function demoStichtag(echt: string): string {
-	if (echt <= DEMO_LETZTER_STICHTAG) return echt;
+	if (geraet.echt || echt <= DEMO_LETZTER_STICHTAG) return echt;
 	const tage = Math.round((utcTag(echt) - utcTag(DEMO_ERSTER_STICHTAG)) / 86_400_000);
 	const z = new Date(utcTag(DEMO_ERSTER_STICHTAG) + (tage % DEMO_KREIS_TAGE) * 86_400_000);
 	return z.toISOString().slice(0, 10);

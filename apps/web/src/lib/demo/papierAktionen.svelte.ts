@@ -7,14 +7,9 @@
  * Task 2 ergänzt die Prüfung auf das GL-Recht `'stammblatt'` bei
  * `papierHochladen`/`papierErsetzen`/`papierLoeschen`.
  */
+import { neueKennung } from '../kennung';
 import { ich } from './auswahl.svelte';
-import {
-	demo,
-	glRechtFehlt,
-	letztenWiderrufMerken,
-	neueId,
-	protokollieren
-} from './zustand.svelte';
+import { demo, glRechtFehlt, letztenWiderrufMerken, protokollieren } from './zustand.svelte';
 import { istAdmin, istVerwaltung, leitetGruppeVon } from '../verwaltung/rechte';
 import {
 	papierDarfVerwalten,
@@ -163,7 +158,7 @@ export function papierHochladen(
 	const anmerkung = art === 'fotos' ? anmerkungBereinigt(fotoAnmerkung) : undefined;
 
 	const { vonId, vonName } = vonAngemeldeter();
-	const id = neueId('pap');
+	const id = neueKennung('pap');
 	const nachweis: PapierNachweis = {
 		id,
 		art,

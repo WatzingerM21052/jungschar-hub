@@ -13,6 +13,7 @@
  * kommen mit Datum in den Verlauf (`minisGewandVerlauf`), erledigte
  * Meldungen bleiben stehen. Glocken-Texte nennen keinen Namen (E-P9e-6).
  */
+import { neueKennung } from '../kennung';
 import type { MiniMerkmale } from './minis';
 import type { Dienstwoche } from '../minis/dienstwochen';
 import {
@@ -45,7 +46,6 @@ import {
 	kennungenFuerKind,
 	melden as glockeMelden,
 	meldungenEntfernen,
-	neueId,
 	type Umkehr
 } from './zustand.svelte';
 
@@ -76,7 +76,7 @@ export function gewandSetzen(kindId: string, eingabe: string | null): Umkehr | n
 	else neu.gewand = groesse;
 	merkmaleSchreiben(kindId, neu);
 	const eintrag =
-		groesse === null ? null : { id: neueId('gv'), miniId: kindId, am: jetztLokal(), groesse };
+		groesse === null ? null : { id: neueKennung('gv'), miniId: kindId, am: jetztLokal(), groesse };
 	if (eintrag) demo.minisGewandVerlauf.push(eintrag);
 	const nachher = JSON.stringify(demo.minisMerkmale[kindId] ?? {});
 	return () => {
@@ -100,7 +100,7 @@ export const darfGewandMelden = (kindId: string): boolean => istMeinMini(kindId)
 
 export function gewandMelden(kindId: string): Umkehr | null {
 	if (!darfGewandMelden(kindId)) return null;
-	const id = neueId('gw');
+	const id = neueKennung('gw');
 	const groesse = demo.minisMerkmale[kindId]?.gewand;
 	demo.minisGewandMeldungen.push({
 		id,

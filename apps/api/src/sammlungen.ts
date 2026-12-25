@@ -75,3 +75,23 @@ export const SAMMLUNGEN = [
 	'wechsel',
 	'zeitraeume'
 ] as const;
+
+/**
+ * Was der echte Betrieb auf diesem Weg speichert (Entscheidung 0015): Inhalte
+ * und Termine, nie Personen. Kinder, Gruppen und Konten haben eigene Tabellen
+ * mit eigenen Rechten. Neue Sammlungen bleiben draußen, bis sie hier stehen.
+ */
+export const BETRIEB_SAMMLUNGEN: readonly (typeof SAMMLUNGEN)[number][] = [
+	'_info',
+	'abgesagt',
+	'abzeichenKatalog',
+	'eigeneTermine',
+	'gruppenstunden',
+	'materialkiste',
+	'rezepte',
+	'rezeptSammlungen',
+	'spiele',
+	'spielgeschichten',
+	'termine',
+	'termineGeloescht'
+];

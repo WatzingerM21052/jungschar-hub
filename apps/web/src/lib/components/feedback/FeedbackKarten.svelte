@@ -1,13 +1,13 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
-	import { feedbackArten, type FeedbackArt } from '#lib/feedback.ts';
+	import { feedbackArten, NOCH_NICHTS_VERSCHICKT, type FeedbackArt } from '#lib/feedback.ts';
 
 	/* Feedback & Kontakt „Karten“: die bisherige Form (Rework P4, bis 13.12.). */
 	let { onoeffnen }: { onoeffnen: (art: FeedbackArt) => void } = $props();
 </script>
 
-<InfoBox>In der Testversion wird nichts verschickt und nichts gespeichert.</InfoBox>
+<InfoBox>{NOCH_NICHTS_VERSCHICKT}</InfoBox>
 
 <ul class="karten">
 	{#each feedbackArten as a (a.art)}

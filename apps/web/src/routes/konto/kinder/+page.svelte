@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -167,7 +168,11 @@
 		</div>
 	{/if}
 	{#if daten}
-		<InfoBox>Noch läuft alles zum Testen. Trag bitte nur erfundene Personen und Daten ein.</InfoBox>
+		{#if !geraet.echt}
+			<InfoBox
+				>Noch läuft alles zum Testen. Trag bitte nur erfundene Personen und Daten ein.</InfoBox
+			>
+		{/if}
 		{#each kinder as k (k.id)}
 			<section class="karte" aria-labelledby="kind-{k.id}">
 				<div>

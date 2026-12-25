@@ -9,6 +9,7 @@
  * Task 2: Löschen und Papierkorb. Task 3: Gruppen anlegen/löschen/auflösen,
  * Massen-Löschung, GL ernennen/entfernen, Personen/Rollen.
  */
+import { neueKennung } from '../kennung';
 import {
 	darfGruppeVerwalten,
 	ich,
@@ -22,7 +23,6 @@ import {
 	demo,
 	glRechtFehlt,
 	melden,
-	neueId,
 	nichtMehrDabei,
 	protokollieren
 } from './zustand.svelte';
@@ -138,7 +138,7 @@ function kindEntfernen(kindId: string): KindSchnappschuss | null {
 function papierkorbEintragen(stichtag: string, schnappschuss: KindSchnappschuss): void {
 	const { vonId, vonName } = vonAngemeldeter();
 	demo.papierkorb.push({
-		id: neueId('pk'),
+		id: neueKennung('pk'),
 		art: 'kind',
 		geloeschtAm: stichtag,
 		vonId,
@@ -468,7 +468,7 @@ function gruppeEntfernen(
 	demo.aufloesungen = demo.aufloesungen.filter((a) => a.gruppeId !== gruppeId);
 	const { vonId, vonName } = vonAngemeldeter();
 	demo.papierkorb.push({
-		id: neueId('pk'),
+		id: neueKennung('pk'),
 		art: 'gruppe',
 		geloeschtAm: stichtag,
 		vonId,
@@ -516,7 +516,7 @@ export function aufloesungBeantragen(
 	}
 	if (demo.aufloesungen.some((a) => a.gruppeId === gruppeId)) return false;
 	const { vonId, vonName } = vonAngemeldeter();
-	demo.aufloesungen.push({ id: neueId('a'), gruppeId, wahl, vonId, vonName, datum });
+	demo.aufloesungen.push({ id: neueKennung('a'), gruppeId, wahl, vonId, vonName, datum });
 	protokollieren('aufloesung-beantragt', { gruppeId });
 	// Keine gespeicherte Glocken-Meldung: Der Admin sieht die Auflösung schon als
 	// abgeleitete Aufgabe im Leitungsraum und in der Glocke (Review P5).
@@ -602,7 +602,7 @@ function gruppeAufloesen(gruppeId: string, wahl: AufloesungsWahl, stichtag: stri
 			if (!kind || kind.gruppen.includes(wahl.zielGruppe)) continue;
 			demo.wechsel = demo.wechsel.filter((w) => w.kindId !== kindId);
 			demo.wechsel.push({
-				id: neueId('x'),
+				id: neueKennung('x'),
 				kindId,
 				vonGruppe: gruppeId,
 				vonGruppeName: gruppenName,
@@ -724,7 +724,7 @@ export function personAnlegen(name: string, stufe: 'gl' | 'minis' = 'gl'): strin
 	if (!darfVerwalten()) return null;
 	const n = name.trim();
 	if (!n || n.length > PERSON_NAME_MAX) return null;
-	const id = neueId('p');
+	const id = neueKennung('p');
 	demo.personen.push({ id, name: n, stufe });
 	protokollieren('person-angelegt', { zielPersonId: id });
 	return id;

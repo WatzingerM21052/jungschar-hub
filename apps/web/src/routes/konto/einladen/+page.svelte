@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -308,10 +309,12 @@
 	{:else if !daten}
 		<Ladegeruest karten={3} />
 	{:else}
-		<InfoBox
-			>Noch läuft alles zum Testen. Lade vorerst nur dich selbst mit einer zweiten E-Mail-Adresse
-			ein, keine Familien.</InfoBox
-		>
+		{#if !geraet.echt}
+			<InfoBox
+				>Noch läuft alles zum Testen. Lade vorerst nur dich selbst mit einer zweiten E-Mail-Adresse
+				ein, keine Familien.</InfoBox
+			>
+		{/if}
 
 		{#if daten.anfragen.length}
 			<section class="karte" aria-labelledby="t-anfragen">

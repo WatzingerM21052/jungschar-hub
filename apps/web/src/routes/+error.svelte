@@ -1,7 +1,7 @@
 <script lang="ts">
+	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { geraet } from '#lib/testraum/art.ts';
 	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
 
 	/*
@@ -49,7 +49,7 @@
 		</div>
 		<nav aria-label="Wege weiter">
 			<a class="schild rechts" href={resolve('/')}><span>Zur Startseite</span></a>
-			{#if !geraet.echt}
+			{#if routeOffen('/kalender')}
 				<a class="schild links" href={resolve('/kalender')}><span>Kalender</span></a>
 			{/if}
 			<a class="schild rechts" href={resolve('/spiele')}><span>Ideenkiste</span></a>

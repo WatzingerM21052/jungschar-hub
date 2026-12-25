@@ -8,8 +8,9 @@
  * `auswahl.svelte.ts` oder eines der `*Aktionen.svelte.ts`-Module, die
  * Aktionen hier dürfen beides importieren.
  */
+import { neueKennung } from '../kennung';
 import { ich } from './auswahl.svelte';
-import { demo, neueId, protokollieren } from './zustand.svelte';
+import { demo, protokollieren } from './zustand.svelte';
 import { istVerwaltung } from '../verwaltung/rechte';
 import { tagPlus } from '../leitung';
 import type { Einteilung } from '../verwaltung/modell';
@@ -79,7 +80,7 @@ export function einteilungAnlegen(
 		return null;
 
 	const einteilung: Einteilung = {
-		id: neueId('e'),
+		id: neueKennung('e'),
 		personId,
 		kinder: termin.fuer.filter((id) => demo.kinder.some((k) => k.id === id)),
 		von: tagPlus(termin.start.slice(0, 10), -vorlaufTage),

@@ -51,7 +51,7 @@ export const MAX = {
 	text: 80
 } as const;
 
-function neueId(praefix: string, liste: { id: string }[]): string {
+function neueKennung(praefix: string, liste: { id: string }[]): string {
 	let n = liste.length + 1;
 	while (liste.some((x) => x.id === `${praefix}${n}`)) n++;
 	return `${praefix}${n}`;
@@ -215,7 +215,7 @@ export function einkaufExtraDazu(
 	if (!t) return null;
 	return aendern(aktionId, (o) => {
 		if (o.einkaufExtra.length >= MAX.posten) return false;
-		o.einkaufExtra.push({ id: neueId('x', o.einkaufExtra), text: t, abteilung });
+		o.einkaufExtra.push({ id: neueKennung('x', o.einkaufExtra), text: t, abteilung });
 	});
 }
 
@@ -252,7 +252,7 @@ export function einkaufRezeptDazu(
 		for (const z of r.zutaten) {
 			if (!(z.menge > 0) || o.einkaufExtra.length >= MAX.posten) continue;
 			const text = kurz(`${mengeText(z.menge * n, z.einheit)} ${z.name} (${r.name})`, MAX.text);
-			o.einkaufExtra.push({ id: neueId('x', o.einkaufExtra), text, abteilung: z.abteilung });
+			o.einkaufExtra.push({ id: neueKennung('x', o.einkaufExtra), text, abteilung: z.abteilung });
 			anzahl++;
 		}
 		if (anzahl === 0) return false;
@@ -284,7 +284,7 @@ export function packDazu(
 	return aendern(aktionId, (o) => {
 		const l = o[packFeld(liste)];
 		if (l.length >= MAX.posten) return false;
-		l.push({ id: neueId(liste === 'kinder' ? 'k' : 't', l), text: t, kategorie });
+		l.push({ id: neueKennung(liste === 'kinder' ? 'k' : 't', l), text: t, kategorie });
 	});
 }
 
@@ -343,7 +343,7 @@ export function todoSpeichern(
 		} else {
 			if (o.todos.length >= MAX.todos) return false;
 			o.todos.push({
-				id: neueId('todo', o.todos),
+				id: neueKennung('todo', o.todos),
 				text,
 				faellig: t.faellig,
 				erledigt: false,
@@ -377,7 +377,7 @@ export function todosAusVorlage(aktionId: string, beginn: string): Umkehr | null
 		for (const v of neu) {
 			if (o.todos.length >= MAX.todos) break;
 			o.todos.push({
-				id: neueId('todo', o.todos),
+				id: neueKennung('todo', o.todos),
 				text: v.text,
 				faellig: datumPlus(beginn, -7 * v.wochen),
 				erledigt: false
@@ -398,7 +398,9 @@ function sauberListe<T extends { id: string; name: string }>(
 		const name = kurz(x.name, 30);
 		if (!name || fertig.some((f) => f.name.toLowerCase() === name.toLowerCase())) continue;
 		const id =
-			x.id && !fertig.some((f) => f.id === x.id) ? x.id : neueId(praefix, [...liste, ...fertig]);
+			x.id && !fertig.some((f) => f.id === x.id)
+				? x.id
+				: neueKennung(praefix, [...liste, ...fertig]);
 		fertig.push({ ...x, id, name });
 	}
 	return fertig;

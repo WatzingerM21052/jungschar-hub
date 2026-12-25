@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import { onMount } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -239,7 +240,7 @@
 <svelte:head><title>Rezepte · Jungschar-Hub</title></svelte:head>
 
 <SeitenKopf
-	titel={wortschatz.anmeldungenKueche.name}
+	titel={routeOffen('/leitung/aktionen') ? wortschatz.anmeldungenKueche.name : 'Rezepte'}
 	untertitel="Rezepte für alle Lager und Feste: einmal anlegen, überall planen."
 >
 	{#snippet aktionen()}

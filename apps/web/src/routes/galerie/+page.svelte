@@ -151,7 +151,7 @@
 	</div>
 {/if}
 <!-- Ausnahme zu Design-Runde B2 §2.3/18: ohne den Satz wären die grauen Kacheln unverständlich. -->
-<p class="hinweis">Testversion: Platzhalter statt echter Fotos.</p>
+{#if alben.length > 0}<p class="hinweis">Noch sind es Platzhalter statt echter Fotos.</p>{/if}
 
 <style>
 	.abstand {

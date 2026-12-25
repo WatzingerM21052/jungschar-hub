@@ -204,7 +204,7 @@ test('Fehler melden: Vom Kalender über das Profilmenü, der Kasten nennt /kalen
 	await dialog.getByLabel('Nachricht').fill('Der Kalender zeigt nichts.');
 	await dialog.getByRole('button', { name: 'Senden' }).click();
 	await expect(dialog).toBeHidden();
-	await expect(page.getByText('In der Testversion wird nichts verschickt.')).toBeVisible();
+	await expect(page.getByText('Noch wird nichts verschickt.')).toBeVisible();
 });
 
 // Ohne die Fixture: Die Login-Seite und die Ziele des Footers gehen ohne Login.

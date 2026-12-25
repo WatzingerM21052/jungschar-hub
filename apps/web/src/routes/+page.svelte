@@ -23,7 +23,7 @@
 		termineFuer
 	} from '#lib/demo/familie.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
-	import { ansichtVon, konten } from '#lib/demo/konten.ts';
+	import { meinKonto } from '#lib/demo/meinKonto.svelte.ts';
 	import { naechsteDienstwoche, naechsterDienst, wochenZeitraum } from '#lib/demo/minis.ts';
 	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
@@ -186,7 +186,7 @@
 {#snippet kopf(mitKindern: boolean)}
 	<header class="kopf">
 		<span class="datum">{formatDatumLang(jetzt)}</span>
-		<h1>Hallo, {konten[ansichtVon(demo.hauptrolle, demo.ichId, demo.kontoId)].name}</h1>
+		<h1>Hallo, {meinKonto().name}</h1>
 		<!-- Auf eigener Fläche, damit die Beschriftung auch vor den Hügeln lesbar bleibt. -->
 		{#if mitKindern}<div class="kinder"><KindAuswahl /></div>{/if}
 	</header>
