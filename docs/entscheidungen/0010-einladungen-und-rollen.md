@@ -20,6 +20,7 @@ Bisher gibt es nur das Testkonto. Für den Betrieb braucht jede Person ein eigen
 - **Codes stehen nur als HMAC in der Datenbank.** Im Link steht der Code hinter `#`, den Teil schickt der Browser an keinen Server, und die App nimmt ihn gleich aus der Adresszeile.
 - **Die E-Mail ist nicht geprüft**, solange es keinen Mailversand gibt. Deshalb ordnet der Server nie Rechte oder Personen über die E-Mail zu.
 - **Konten löschen** kann der Admin, mit Passwort und, wenn eingeschaltet, Code. Eine abgelehnte Anfrage löscht das Konto, wenn es sonst keine Rolle hat.
+- **Unbeantwortete Anfragen löscht der Server nach 30 Tagen** (Nachtrag 25.12.), jede Nacht und samt dem Konto, wenn es sonst weder Rolle noch Kind noch eine jüngere Anfrage hat. Gibt es zum selben Namen mehrere Anfragen, sieht die Leitung einen Hinweis. Eine Bremse je Internetanschluss gibt es dafür nicht: Am Elternabend teilen sich viele einen, und mehr als 100 offene Anfragen je Gruppe gehen ohnehin nicht.
 - **Der Testraum bleibt dem Testkonto.** Eingeladene Konten sehen die Testdaten wie ohne Konto und speichern nichts, bis die Bereiche mit echten Tabellen und Rechten kommen.
 
 ## Folgen

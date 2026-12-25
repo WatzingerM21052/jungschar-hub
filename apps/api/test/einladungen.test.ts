@@ -1,9 +1,11 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
+import { ANFRAGE_MS } from '../src/aufraeumen';
 import { ANFRAGEN_HOECHSTENS, codeAus, GUELTIG_MS } from '../src/einladungen';
 import app, { type Env } from '../src/index';
 import { darfEinladen, type Rolle } from '../src/rollen';
+import worker from '../src/worker';
 import { tabellenAnlegen } from './datenbank';
 
 const CODE = 'nur-fuer-diese-tests-1234';
@@ -306,6 +308,49 @@ describe('Gruppen-Code', () => {
 			404
 		);
 		expect(await zahl('anfragen')).toBe(ANFRAGEN_HOECHSTENS);
+	});
+	it('unbeantwortet verschwindet sie nach 30 Tagen, samt einem Konto, das sonst nichts hat', async () => {
+		await admin();
+		const jetzt = Date.now();
+		const alt = jetzt - ANFRAGE_MS - 1000;
+		const konto = (id: string) =>
+			db
+				.prepare(
+					`INSERT INTO zugaenge (id, email, raum, salz, verfahren, pruefwert, pfeffer, erstellt, name)
+					VALUES (?1, ?1 || '@example.org', 'testdaten', '', '{}', '', 1, 0, ?1)`
+				)
+				.bind(id);
+		const anfrage = (id: string, wer: string, gruppe: string, erstellt: number) =>
+			db
+				.prepare(
+					"INSERT INTO anfragen (id, zugang, art, gruppe, erstellt) VALUES (?1, ?2, 'eltern', ?3, ?4)"
+				)
+				.bind(id, wer, gruppe, erstellt);
+		await db.batch([
+			...['leer', 'jung', 'beides', 'rolle', 'kind', 'ohne'].map(konto),
+			anfrage('1', 'leer', 'fuechse', alt),
+			anfrage('2', 'jung', 'fuechse', jetzt - ANFRAGE_MS + 60_000),
+			anfrage('3', 'beides', 'fuechse', alt),
+			anfrage('4', 'beides', 'adler', jetzt),
+			anfrage('5', 'rolle', 'fuechse', alt),
+			anfrage('6', 'kind', 'fuechse', alt),
+			db.prepare("INSERT INTO rollen (zugang, art, erstellt) VALUES ('rolle', 'minis', 0)"),
+			db.prepare(
+				"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES ('k', 'testdaten', 'Lena', 'Muster', 0)"
+			),
+			db.prepare(
+				"INSERT INTO kind_konten (kind, zugang, art, erstellt) VALUES ('k', 'kind', 'eltern', 0)"
+			)
+		]);
+		await worker.scheduled(null, env);
+		const offen = await db.prepare('SELECT id FROM anfragen ORDER BY id').all<{ id: string }>();
+		expect(offen.results.map((x) => x.id)).toEqual(['2', '4']);
+		const da = await db
+			.prepare('SELECT name FROM zugaenge WHERE testkonto = 0 ORDER BY name')
+			.all<{ name: string }>();
+		// „ohne“ hatte nie eine Anfrage: Darüber entscheidet weiter nur der Admin.
+		expect(da.results.map((x) => x.name)).toEqual(['beides', 'jung', 'kind', 'ohne', 'rolle']);
+		expect(await zahl('zugaenge')).toBe(6);
 	});
 	it('Durchprobieren wird gebremst, richtige Codes zählen nicht mit', async () => {
 		const code = await gruppencode(await admin());

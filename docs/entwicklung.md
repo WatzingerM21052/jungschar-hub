@@ -38,7 +38,7 @@ apps/web/src/
   lib/components/                Bausteine (Knopf, MehrMenue, Bestaetigung, Feld, Umschalter, …) und
                                  Ordner je Bereich: leitung, gruppe, stammblatt, meinkind, verwaltung, protokoll
   routes/                        Seiten (siehe docs/funktionen.md)
-apps/api/src/index.ts            Hono-Worker
+apps/api/src/index.ts            Hono-Worker (Einstieg: worker.ts, mit nächtlichem Aufräumen)
 ```
 
 ### Befehle

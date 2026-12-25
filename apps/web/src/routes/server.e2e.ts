@@ -715,7 +715,31 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await c.getByRole('button', { name: 'Einladung annehmen' }).click();
 	await expect(c.getByText('Eva, Adler: wartet auf Bestätigung')).toBeVisible();
 
+	// Auch der Papa fragt für Ida an, schon vor 25 Tagen: Beides steht dabei.
+	const vor25 = (await b.evaluate(() => Date.now())) - 25 * 24 * 60 * 60_000;
+	await welt.db.batch([
+		welt.db
+			.prepare(
+				`INSERT INTO zugaenge (id, email, raum, salz, verfahren, pruefwert, pfeffer, erstellt, name)
+				SELECT 'karl', 'karl@example.org', raum, '', '{}', '', 1, ?1, 'Karl' FROM zugaenge WHERE testkonto = 1`
+			)
+			.bind(vor25),
+		welt.db
+			.prepare(
+				`INSERT INTO anfragen (id, zugang, art, gruppe, erstellt, vorname, nachname)
+				SELECT 'karl', 'karl', art, gruppe, ?1, 'ida', 'Echt' FROM anfragen WHERE vorname = 'Ida'`
+			)
+			.bind(vor25)
+	]);
 	await b.reload();
+	const karl = b.getByRole('listitem').filter({ hasText: 'karl@example.org' });
+	await expect(karl).toContainText('Auch angefragt von Eva');
+	await expect(karl).toContainText('Wird in 5 Tagen gelöscht');
+	await expect(b.getByText('Auch angefragt von Karl')).toHaveCount(1);
+	await b.getByRole('button', { name: 'Ablehnen: Karl für ida Echt' }).click();
+	await b.getByRole('dialog').getByRole('button', { name: 'Ablehnen' }).click();
+	await expect(karl).toHaveCount(0);
+
 	await b.getByRole('button', { name: 'Bestätigen: Eva für Eva Echt' }).click();
 	await expect(b.getByRole('dialog', { name: 'Anfrage bestätigen' })).toContainText(
 		'also 20 Jahre'
