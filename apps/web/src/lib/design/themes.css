@@ -520,8 +520,13 @@
 :root[data-theme='kontrast'] :is(.gruppen > .gruppe, .personen > .person) {
 	border: 1px solid var(--farbe-linie);
 }
-/* Schwarz auf Schwarz: Die gewählte Option bekommt im Dunkeln die Akzentfarbe. */
-:root[data-modus='dunkel'][data-theme='kontrast'] .umschalter {
+/* Dunkel auf Dunkel: Die gewählte Option bekommt im Dunkeln die Akzentfarbe. */
+:root[data-modus='dunkel']:is(
+		[data-theme='kontrast'],
+		[data-theme='schlicht'],
+		[data-theme='sternenlager']
+	)
+	.umschalter {
 	--navigation: var(--akzent);
 	--auf-navigation: var(--akzent-text);
 }

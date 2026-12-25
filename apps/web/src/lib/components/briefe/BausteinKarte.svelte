@@ -392,6 +392,12 @@
 		background: var(--akzent-hell);
 		color: var(--akzent-dunkel, var(--akzent));
 	}
+	/* Sehr schmal: Der Name ist wichtiger als sein Bildchen. */
+	@media (max-width: 359px) {
+		.art-icon {
+			display: none;
+		}
+	}
 	.kopf-text {
 		display: flex;
 		flex-direction: column;
@@ -399,8 +405,8 @@
 		flex: 1;
 	}
 	.art-name {
-		overflow: hidden;
-		text-overflow: ellipsis;
+		overflow-wrap: anywhere;
+		hyphens: auto;
 		font-weight: 700;
 		font-size: 0.92rem;
 	}
