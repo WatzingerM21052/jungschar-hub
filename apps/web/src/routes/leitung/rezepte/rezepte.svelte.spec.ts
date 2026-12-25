@@ -124,11 +124,11 @@ describe('Rezeptsammlung (E2b/E2c)', () => {
 		expect(demo.rezepte.at(-1)!.name).toBe('Dal für alle');
 	});
 
-	it('Von Webseite oder Foto: Hinweis, kommt mit dem Server', async () => {
+	it('Von Webseite oder Foto: Hinweis, kommt später', async () => {
 		render(Seite);
 		await page.getByRole('button', { name: 'Neues Rezept' }).click();
 		await page.getByRole('button', { name: 'Von Webseite oder Foto' }).click();
-		await expect.poll(dialogText).toMatch(/Kommt mit dem Server/);
+		await expect.poll(dialogText).toMatch(/Kommt später/);
 	});
 
 	it('Familien sehen nur, ändern nichts', async () => {
