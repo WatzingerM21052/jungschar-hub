@@ -985,6 +985,7 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 test('Erster Admin: Testkonto ausloggen, Konto anlegen, Rechte erst nach dem Absichern', async ({
 	welt
 }) => {
+	test.setTimeout(240_000);
 	const { page } = await welt.geraet(0);
 	await einloggen(page);
 	await expect(page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });

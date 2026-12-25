@@ -58,9 +58,15 @@
 		if (beschaeftigt) return;
 		beschaeftigt = true;
 		const ok = await kontoAusloggen();
-		beschaeftigt = false;
-		if (ok) abmelden();
-		fehler = ok ? {} : { alles: 'Ausloggen geht gerade nicht. Prüfe deine Verbindung.' };
+		if (!ok) {
+			beschaeftigt = false;
+			fehler = { alles: 'Ausloggen geht gerade nicht. Prüfe deine Verbindung.' };
+			return;
+		}
+		// Frisch laden, damit keine Testdaten hängen bleiben. Der Link muss mit, sonst wäre er weg.
+		history.replaceState(history.state, '', `${location.pathname}#${code}`);
+		abmelden();
+		location.reload();
 	}
 
 	async function absenden(ereignis: SubmitEvent) {
