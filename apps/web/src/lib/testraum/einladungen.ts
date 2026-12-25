@@ -87,6 +87,26 @@ export async function registrieren(d: {
 	}
 }
 
+/** Einmaliger Link für den ersten Admin im echten Betrieb (Entscheidung 0014). */
+export const einrichtungAnsehen = (code: string) =>
+	ruf<{ ok: true }>('/ansehen', { code }, 'einrichtung');
+export async function einrichten(d: {
+	code: string;
+	name: string;
+	email: string;
+	passwort: string;
+}): Promise<Exclude<Ergebnis, { art: 'code' }>> {
+	const neu = await neuesPasswort(d.passwort);
+	if (!neu) return { art: 'geraet' };
+	try {
+		const daten = { code: d.code, name: d.name, email: emailForm(d.email), ...neu };
+		const e = await auswerten(await post('/anlegen', daten, 'einrichtung'));
+		return e.art === 'code' ? { art: 'netz' } : e;
+	} catch {
+		return { art: 'netz' };
+	}
+}
+
 export type Uebersicht = {
 	admin: boolean;
 	gruppen: { id: string; name: string }[];

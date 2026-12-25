@@ -25,6 +25,7 @@ const seiten: [string, Ansicht, Record<string, string>?][] = [
 	['/einstellungen#benachrichtigungen', 'eltern'],
 	['/einladung', 'eltern'],
 	['/neues-passwort', 'eltern'],
+	['/einrichten', 'eltern'],
 	['/leitung', 'leitung', { 'jh.design.leitungsraum': 'uebersicht' }],
 	['/leitung/gruppe', 'leitung'],
 	['/leitung/rezepte', 'leitung']

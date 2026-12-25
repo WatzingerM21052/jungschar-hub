@@ -71,7 +71,7 @@ export function codeAus(e: unknown): string | null {
 	const kurz = roh.replace(/[\s-]/g, '').toUpperCase();
 	return new RegExp(`^[${ALPHABET}]{${CODE_STELLEN}}$`).test(kurz) ? kurz : null;
 }
-const nameAus = (n: unknown): string | null => {
+export const nameAus = (n: unknown): string | null => {
 	if (typeof n !== 'string') return null;
 	const name = n.normalize('NFC').replace(/\s+/g, ' ').trim();
 	// Steuer- und Richtungszeichen könnten einen anderen Namen vortäuschen.

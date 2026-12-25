@@ -187,6 +187,7 @@ for (const pfad of [
 	'/konto/einladen',
 	'/einladung',
 	'/neues-passwort',
+	'/einrichten',
 	'/anleitung',
 	'/impressum',
 	'/datenschutz',

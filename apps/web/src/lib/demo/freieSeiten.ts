@@ -20,6 +20,7 @@ const FREIE_ROUTEN: ReadonlySet<string> = new Set([
 	// Einladung annehmen und Konto anlegen (Entscheidung 0010).
 	'/einladung',
 	'/neues-passwort',
+	'/einrichten',
 	'/hilfe',
 	'/anleitung',
 	'/impressum',

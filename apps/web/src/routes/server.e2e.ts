@@ -4,6 +4,7 @@ import { expect, test as basis, type BrowserContext, type Page } from '@playwrig
 import { argon2id } from 'hash-wasm';
 import { getPlatformProxy } from 'wrangler';
 import api, { type Env } from '../../../api/src/index';
+import { einrichtungsWert } from '../../../api/src/einrichtung';
 import { schrittVon, totp } from '../../../api/src/faktor';
 import { tabellenAnlegen } from '../../../api/test/datenbank';
 import { testkontoAnlegen } from '../../../api/test/testkonto';
@@ -979,4 +980,42 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 	await c.getByLabel(/^Rufname/).fill('Ida-M.');
 	await speichern(c);
 	await expect(c.getByText('Ida-M.', { exact: true })).toBeVisible();
+});
+
+test('Erster Admin: Testkonto ausloggen, Konto anlegen, Rechte erst nach dem Absichern', async ({
+	welt
+}) => {
+	const { page } = await welt.geraet(0);
+	await einloggen(page);
+	await expect(page.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
+	const code = 'e'.repeat(43);
+	await welt.db
+		.prepare('INSERT INTO einrichtung (pruefwert, bis) VALUES (?1, ?2)')
+		.bind(await einrichtungsWert(code), Date.now() + 60 * 60_000)
+		.run();
+	await page.goto(`/einrichten#${code}`);
+	await page.getByRole('button', { name: 'Ausloggen und weiter' }).click();
+	await page.getByLabel('Dein Name').fill('Chef');
+	const email = page.getByLabel('E-Mail');
+	await email.fill(EMAIL);
+	await page.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await page.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	const anlegen = page.getByRole('button', { name: 'Admin-Konto anlegen' });
+	await anlegen.click();
+	await expect(page.getByText('Diese E-Mail hat schon ein Konto')).toBeVisible({ timeout: 30_000 });
+	await email.fill('chef@example.org');
+	await anlegen.click();
+	await expect(page.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	expect(page.url()).not.toContain(code);
+	expect(
+		await welt.db
+			.prepare("SELECT raum, testkonto FROM zugaenge WHERE email = 'chef@example.org'")
+			.first()
+	).toEqual({ raum: 'betrieb', testkonto: 0 });
+	const status = () => page.evaluate(() => fetch('/api/leitung').then((r) => r.status));
+	expect(await status()).toBe(403);
+	await page.goto(`/einrichten#${code}`);
+	await expect(page.getByText('Dieser Link gilt nicht (mehr).')).toBeVisible();
 });
