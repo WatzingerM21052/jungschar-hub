@@ -17,5 +17,6 @@ Stand: 26.12.2026. Baut auf 0011 (Rechte je Kind) und 0015 (gleiche App) auf.
 - Testversion und echte Konten verwenden dieselben Ansichten. Woher die Daten kommen, regelt `lib/gruppe/quelle.ts` mit einer Quelle für die Testdaten und einer für den Server.
 - `/leitung/gruppe` ist auch für echte Konten die Gruppenseite, `/konto/gruppen` führt dorthin. Eine Gruppenleitung ohne Verwaltungsrolle erreicht sie über ihre Startseite, den Leitungsraum sieht sie noch nicht.
 - Der Server zeigt nur das laufende Arbeitsjahr.
+- Bekommt ein Termin mit Liste eine andere Gruppe, bleiben die Haken gespeichert, zu sehen sind nur Kinder der neuen Gruppe.
 - Später: Anwesenheit und Abzeichen bei Aktionen und Einteilungen, Jahreswechsel, Stammblatt.
 - Offen für die Pfarre: wie lange Anwesenheitslisten aufbewahrt werden (L2 in [datenschutz.md](../datenschutz.md)).

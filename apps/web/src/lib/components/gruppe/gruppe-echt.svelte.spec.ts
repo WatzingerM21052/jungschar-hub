@@ -96,3 +96,16 @@ it('ohne Gruppe steht da, woran es liegt', async () => {
 	await expect.element(page.getByText(/Hier siehst du die Gruppen, die du leitest/)).toBeVisible();
 	expect(stunden()).toBe(0);
 });
+
+it('eine Gruppe ohne Kinder: jeder Teil geht auf und rechnet nichts Falsches', async () => {
+	kinder = [];
+	await render(GruppeEcht);
+	const teile = page.getByRole('radiogroup', { name: 'Teil der Gruppe' });
+	for (const name of ['Überblick', 'Anwesenheit', 'Kinder (0)', 'Abzeichen']) {
+		await teile.getByText(name).click();
+		await expect.element(teile.getByRole('radio', { name })).toBeChecked();
+		await new Promise((r) => setTimeout(r, 60));
+		const text = document.body.innerText;
+		expect(text, name).not.toMatch(/NaN|undefined|Infinity|0 von 0/);
+	}
+});

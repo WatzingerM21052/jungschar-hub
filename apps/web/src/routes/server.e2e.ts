@@ -1632,4 +1632,29 @@ test('Echter Betrieb: Anwesenheit und Abzeichen eintragen, die Familie sieht den
 	await expect(c.getByText('Max')).toHaveCount(0);
 	await c.goto('/leitung/gruppe');
 	await expect(c.getByText('Hier siehst du die Gruppen, die du leitest.')).toBeVisible();
+
+	// Eine einfache Gruppenleitung trägt genauso ein, verwaltet aber nichts.
+	await db
+		.prepare(
+			"UPDATE rollen SET art = 'gl', gruppe = 'g-b' WHERE zugang = (SELECT id FROM zugaenge WHERE email = 'chef@example.org')"
+		)
+		.run();
+	await a.goto('/leitung/gruppe');
+	await expect(a.getByRole('heading', { level: 1, name: 'Gruppe Bären' })).toBeVisible({
+		timeout: 20_000
+	});
+	await expect(haupt.getByText('Bärenstunde').first()).toBeVisible();
+	for (const name of ['Termin öffnen', 'Termin anlegen'])
+		await expect(haupt.getByRole('link', { name })).toHaveCount(0);
+	await expect(haupt.getByRole('button', { name: 'Neue Gruppe' })).toHaveCount(0);
+	await teil('Anwesenheit');
+	await a.getByRole('button', { name: /Max/ }).first().click();
+	await expect.poll(() => anzahl('anwesenheit')).toBe(2);
+	await teil('Abzeichen');
+	await expect(a.getByRole('button', { name: 'Neues Abzeichen' })).toHaveCount(0);
+	await a.getByRole('button', { name: 'Lager', exact: true }).click();
+	await a.getByRole('button', { name: 'Alle, die es noch nicht haben' }).click();
+	await a.getByRole('button', { name: 'An 1 Kind vergeben' }).click();
+	await a.getByRole('button', { name: 'Ja, vergeben' }).click();
+	await expect.poll(() => anzahl('abzeichen_vergaben')).toBe(2);
 });
