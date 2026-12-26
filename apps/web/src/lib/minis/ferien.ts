@@ -310,6 +310,89 @@ export type FerienAbfrage = {
 	erinnert?: string;
 };
 
+/** Was die Regeln zur Abfrage brauchen: die Ferien und die Tage mit Gottesdienst. */
+export type FerienKalender = { ferien: readonly Ferien[]; gottesdienstTage: readonly string[] };
+
+/** Die gefragten Wochen mit Namen; Ferien, die inzwischen fehlen, heißen „Ferien“. */
+export const wochenDerAbfrage = (k: FerienKalender, a: Pick<FerienAbfrage, 'wochen'>) =>
+	a.wochen.map(
+		(b): FerienWoche =>
+			abfrageWochenIm(k.ferien, k.gottesdienstTage, b, b)[0] ?? {
+				...{ beginn: b, ferienId: '', name: 'Ferien', nummer: 0 }
+			}
+	);
+
+/**
+ * Erster Ferientag der Abfrage: Beginn der ersten gefragten Woche, oder der
+ * spätere Ferienbeginn darin.
+ */
+function ferienBeginn(k: FerienKalender, wochen: readonly string[]): string | undefined {
+	const erste = [...wochen].sort()[0];
+	if (!erste) return undefined;
+	const w = abfrageWochenIm(k.ferien, k.gottesdienstTage, erste, erste)[0];
+	const von = k.ferien.find((f) => f.id === w?.ferienId)?.von;
+	return von && von > erste ? von : erste;
+}
+/**
+ * Gesamt-Review K5: Wer laut bestätigtem Abschied (`aufgehoertAm`) vor oder am
+ * ersten Ferientag aufhört, wird nicht nach den Ferien gefragt.
+ */
+export function wirdGefragt(
+	k: FerienKalender,
+	wochen: readonly string[],
+	aufgehoertAm: string | undefined
+): boolean {
+	const beginn = ferienBeginn(k, wochen);
+	return !aufgehoertAm || !beginn || aufgehoertAm > beginn;
+}
+
+/**
+ * P9f2c: Sonntage davor/danach mit Gottesdienst, die zu den Ferien der
+ * Abfrage passen, ab `heute`. Reicht der Kalender noch nicht bis zu einem
+ * Sonntag, zählt er mit: Sonntags ist Gottesdienst, nur ein schon
+ * eingetragener Kalender kann das Gegenteil zeigen.
+ */
+export function sonntageDerAbfrage(
+	k: FerienKalender,
+	wochen: readonly FerienWoche[],
+	heute: string
+): FerienSonntage[] {
+	const bekannt = [...k.gottesdienstTage].sort().at(-1) ?? '';
+	const sonntage = wochen.flatMap((w) => [-7, 0, 7, 14].map((n) => tagPlus(w.beginn, n)));
+	const tage = [...k.gottesdienstTage, ...sonntage.filter((t) => t > bekannt)];
+	return ferienSonntage(k.ferien, wochen, tage).map((f) => ({
+		ferienId: f.ferienId,
+		name: f.name,
+		...(f.davor && f.davor >= heute ? { davor: f.davor } : {}),
+		...(f.danach && f.danach >= heute ? { danach: f.danach } : {})
+	}));
+}
+export const sonntageListe = (s: readonly FerienSonntage[]): string[] =>
+	s.flatMap((f) => [f.davor, f.danach].filter((t): t is string => !!t));
+
+/**
+ * Eine Antwort auf die Abfrage: wann das Kind weg ist. `null`: Die Auswahl
+ * passt nicht zur Abfrage. Jeder Sonntag allein ist ein eigener Zeitraum.
+ */
+export function antwortPruefen(
+	k: FerienKalender,
+	a: Pick<FerienAbfrage, 'wochen'>,
+	auswahl: { wochen: readonly string[]; sonntage: readonly string[] },
+	heute: string
+): { wochen: string[]; sonntage: string[]; zeiten: { von: string; bis: string }[] } | null {
+	const gefragt = wochenDerAbfrage(k, a);
+	const erlaubt = sonntageListe(sonntageDerAbfrage(k, gefragt, heute));
+	const wochen = [...new Set(auswahl.wochen)].sort();
+	const sonntage = [...new Set(auswahl.sonntage)].sort();
+	if (wochen.some((b) => !a.wochen.includes(b)) || sonntage.some((t) => !erlaubt.includes(t)))
+		return null;
+	const zeiten = [
+		...wochen.map((b) => abfrageTage(gefragt.find((w) => w.beginn === b)!)),
+		...sonntage.map((t) => ({ von: t, bis: t }))
+	];
+	return { wochen, sonntage, zeiten };
+}
+
 export const abfrageOffen = (a: FerienAbfrage, heute: string): boolean =>
 	!a.beendet && heute <= a.frist;
 

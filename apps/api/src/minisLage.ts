@@ -1,10 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import type {
-	Dienstwoche,
-	Gottesdienst,
-	Vertretung,
-	Zeitraum
-} from '../../web/src/lib/minis/dienstwochen';
+import type { Gottesdienst, Vertretung } from '../../web/src/lib/minis/dienstwochen';
+import type { ProbeArt } from '../../web/src/lib/minis/extras';
 import { anzeigeNamen, type Person } from '../../web/src/lib/namen';
 import { FAMILIE, FUEHRT_MINIS, IST_MINI, tagVor, wer } from './kindrechte';
 import type { Zugang } from './konto';
@@ -28,6 +24,18 @@ type Messe = Gottesdienst & { ort: string; ende?: string; hinweis?: string };
 const gottesdienst = ({ id, start, ende, titel, ort, hinweis, feiertag }: Messe): Messe => ({
 	...{ id, start, ende, titel, ort, hinweis, feiertag }
 });
+/** Extra-Dienst, Probe oder Mini-Stunde im Kalender. Abgesagte bleiben sichtbar. */
+export type MinisTermin = {
+	id: string;
+	start: string;
+	ende?: string;
+	titel: string;
+	ort: string;
+	extra?: true;
+	probe?: ProbeArt;
+	abgesagt?: true;
+};
+type Merkmal = { gottesdienst?: true };
 export type Lage = {
 	fuehrt: boolean;
 	stand: number;
@@ -37,7 +45,9 @@ export type Lage = {
 	saetze: Satz[];
 	zeilen: KindZeile[];
 	vertretungen: Vertretung[];
+	/** Gottesdienste, die stattfinden. */
 	termine: Messe[];
+	minisTermine: MinisTermin[];
 };
 
 /** „Jetzt“ in Österreich, vergleichbar mit den Zeiten im Kalender. */
@@ -69,8 +79,17 @@ const vertretungAus = (v: VertretungZeile): Vertretung => ({
 	...(v.automatisch ? { automatisch: true } : {})
 });
 
+/** Ein Kalendertermin, den die Minis-Verantwortlichen selbst führen dürfen. */
+export const MINIS_TERMIN = `(s.sammlung = 'termine' AND s.json ->> '$.gruppe' = 'minis'
+	AND (s.json ->> '$.extra' = 1 OR s.json ->> '$.probe' IN ('probe', 'ministunde')))`;
+
 /** ?1 bis ?4 wie in `kindrechte.ts`. Alles aus einem Zug, damit nichts auseinanderläuft. */
-export async function lageLaden(db: D1Database, ich: Zugang): Promise<Lage> {
+export async function lageLaden(
+	db: D1Database,
+	ich: Zugang,
+	/** Nur diese Sammlungen der Kinder, sonst alle. Spart Rechenzeit. */
+	nur: readonly string[] | null = null
+): Promise<Lage> {
 	const werte = wer(ich);
 	const mini = (spalte: string) =>
 		`EXISTS (SELECT 1 FROM kinder k WHERE k.id = ${spalte} AND ${IST_MINI})`;
@@ -95,9 +114,10 @@ export async function lageLaden(db: D1Database, ich: Zugang): Promise<Lage> {
 		db
 			.prepare(
 				`SELECT z.sammlung, z.id, z.kind, z.pos, z.tag, z.json FROM minis_kind z
-				WHERE z.raum = ?1 AND ${mini('z.kind')} ORDER BY z.sammlung, z.id, z.pos, z.kind`
+				WHERE z.raum = ?1 AND ${mini('z.kind')}
+					AND (?2 IS NULL OR z.sammlung IN (SELECT value FROM json_each(?2))) ORDER BY z.sammlung, z.id, z.pos, z.kind`
 			)
-			.bind(ich.raum),
+			.bind(ich.raum, nur && JSON.stringify(nur)),
 		db
 			.prepare(
 				`SELECT v.id, v.woche, v.termin, v.von, v.bestaetigt, v.automatisch,
@@ -107,16 +127,21 @@ export async function lageLaden(db: D1Database, ich: Zugang): Promise<Lage> {
 			.bind(ich.raum),
 		db
 			.prepare(
-				`SELECT s.json FROM saetze s WHERE s.raum = ?1 AND s.sammlung = 'termine' AND s.geloescht = 0
-					AND s.json ->> '$.gottesdienst' = 1
-					AND s.json ->> '$.start' >= ?2 AND NOT EXISTS (SELECT 1 FROM saetze x
-						WHERE x.raum = s.raum AND x.sammlung = 'abgesagt' AND x.id = s.id AND x.geloescht = 0)
+				`SELECT s.json, EXISTS (SELECT 1 FROM saetze x WHERE x.raum = s.raum
+						AND x.sammlung = 'abgesagt' AND x.id = s.id AND x.geloescht = 0) AS abgesagt
+				FROM saetze s WHERE s.raum = ?1 AND s.sammlung = 'termine' AND s.geloescht = 0
+					AND s.json ->> '$.start' >= ?2
+					AND (s.json ->> '$.gottesdienst' = 1 OR ${MINIS_TERMIN})
 				ORDER BY s.json ->> '$.start'`
 			)
 			.bind(ich.raum, tagVor(1))
 	]);
 	const kindZeilen = kinder.results as (Person & { familie: string | null; eigen: number })[];
 	const namen = anzeigeNamen(kindZeilen);
+	const kalender = termine.results.map((t) => ({
+		...(JSON.parse(t.json as string) as Messe & Omit<MinisTermin, 'abgesagt'> & Merkmal),
+		abgesagt: !!t.abgesagt
+	}));
 	return {
 		fuehrt: !!recht.results[0].fuehrt,
 		stand: Number(recht.results[0].stand),
@@ -127,23 +152,12 @@ export async function lageLaden(db: D1Database, ich: Zugang): Promise<Lage> {
 		saetze: saetze.results as Satz[],
 		zeilen: zeilen.results as KindZeile[],
 		vertretungen: (vertretungen.results as VertretungZeile[]).map(vertretungAus),
-		termine: termine.results.map((t) => gottesdienst(JSON.parse(t.json as string)))
+		termine: kalender.filter((t) => t.gottesdienst && !t.abgesagt).map(gottesdienst),
+		minisTermine: kalender
+			.filter((t) => t.extra || t.probe)
+			.map(({ id, start, ende, titel, ort, extra, probe, abgesagt }) => ({
+				...{ id, start, ende, titel, ort, extra, probe },
+				...(abgesagt ? { abgesagt: true as const } : {})
+			}))
 	};
 }
-
-/** Veröffentlichte Wochen mit ihren Minis. */
-export function wochenAus(l: Lage): Dienstwoche[] {
-	const je = new Map<string, string[]>();
-	for (const z of l.zeilen)
-		if (z.sammlung === 'einteilung') je.set(z.id, [...(je.get(z.id) ?? []), z.kind]);
-	return l.saetze
-		.filter((s) => s.sammlung === 'wochen')
-		.map((s) => ({
-			...(JSON.parse(s.json) as Omit<Dienstwoche, 'minis'>),
-			...{ id: s.id, veroeffentlicht: true, minis: je.get(s.id) ?? [] }
-		}));
-}
-export const zeitraeumeAus = (l: Lage): Zeitraum[] =>
-	l.zeilen
-		.filter((z) => z.sammlung === 'zeitraeume')
-		.map((z) => ({ ...(JSON.parse(z.json) as { von: string; bis: string }), miniId: z.kind }));

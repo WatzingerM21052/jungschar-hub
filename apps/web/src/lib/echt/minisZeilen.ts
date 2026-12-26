@@ -43,6 +43,20 @@ export type MinisZustand = {
 	minisAbschiede: Abschied[];
 	minisVertretungenZurueck: ZurueckgenommeneVertretung[];
 };
+/** Sätze ohne Kinder. Nur der Entwurf nennt welche, ihn bekommt nur die Leitung. */
+export const SATZ_ARTEN = [
+	...(['wochen', 'ausgaben', 'entwurf', 'entwurfText', 'geaendert'] as const),
+	...(['extras', 'anwesenheit', 'ferien', 'abfragen', 'gewaender', 'vorDienst'] as const)
+] as const;
+/** Eine Zeile je Kind. */
+export const KIND_ARTEN = [
+	...(['einteilung', 'zeitraeume', 'zurueck', 'zurueckUebernimmt'] as const),
+	...(['extraMeldungen', 'probenAntworten', 'da', 'ferienAntworten'] as const),
+	...(['merkmale', 'familien', 'abschiede', 'merkmalVerlauf'] as const),
+	...(['gewandMeldungen', 'gewandVerlauf', 'gewandBei'] as const)
+] as const;
+export type SatzArt = (typeof SATZ_ARTEN)[number];
+export type KindArt = (typeof KIND_ARTEN)[number];
 /** `tag`: Bis dahin gilt es, zwölf Monate später löscht der Server es. Leer: unbefristet. */
 export type Satz = { sammlung: string; id: string; tag: string; json: string };
 export type KindZeile = Satz & { kind: string; pos: number };
@@ -64,9 +78,9 @@ const hat = (x: object) => Object.values(x).some((v) => v !== undefined);
 export function zeilenAus(z: MinisZustand, tagVon: (termin: string) => string): Zeilen {
 	const saetze: Satz[] = [];
 	const zeilen: KindZeile[] = [];
-	const satz = (sammlung: string, id: string, wert: unknown, tag = '') =>
+	const satz = (sammlung: SatzArt, id: string, wert: unknown, tag = '') =>
 		saetze.push({ sammlung, id, tag, json: JSON.stringify(wert) });
-	const zeile = (sammlung: string, id: string, kind: string, wert: unknown, tag = '', pos = 0) =>
+	const zeile = (sammlung: KindArt, id: string, kind: string, wert: unknown, tag = '', pos = 0) =>
 		zeilen.push({ sammlung, id, kind, pos, tag, json: JSON.stringify(wert) });
 
 	// Plan
@@ -138,22 +152,22 @@ const nach =
 		feld(a) < feld(b) ? -1 : feld(a) > feld(b) ? 1 : 0;
 
 export function zustandAus({ saetze, zeilen, vertretungen }: Zeilen): MinisZustand {
-	const alle = <T>(sammlung: string): (T & { id: string })[] =>
+	const alle = <T>(sammlung: SatzArt): (T & { id: string })[] =>
 		saetze
 			.filter((s) => s.sammlung === sammlung)
 			.map((s) => ({ ...(JSON.parse(s.json) as T), id: s.id }));
-	const eins = <T>(sammlung: string): T | undefined => {
+	const eins = <T>(sammlung: SatzArt): T | undefined => {
 		const s = saetze.find((x) => x.sammlung === sammlung);
 		return s && (JSON.parse(s.json) as T);
 	};
 	/** Alle Zeilen einer Sammlung. */
-	const je = <T>(sammlung: string): { id: string; kind: string; wert: T }[] =>
+	const je = <T>(sammlung: KindArt): { id: string; kind: string; wert: T }[] =>
 		zeilen
 			.filter((z) => z.sammlung === sammlung)
 			.sort((a, b) => a.pos - b.pos)
 			.map((z) => ({ id: z.id, kind: z.kind, wert: JSON.parse(z.json) as T }));
 	/** Dieselben, gleich nach ihrer Sache geordnet. */
-	const nachSache = <T>(sammlung: string) => {
+	const nachSache = <T>(sammlung: KindArt) => {
 		const m = new Map<string, { kind: string; wert: T }[]>();
 		for (const z of je<T>(sammlung)) {
 			const liste = m.get(z.id);
@@ -162,7 +176,7 @@ export function zustandAus({ saetze, zeilen, vertretungen }: Zeilen): MinisZusta
 		}
 		return (id: string) => m.get(id) ?? [];
 	};
-	const mitMini = <T>(sammlung: string) =>
+	const mitMini = <T>(sammlung: KindArt) =>
 		je<T>(sammlung).map((z) => ({ id: z.id, miniId: z.kind, ...z.wert }));
 
 	const eingeteilt = nachSache('einteilung');

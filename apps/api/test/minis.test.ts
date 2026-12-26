@@ -96,7 +96,9 @@ it('Familien sehen Plan und Vornamen, von anderen Kindern sonst nichts', async (
 	expect(d.kinder).toEqual(['ben', 'emil', 'lena'].map((id) => ({ id, name: id })));
 	expect(d.saetze.map((s: { sammlung: string }) => s.sammlung)).toEqual(['wochen']);
 	const privat = d.zeilen.filter((z: { sammlung: string }) => z.sammlung !== 'einteilung');
-	expect(privat.map((z: { kind: string }) => z.kind)).toEqual(['lena']);
+	// Wer Obermini ist, steht am Plan.
+	expect(privat.map((z: { kind: string }) => z.kind)).toEqual(['emil', 'lena']);
+	expect(JSON.stringify(d)).not.toContain('2027-01-02');
 	expect(JSON.stringify(d)).not.toContain('Muster');
 });
 
