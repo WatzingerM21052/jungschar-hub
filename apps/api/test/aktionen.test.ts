@@ -131,7 +131,7 @@ describe('Anmelden', () => {
 		const m = (await mutter.ruf('')).d;
 		expect(m.aktionen).toMatchObject([{ id: 'lager', titel: 'Lager', angemeldet: 1 }]);
 		expect(m.meine).toEqual([{ aktion: 'lager', kind: 'lena', wartet: false }]);
-		expect(m.kinder).toEqual([{ id: 'lena', vorname: 'lena', selbst: false }]);
+		expect(m.kinder).toEqual([{ id: 'lena', vorname: 'lena', selbst: false, karte: false }]);
 		const a = await andere.ruf('');
 		expect(a.d.aktionen[0].angemeldet).toBe(1);
 		expect(JSON.stringify(a.d)).not.toContain('lena');

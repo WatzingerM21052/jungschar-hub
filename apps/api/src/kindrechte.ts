@@ -12,6 +12,10 @@ import type { Zugang } from './konto';
 export const VERWALTUNG = `(?3 = 1 AND EXISTS (
 	SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art IN ('admin', 'verantwortlich')))`;
 
+/** Irgendeine Leitung, in einer starken Sitzung: für Zahlen ohne Namen. */
+export const IST_LEITUNG = `(?3 = 1 AND EXISTS (
+	SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art IN ('admin', 'verantwortlich', 'gl')))`;
+
 /** Verwaltung oder Leitung einer Gruppe des Kindes. Gesperrte Kinder sieht nur die Verwaltung. */
 export const LEITET = `(k.raum = ?1 AND (${VERWALTUNG} OR (?3 = 1 AND k.status = 'aktiv' AND EXISTS (
 	SELECT 1 FROM rollen r JOIN kind_gruppen kg ON kg.gruppe = r.gruppe
