@@ -173,7 +173,8 @@ export async function leeren(db: D1Database, raum: string): Promise<Kopf> {
 			'anwesenheit',
 			'anwesenheit_listen',
 			'abzeichen_vergaben',
-			'post'
+			'post',
+			'zusagen'
 		].map((t) => db.prepare(`DELETE FROM ${t} WHERE raum = ?1`).bind(raum)),
 		db
 			.prepare(
