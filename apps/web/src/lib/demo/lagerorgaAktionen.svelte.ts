@@ -35,6 +35,7 @@ import { darfLagerPlanen, darfLagerSehen, lagerSammlung } from './lagerplanAktio
 import { aktuelleKiste } from './materialkiste.svelte';
 import { materialStatus } from './materialkiste';
 import { geraet } from '../testraum/art';
+import { zuruecknehmen } from '../testraum/verschmelzen';
 import { anmeldelisteMitApp, angemeldetZahl } from './aktionAnmeldungen.svelte';
 import { demo, type Umkehr } from './zustand.svelte';
 
@@ -68,8 +69,11 @@ function aendern(aktionId: string, fn: (o: Lagerorga) => boolean | void): Umkehr
 	if (!o || !darfLagerPlanen()) return null;
 	const vorher = kopie(o);
 	if (fn(o) === false) return null;
+	// Nur die eigene Änderung zurücknehmen, nicht was andere inzwischen eingetragen haben.
+	const nachher = kopie(o);
 	return () => {
-		demo.lagerorga[aktionId] = vorher;
+		const jetzt = demo.lagerorga[aktionId];
+		if (jetzt) demo.lagerorga[aktionId] = zuruecknehmen(vorher, nachher, kopie(jetzt));
 	};
 }
 

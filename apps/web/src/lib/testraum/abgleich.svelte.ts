@@ -17,7 +17,7 @@ import {
 import { postLaden } from '../echt/post.svelte';
 import { ausloggenAmServer, kontoMerken, ohneTestraumMerken } from './konto';
 import { kontoLaden, kontoStand } from './kontoStand.svelte';
-import { BETRIEB_SAMMLUNGEN, REGELN } from './sammlungen';
+import { BETRIEB_SAMMLUNGEN, REGELN, VERSCHMELZEN } from './sammlungen';
 import {
 	altenCodeVergessen,
 	hatServer,
@@ -29,6 +29,7 @@ import {
 	type Aenderung,
 	type Zeile
 } from './verbindung';
+import { verschmelzen } from './verschmelzen';
 import { positionen, zerlegen, zusammensetzen, type Eintrag } from './zerlegen';
 
 /*
@@ -69,6 +70,7 @@ export const serverStoerung = (): boolean => !LAEUFT.includes(speicherStatus());
 
 type Fassung = { j: string | null; pos: number; stand: number };
 type Bekannt = Map<string, Fassung>;
+type Drei = [basis: unknown, mein: unknown, server: unknown];
 
 const INFO = '_info';
 const NAMEN = geraet.echt ? BETRIEB_SAMMLUNGEN : Object.keys(REGELN);
@@ -150,8 +152,9 @@ function einsetzen(s: string): void {
 
 /**
  * Übernimmt Zeilen vom Server. Eigene, noch nicht gespeicherte Änderungen an
- * anderen Datensätzen derselben Sammlung bleiben erhalten. Gibt zurück, ob
- * dabei eine eigene Änderung einer fremden gewichen ist.
+ * anderen Datensätzen derselben Sammlung bleiben erhalten, am selben
+ * Datensatz, soweit sie sich zusammenführen lassen. Gibt zurück, ob dabei
+ * eine eigene Änderung einer fremden gewichen ist.
  */
 function uebernehmen(zeilen: readonly Zeile[]): boolean {
 	const je = new Map<string, Zeile[]>();
@@ -160,18 +163,25 @@ function uebernehmen(zeilen: readonly Zeile[]): boolean {
 	for (const [s, neue] of je) {
 		const b = vonSammlung(s);
 		const offen = untrack(() => unterschiede(s));
+		const zusammen = new Set<string>();
 		let anders = false;
 		for (const [, id, pos, st, weg, wert] of neue) {
 			const f = b.get(id);
 			if (f && f.stand >= st) continue;
 			const j = weg ? null : JSON.stringify(wert);
-			if (offen.some((a) => a.id === id && a.j !== j)) verdraengt = true;
+			const eigene = offen.find((a) => a.id === id && a.j !== j);
+			if (eigene?.j && f?.j && j && VERSCHMELZEN.has(s)) {
+				const e = verschmelzen(...([f.j, eigene.j, j].map((x) => JSON.parse(x)) as Drei));
+				eigene.j = JSON.stringify(e.wert);
+				zusammen.add(id);
+				verdraengt ||= e.verloren;
+			} else if (eigene) verdraengt = true;
 			if (f?.j !== j || f.pos !== pos) anders = true;
 			b.set(id, { j, pos, stand: st });
 		}
 		if (!anders) continue;
 		// Eigene offene Änderungen kurz als Fassung einsetzen, danach gilt wieder die des Servers.
-		const ersetzt = new Set(neue.map((z) => z[1]));
+		const ersetzt = new Set(neue.map((z) => z[1]).filter((id) => !zusammen.has(id)));
 		const vorher = new Map(b);
 		for (const a of offen)
 			if (!ersetzt.has(a.id)) b.set(a.id, { j: a.j, pos: a.pos, stand: a.basis });

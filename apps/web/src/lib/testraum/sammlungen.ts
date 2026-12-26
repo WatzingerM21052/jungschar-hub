@@ -49,10 +49,18 @@ export const BETRIEB_SAMMLUNGEN: readonly string[] = [
 	'eigeneTermine',
 	'elternabende',
 	'elternbriefe',
+	'lagerorga',
+	'lagerplaene',
 	'materialkiste',
 	'termine',
 	'termineGeloescht'
 ];
+
+/**
+ * Große Datensätze, an denen mehrere gleichzeitig arbeiten: Änderungen werden
+ * Stelle für Stelle zusammengeführt (Entscheidung 0021).
+ */
+export const VERSCHMELZEN: ReadonlySet<string> = new Set(['lagerorga', 'lagerplaene']);
 
 export const REGELN: Record<string, Regel> = {
 	abgesagt: texte,

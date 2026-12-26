@@ -24,6 +24,7 @@ import {
 	type Sammlung
 } from './lagerplan';
 import { startRituale } from './rituale';
+import { zuruecknehmen } from '../testraum/verschmelzen';
 import { istJungscharLeitung } from '../verwaltung/rechte';
 import { demo, glRechtFehlt, type Umkehr } from './zustand.svelte';
 
@@ -78,6 +79,13 @@ const leer = (): LagerBlock => ({ wer: [] });
 
 function planVon(aktionId: string): Lagerplan | null {
 	return demo.lagerplaene[aktionId] ?? null;
+}
+
+function planZurueck(aktionId: string, vorher: Lagerplan, nachher: Lagerplan): Umkehr {
+	return () => {
+		const jetzt = planVon(aktionId);
+		if (jetzt) demo.lagerplaene[aktionId] = zuruecknehmen(vorher, nachher, kopie(jetzt));
+	};
 }
 
 function sauberPunkt(p: LagerPunkt | undefined): LagerPunkt | undefined {
@@ -196,9 +204,7 @@ export function lagerAblaufSetzen(
 	if (tag === null) plan.ablauf = neu;
 	else plan.tage[tag].ablauf = neu;
 	aufraeumen(plan);
-	return () => {
-		demo.lagerplaene[aktionId] = vorher;
-	};
+	return planZurueck(aktionId, vorher, kopie(plan));
 }
 
 /** Eigenen Ablauf eines Tages verwerfen: Der Tag folgt wieder der Vorlage. */
@@ -209,9 +215,7 @@ export function lagerAblaufZuruecksetzen(aktionId: string, tag: number): Umkehr 
 	const vorher = kopie(plan);
 	delete t.ablauf;
 	aufraeumen(plan);
-	return () => {
-		demo.lagerplaene[aktionId] = vorher;
-	};
+	return planZurueck(aktionId, vorher, kopie(plan));
 }
 
 /** Tagestitel setzen („Badetag“); leer entfernt ihn. */
