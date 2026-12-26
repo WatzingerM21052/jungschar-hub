@@ -47,7 +47,7 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 
 | Nr. | Titel | Status |
 |---|---|---|
-| [0001](0001-hosting.md) | Hosting: GitHub Pages + Cloudflare (EU-Jurisdiktion) | angenommen |
+| [0001](0001-hosting.md) | Hosting: GitHub Pages + Cloudflare (EU-Jurisdiktion) | angenommen, App-Auslieferung durch 0006 ersetzt |
 | [0002](0002-frontend-framework.md) | Frontend SvelteKit (statisch), Backend Hono | angenommen |
 | [0003](0003-design-wald.md) | Design „Wald“ als Standard, weitere Themes später | angenommen |
 | [0004](0004-anmeldung-und-externe-dienste.md) | Anmeldung (Passwort Pflicht, Passkey empfohlen, 2FA für die Leitung) und externe Dienste mit möglichst wenig Daten | angenommen |
@@ -61,3 +61,5 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0012](0012-bestaetigen-und-passwort-vergessen.md) | Bestätigen mit Passkey und Passwort vergessen | angenommen |
 | [0013](0013-kein-test-code.md) | Kein Test-Code mehr | angenommen |
 | [0014](0014-test-und-betrieb-getrennt.md) | Testdaten und echter Betrieb sind getrennte Räume | angenommen |
+| [0015](0015-echtes-konto-gleiche-app.md) | Das echte Konto ist dieselbe App | angenommen |
+| [0016](0016-anmeldungen.md) | Anmeldungen zu Aktionen | angenommen |

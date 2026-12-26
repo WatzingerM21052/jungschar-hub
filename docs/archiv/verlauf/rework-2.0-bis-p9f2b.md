@@ -223,7 +223,7 @@ Ausgelagert aus `docs/STAND.md` §0 am 29. November 2026, inhaltlich unveränder
 - **Offen (audit §7):**
   - Für „Admin ohne Ursprung“ und „eingeteilte GL“ fehlen Testkonten.
 - **Paketfolge (audit §9):** P0 Rollenfix → P0b Minis-Verantwortliche → P1 Tokens/Icons → P2 Shell Handy → P3 Shell PC → P4 Profilmenü/Footer → P5 Glocke → Phase 3–5.
-- **Quellen:** [docs/design/](../../design-rework-2.0) mit Designbrief (verbindlich), Rework-Auftrag (5 Phasen und unverhandelbare Regeln) und README (Bestandsquellen, bekannte Widersprüche).
+- **Quellen:** [docs/design/](../design-rework-2.0) mit Designbrief (verbindlich), Rework-Auftrag (5 Phasen und unverhandelbare Regeln) und README (Bestandsquellen, bekannte Widersprüche).
 - **Phase 1 laut Auftrag:**
   - Repo und Bestandsdokumente lesen. Die Teile A–C liegen lokal (nicht im Repo) (76 Screenshots in `shots/`, Stand 1.11., vor B1/B2; maßgeblich ist der Code).
   - Eine vollständige Routen-/Feature-/Rollenmatrix anlegen.
