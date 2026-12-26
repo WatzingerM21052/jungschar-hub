@@ -7,6 +7,7 @@ import { artVeraltet, geraet, kontoMarke, ohneTestraum } from './art';
 import { aktionenLaden } from '../echt/aktionen.svelte';
 import { alsKontoAnmelden, gruppenLaden } from '../echt/anmelden.svelte';
 import { verwaltet } from '../echt/identitaet';
+import { listenLaden } from '../echt/listen.svelte';
 import { ausloggenAmServer, kontoMerken, ohneTestraumMerken } from './konto';
 import { kontoLaden, kontoStand } from './kontoStand.svelte';
 import { BETRIEB_SAMMLUNGEN, REGELN } from './sammlungen';
@@ -386,7 +387,7 @@ async function echtStarten(): Promise<void> {
 	if (verwaltet(konto)) {
 		try {
 			if (!(await gruppenLaden())) throw new ServerFehler('server');
-			await abgleichStarten();
+			await Promise.all([abgleichStarten(), listenLaden()]);
 		} catch (e) {
 			return nichtGeladen(e);
 		}

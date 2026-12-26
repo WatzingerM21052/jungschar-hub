@@ -33,13 +33,16 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 		expect(seiteOffen('/galerie', false)).toBe(false);
 	});
 	it('gibt Termine und Leitungsraum nur der Verwaltung', () => {
-		for (const ja of ['/aktionen', '/aktionen/[id]']) expect(seiteFertig(ja, false), ja).toBe(true);
+		for (const ja of ['/aktionen', '/aktionen/[id]', '/leitung/gruppe', '/mehr/pass'])
+			expect(seiteFertig(ja, false), ja).toBe(true);
 		expect(seiteFertig('/leitung/aktionen', true)).toBe(true);
 		for (const nein of ['/kalender', '/leitung', '/leitung/rezepte', '/organisation'])
 			expect(seiteOffen(nein, false), nein).toBe(false);
 	});
 	it('führt zu den Seiten, die der Server schon hat', () => {
-		expect(wegFuer('/leitung/gruppe#aufnehmen', true)).toBe('/konto/gruppen');
+		expect(wegFuer('/leitung/gruppe#aufnehmen', true)).toBe('/konto/einladen');
+		expect(wegFuer('/leitung/gruppe#abzeichen', true)).toBe('/leitung/gruppe#abzeichen');
+		expect(wegFuer('/konto/gruppen', true)).toBe('/leitung/gruppe');
 		expect(wegFuer('/leitung/verwaltung', true)).toBe('/konto/einladen');
 		expect(wegFuer('/mehr/kinder', false)).toBe('/konto/kinder');
 		expect(wegFuer('/kalender?neu', true)).toBe('/kalender?neu');

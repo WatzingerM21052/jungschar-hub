@@ -23,35 +23,37 @@ export function arbeitsjahrBeginn(heute: string): string {
 
 export const anwesenheit = eingeloggt();
 
-/** Für welche Stunden der eigenen Gruppen gibt es schon eine Liste? Ohne Kinder. */
+/** Für welche Stunden der eigenen Gruppen gibt es schon eine Liste? Nur Zahlen, keine Kinder. */
 anwesenheit.get('/', async (c) => {
 	const [raum, zugang, stark] = wer(c.get('ich'));
 	const r = await c.env.DB.prepare(
-		`SELECT s.id FROM anwesenheit_listen l
-		JOIN saetze s ON ${STUNDE} AND s.id = l.termin
-		WHERE l.raum = ?1 AND ${TAG} >= ?4 AND ${leitetGruppe(GRUPPE)}`
+		`SELECT s.id AS termin, (SELECT count(*) FROM anwesenheit a
+				JOIN kinder k ON k.id = a.kind AND k.status = 'aktiv'
+				JOIN kind_gruppen g ON g.kind = k.id AND g.gruppe = ${GRUPPE}
+				WHERE a.raum = s.raum AND a.termin = s.id) AS da
+		FROM anwesenheit_listen l JOIN saetze s ON ${STUNDE} AND s.id = l.termin
+		WHERE l.raum = ?1 AND ${leitetGruppe(GRUPPE)}`
 	)
-		.bind(raum, zugang, stark, arbeitsjahrBeginn(tagVor(0)))
-		.all<{ id: string }>();
-	return c.json({ listen: r.results.map((x) => x.id) });
+		.bind(raum, zugang, stark)
+		.all<{ termin: string; da: number }>();
+	return c.json({ listen: r.results });
 });
 
-/** Alle Stunden einer Gruppe im laufenden Arbeitsjahr bis heute, mit den Kindern, die da waren. */
+/** Alle Stunden einer Gruppe ab dem laufenden Arbeitsjahr, mit den Kindern, die da waren. */
 anwesenheit.post('/stunden', async (c) => {
 	const gruppe = kennung((await daten(c)).gruppe);
 	if (!gruppe) return ungueltig(c);
 	const werte = [...wer(c.get('ich')), gruppe] as const;
-	const heute = tagVor(0);
 	const [darf, stunden] = await c.env.DB.batch<Record<string, unknown>>([
 		c.env.DB.prepare(`SELECT 1 WHERE ${leitetGruppe('?5')}`).bind(...werte),
 		c.env.DB.prepare(
 			`SELECT s.json, ${ABGESAGT} AS abgesagt, ${EINGETRAGEN} AS eingetragen,
 				(SELECT json_group_array(a.kind) FROM anwesenheit a JOIN kinder k ON k.id = a.kind
 					WHERE a.raum = s.raum AND a.termin = s.id AND ${LEITET}) AS da
-			FROM saetze s WHERE ${STUNDE} AND ${GRUPPE} = ?5 AND ${TAG} BETWEEN ?6 AND ?7
+			FROM saetze s WHERE ${STUNDE} AND ${GRUPPE} = ?5 AND ${TAG} >= ?6
 				AND ${leitetGruppe('?5')}
 			ORDER BY s.json ->> '$.start'`
-		).bind(...werte, arbeitsjahrBeginn(heute), heute)
+		).bind(...werte, arbeitsjahrBeginn(tagVor(0)))
 	]);
 	if (!darf.results[0]) return weg(c);
 	return c.json({

@@ -18,11 +18,12 @@ import { geraet } from '../testraum/art';
 import { angemeldetZahl } from './aktionAnmeldungen.svelte';
 import { alleAktionen } from './aktionenJetzt.svelte';
 import { elternAufgabenDerLeitung, type AufgabenBereich } from './aufgabenJetzt.svelte';
-import { ich, kinderDerGruppe, sichtbareGruppen } from './auswahl.svelte';
+import { ich, sichtbareGruppen } from './auswahl.svelte';
 import { kontoSicht } from './bereich.svelte';
 import { kinderDesKontos } from './familie.svelte';
 import { anlassText, type Anlass, type Gruppenstunde } from './gruppenstunden';
 import { planStand } from './lagerplan';
+import { kinderZahl, offeneStunden, vonDerGruppeDa } from './listenJetzt.svelte';
 import { darfLagerSehen, lagerAktionen } from './lagerplanAktionen.svelte';
 import { alleMinis } from './minisAktionen.svelte';
 import type { KalenderTermin } from './termine';
@@ -49,16 +50,16 @@ export function anwesenheitVierWochen(gruppen: string[], heute: string): Anwesen
 	const summen = Array.from({ length: WOCHEN }, () => ({ da: 0, alle: 0 }));
 	for (const t of demo.termine) {
 		const tag = t.start.slice(0, 10);
-		const liste = demo.anwesenheit[t.id];
-		if (!liste?.length || !gruppen.includes(t.gruppe) || tag >= heute) continue;
+		if (!gruppen.includes(t.gruppe) || tag >= heute) continue;
 		const woche = summen.findIndex(
 			(_, i) =>
 				tag >= tagPlus(heute, -7 * (WOCHEN - i)) && tag < tagPlus(heute, -7 * (WOCHEN - 1 - i))
 		);
 		if (woche < 0) continue;
-		const kinder = kinderDerGruppe(t.gruppe);
-		summen[woche].alle += kinder.length;
-		summen[woche].da += kinder.filter((k) => liste.includes(k.id)).length;
+		const da = vonDerGruppeDa(t);
+		if (da === null) continue;
+		summen[woche].alle += kinderZahl(t.gruppe);
+		summen[woche].da += da;
 	}
 	const alle = summen.reduce((n, s) => n + s.alle, 0);
 	if (alle === 0) return null;
@@ -154,12 +155,13 @@ export function gruppenStaende(heute: string): GruppenStand[] {
 				.sort((a, b) => a.start.localeCompare(b.start));
 			const vergangen = stunden.filter((t) => t.start.slice(0, 10) < heute);
 			const letzte = vergangen.at(-1);
+			const offen = offeneStunden([gruppe.id], heute);
 			return {
 				gruppe,
-				kinder: kinderDerGruppe(gruppe.id).length,
+				kinder: kinderZahl(gruppe.id),
 				naechste: stunden.find((t) => t.start.slice(0, 10) >= heute) ?? null,
-				letzteOffen: letzte && !(letzte.id in demo.anwesenheit) ? letzte : null,
-				offeneListen: vergangen.filter((t) => !(t.id in demo.anwesenheit)).length,
+				letzteOffen: letzte && offen[0]?.id === letzte.id ? letzte : null,
+				offeneListen: offen.length,
 				hatVergangene: vergangen.length > 0,
 				anwesenheit: anwesenheitVierWochen([gruppe.id], heute)
 			};

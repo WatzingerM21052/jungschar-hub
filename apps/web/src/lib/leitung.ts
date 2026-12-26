@@ -81,25 +81,6 @@ export function wartendeVertretungen(
 	);
 }
 
-/**
- * Vergangene Gruppenstunden der eigenen Gruppen ohne eingetragene Anwesenheit.
- */
-export function anwesenheitOffen(
-	termine: KalenderTermin[],
-	anwesenheit: Record<string, string[]>,
-	eigeneGruppen: string[],
-	stichtag: string
-): KalenderTermin[] {
-	return termine
-		.filter(
-			(t) =>
-				eigeneGruppen.includes(t.gruppe) &&
-				t.start.slice(0, 10) < stichtag &&
-				!(t.id in anwesenheit)
-		)
-		.sort((a, b) => b.start.localeCompare(a.start));
-}
-
 /** Anmeldungen über alle Aktionen mit offenem Anmeldeschluss. */
 export function offeneAnmeldungen(aktionen: readonly AktionDetail[], stichtag: string): number {
 	return aktionen

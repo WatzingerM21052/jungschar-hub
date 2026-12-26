@@ -14,19 +14,14 @@
 	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { kontoSicht } from '#lib/demo/bereich.svelte.ts';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
-	import { istGruppenstunde } from '#lib/demo/wochenplan.svelte.ts';
+	import { kinderZahl, offeneStunden } from '#lib/demo/listenJetzt.svelte.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, mehrzahl } from '#lib/format.ts';
 	import {
 		elternAufgabenDerLeitung,
 		leitungsraumAufgaben
 	} from '#lib/demo/aufgabenJetzt.svelte.ts';
-	import {
-		eigeneGruppen,
-		ich,
-		kinderDerGruppe,
-		sichtbareGruppen
-	} from '#lib/demo/auswahl.svelte.ts';
+	import { eigeneGruppen, ich, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import {
 		sichtbarerPapierkorb,
 		verwaltungAnfragenAnzahl
@@ -38,13 +33,7 @@
 	} from '#lib/verwaltung/rechte.ts';
 	import type { NavEintrag } from '#lib/navigation.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
-	import {
-		anwesenheitOffen,
-		nachTag,
-		nurPfarreUndMinis,
-		offeneAnmeldungen,
-		termineDerWoche
-	} from '#lib/leitung.ts';
+	import { nachTag, nurPfarreUndMinis, offeneAnmeldungen, termineDerWoche } from '#lib/leitung.ts';
 	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { minisErledigen } from '#lib/demo/minisErledigen.svelte.ts';
 	import { minisStand } from '#lib/minis/leitung.ts';
@@ -81,13 +70,9 @@
 	const anmeldungen = $derived(offeneAnmeldungen(alleAktionen(), heute));
 	const gruppenListe = $derived(sichtbareGruppen());
 	const gruppe = $derived(gruppenListe[0]);
-	const anzahlKinder = $derived(
-		gruppenListe.reduce((summe, g) => summe + kinderDerGruppe(g.id).length, 0)
-	);
+	const anzahlKinder = $derived(gruppenListe.reduce((summe, g) => summe + kinderZahl(g.id), 0));
 	const offenSichtbar = $derived(
-		anwesenheitOffen(
-			demo.termine.filter(istGruppenstunde),
-			demo.anwesenheit,
+		offeneStunden(
 			gruppenListe.map((g) => g.id),
 			heute
 		).length

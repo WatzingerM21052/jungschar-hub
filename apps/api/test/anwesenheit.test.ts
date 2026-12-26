@@ -35,7 +35,7 @@ describe('Eintragen', () => {
 				da: ['lena']
 			}
 		]);
-		expect((await gl.ruf('')).d).toEqual({ listen: ['s1'] });
+		expect((await gl.ruf('')).d).toEqual({ listen: [{ termin: 's1', da: 1 }] });
 	});
 
 	it('niemand da ist etwas anderes als noch offen', async () => {
@@ -65,7 +65,10 @@ describe('Eintragen', () => {
 			expect((await admin.ruf('/setzen', S(['lena'], true, t))).status, t).toBe(404);
 		expect(await zahl('anwesenheit_listen')).toBe(0);
 		const { stunden } = (await admin.ruf('/stunden', { gruppe: 'eins' })).d;
-		expect(stunden).toMatchObject([{ termin: { id: 'aus' }, abgesagt: true }]);
+		expect(stunden).toMatchObject([
+			{ termin: { id: 'aus' }, abgesagt: true },
+			{ termin: { id: 'morgen' }, abgesagt: false }
+		]);
 	});
 
 	it('nur aktive Kinder dieser Gruppe', async () => {

@@ -1,0 +1,194 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
+	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import Umschalter from '#lib/components/Umschalter.svelte';
+	import { demoStichtag } from '#lib/demo/termine.ts';
+	import { gruppenBestand } from '#lib/echt/gruppenBestand.svelte.ts';
+	import { serverQuelle } from '#lib/echt/gruppenQuelle.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
+	import type { GruppenQuelle } from '#lib/gruppe/quelle.ts';
+	import { tagSchluessel } from '#lib/kalender.ts';
+	import { randVerlauf } from '#lib/randVerlauf.ts';
+	import AbzeichenAmKind from './AbzeichenAmKind.svelte';
+	import Gruppenraum from './Gruppenraum.svelte';
+	import GruppenLaden from './GruppenLaden.svelte';
+	import KinderAmServer, { OHNE, WEG } from './KinderAmServer.svelte';
+
+	/*
+	 * „Gruppe“ für echte Konten (Entscheidung 0018): derselbe Aufbau und dieselben
+	 * Teile wie in der Testversion, nur kommen Kinder, Anwesenheit und Abzeichen
+	 * vom Server. „Aufnehmen“ steht unter „Einladen“, der Jahreswechsel folgt.
+	 */
+	type Teil = 'ueberblick' | 'anwesenheit' | 'kinder' | 'abzeichen';
+	const TEILE: Teil[] = ['ueberblick', 'anwesenheit', 'kinder', 'abzeichen'];
+	const ausHash = page.url.hash.slice(1) as Teil;
+	let teil = $state<Teil>(TEILE.includes(ausHash) ? ausHash : 'ueberblick');
+	const heute = demoStichtag(tagSchluessel(new Date()));
+
+	const b = gruppenBestand();
+	onMount(b.laden);
+	let liste = $state<KinderAmServer>();
+
+	let gewaehlt = $state(page.url.searchParams.get('gruppe') ?? '');
+	const kinder = $derived(b.daten?.kinder.filter((k) => k.leitung) ?? []);
+	const ohne = $derived(kinder.filter((k) => k.status === 'aktiv' && !k.gruppen.length).length);
+	const weg = $derived(kinder.filter((k) => k.status === 'gesperrt').length);
+	const optionen = $derived([
+		...b.gruppen.map((g) => ({ id: g.id, label: g.name })),
+		...(b.verwaltet && ohne ? [{ id: OHNE, label: `Ohne Gruppe (${ohne})` }] : []),
+		...(b.verwaltet && weg ? [{ id: WEG, label: `Nicht mehr dabei (${weg})` }] : [])
+	]);
+	const auswahl = $derived(
+		optionen.some((o) => o.id === gewaehlt) ? gewaehlt : (optionen[0]?.id ?? '')
+	);
+	const gruppe = $derived(b.gruppen.find((g) => g.id === auswahl));
+	const sonder = $derived(auswahl === OHNE || auswahl === WEG);
+	const anzahl = $derived(
+		gruppe
+			? kinder.filter((k) => k.status === 'aktiv' && k.gruppen.includes(gruppe.id)).length
+			: auswahl === OHNE
+				? ohne
+				: weg
+	);
+
+	/* Anwesenheit und Abzeichen der Gruppe. Neu geladen, wenn sich Gruppe oder Kinder ändern. */
+	let quelle = $state.raw<GruppenQuelle>();
+	let fehler = $state('');
+	let anfrage = 0;
+	async function quelleLaden() {
+		const diese = ++anfrage;
+		fehler = '';
+		if (quelle?.id !== gruppe?.id) quelle = undefined;
+		if (!gruppe || !b.daten) return;
+		const neu = await serverQuelle(gruppe, b.daten.kinder, b.verwaltet);
+		if (diese !== anfrage) return;
+		if ('fehler' in neu) fehler = neu.fehler;
+		else quelle = neu;
+	}
+	$effect(() => {
+		void [gruppe, b.daten];
+		void quelleLaden();
+	});
+
+	const titel = $derived(
+		gruppe
+			? `Gruppe ${gruppe.name}`
+			: auswahl === OHNE
+				? 'Ohne Gruppe'
+				: auswahl === WEG
+					? 'Nicht mehr dabei'
+					: 'Gruppe'
+	);
+	const alter = $derived(
+		gruppe?.alterVon != null && gruppe.alterBis != null
+			? `${gruppe.alterVon} bis ${gruppe.alterBis} Jahre · `
+			: ''
+	);
+	const teile = $derived<{ id: Teil; label: string }[]>([
+		{ id: 'ueberblick', label: 'Überblick' },
+		{ id: 'anwesenheit', label: 'Anwesenheit' },
+		{ id: 'kinder', label: `Kinder (${anzahl})` },
+		{ id: 'abzeichen', label: 'Abzeichen' }
+	]);
+</script>
+
+<svelte:head><title>{titel} · Leitungsraum · Jungschar-Hub</title></svelte:head>
+
+<SeitenKopf
+	{titel}
+	untertitel={auswahl ? `${alter}${mehrzahl(anzahl, 'Kind', 'Kinder')}` : undefined}
+>
+	{#snippet aktionen()}
+		{#if b.gruppen.length}<Knopf variante="haupt" onclick={() => liste?.neuOeffnen()}
+				>Kind anlegen</Knopf
+			>{/if}
+		{#if b.verwaltet}<Knopf onclick={() => liste?.gruppeOeffnen()}>Neue Gruppe</Knopf>{/if}
+	{/snippet}
+</SeitenKopf>
+
+<GruppenLaden bestand={b}>
+	{#snippet children(daten)}
+		{#if optionen.length > 1}
+			<div {@attach randVerlauf} class="werkzeug">
+				<Umschalter
+					bezeichnung="Gruppe"
+					{optionen}
+					bind:wert={() => auswahl, (w) => (gewaehlt = w)}
+				/>
+			</div>
+		{/if}
+		{#if gruppe}
+			<div {@attach randVerlauf} class="werkzeug">
+				<Umschalter bezeichnung="Teil der Gruppe" optionen={teile} bind:wert={teil} />
+			</div>
+		{:else if !sonder}
+			<Leer
+				titel="Noch keine Gruppe"
+				text="Leg die erste Gruppe an. Danach kannst du Kinder eintragen und Familien einladen."
+			/>
+		{/if}
+
+		<!-- Bleibt immer eingehängt: Die Knöpfe oben öffnen ihre Dialoge. -->
+		<div hidden={!!gruppe && teil !== 'kinder'} class="liste">
+			{#if auswahl || !b.gruppen.length}
+				<KinderAmServer
+					bind:this={liste}
+					{daten}
+					verwaltet={b.verwaltet}
+					laden={b.laden}
+					fest={auswahl}
+					ongruppe={(id) => (gewaehlt = id)}
+				>
+					{#snippet zusatz(kind)}
+						{#if quelle?.abzeichen[kind.id]?.length}<AbzeichenAmKind {quelle} {kind} />{/if}
+					{/snippet}
+				</KinderAmServer>
+			{/if}
+		</div>
+
+		{#if gruppe && teil !== 'kinder'}
+			{#if fehler}
+				<Leer titel="Gerade nicht erreichbar" text={fehler}>
+					{#snippet aktion()}
+						<Knopf onclick={() => void quelleLaden()}>Noch einmal versuchen</Knopf>
+					{/snippet}
+				</Leer>
+			{:else if !quelle}
+				<Ladegeruest karten={2} />
+			{:else}
+				{#key quelle.id}
+					{#if teil === 'ueberblick'}
+						<Gruppenraum
+							{quelle}
+							{heute}
+							onteil={(t) => {
+								if (t !== 'aufnehmen') teil = t;
+								window.scrollTo({ top: 0 });
+							}}
+						/>
+					{:else if teil === 'anwesenheit'}
+						<Anwesenheit {quelle} />
+					{:else}
+						<AbzeichenVergeben {quelle} />
+					{/if}
+				{/key}
+			{/if}
+		{/if}
+	{/snippet}
+</GruppenLaden>
+
+<style>
+	.werkzeug {
+		margin: var(--abstand-4) 0;
+		overflow-x: auto;
+	}
+	.liste {
+		max-width: 960px;
+	}
+</style>

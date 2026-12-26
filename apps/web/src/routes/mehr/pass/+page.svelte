@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import PassAlbum from '#lib/components/pass/PassAlbum.svelte';
 	import PassHeft from '#lib/components/pass/PassHeft.svelte';
 	import PassReisepass from '#lib/components/pass/PassReisepass.svelte';
@@ -21,17 +22,16 @@
 		passSeiten,
 		type PassUmfang
 	} from '#lib/pass/druck.ts';
-	import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
+	import { passGeladen, passKinder, passLaden } from '#lib/pass/quelle.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Landschaft from '#lib/components/Landschaft.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import PassWanderkarte from '#lib/components/pass/PassWanderkarte.svelte';
-	import { eingetragenSeit, familie, gruppenText, seitFuer } from '#lib/demo/familie.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { dabeiSeitVon } from '#lib/meinkind/ausweis.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { passAnsicht } from '#lib/pass/ansicht.svelte.ts';
 
 	/*
@@ -43,50 +43,20 @@
 	 * 12.12.; hebt Struktur-Audit 30.11. Nr. 4 auf). Der Pass nutzt die ganze
 	 * Breite der Seite.
 	 */
-	function pass(kindId: string): PassAbzeichen[] {
-		// Dasselbe Abzeichen kann jedes Jahr wiederkommen: eigene ID je Vergabe.
-		const schon: Record<string, number> = {};
-		// Katalog einmal nachschlagbar machen: bei Tausenden Abzeichen spürbar schneller.
-		const katalog = new Map(demo.abzeichenKatalog.map((a) => [a.id, a]));
-		return (demo.abzeichen[kindId] ?? []).flatMap((vergeben) => {
-			// Auch aus dem Katalog gelöschte Abzeichen bleiben im Pass (User 30.11.).
-			const art = katalog.get(vergeben.id);
-			const n = art ? (schon[art.id] ?? 0) : 0;
-			if (art) schon[art.id] = n + 1;
-			return art
-				? [
-						{
-							id: n ? `${art.id}~${n}` : art.id,
-							titel: art.titel,
-							datum: vergeben.datum,
-							wofuer: art.wofuer,
-							beschreibung: art.beschreibung,
-							motiv: art.motiv ?? art.id
-						}
-					]
-				: [];
-		});
-	}
-
-	/** Beitritt: eingetragen, sonst erstes Abzeichen, sonst Start des Jungscharjahrs. */
-	function seit(kindId: string, liste: PassAbzeichen[]): string {
-		return dabeiSeitVon(
-			eingetragenSeit(kindId),
-			liste.map((a) => a.datum),
-			demoStichtag(tagSchluessel(new Date()))
-		);
-	}
+	const stichtag = $derived(demoStichtag(tagSchluessel(new Date())));
+	const kinder = $derived(passKinder(stichtag));
+	const geladen = $derived(passGeladen());
+	onMount(() => {
+		if (geraet.echt) void passLaden();
+	});
 
 	let gewaehltId = $state<string | null>(null);
-	const kind = $derived(
-		familie.kinder.find((k) => k.id === gewaehltId) ?? familie.kinder[0] ?? null
-	);
-	const abzeichen = $derived(kind ? pass(kind.id) : []);
+	const kind = $derived(kinder.find((k) => k.id === gewaehltId) ?? kinder[0] ?? null);
+	const abzeichen = $derived(kind?.abzeichen ?? []);
 	const ansicht = $derived(passAnsicht());
 	// Beim Sternenhimmel ist auch die Landschaft dahinter Nacht (User 12.12.).
 	const NACHT = new Date(2026, 11, 12, 22, 30);
 	const nachts = $derived(ansicht === 'sternbild' || ansicht === 'sternbild-schlicht');
-	const stichtag = $derived(demoStichtag(tagSchluessel(new Date())));
 
 	/*
 	 * Drucken (H8): Standard ist das laufende Jungscharjahr; ist darin noch
@@ -107,19 +77,19 @@
 
 {#snippet kinderwahl()}
 	<!-- Ab fünf Kindern eine Klappliste, damit die Schilder nie überlaufen (User 12.12.). -->
-	{#if kind && familie.kinder.length > 4}
+	{#if kind && kinder.length > 4}
 		<div class="kinder viele" style:--kind={kind.farbe}>
 			<span class="initiale" aria-hidden="true">{kind.vorname[0]}</span>
 			<Klappwahl
 				wert={kind.id}
-				optionen={familie.kinder.map((k) => ({ wert: k.id, text: k.vorname }))}
+				optionen={kinder.map((k) => ({ wert: k.id, text: k.vorname }))}
 				aria-label="Pass von"
 				onwahl={(id) => (gewaehltId = id)}
 			/>
 		</div>
-	{:else if kind && familie.kinder.length > 1}
+	{:else if kind && kinder.length > 1}
 		<div class="kinder" role="group" aria-label="Pass von">
-			{#each familie.kinder as k (k.id)}
+			{#each kinder as k (k.id)}
 				<button
 					type="button"
 					aria-pressed={k.id === kind.id}
@@ -145,7 +115,7 @@
 		>{/if}
 {/snippet}
 
-{#if kind && demo.rolle === 'eltern'}
+{#if kind}
 	<DruckDialog
 		bind:offen={druckenOffen}
 		umfang={[
@@ -183,8 +153,8 @@
 	<PassDruck
 		vorname={kind.vorname}
 		unter="Bei der Jungschar seit {monat.format(
-			new Date(`${seit(kind.id, abzeichen).slice(0, 10)}T12:00:00`)
-		)} · {gruppenText(kind)}"
+			new Date(`${kind.seit.slice(0, 10)}T12:00:00`)
+		)} · {kind.gruppen}"
 		abzeichen={zuDrucken}
 		{zeitraum}
 		{umfang}
@@ -202,22 +172,26 @@
 		<SeitenKopf
 			titel="Abenteuer-Pass"
 			untertitel="Abzeichen gibt es für Erlebnisse, nicht für Fleißpunkte."
-			aktionen={demo.rolle === 'eltern' ? kopfAktionen : undefined}
+			aktionen={kind ? kopfAktionen : undefined}
 		/>
 
-		{#if demo.rolle !== 'eltern' || !kind}
+		{#if geladen === undefined}
+			<Ladegeruest karten={1} />
+		{:else if geladen === null}
+			<Leer titel="Gerade nicht erreichbar" text="Der Pass konnte nicht geladen werden.">
+				{#snippet aktion()}
+					<Knopf onclick={() => void passLaden()}>Noch einmal versuchen</Knopf>
+				{/snippet}
+			</Leer>
+		{:else if !kind}
 			<Leer titel="Kein Abenteuer-Pass" text="Den Pass gibt es für Kinder der Jungschar." />
 		{:else}
 			<div class={['buehne', 'volle-breite', ansicht]}>
 				{#key kind.id}
 					{@const daten = {
-						kind: { vorname: kind.vorname, farbe: kind.farbe, gruppen: gruppenText(kind) },
-						angaben: seitFuer(
-							kind.id,
-							abzeichen.map((a) => a.datum),
-							stichtag
-						),
-						seit: seit(kind.id, abzeichen),
+						kind: { vorname: kind.vorname, farbe: kind.farbe, gruppen: kind.gruppen },
+						angaben: kind.angaben,
+						seit: kind.seit,
 						abzeichen
 					}}
 					{#if ansicht === 'tuch'}

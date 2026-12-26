@@ -7,6 +7,7 @@
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import type { MenueEintrag } from '#lib/navigation.ts';
 	import { LEITUNG, rolleText } from '#lib/testraum/einladungen.ts';
+	import { wortschatz } from '#lib/wortschatz.ts';
 	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
 
 	/* Startseite für echte Konten (Entscheidung 0014): was schon geht, je nach Rolle. */
@@ -31,6 +32,13 @@
 						pfad: '/konto/kinder',
 						icon: 'heart-pulse',
 						hinweis: k.kinder.map((x) => x.vorname).join(', ')
+					} as const,
+					{
+						id: 'pass',
+						label: wortschatz.abenteuerPass.name,
+						pfad: '/mehr/pass',
+						icon: 'abzeichen',
+						hinweis: 'Abzeichen für Erlebnisse'
 					} as const
 				]
 			: []),
@@ -39,9 +47,9 @@
 					{
 						id: 'gruppen',
 						label: 'Gruppen und Kinder',
-						pfad: '/konto/gruppen',
+						pfad: '/leitung/gruppe',
 						icon: 'gruppen',
-						hinweis: 'Gruppen anlegen, Kinder eintragen'
+						hinweis: 'Kinder, Anwesenheit, Abzeichen'
 					} as const,
 					{
 						id: 'leitung-aktionen',
