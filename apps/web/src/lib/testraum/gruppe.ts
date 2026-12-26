@@ -4,8 +4,7 @@
  */
 import type { AbzeichenArt } from '../demo/gruppen';
 import type { KalenderTermin } from '../demo/termine';
-import { ruf, type Antwort } from './konto';
-import { API } from './verbindung';
+import { holen, ruf, type Antwort } from './konto';
 
 export type ServerStunde = {
 	termin: KalenderTermin;
@@ -25,18 +24,6 @@ export type ListenZahl = { termin: string; da: number };
 /** Höchstens so viele Kinder je Anfrage, wie am Server (`KINDER_JE_ANFRAGE`). */
 export const KINDER_JE_ANFRAGE = 150;
 
-async function holen<T>(pfad: string): Promise<T | null> {
-	try {
-		const r = await fetch(`${API}/api${pfad}`, {
-			credentials: 'same-origin',
-			cache: 'no-store',
-			signal: AbortSignal.timeout(15_000)
-		});
-		return r.ok ? ((await r.json()) as T) : null;
-	} catch {
-		return null;
-	}
-}
 export const listenHolen = () => holen<{ listen: ListenZahl[] }>('/anwesenheit');
 export const passHolen = () => holen<PassStand>('/abzeichen/pass');
 

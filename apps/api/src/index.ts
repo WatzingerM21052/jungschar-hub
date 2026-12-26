@@ -11,6 +11,7 @@ import { anwesenheit } from './anwesenheit';
 import { kinder } from './kinder';
 import { kueche } from './kueche';
 import { neuesPasswort } from './neues-passwort';
+import { post } from './post';
 import { BETRIEB, istVerwaltung, rollenVon } from './rollen';
 import {
 	formFehler,
@@ -21,6 +22,7 @@ import {
 	schreiben,
 	type Aenderung
 } from './testraum';
+import { zusagen } from './zusagen';
 
 // Bewusst nur Hono-APIs verwenden: Das Backend soll auch außerhalb von
 // Cloudflare laufen können (Entscheidung 0001, Plan B EU-Hoster).
@@ -99,6 +101,11 @@ app.use('/api/anwesenheit/*', bremse);
 app.route('/api/anwesenheit', anwesenheit);
 app.use('/api/abzeichen/*', bremse);
 app.route('/api/abzeichen', abzeichen);
+
+app.use('/api/post/*', bremse);
+app.route('/api/post', post);
+app.use('/api/zusagen/*', bremse);
+app.route('/api/zusagen', zusagen);
 
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);

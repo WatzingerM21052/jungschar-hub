@@ -16,29 +16,32 @@
 	import BriefZeile from '#lib/components/briefe/BriefZeile.svelte';
 	import NeuerBriefDialog from '#lib/components/briefe/NeuerBriefDialog.svelte';
 	import {
+		alleBriefe,
 		briefArchiv,
 		briefDarfSchreiben,
 		briefGruppenErlaubt,
 		briefKontext,
-		briefKopieren,
-		briefLesestand,
 		briefLoeschen,
 		briefTitel,
 		briefWiederherstellen,
 		briefeDarfAnlegen,
 		empfaengerGruppen,
+		vorlagenHier,
 		type BriefArchivZeile
 	} from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import { briefEmpfaengerText } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import {
-		VORLAGEN,
-		VORLAGEN_REIHENFOLGE,
-		type BriefVorlageId,
-		type Elternbrief
-	} from '#lib/elternbriefe/modell.ts';
+	import { VORLAGEN, type BriefVorlageId, type Elternbrief } from '#lib/elternbriefe/modell.ts';
 	import { briefWerte, fuellenText } from '#lib/elternbriefe/platzhalter.ts';
+	import { postErreichbar } from '#lib/echt/post.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import {
+		briefAlsEntwurf,
+		briefStand,
+		ganzerBrief,
+		verschickteAufraeumen
+	} from '#lib/post/briefe.svelte.ts';
+	import type { BriefKontext } from '#lib/elternbriefe/platzhalter.ts';
 
 	/*
 	 * Elternbriefe (Block F1, 19.12.2026): alle Briefe der eigenen Gruppen,
@@ -75,7 +78,7 @@
 
 	/** Briefe, die die Leitung hier sieht: eigene Entwürfe und alles an ihre Gruppen. */
 	const sichtbar = $derived(
-		demo.elternbriefe.filter(
+		alleBriefe().filter(
 			(b) => b.vonId === demo.ichId || empfaengerGruppen(b).some((g) => eigene.includes(g))
 		)
 	);
@@ -108,11 +111,13 @@
 	const kurz = new Intl.DateTimeFormat('de-AT', { day: 'numeric', month: 'short' });
 	const datum = (iso: string) => kurz.format(new Date(iso));
 	const gruppenVon = (b: Elternbrief) => empfaengerGruppen(b);
-	const stand = (b: Elternbrief) => {
-		const l = briefLesestand(b);
-		return { gelesen: l.gelesen.length, gesamt: l.gelesen.length + l.offen.length };
-	};
 	const zeigen = (id: string) => goto(resolve('/leitung/elternbriefe/[id]', { id }));
+
+	async function kopieren(b: Elternbrief) {
+		const id = await briefAlsEntwurf(b);
+		if (id) void zeigen(id);
+	}
+	$effect(verschickteAufraeumen);
 
 	function menue(b: Elternbrief) {
 		const eintraege: {
@@ -131,10 +136,7 @@
 			eintraege.push({
 				text: 'Als neuen Entwurf kopieren',
 				icon: 'copy',
-				aktion: () => {
-					const id = briefKopieren(b.id);
-					if (id) void zeigen(id);
-				}
+				aktion: () => void kopieren(b)
 			});
 		if (!b.verschickt && briefDarfSchreiben(b))
 			eintraege.push({
@@ -162,7 +164,13 @@
 
 	// ---------- Zurückgezogene ansehen ----------
 	let ansehenOffen = $state(false);
-	let ansehen = $state<BriefArchivZeile | null>(null);
+	let ansehen = $state.raw<(BriefArchivZeile & { kontext: BriefKontext }) | null>(null);
+	async function zurueckgezogenZeigen(z: BriefArchivZeile) {
+		const ganz = await ganzerBrief(z.brief);
+		if (!ganz) return;
+		ansehen = { ...z, ...ganz };
+		ansehenOffen = true;
+	}
 	const leerText = $derived(
 		suche.trim()
 			? 'Kein Brief passt zur Suche.'
@@ -238,6 +246,12 @@
 		</p>
 	{/if}
 
+	{#if !postErreichbar()}
+		<p class="hinweis" role="status">
+			<Icon name="circle-info" groesse={16} /> Verschickte Briefe sind gerade nicht erreichbar. Hier stehen
+			nur Entwürfe.
+		</p>
+	{/if}
 	{#if liste.length === 0 && archivListe.length === 0}
 		<div class="leer">
 			<img src={asset('bilder/briefe/leer.svg')} alt="" width="320" height="200" />
@@ -262,7 +276,7 @@
 						zeile={b.verschickt
 							? `verschickt von ${b.verschickt.von} am ${datum(b.verschickt.zeit)}`
 							: `angelegt von ${b.von} am ${datum(b.erstellt)}`}
-						lesestand={b.verschickt ? stand(b) : undefined}
+						lesestand={b.verschickt ? briefStand(b) : undefined}
 						href={resolve('/leitung/elternbriefe/[id]', { id: b.id })}
 						aktionen={menue(b)}
 					/>
@@ -281,19 +295,13 @@
 							gruppen={gruppenVon(z.brief)}
 							stand="zurueckgezogen"
 							zeile="zurückgezogen von {z.von} am {datum(z.am)}"
-							onoeffnen={() => {
-								ansehen = z;
-								ansehenOffen = true;
-							}}
+							onoeffnen={() => void zurueckgezogenZeigen(z)}
 							aktionen={darfAnlegen
 								? [
 										{
 											text: 'Als neuen Entwurf übernehmen',
 											icon: 'copy',
-											aktion: () => {
-												const id = briefKopieren(z.brief.id);
-												if (id) void zeigen(id);
-											}
+											aktion: () => void kopieren(z.brief)
 										}
 									]
 								: []}
@@ -309,7 +317,7 @@
 		der Aktion, den Rest passt ihr an.
 	</p>
 	<ul class="vorlagen">
-		{#each VORLAGEN_REIHENFOLGE as v (v)}
+		{#each vorlagenHier() as v (v)}
 			<li>
 				<article class="vorlage">
 					<img src={asset(`bilder/briefe/${v}.svg`)} alt="" width="320" height="200" />
@@ -357,7 +365,7 @@
 		bestaetigenText="Schließen"
 		onbestaetigen={() => {}}
 	>
-		<BriefBlatt brief={ansehen.brief} kontext={briefKontext(ansehen.brief)} modus="lesen" />
+		<BriefBlatt brief={ansehen.brief} kontext={ansehen.kontext} modus="lesen" />
 	</Bestaetigung>
 {/if}
 

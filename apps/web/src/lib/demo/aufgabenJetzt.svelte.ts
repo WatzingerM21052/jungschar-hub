@@ -4,7 +4,8 @@
  * Funktionen auf, damit Aufgaben überall gleich lauten und gleich
  * verschwinden. Liest den Demo-Zustand, darum in einem `$derived` aufrufen.
  */
-import { briefIstGelesen, briefTitel, familienBriefe } from './elternbriefeAktionen.svelte';
+import { familienInfos, familienPostBriefe, gelesenVon, istGelesen } from '../post/meine.svelte';
+import { geraet } from '../testraum/art';
 import { infoAufgaben, kindAufgaben, type Aufgabe as StartAufgabe } from '../aufgaben';
 import { formatTag, formatUhrzeit, mehrzahl } from '../format';
 import { aufgaben, tagPlus, type Aufgabe as LeitungsAufgabe } from '../leitung';
@@ -39,7 +40,13 @@ import {
 } from './uebergabeAktionen.svelte';
 import { offeneStunden } from './listenJetzt.svelte';
 import { istGruppenstunde } from './wochenplan.svelte';
-import { demo, gelesenInfos } from './zustand.svelte';
+import { demo } from './zustand.svelte';
+
+/** Infos an die eigene Familie samt Gruppen und Gelesenem, wie `infoAufgaben` sie braucht. */
+function infoLage(gruppen: string[]): Parameters<typeof infoAufgaben> {
+	const infos = familienInfos(gruppen);
+	return [infos, infos.map((i) => i.gruppe), gelesenVon('info', infos)];
+}
 
 /**
  * „Bitte erledigen“ der Startseite (Eltern, Jugendliche, Mitglieder): nur
@@ -52,13 +59,7 @@ export function startAufgaben(heute: string, kindFilter: string | null = null): 
 	const vollKinder = meineKinder().filter((k) => !kindFilter || k.id === kindFilter);
 	// P9a (E-P9a-1): kein „Mini-Dienst zusagen“ mehr, eingeteilt heißt: man kommt.
 	return [
-		...(demo.rolle === 'jugend'
-			? []
-			: infoAufgaben(
-					demo.infos,
-					kinder.flatMap((k) => k.gruppen),
-					gelesenInfos()
-				)),
+		...(demo.rolle === 'jugend' ? [] : infoAufgaben(...infoLage(kinder.flatMap((k) => k.gruppen)))),
 		// Block F1: ungelesene Elternbriefe (wie Infos, nicht für Jugendliche).
 		...(demo.rolle === 'jugend' ? [] : briefAufgaben()),
 		...kindAufgaben(vollKinder, istElternKonto(), heute)
@@ -383,25 +384,22 @@ export function leitungsraumAufgaben(heute: string): LeitungsAufgabe[] {
 export function elternAufgabenDerLeitung(heute: string): StartAufgabe[] {
 	if (demo.hauptrolle !== 'leitung') return [];
 	const kinder = demo.kinder.filter((k) => istKindVonPerson(k, demo.ichId, demo.konten));
-	if (kinder.length === 0) return [];
+	// Kinder echter Konten stehen nie im Demo-Speicher, ihre Post kommt vom Server.
+	if (kinder.length === 0 && !geraet.echt) return [];
 	return [
-		...infoAufgaben(
-			demo.infos,
-			kinderDesKontos().flatMap((k) => k.gruppen),
-			gelesenInfos()
-		),
+		...infoAufgaben(...infoLage(kinderDesKontos().flatMap((k) => k.gruppen))),
 		...kindAufgaben(kinder, true, heute)
 	].sort((a, b) => Number(!!b.dringend) - Number(!!a.dringend));
 }
 
 /** „Elternbrief lesen“ für jeden ungelesenen Brief an die eigene Familie (Block F1). */
 function briefAufgaben(): StartAufgabe[] {
-	return familienBriefe()
-		.filter((b) => !briefIstGelesen(b.id))
+	return familienPostBriefe()
+		.filter((b) => !istGelesen('brief', b.id))
 		.map((b) => ({
 			id: `brief:${b.id}`,
 			text: 'Neuen Elternbrief lesen',
-			unter: briefTitel(b),
+			unter: b.titel,
 			pfad: `/neuigkeiten/brief/${b.id}`
 		}));
 }

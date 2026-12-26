@@ -65,3 +65,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0016](0016-anmeldungen.md) | Anmeldungen zu Aktionen | angenommen |
 | [0017](0017-kuechenuebersicht.md) | Küchenübersicht mit Allergien | angenommen |
 | [0018](0018-anwesenheit-und-abzeichen.md) | Anwesenheit, Abzeichen und Abenteuer-Pass | angenommen |
+| [0019](0019-elternbriefe-und-infos.md) | Elternbriefe, Infos und Elternabende | angenommen |

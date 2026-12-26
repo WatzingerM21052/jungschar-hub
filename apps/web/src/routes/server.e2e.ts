@@ -866,7 +866,9 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	expect(await welt.db.prepare('SELECT count(*) AS n FROM zugaenge').first('n')).toBe(2);
 });
 
+/** Vom Seitenanfang aus: Sonst gelten Knöpfe, die halb unter der Kopfleiste liegen, als zu klein. */
 const ohneVerstoss = async (p: Page, wo: string) => {
+	await p.evaluate(() => scrollTo(0, 0));
 	const { violations } = await new AxeBuilder({ page: p })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 		.exclude('.profilbild')
@@ -1248,6 +1250,9 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/leitung',
 		'/leitung/aktionen',
 		'/leitung/aufgaben',
+		'/leitung/elternabend/[id]',
+		'/leitung/elternbriefe',
+		'/leitung/elternbriefe/[id]',
 		'/leitung/gruppe',
 		'/leitung/rezepte',
 		'/leitung/rezepte/[id]',
@@ -1257,6 +1262,8 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/mehr',
 		'/mehr/pass',
 		'/neues-passwort',
+		'/neuigkeiten',
+		'/neuigkeiten/brief/[id]',
 		'/nutzungsbedingungen',
 		'/organisation',
 		'/profil',
@@ -1654,4 +1661,174 @@ test('Echter Betrieb: Anwesenheit und Abzeichen eintragen, die Familie sieht den
 	await a.getByRole('button', { name: 'An 1 Kind vergeben' }).click();
 	await a.getByRole('button', { name: 'Ja, vergeben' }).click();
 	await expect.poll(() => anzahl('abzeichen_vergaben')).toBe(2);
+});
+
+test('Echter Betrieb: Elternabend, Einladung und Info gehen nur an die Familien der Gruppe', async ({
+	welt
+}) => {
+	test.setTimeout(300_000);
+	const [a, c, f] = [
+		(await welt.geraet(0)).page,
+		(await welt.geraet(1)).page,
+		(await welt.geraet(2)).page
+	];
+	const { db } = welt;
+	// Der Server stempelt mit echter Zeit, sonst läge der Brief für die App in der Zukunft.
+	for (const p of [a, c, f]) await p.clock.setFixedTime(new Date());
+	const inTagen = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch(
+		[
+			['g-b', 'Bären', 'Ida'],
+			['g-w', 'Wölfe', 'Max']
+		].flatMap(([gruppe, name, kind]) => [
+			db
+				.prepare(
+					"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES (?1, 'betrieb', ?2, '', 1)"
+				)
+				.bind(gruppe, name),
+			db
+				.prepare(
+					"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES (?1, 'betrieb', ?1, 'Echt', 0)"
+				)
+				.bind(kind),
+			db.prepare('INSERT INTO kind_gruppen (kind, gruppe) VALUES (?1, ?2)').bind(kind, gruppe)
+		])
+	);
+	const familie = async (p: Page, gruppe: string, kind: string, name: string) => {
+		await a.goto('/leitung/gruppe#kinder');
+		await a
+			.getByRole('radiogroup', { name: 'Gruppe', exact: true })
+			.getByText(gruppe)
+			.click({ timeout: 20_000 });
+		await a.getByRole('button', { name: `Verwalten: ${kind} Echt` }).click();
+		await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+		await a.getByRole('button', { name: 'Link erstellen' }).click();
+		await p.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+		await p.getByLabel('Dein Name').fill(name);
+		await p.getByLabel('E-Mail').fill(`${name.toLowerCase()}@example.org`);
+		await p.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+		await p.getByLabel('Passwort wiederholen').fill(PASSWORT);
+		await p.getByRole('button', { name: 'Konto anlegen' }).click();
+		await expect(p.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	};
+	await familie(c, 'Bären', 'Ida', 'Eva');
+	await familie(f, 'Wölfe', 'Max', 'Fritz');
+
+	// Elternabend planen und dazu einladen.
+	await a.goto('/leitung/elternbriefe?ansicht=elternabende');
+	await a.getByRole('button', { name: 'Elternabend planen' }).first().click({ timeout: 20_000 });
+	const plan = a.getByRole('dialog', { name: 'Elternabend planen' });
+	await plan.getByRole('textbox', { name: 'Titel' }).fill('Probe-Elternabend');
+	await plan.getByLabel('Tag').fill(inTagen(20));
+	const alle = plan.getByRole('button', { name: 'Alle Gruppen' });
+	if ((await alle.getAttribute('aria-pressed')) === 'true') await alle.click();
+	for (const [g, soll] of [
+		['Bären', 'true'],
+		['Wölfe', 'false']
+	]) {
+		const knopf = plan.getByRole('button', { name: g });
+		if ((await knopf.getAttribute('aria-pressed')) !== soll) await knopf.click();
+	}
+	await plan.getByRole('button', { name: 'Planen' }).click();
+	await expect(a.getByRole('heading', { level: 1 })).toHaveText('Probe-Elternabend');
+	const abendAdresse = a.url();
+	await a.getByRole('button', { name: 'Einladung schreiben' }).click();
+	await expect(a.getByText('1 Familie bekommt den Brief in der App.')).toBeVisible();
+	await expect(a.getByText(/^Speichert noch nicht/)).toHaveCount(0);
+	const entwuerfe = () =>
+		db
+			.prepare("SELECT count(*) AS n FROM saetze WHERE sammlung = 'elternbriefe' AND geloescht = 0")
+			.first('n');
+	await expect.poll(entwuerfe).toBe(1);
+	await hellUndDunkel(a, async (modus) => {
+		await expect(a.getByText('1 Familie bekommt den Brief in der App.')).toBeVisible({
+			timeout: 20_000
+		});
+		await ohneVerstoss(a, `Editor ${modus}`);
+	});
+	await a.getByRole('button', { name: 'Verschicken' }).click();
+	await a.getByRole('dialog').getByRole('button', { name: 'Jetzt verschicken' }).click();
+	await expect(a.getByText('1 noch nicht gelesen')).toBeVisible({ timeout: 20_000 });
+	// Der Entwurf ist weg, der Brief liegt nur noch bei der Post.
+	await expect.poll(entwuerfe).toBe(0);
+
+	// Die Familie liest, sagt zu und bestätigt.
+	await c.goto('/');
+	await c
+		.getByRole('main')
+		.getByRole('link', { name: /^Neuigkeiten/ })
+		.click();
+	await c
+		.getByRole('main')
+		.getByRole('link', { name: /Einladung zum Elternabend/ })
+		.click();
+	await expect(c.getByRole('heading', { level: 1 })).toHaveText('Einladung zum Elternabend');
+	const ja = c.getByRole('button', { name: 'Wir kommen', exact: true });
+	await hellUndDunkel(c, async (modus) => {
+		await expect(ja).toBeVisible({ timeout: 20_000 });
+		await ohneVerstoss(c, `Brief ${modus}`);
+	});
+	await ja.click();
+	await expect(c.getByText('Chef', { exact: true }).first()).toBeVisible();
+	await expect(ja).toHaveAttribute('aria-pressed', 'true');
+	await c.getByRole('button', { name: 'Gelesen', exact: true }).click();
+	await expect.poll(() => db.prepare('SELECT count(*) AS n FROM post_gelesen').first('n')).toBe(1);
+	await c.reload();
+	await expect(ja).toHaveAttribute('aria-pressed', 'true', { timeout: 20_000 });
+	const briefAdresse = c.url();
+
+	// Eine Familie aus einer anderen Gruppe sieht nichts, auch nicht über die Adresse.
+	await f.goto('/neuigkeiten');
+	await expect(f.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 });
+	await expect(f.getByText('Einladung zum Elternabend')).toHaveCount(0);
+	await f.goto(briefAdresse);
+	await expect(f.getByText('Diesen Brief gibt es nicht')).toBeVisible({ timeout: 20_000 });
+	await expect(f.getByText('Probe-Elternabend')).toHaveCount(0);
+
+	// Die Leitung sieht die Zusage mit Namen und trägt vom Papier um.
+	await a.goto('/leitung/elternbriefe?ansicht=elternabende');
+	await expect(a.getByText('1 kommt · 0 offen')).toBeVisible({ timeout: 20_000 });
+	await a.goto(abendAdresse);
+	await a.getByRole('button', { name: '1 Familie eingeladen' }).click({ timeout: 20_000 });
+	const zeile = a.getByRole('listitem').filter({ hasText: 'Eva' });
+	await expect(zeile).toContainText('Kommt');
+	await hellUndDunkel(a, async (modus) => {
+		await expect(a.getByRole('button', { name: '1 Familie eingeladen' })).toBeVisible({
+			timeout: 20_000
+		});
+		await ohneVerstoss(a, `Elternabend ${modus}`);
+	});
+	await a.getByRole('button', { name: '1 Familie eingeladen' }).click();
+	await zeile.getByRole('button').click();
+	await a.getByRole('button', { name: 'Kommt nicht (vom Papier)' }).click();
+	await expect(zeile).toContainText('Papier');
+
+	// Eine Info von der Gruppenseite, danach zurückgezogen.
+	await a.goto('/leitung/gruppe#infos');
+	await a.getByLabel('Betreff').fill('Probe-Info');
+	await a.getByRole('textbox', { name: 'Nachricht' }).fill('Bitte Turnschuhe mitgeben.');
+	await a.getByRole('button', { name: 'Info schicken' }).click();
+	await a.getByRole('dialog').getByRole('button', { name: 'Jetzt schicken' }).click();
+	await expect(a.getByText('0 von 1 gelesen')).toBeVisible({ timeout: 20_000 });
+	await hellUndDunkel(a, async (modus) => {
+		await expect(a.getByText('0 von 1 gelesen')).toBeVisible({ timeout: 20_000 });
+		await ohneVerstoss(a, `Infos ${modus}`);
+	});
+	await c.goto('/neuigkeiten');
+	await expect(c.getByText('Probe-Info')).toBeVisible({ timeout: 20_000 });
+	await a.getByRole('button', { name: 'Weitere Aktionen: Probe-Info' }).click();
+	await a.getByRole('button', { name: 'Info zurückziehen' }).click();
+	await a.getByRole('button', { name: 'Ja, zurückziehen' }).click();
+	await expect(a.getByText('0 von 1 gelesen')).toHaveCount(0);
+	await c.reload();
+	await expect(c.getByText('Einladung zum Elternabend').first()).toBeVisible({ timeout: 20_000 });
+	await expect(c.getByText('Probe-Info')).toHaveCount(0);
+	// Namen der Familien stehen nie bei den Inhalten.
+	expect(await zahl(db, 'Eva')).toBe(0);
 });

@@ -96,6 +96,8 @@ type Absage =
 	| 'zu-viele-einladungen'
 	| 'nicht-gefunden'
 	| 'inzwischen-geaendert'
+	/** Post: Der erste Versuch kam an, mit anderem Inhalt. */
+	| 'schon-geschickt'
 	| 'einwilligung-fehlt'
 	/** Anmeldung zu einer Aktion nach dem Anmeldeschluss. */
 	| 'geschlossen'
@@ -132,6 +134,7 @@ const VOM_SERVER: readonly string[] = [
 	'zu-viele-einladungen',
 	'nicht-gefunden',
 	'inzwischen-geaendert',
+	'schon-geschickt',
 	'einwilligung-fehlt',
 	'geschlossen',
 	'kind-waehlen',
@@ -214,19 +217,20 @@ export type KontoStand = {
 	/** Mit diesem Konto verbunden: eigene Kinder oder man selbst als Mitglied. */
 	kinder: { id: string; vorname: string; art: 'eltern' | 'selbst' }[];
 };
-/** `null`: ausgeloggt oder nicht erreichbar. */
-export async function kontoHolen(): Promise<KontoStand | null> {
+/** Liest vom Server. `null`: ausgeloggt oder nicht erreichbar. */
+export async function holen<T>(pfad: string): Promise<T | null> {
 	try {
-		const r = await fetch(`${API}/api/konto`, {
+		const r = await fetch(`${API}/api${pfad}`, {
 			credentials: 'same-origin',
 			cache: 'no-store',
 			signal: AbortSignal.timeout(15_000)
 		});
-		return r.ok ? ((await r.json()) as KontoStand) : null;
+		return r.ok ? ((await r.json()) as T) : null;
 	} catch {
 		return null;
 	}
 }
+export const kontoHolen = () => holen<KontoStand>('/konto');
 /** Womit man sich bestätigen kann, siehe `Bestaetigen.svelte`. */
 export type Nachweise = FaktorStand & { passkeys: number };
 export async function nachweiseHolen(): Promise<Nachweise | null> {
@@ -406,6 +410,8 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		'nicht-gefunden': 'Das gibt es nicht mehr, oder dein Konto darf es nicht. Lade die Seite neu.',
 		'inzwischen-geaendert':
 			'Jemand anderes hat das gerade geändert. Schließ das Fenster und schau dir den neuen Stand an.',
+		'schon-geschickt':
+			'Das ist schon beim ersten Versuch angekommen, aber mit dem früheren Text. Zieh es zurück, wenn du es ändern willst.',
 		geschlossen: 'Die Anmeldung ist schon beendet. Frag bitte die Leitung.',
 		'einwilligung-fehlt': 'Ohne deine Einwilligung wird nichts gespeichert.',
 		'kind-waehlen': 'Bitte wähle, um welches Kind es geht.',

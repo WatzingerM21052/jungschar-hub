@@ -18,7 +18,7 @@
 		abendDarfSchreiben,
 		abendEingeladen,
 		abendEinladung,
-		abendFamilien,
+		abendLoeschbar,
 		abendLoeschen,
 		abendPerId,
 		abendSchluessel,
@@ -26,12 +26,9 @@
 		abendWiederherstellen,
 		abendZurueckholen,
 		einladungAnlegen,
-		protokollAnlegen,
-		zusagePapier,
-		zusagePapierZuruecksetzen,
-		zusagenVon
+		protokollAnlegen
 	} from '#lib/demo/elternabendAktionen.svelte.ts';
-	import { briefLesestand, briefPerId } from '#lib/demo/elternbriefeAktionen.svelte.ts';
+	import { briefPerId } from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import { briefEmpfaengerText } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import {
@@ -43,10 +40,13 @@
 		zeitleiste,
 		zusagenStand,
 		type AbendPunkt,
-		type Elternabend,
-		type ZusageAntwort
+		type Elternabend
 	} from '#lib/elternbriefe/elternabend.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { rueckmeldungen } from '#lib/post/abend.svelte.ts';
+	import { postBekannt, postLaden } from '#lib/echt/post.svelte.ts';
+	import { briefStand, verschickteAufraeumen } from '#lib/post/briefe.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { ZIEH_DAUER, zieher } from '#lib/ziehen.svelte.ts';
 
@@ -68,13 +68,21 @@
 
 	const einladung = $derived(sichtbar ? abendEinladung(sichtbar.id) : undefined);
 	const eingeladen = $derived(!!sichtbar && abendEingeladen(sichtbar.id));
-	const lesestand = $derived(einladung?.verschickt ? briefLesestand(einladung) : undefined);
-	const familien = $derived(sichtbar ? abendFamilien(sichtbar) : []);
-	const zusagen = $derived(sichtbar ? zusagenVon(sichtbar.id) : {});
+	const lesestand = $derived(einladung?.verschickt ? briefStand(einladung) : undefined);
+	const antworten = rueckmeldungen(() => data.id);
+	const familien = $derived(antworten.liste);
+	$effect(() => {
+		// Namen und Antworten gibt es erst, wenn die Einladung draußen ist.
+		if (eingeladen) void antworten.laden();
+	});
+	// Kommt die Post erst später an, stimmt danach auch der Termin im Kalender wieder.
+	$effect(verschickteAufraeumen);
 	const stand = $derived(
 		zusagenStand(
 			familien.map((k) => k.id),
-			zusagen
+			Object.fromEntries(
+				familien.flatMap((k) => (k.antwort ? [[k.id, { antwort: k.antwort }]] : []))
+			)
 		)
 	);
 	const protokoll = $derived(
@@ -179,19 +187,6 @@
 		ja: { text: 'Kommt', icon: 'circle-check' },
 		nein: { text: 'Kommt nicht', icon: 'circle-x' }
 	} as const;
-	function papier(konto: string, name: string, antwort: ZusageAntwort | null) {
-		if (!sichtbar) return;
-		const id = sichtbar.id;
-		const r = zusagePapier(id, konto, antwort);
-		if (!r) return;
-		melden(
-			antwort === null
-				? `${name}: wieder offen.`
-				: `${name}: ${antwort === 'ja' ? 'kommt' : 'kommt nicht'} (vom Papier).`,
-			{ rueckgaengig: () => void zusagePapierZuruecksetzen(id, konto, r.vorher) }
-		);
-	}
-
 	// ---------- Einladung, Protokoll, Bearbeiten, Löschen ----------
 	function einladen() {
 		if (!sichtbar) return;
@@ -208,9 +203,7 @@
 
 	let bearbeitenOffen = $state(false);
 	let loeschenOffen = $state(false);
-	const loeschbar = $derived(
-		!!sichtbar && darf && !abendBriefe(sichtbar.id).some((b) => b.verschickt)
-	);
+	const loeschbar = $derived(!!sichtbar && abendLoeschbar(sichtbar));
 	async function loeschen() {
 		if (!sichtbar) return;
 		const titel = sichtbar.titel;
@@ -409,16 +402,23 @@
 		<div class="seite">
 			<section class="block" aria-labelledby="einl-titel">
 				<h2 id="einl-titel" class="block-titel">Einladung</h2>
-				{#if einladung?.verschickt}
+				{#if !postBekannt()}
+					<p class="leise" role="status">Gerade nicht abrufbar, ob schon eingeladen ist.</p>
+					<Knopf variante="neben" onclick={() => void postLaden()}>Noch einmal versuchen</Knopf>
+				{:else if einladung?.verschickt}
 					<p class="zeile">
 						<span class="marke gut"><Icon name="send" groesse={14} /> Verschickt</span>
 						am {kurz.format(new Date(einladung.verschickt.zeit))}
 						{#if lesestand}
-							· {lesestand.gelesen.length} von {lesestand.gelesen.length + lesestand.offen.length}
+							· {lesestand.gelesen} von {lesestand.gesamt}
 							gelesen
 						{/if}
 					</p>
-					<p class="leise">Der Termin steht im Kalender der eingeladenen Familien.</p>
+					<p class="leise">
+						{geraet.echt
+							? 'Die Familien sehen Termin und Ort im Brief, wie er verschickt wurde. Ändert sich etwas, zieht ihn zurück und schickt eine neue Einladung.'
+							: 'Der Termin steht im Kalender der eingeladenen Familien.'}
+					</p>
 					<Knopf variante="neben" onclick={() => zumBrief(einladung.id)}
 						><Icon name="mail-open" groesse={18} /> Einladung ansehen</Knopf
 					>
@@ -445,9 +445,16 @@
 
 			<section class="block" aria-labelledby="rm-titel">
 				<h2 id="rm-titel" class="block-titel">Rückmeldungen</h2>
-				{#if familien.length}
+				{#if eingeladen && antworten.stand === 'laedt'}
+					<p class="leise" role="status">Wird geladen …</p>
+				{:else if eingeladen && antworten.stand === 'netz'}
+					<p class="leise" role="status">Die Rückmeldungen sind gerade nicht erreichbar.</p>
+					<Knopf variante="neben" onclick={() => void antworten.laden()}
+						>Noch einmal versuchen</Knopf
+					>
+				{:else if familien.length}
 					<ZusagenRing {stand} />
-					{#if !eingeladen && !Object.keys(zusagen).length}
+					{#if !eingeladen && !stand.ja && !stand.nein}
 						<p class="leise">Antworten kommen, sobald die Einladung verschickt ist.</p>
 					{/if}
 					<button
@@ -463,15 +470,14 @@
 					{#if familienOffen}
 						<ul class="familien" transition:slide={{ duration: 160 }}>
 							{#each familien as k (k.id)}
-								{@const z = zusagen[k.id]}
 								<li>
 									<span class="familie-name">{k.name}</span>
-									{#if z}
-										<span class="antwort" data-antwort={z.antwort}
-											><Icon name={ANTWORT[z.antwort].icon} groesse={14} />{ANTWORT[z.antwort]
+									{#if k.antwort}
+										<span class="antwort" data-antwort={k.antwort}
+											><Icon name={ANTWORT[k.antwort].icon} groesse={14} />{ANTWORT[k.antwort]
 												.text}</span
 										>
-										{#if z.herkunft === 'papier'}<span class="papier">Papier</span>{/if}
+										{#if k.herkunft === 'papier'}<span class="papier">Papier</span>{/if}
 									{:else}
 										<span class="antwort" data-antwort="offen">Offen</span>
 									{/if}
@@ -479,30 +485,30 @@
 										<MehrMenue
 											bezeichnung="Antwort von {k.name}"
 											eintraege={[
-												...(z?.antwort !== 'ja'
+												...(k.antwort !== 'ja'
 													? [
 															{
 																text: 'Kommt (vom Papier)',
 																icon: 'circle-check' as const,
-																aktion: () => papier(k.id, k.name, 'ja')
+																aktion: () => void antworten.papier(k, 'ja')
 															}
 														]
 													: []),
-												...(z?.antwort !== 'nein'
+												...(k.antwort !== 'nein'
 													? [
 															{
 																text: 'Kommt nicht (vom Papier)',
 																icon: 'circle-x' as const,
-																aktion: () => papier(k.id, k.name, 'nein')
+																aktion: () => void antworten.papier(k, 'nein')
 															}
 														]
 													: []),
-												...(z
+												...(k.antwort
 													? [
 															{
 																text: 'Wieder offen',
 																icon: 'history' as const,
-																aktion: () => papier(k.id, k.name, null)
+																aktion: () => void antworten.papier(k, null)
 															}
 														]
 													: [])
@@ -514,7 +520,11 @@
 						</ul>
 					{/if}
 				{:else}
-					<p class="leise">In den eingeladenen Gruppen ist noch keine Familie.</p>
+					<p class="leise">
+						{geraet.echt && !eingeladen
+							? 'Die Familien stehen hier, sobald die Einladung verschickt ist.'
+							: 'In den eingeladenen Gruppen ist noch keine Familie.'}
+					</p>
 				{/if}
 			</section>
 

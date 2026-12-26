@@ -6,6 +6,7 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import type { MenueEintrag } from '#lib/navigation.ts';
+	import { serverUngelesen } from '#lib/echt/post.svelte.ts';
 	import { LEITUNG, rolleText } from '#lib/testraum/einladungen.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
@@ -23,7 +24,19 @@
 				[])
 		].join(' · ')
 	);
+	const ungelesen = $derived(serverUngelesen().length);
 	const karten = $derived<MenueEintrag[]>([
+		...(k && (k.rollen.length || k.kinder.length)
+			? [
+					{
+						id: 'neuigkeiten',
+						label: 'Neuigkeiten',
+						pfad: '/neuigkeiten',
+						icon: 'mail',
+						hinweis: ungelesen ? `${ungelesen} noch nicht gelesen` : 'Infos und Elternbriefe'
+					} as const
+				]
+			: []),
 		...(k?.kinder.length
 			? [
 					{

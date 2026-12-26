@@ -3,8 +3,7 @@
  * getrennt vom Demo-Speicher und nie am Gerät gespeichert.
  */
 import type { AktionDetail } from '../demo/aktionen';
-import { fehlerText, ruf, type Antwort } from './konto';
-import { API } from './verbindung';
+import { fehlerText, holen, ruf, type Antwort } from './konto';
 
 /** Eigenes Kind (oder man selbst), das man anmelden darf. */
 export type MeinKind = {
@@ -30,18 +29,7 @@ export type Angemeldet = {
 export type AnmeldeListe = { zahl: number; kinder: Angemeldet[] };
 export type NachAenderung = { zahl: number; dabei: boolean; wartet: boolean };
 
-export async function aktionenHolen(): Promise<AktionenStand | null> {
-	try {
-		const r = await fetch(`${API}/api/aktionen`, {
-			credentials: 'same-origin',
-			cache: 'no-store',
-			signal: AbortSignal.timeout(15_000)
-		});
-		return r.ok ? ((await r.json()) as AktionenStand) : null;
-	} catch {
-		return null;
-	}
-}
+export const aktionenHolen = () => holen<AktionenStand>('/aktionen');
 
 const aktionen = <T>(pfad: string, daten: unknown) => ruf<T>(pfad, daten, 'aktionen');
 export const listeHolen = (aktion: string) => aktionen<AnmeldeListe>('/liste', { aktion });

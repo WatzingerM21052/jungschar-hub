@@ -59,11 +59,17 @@ export const PLATZHALTER: readonly PlatzhalterInfo[] = [
 
 const IDS = new Set<string>(PLATZHALTER.map((p) => p.id));
 
+/** Von der Aktion braucht ein Brief nur, was Familien ohnehin sehen. */
+export type BriefAktion = Pick<
+	AktionDetail,
+	'titel' | 'beginn' | 'ende' | 'ort' | 'kosten' | 'anmeldeschluss' | 'fuer' | 'ablauf'
+> & { /** Nur im Entwurf: für den Weg zur Aktion. */ id?: string };
+
 /** Was ein Brief zum Füllen braucht; die App baut es aus dem Demo-Zustand. */
 export type BriefKontext = {
 	/** JJJJ-MM-TT */
 	heute: string;
-	aktion?: AktionDetail;
+	aktion?: BriefAktion;
 	/** Block F2: der Elternabend, zu dem der Brief gehört. */
 	elternabend?: Pick<Elternabend, 'titel' | 'datum' | 'beginn' | 'ende' | 'ort' | 'tagesordnung'>;
 	lager?: {
@@ -199,7 +205,7 @@ const ECK_PLATZHALTER: Record<Exclude<EckFeld, 'fuer'>, PlatzhalterId> = {
 export function eckWert(
 	feld: EckFeld,
 	werte: PlatzhalterWerte,
-	aktion?: AktionDetail
+	aktion?: BriefAktion
 ): string | undefined {
 	if (feld === 'fuer') return leer(aktion?.fuer) ?? werte.Gruppe;
 	return werte[ECK_PLATZHALTER[feld]];

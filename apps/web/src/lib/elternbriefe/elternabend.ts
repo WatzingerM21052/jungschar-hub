@@ -143,7 +143,7 @@ export type ZusagenStand = { ja: number; nein: number; offen: number; gesamt: nu
 /** Zusagen der eingeladenen Familien; Antworten anderer Konten zählen nicht. */
 export function zusagenStand(
 	familien: readonly string[],
-	zusagen: Readonly<Record<string, Zusage>>
+	zusagen: Readonly<Record<string, Pick<Zusage, 'antwort'> & Partial<Zusage>>>
 ): ZusagenStand {
 	let ja = 0;
 	let nein = 0;

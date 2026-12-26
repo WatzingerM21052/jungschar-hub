@@ -5,6 +5,7 @@
 	verschickt, bleiben die Gruppen fest (sie stehen im Brief).
 -->
 <script lang="ts">
+	import { postBekannt } from '../../echt/post.svelte';
 	import Bestaetigung from '../Bestaetigung.svelte';
 	import Feld from '../Feld.svelte';
 	import GruppenPunkt from '../GruppenPunkt.svelte';
@@ -39,7 +40,7 @@
 		return !!p && istVerwaltung(p);
 	});
 	const gruppenListe = $derived(demo.gruppen.filter((g) => erlaubt.includes(g.id)));
-	const gruppenFest = $derived(!!abend && abendEingeladen(abend.id));
+	const gruppenFest = $derived(!!abend && (!postBekannt() || abendEingeladen(abend.id)));
 
 	let titel = $state('');
 	let datum = $state('');

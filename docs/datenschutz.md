@@ -56,6 +56,8 @@ Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwi
 
 **Anwesenheit und Abzeichen am Server** ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)): welches Kind in welcher Gruppenstunde da war und welches Abzeichen es an welchem Tag bekommen hat, dazu das eintragende Konto und der Zeitpunkt. Das sieht nur, wer die Gruppe leitet, samt Admin und Verantwortlichen. Familien sehen die Abzeichen der eigenen Kinder, nicht die Anwesenheit. Der Leitungsraum bekommt nur Zahlen. Vergeben und Abnehmen steht im Protokoll. **Zu prüfen:** die Speicherfrist (siehe L2), derzeit wird nichts von selbst gelöscht.
 
+**Elternbriefe und Infos am Server** ([0019](entscheidungen/0019-elternbriefe-und-infos.md)): Text, Absender, Gruppen und Zeitpunkt, dazu je Konto, ob es gelesen und zum Elternabend zugesagt hat. Familien sehen nur Post an die Gruppen ihrer Kinder. Die Leitung einer Gruppe sieht, welche Familien noch nicht gelesen haben und welche Kinder kein Elternkonto haben. Schicken und Zurückziehen steht im Protokoll. Entwürfe und Notizen zu Elternabenden sehen nur Admin und Verantwortliche, Angaben über einzelne Kinder gehören dort nicht hinein. **Zu prüfen:** wie lange Post, Lesestand und Zusagen aufbewahrt werden, derzeit wird nichts von selbst gelöscht.
+
 ## 3. Aufbau der Datenschutzinformation
 
 Für die Seite `/datenschutz` (#39), angelehnt an bewährte Datenschutzerklärungen kleiner österreichischer Web-Apps. Die Texte stimmt die Projektleitung vor dem Go-live mit Pfarre und Datenschutzreferat ab.

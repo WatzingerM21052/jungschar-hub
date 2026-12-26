@@ -8,6 +8,7 @@ import { aktionenLaden } from '../echt/aktionen.svelte';
 import { alsKontoAnmelden, gruppenLaden } from '../echt/anmelden.svelte';
 import { verwaltet } from '../echt/identitaet';
 import { listenLaden } from '../echt/listen.svelte';
+import { postLaden } from '../echt/post.svelte';
 import { ausloggenAmServer, kontoMerken, ohneTestraumMerken } from './konto';
 import { kontoLaden, kontoStand } from './kontoStand.svelte';
 import { BETRIEB_SAMMLUNGEN, REGELN } from './sammlungen';
@@ -382,8 +383,8 @@ async function echtStarten(): Promise<void> {
 	await kontoLaden();
 	const konto = kontoStand.wert;
 	if (!konto) return void (server.status = 'nicht-geladen');
-	// Fehlen nur die Anmeldungen, läuft die App trotzdem: Die Seiten bieten einen neuen Versuch an.
-	const anmeldungen = aktionenLaden();
+	// Fehlen nur Anmeldungen oder Post, läuft die App trotzdem: Die Seiten bieten einen neuen Versuch an.
+	const anmeldungen = Promise.all([aktionenLaden(), postLaden()]);
 	if (verwaltet(konto)) {
 		try {
 			if (!(await gruppenLaden())) throw new ServerFehler('server');

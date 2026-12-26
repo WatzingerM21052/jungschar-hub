@@ -22,11 +22,11 @@ export const kennungen = (x: unknown): string[] | null =>
 		: null;
 
 /** Neue Wege, die nur mit Login gehen; das Konto steht in `c.get('ich')`. */
-export function eingeloggt() {
+export function eingeloggt(maxBytes = 8_000) {
 	const wege = new Hono<MitIch>();
 	wege.use(
 		'*',
-		bodyLimit({ maxSize: 8_000, onError: (c) => c.json({ fehler: 'ungültig' }, 413) }),
+		bodyLimit({ maxSize: maxBytes, onError: (c) => c.json({ fehler: 'ungültig' }, 413) }),
 		mitPfeffer,
 		async (c, next) => {
 			const ich = await zugangAus(c as unknown as Context<App>);

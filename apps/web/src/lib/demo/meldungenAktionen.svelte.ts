@@ -9,8 +9,7 @@
  * `zustand.svelte.ts` (die Aktionen dort melden, ohne Kreisimport) und
  * werden hier mit angeboten.
  */
-import { briefeFuerGruppen } from '../elternbriefe/pruefung';
-import { briefTitel } from './elternbriefeAktionen.svelte';
+import { familienInfos, familienPostBriefe } from '../post/meine.svelte';
 import type { Aufgabe } from '../aufgaben';
 import { tagSchluessel } from '../kalender';
 import { aufgabeAlsMeldung, gelesenSchluessel, zusammenfuehren, type Meldung } from '../meldungen';
@@ -91,8 +90,8 @@ function abgeleitet(jetzt: Date): Meldung[] {
  */
 function familienMeldungen(gruppen: string[], aufgaben: Aufgabe[], ab: string): Meldung[] {
 	const ich = meineKennungen();
-	const infos: Meldung[] = demo.infos
-		.filter((i) => gruppen.includes(i.gruppe) && !(i.vonId && ich.includes(i.vonId)))
+	const infos: Meldung[] = familienInfos(gruppen)
+		.filter((i) => !(i.vonId && ich.includes(i.vonId)))
 		.map((i) => ({
 			id: `info:${i.id}`,
 			art: 'info',
@@ -101,14 +100,14 @@ function familienMeldungen(gruppen: string[], aufgaben: Aufgabe[], ab: string): 
 			zeit: i.zeit
 		}));
 	// Block F1: Elternbriefe wie Infos (auch gelesene, eigene nicht).
-	const briefe: Meldung[] = briefeFuerGruppen(demo.elternbriefe, gruppen)
-		.filter((b) => !ich.includes(b.verschickt!.vonId))
+	const briefe: Meldung[] = familienPostBriefe(gruppen)
+		.filter((b) => !(b.vonId && ich.includes(b.vonId)))
 		.map((b) => ({
 			id: `brief:${b.id}`,
 			art: 'info',
-			text: `Neuer Elternbrief: ${briefTitel(b)}`,
+			text: `Neuer Elternbrief: ${b.titel}`,
 			pfad: `/neuigkeiten/brief/${b.id}`,
-			zeit: b.verschickt!.zeit
+			zeit: b.zeit
 		}));
 	const uebrige = aufgaben
 		.filter((a) => !a.id.startsWith('info:') && !a.id.startsWith('brief:'))

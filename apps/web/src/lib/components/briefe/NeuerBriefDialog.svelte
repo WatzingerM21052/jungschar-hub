@@ -12,7 +12,11 @@
 	import Icon from '../Icon.svelte';
 	import Klappwahl from '../Klappwahl.svelte';
 	import { alleAktionen } from '../../demo/aktionenJetzt.svelte';
-	import { briefAnlegen, briefGruppenErlaubt } from '../../demo/elternbriefeAktionen.svelte';
+	import {
+		briefAnlegen,
+		briefGruppenErlaubt,
+		vorlagenHier
+	} from '../../demo/elternbriefeAktionen.svelte';
 	import {
 		abendDarfSchreiben,
 		abendeSichtbar,
@@ -21,12 +25,7 @@
 	import { abendVorbei, abendWann } from '../../elternbriefe/elternabend';
 	import { tagSchluessel } from '../../kalender';
 	import { demo, demoJetzt } from '../../demo/zustand.svelte';
-	import {
-		VORLAGEN,
-		VORLAGEN_REIHENFOLGE,
-		type Bezug,
-		type BriefVorlageId
-	} from '../../elternbriefe/modell';
+	import { VORLAGEN, type Bezug, type BriefVorlageId } from '../../elternbriefe/modell';
 	import { istVerwaltung } from '../../verwaltung/rechte';
 
 	let {
@@ -154,7 +153,7 @@
 	<fieldset class="vorlagen">
 		<legend>Vorlage</legend>
 		<div class="raster">
-			{#each VORLAGEN_REIHENFOLGE as v (v)}
+			{#each vorlagenHier() as v (v)}
 				<label class="vorlage" class:gewaehlt={vorlage === v}>
 					<input
 						type="radio"

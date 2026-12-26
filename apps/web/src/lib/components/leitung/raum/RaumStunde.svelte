@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { infosDerGruppe } from '#lib/post/schicken.svelte.ts';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
@@ -78,11 +79,7 @@
 			.map((t) => t.start)
 			.sort()
 			.at(-1);
-		return (
-			demo.infos
-				.filter((i) => i.gruppe === stand.gruppe.id && (!letzte || i.zeit > letzte))
-				.sort((a, b) => b.zeit.localeCompare(a.zeit))[0] ?? null
-		);
+		return infosDerGruppe(stand.gruppe.id).find((i) => !letzte || i.zeit > letzte) ?? null;
 	});
 
 	type Schritt = {

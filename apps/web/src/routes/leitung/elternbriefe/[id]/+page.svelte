@@ -16,24 +16,21 @@
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import BausteinKarte from '#lib/components/briefe/BausteinKarte.svelte';
 	import BriefBlatt from '#lib/components/briefe/BriefBlatt.svelte';
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import {
+		bausteineHier,
 		briefDarfSchreiben,
-		briefFamilien,
 		briefGruppenErlaubt,
 		briefKontext,
-		briefKopieren,
-		briefLesestand,
 		briefPerId,
-		briefVerschicken,
-		briefZurueckziehen,
 		briefeDarfAnlegen,
+		empfaengerGruppen,
 		neuerSchluessel
 	} from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import { briefEmpfaengerText } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import {
 		BAUSTEIN_ARTEN,
-		BAUSTEIN_REIHENFOLGE,
 		bausteinPasst,
 		VORLAGEN,
 		type Baustein,
@@ -47,6 +44,19 @@
 	} from '#lib/elternbriefe/platzhalter.ts';
 	import { BRIEF_GRENZEN, briefFehler, luecken } from '#lib/elternbriefe/pruefung.ts';
 	import { neuerBaustein } from '#lib/elternbriefe/vorlagen.ts';
+	import { postErreichbar, postLaden, serverPost } from '#lib/echt/post.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
+	import { leseBrief } from '#lib/post/brief.svelte.ts';
+	import {
+		briefAlsEntwurf,
+		briefFehlende,
+		briefSchicken,
+		briefStand,
+		briefZurueck,
+		type Fehlende
+	} from '#lib/post/briefe.svelte.ts';
+	import { empfaengerVon, type Empfaenger } from '#lib/post/schicken.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 	import { ZIEH_DAUER, zieher } from '#lib/ziehen.svelte.ts';
@@ -60,9 +70,34 @@
 	 */
 	let { data } = $props();
 
-	const brief = $derived(briefPerId(data.id));
+	const kopf = $derived(briefPerId(data.id));
+	/** Verschicktes liegt im echten Konto eingefroren am Server, der Text kommt extra. */
+	const amServer = $derived(geraet.echt && !!kopf?.verschickt);
+	const gesendet = leseBrief(() => data.id);
+	$effect(() => {
+		if (amServer) void gesendet.laden();
+	});
+	const brief = $derived(amServer ? gesendet.wert?.brief : kopf);
 	const darf = $derived(!!brief && !brief.verschickt && briefDarfSchreiben(brief));
-	const kontext = $derived(brief ? briefKontext(brief) : undefined);
+	const kontext = $derived(
+		amServer ? gesendet.wert?.kontext : brief ? briefKontext(brief) : undefined
+	);
+	/** Noch unterwegs oder nicht erreichbar: beides heißt nicht, dass es den Brief nicht gibt. */
+	const unklar = $derived(
+		kopf
+			? gesendet.fehlt === 'weg'
+				? 'nein'
+				: gesendet.fehlt === 'netz'
+					? 'netz'
+					: 'laedt'
+			: !geraet.echt
+				? 'nein'
+				: !postErreichbar()
+					? 'netz'
+					: serverPost()
+						? 'nein'
+						: 'laedt'
+	);
 	const werte = $derived(brief && kontext ? briefWerte(brief, kontext) : {});
 	const fehler = $derived(brief ? briefFehler(brief) : {});
 	const offene = $derived(brief ? offenePlatzhalter(brief, werte) : []);
@@ -113,11 +148,13 @@
 		});
 	}
 	const plusMenue = $derived(
-		BAUSTEIN_REIHENFOLGE.filter((a) => !!brief && bausteinPasst(a, brief.bezug.art)).map((a) => ({
-			text: BAUSTEIN_ARTEN[a].name,
-			icon: BAUSTEIN_ARTEN[a].icon,
-			aktion: () => hinzufuegen(a)
-		}))
+		bausteineHier()
+			.filter((a) => !!brief && bausteinPasst(a, brief.bezug.art))
+			.map((a) => ({
+				text: BAUSTEIN_ARTEN[a].name,
+				icon: BAUSTEIN_ARTEN[a].icon,
+				aktion: () => hinzufuegen(a)
+			}))
 	);
 
 	// ---------- Empfänger ----------
@@ -132,7 +169,22 @@
 		const neu = jetzt.includes(id) ? jetzt.filter((g) => g !== id) : [...jetzt, id];
 		brief.gruppen = demo.gruppen.map((g) => g.id).filter((g) => neu.includes(g));
 	}
-	const familien = $derived(brief ? briefFamilien(brief).length : 0);
+	let empfaenger = $state.raw<Empfaenger | null>(null);
+	/** Als Text, damit nicht jeder Tastendruck im Brief neu nachfragt. */
+	const an = $derived(darf && brief ? empfaengerGruppen(brief).join('\n') : '');
+	let frage = 0;
+	$effect(() => {
+		const diese = ++frage;
+		empfaenger = null;
+		void empfaengerVon(an ? an.split('\n') : []).then((e) => {
+			if (diese === frage) empfaenger = e;
+		});
+	});
+	const bekommen = $derived(
+		empfaenger
+			? `${mehrzahl(empfaenger.familien, 'Familie bekommt', 'Familien bekommen')}`
+			: 'Die Familien bekommen'
+	);
 
 	// ---------- Selbst eingetragene Werte ----------
 	/** Felder zum Eintragen: was offen ist und was schon eingetragen wurde. */
@@ -160,13 +212,21 @@
 	let verschickenOffen = $state(false);
 	let zurueckOffen = $state(false);
 	const fehlerListe = $derived(Object.values(fehler));
-	function verschicken() {
-		if (!brief) return;
+	let laeuft = $state(false);
+	async function verschicken() {
+		if (!brief || laeuft) return;
 		const titel = briefTitelText();
-		if (briefVerschicken(brief.id)) {
-			aktiv = undefined;
-			melden(`„${titel}“ ist bei ${familien} ${familien === 1 ? 'Familie' : 'Familien'}.`);
-		}
+		const zahl = empfaenger?.familien;
+		laeuft = true;
+		const ok = await briefSchicken(brief.id);
+		laeuft = false;
+		if (!ok) return;
+		aktiv = undefined;
+		melden(
+			zahl === undefined
+				? `„${titel}“ ist verschickt.`
+				: `„${titel}“ ist bei ${mehrzahl(zahl, 'Familie', 'Familien')}.`
+		);
 	}
 	function briefTitelText() {
 		if (!brief) return '';
@@ -176,21 +236,24 @@
 		await tick();
 		window.print();
 	}
-	function kopieren() {
+	async function kopieren() {
 		if (!brief) return;
-		const id = briefKopieren(brief.id);
+		const id = await briefAlsEntwurf(brief);
 		if (id) void goto(resolve('/leitung/elternbriefe/[id]', { id }));
 	}
-	function zurueckziehen() {
+	async function zurueckziehen() {
 		if (!brief) return;
 		const titel = briefTitelText();
-		if (briefZurueckziehen(brief.id)) {
+		if (await briefZurueck(brief.id)) {
 			melden(`„${titel}“ wurde zurückgezogen. Er steht jetzt im Archiv der Elternbriefe.`);
 			void goto(resolve('/leitung/elternbriefe'));
 		}
 	}
-	const lesestand = $derived(brief?.verschickt ? briefLesestand(brief) : undefined);
-	let wenigerOffen = $state(true);
+	const lesestand = $derived(kopf?.verschickt ? briefStand(kopf) : undefined);
+	let fehlende = $state.raw<{ offen: Fehlende; ohneKonto: Fehlende } | null>(null);
+	async function fehlendeZeigen() {
+		fehlende = fehlende || !kopf ? null : await briefFehlende(kopf);
+	}
 	const zeit = new Intl.DateTimeFormat('de-AT', {
 		day: 'numeric',
 		month: 'long',
@@ -207,7 +270,20 @@
 	bezeichnung="Zurück zu: Elternbriefe"
 />
 
-{#if !brief || !kontext}
+{#if (!brief || !kontext) && unklar === 'laedt'}
+	<Ladegeruest karten={2} />
+{:else if (!brief || !kontext) && unklar === 'netz'}
+	<Leer
+		titel="Der Brief ist gerade nicht erreichbar"
+		text="Prüfe die Verbindung und versuche es noch einmal."
+	>
+		{#snippet aktion()}
+			<Knopf onclick={() => void (kopf ? gesendet.laden() : postLaden())}
+				>Noch einmal versuchen</Knopf
+			>
+		{/snippet}
+	</Leer>
+{:else if !brief || !kontext}
 	<Leer
 		bild="wegweiser"
 		titel="Diesen Brief gibt es nicht mehr"
@@ -237,7 +313,7 @@
 		<div class="kopf-aktionen" class:unten={darf}>
 			<Knopf variante="neben" onclick={drucken}><Icon name="printer" groesse={18} /> Drucken</Knopf>
 			{#if darf}
-				<Knopf variante="haupt" onclick={() => (verschickenOffen = true)}
+				<Knopf variante="haupt" disabled={laeuft} onclick={() => (verschickenOffen = true)}
 					><Icon name="send" groesse={18} /> Verschicken</Knopf
 				>
 			{:else if brief.verschickt}
@@ -245,7 +321,13 @@
 					bezeichnung="Brief"
 					eintraege={[
 						...(briefeDarfAnlegen()
-							? [{ text: 'Als neuen Entwurf kopieren', icon: 'copy' as const, aktion: kopieren }]
+							? [
+									{
+										text: 'Als neuen Entwurf kopieren',
+										icon: 'copy' as const,
+										aktion: () => void kopieren()
+									}
+								]
 							: []),
 						...(briefDarfSchreiben(brief)
 							? [
@@ -325,9 +407,14 @@
 						</div>
 					{/if}
 					<p class="hilfe" class:warnung={!!fehler.gruppen}>
-						{fehler.gruppen ??
-							`${familien} ${familien === 1 ? 'Familie bekommt' : 'Familien bekommen'} den Brief in der App.`}
+						{fehler.gruppen ?? `${bekommen} den Brief in der App.`}
 					</p>
+					{#if empfaenger?.ohneKonto}
+						<p class="hilfe">
+							{mehrzahl(empfaenger.ohneKonto, 'Kind hat', 'Kinder haben')} noch kein Elternkonto. Diesen
+							Familien bitte auf Papier mitgeben.
+						</p>
+					{/if}
 				</section>
 
 				{#if eintragen.length}
@@ -396,32 +483,44 @@
 					</ol>
 				</section>
 			{:else if lesestand}
-				{@const gesamt = lesestand.gelesen.length + lesestand.offen.length}
+				{@const gesamt = lesestand.gesamt}
+				{@const offen = gesamt - lesestand.gelesen}
 				<section class="block lese" aria-labelledby="lese-titel">
 					<h2 id="lese-titel" class="block-titel">Gelesen</h2>
 					<p class="lese-zahl">
-						<b>{lesestand.gelesen.length}</b> von {gesamt}
+						<b>{lesestand.gelesen}</b> von {gesamt}
 						{gesamt === 1 ? 'Familie' : 'Familien'}
 					</p>
 					<div class="balken" aria-hidden="true">
-						<span style:width="{gesamt ? (lesestand.gelesen.length / gesamt) * 100 : 0}%"></span>
+						<span style:width="{gesamt ? (lesestand.gelesen / gesamt) * 100 : 0}%"></span>
 					</div>
-					{#if lesestand.offen.length}
+					{#if offen || lesestand.ohneKonto}
 						<button
 							type="button"
 							class="aufklappen"
-							aria-expanded={!wenigerOffen}
-							onclick={() => (wenigerOffen = !wenigerOffen)}
+							aria-expanded={!!fehlende}
+							onclick={() => void fehlendeZeigen()}
 						>
-							<Icon name={wenigerOffen ? 'chevron-down' : 'chevron-up'} groesse={16} />
-							{lesestand.offen.length} noch nicht gelesen
+							<Icon name={fehlende ? 'chevron-up' : 'chevron-down'} groesse={16} />
+							{[
+								offen ? `${offen} noch nicht gelesen` : '',
+								lesestand.ohneKonto ? `${lesestand.ohneKonto} ohne Elternkonto` : ''
+							]
+								.filter(Boolean)
+								.join(' · ')}
 						</button>
-						{#if !wenigerOffen}
+						{#if fehlende?.offen.length}
 							<ul class="familien" transition:slide={{ duration: 160 }}>
-								{#each lesestand.offen as k (k.id)}<li>{k.name}</li>{/each}
+								{#each fehlende.offen as k (k.id)}<li>{k.name}</li>{/each}
 							</ul>
 						{/if}
-					{:else}
+						{#if fehlende?.ohneKonto.length}
+							<p class="hilfe">Ohne Elternkonto, bitte auf Papier mitgeben:</p>
+							<ul class="familien">
+								{#each fehlende.ohneKonto as k (k.id)}<li>{k.name}</li>{/each}
+							</ul>
+						{/if}
+					{:else if gesamt}
 						<p class="hilfe gut"><Icon name="circle-check" groesse={16} /> Alle haben gelesen.</p>
 					{/if}
 					<p class="hilfe">
@@ -465,13 +564,13 @@
 			groesse="mittel"
 			icon="send"
 			titel="Brief verschicken?"
-			erklaerung="{familien} {familien === 1
-				? 'Familie bekommt'
-				: 'Familien bekommen'} ihn {briefEmpfaengerText(brief)} in der App und eine Nachricht."
+			erklaerung="{bekommen} ihn {briefEmpfaengerText(brief)} in der App{geraet.echt
+				? '.'
+				: ' und eine Nachricht.'}"
 			bestaetigenText={fehlerListe.length ? 'Erst ausbessern' : 'Jetzt verschicken'}
 			rueckmeldung={fehlerListe.length ? undefined : 'senden'}
 			pruefen={() => fehlerListe.length === 0}
-			onbestaetigen={verschicken}
+			onbestaetigen={() => void verschicken()}
 		>
 			{#if fehlerListe.length}
 				<div class="pruef fehlerhaft">
@@ -533,7 +632,7 @@
 		gefaehrlich
 		titel="Brief zurückziehen?"
 		bestaetigenText="Zurückziehen"
-		onbestaetigen={zurueckziehen}
+		onbestaetigen={() => void zurueckziehen()}
 	>
 		<p>
 			Familien sehen ihn danach nicht mehr. Er bleibt im Archiv der Elternbriefe und lässt sich als

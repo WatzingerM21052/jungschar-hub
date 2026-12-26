@@ -284,7 +284,7 @@
 						{baustein.art === 'packliste'
 							? 'Kommt aus der Packliste der Lager-Organisation, bei anderen Aktionen aus „Bitte mitnehmen“.'
 							: 'Kommt aus dem Lagerprogramm (Tage mit Titel), bei anderen Aktionen aus dem Ablauf.'}
-						{#if kontext.aktion}
+						{#if kontext.aktion?.id}
 							<a
 								href={resolve(
 									baustein.art === 'packliste'
