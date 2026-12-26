@@ -475,7 +475,16 @@ test('Passwort ändern und Geräte ausloggen', async ({ welt }) => {
 		await b.getByLabel('Passwort', { exact: true }).fill(passwort);
 		await b.getByRole('button', { name: 'Einloggen', exact: true }).click();
 	};
-	const status = () => b.evaluate(() => fetch('/api/konto').then((r) => r.status));
+	/** Erste Antwort zählt. Neu gefragt wird nur, wenn b gerade die Seite wechselt. */
+	const status = async (): Promise<number> => {
+		for (;;)
+			try {
+				return await b.evaluate(() => fetch('/api/konto').then((r) => r.status));
+			} catch (e) {
+				if (!String(e).includes('Execution context was destroyed')) throw e;
+				await b.waitForLoadState();
+			}
+	};
 
 	await login(PASSWORT);
 	await expect(b.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
@@ -1794,7 +1803,7 @@ test('Echter Betrieb: Anwesenheit und Abzeichen eintragen, die Familie sieht den
 	// Eine einfache Gruppenleitung trägt genauso ein, verwaltet aber nichts.
 	await db
 		.prepare(
-			"UPDATE rollen SET art = 'gl', gruppe = 'g-b' WHERE zugang = (SELECT id FROM zugaenge WHERE email = 'chef@example.org')"
+			"UPDATE rollen SET art = 'gl', gruppe = 'g-b', ursprung = 0 WHERE zugang = (SELECT id FROM zugaenge WHERE email = 'chef@example.org')"
 		)
 		.run();
 	await a.goto('/leitung/gruppe');

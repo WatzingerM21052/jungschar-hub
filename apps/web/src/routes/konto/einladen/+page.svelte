@@ -43,13 +43,11 @@
 	let beschaeftigt = $state(false);
 
 	async function laden() {
-		const e = await uebersichtHolen();
-		if (e.art === 'ok') daten = e.daten;
-		absage = e.art === 'ok' ? '' : fehlerText(e);
-		if (e.art !== 'ok') return;
-		const k = await kinderHolen();
+		const [e, k] = await Promise.all([uebersichtHolen(), kinderHolen()]);
+		// Beides zugleich zeigen: Sonst steht das Formular da, bevor das Kind gewählt ist.
 		if (k.art === 'ok') kinder = k.daten.kinder.filter((x) => x.leitung && x.status === 'aktiv');
-		else absage = fehlerText(k);
+		if (e.art === 'ok') daten = e.daten;
+		absage = e.art !== 'ok' ? fehlerText(e) : k.art !== 'ok' ? fehlerText(k) : '';
 	}
 	let kinder = $state<EchtesKind[]>([]);
 	onMount(async () => {
