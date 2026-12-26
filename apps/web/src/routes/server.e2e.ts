@@ -866,7 +866,9 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	expect(await welt.db.prepare('SELECT count(*) AS n FROM zugaenge').first('n')).toBe(2);
 });
 
+/** Vom Seitenanfang aus: Sonst gelten Knöpfe, die halb unter der Kopfleiste liegen, als zu klein. */
 const ohneVerstoss = async (p: Page, wo: string) => {
+	await p.evaluate(() => scrollTo(0, 0));
 	const { violations } = await new AxeBuilder({ page: p })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 		.exclude('.profilbild')
