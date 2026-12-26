@@ -12,8 +12,10 @@ import type { Tageszeit } from '../tageszeit';
 import { darfMinisFuehren, istJungscharLeitung } from '../verwaltung/rechte';
 import type { Verwaltungsgruppe } from '../verwaltung/modell';
 import { kinderAmServer } from '../echt/anmelden.svelte';
+import { serverAktionen } from '../echt/aktionen.svelte';
 import { routeOffen } from '../echt/offen.svelte';
 import { geraet } from '../testraum/art';
+import { angemeldetZahl } from './aktionAnmeldungen.svelte';
 import { alleAktionen } from './aktionenJetzt.svelte';
 import { elternAufgabenDerLeitung, type AufgabenBereich } from './aufgabenJetzt.svelte';
 import { ich, kinderDerGruppe, sichtbareGruppen } from './auswahl.svelte';
@@ -79,12 +81,15 @@ export function kinderAnzahl(): number {
 	).length;
 }
 
-/** Aktionen mit offener Anmeldung, die nächste zuerst. */
-export function offeneAktionen(heute: string): { id: string; titel: string; angemeldet: number }[] {
+/** Aktionen mit offener Anmeldung, die nächste zuerst. `angemeldet: null`: Zahl gerade nicht bekannt. */
+export function offeneAktionen(
+	heute: string
+): { id: string; titel: string; angemeldet: number | null }[] {
+	const bekannt = !geraet.echt || serverAktionen() !== null;
 	return alleAktionen()
 		.filter((a) => a.anmeldeschluss >= heute)
 		.sort((a, b) => a.anmeldeschluss.localeCompare(b.anmeldeschluss))
-		.map(({ id, titel, angemeldet }) => ({ id, titel, angemeldet }));
+		.map((a) => ({ id: a.id, titel: a.titel, angemeldet: bekannt ? angemeldetZahl(a) : null }));
 }
 
 export type LagerStand = {
@@ -250,11 +255,12 @@ export function kennzahlen(heute: string): Kennzahl[] {
 	}
 	if (jungschar) {
 		const offen = offeneAktionen(heute);
-		if (offen.length > 0)
+		// Ohne Verbindung lieber keine Zahl als eine falsche Null.
+		if (offen.length > 0 && offen.every((x) => x.angemeldet !== null))
 			liste.push({
 				id: 'anmeldungen',
 				titel: 'Anmeldungen',
-				zahl: zahlKurz(offen.reduce((n, x) => n + x.angemeldet, 0)),
+				zahl: zahlKurz(offen.reduce((n, x) => n + (x.angemeldet ?? 0), 0)),
 				unter: offen.length === 1 ? offen[0].titel : `zu ${offen.length} offenen Aktionen`,
 				pfad: '/leitung/aktionen'
 			});

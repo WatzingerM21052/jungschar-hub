@@ -1,0 +1,49 @@
+import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import type { App } from './index';
+import { daten as datenAus, mitPfeffer, zugangAus, type MitPfeffer, type Zugang } from './konto';
+
+/* Gemeinsames Gerüst für alles, was mit Kindern zu tun hat: eingeloggt, klein, mit Protokoll. */
+export type MitIch = MitPfeffer & { Variables: { ich: Zugang } };
+export type C = Context<MitIch>;
+export const daten = (c: C) => datenAus(c as unknown as Context<App>);
+/** „Gibt es nicht“ und „darfst du nicht“ klingen gleich. */
+export const weg = (c: C) => c.json({ fehler: 'nicht-gefunden' }, 404);
+export const ungueltig = (c: C) => c.json({ fehler: 'ungültig' }, 400);
+
+/** Neue Wege, die nur mit Login gehen; das Konto steht in `c.get('ich')`. */
+export function eingeloggt() {
+	const wege = new Hono<MitIch>();
+	wege.use(
+		'*',
+		bodyLimit({ maxSize: 8_000, onError: (c) => c.json({ fehler: 'ungültig' }, 413) }),
+		mitPfeffer,
+		async (c, next) => {
+			const ich = await zugangAus(c as unknown as Context<App>);
+			if (!ich) return c.json({ fehler: 'ausgeloggt' }, 401);
+			c.set('ich', ich);
+			return next();
+		}
+	);
+	return wege;
+}
+
+/** Eintrag ins Protokoll, sofern der Schritt davor im selben Zug etwas geändert hat. */
+export const protokoll = (
+	c: C,
+	aktion: string,
+	kind: string,
+	{ nurNachAenderung = true, aktionId = '' } = {}
+) =>
+	c.env.DB.prepare(
+		`INSERT INTO zugriffe (id, raum, zugang, aktion, kind, am, aktion_id)
+		SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 ${nurNachAenderung ? 'WHERE changes() > 0' : ''}`
+	).bind(
+		crypto.randomUUID(),
+		c.get('ich').raum,
+		c.get('ich').id,
+		aktion,
+		kind,
+		Date.now(),
+		aktionId
+	);

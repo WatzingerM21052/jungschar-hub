@@ -1,0 +1,214 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Blaettern from '#lib/components/Blaettern.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
+	import { serverAbmelden } from '#lib/echt/aktionen.svelte.ts';
+	import type { AktionDetail } from '#lib/demo/aktionen.ts';
+	import { mehrzahl } from '#lib/format.ts';
+	import {
+		anmeldeAbsage,
+		listeHolen,
+		type Angemeldet,
+		type AnmeldeListe
+	} from '#lib/testraum/aktionen.ts';
+	import { name } from '#lib/testraum/kinder.ts';
+
+	/*
+	 * Wer ist angemeldet (echte Konten, Entscheidung 0016)? Der Server schickt nur
+	 * Kinder, die man leitet. Gesundheitsdaten fehlen hier bewusst, und das steht
+	 * auch da: Eine Lücke darf nie wie „keine Allergien“ aussehen.
+	 */
+	let { aktion }: { aktion: AktionDetail } = $props();
+	const PRO_SEITE = 20;
+	let liste = $state<AnmeldeListe>();
+	let absage = $state('');
+	let suche = $state('');
+	let seite = $state(0);
+	let ziel = $state<Angemeldet>();
+	let abmeldenOffen = $state(false);
+
+	async function laden() {
+		const e = await listeHolen(aktion.id);
+		if (e.art === 'ok') liste = e.daten;
+		absage = anmeldeAbsage(e) ?? '';
+	}
+	onMount(laden);
+
+	const klein = (t: string) => t.toLocaleLowerCase('de-AT').trim();
+	const treffer = $derived(
+		(liste?.kinder ?? []).filter((k) =>
+			klein(`${name(k)} ${k.gruppen.join(' ')}`).includes(klein(suche))
+		)
+	);
+	const zeilen = $derived(treffer.slice(seite * PRO_SEITE, (seite + 1) * PRO_SEITE));
+	const andere = $derived(liste ? liste.zahl - liste.kinder.length : 0);
+</script>
+
+<section class="karte" aria-labelledby="anmeldeliste-titel">
+	<h2 id="anmeldeliste-titel">Anmeldeliste{liste ? ` (${liste.kinder.length})` : ''}</h2>
+	{#if absage}
+		<InfoBox art="fehlt" titel="Die Liste lädt nicht">
+			{absage}
+			<Knopf onclick={() => void laden()}>Noch einmal versuchen</Knopf>
+		</InfoBox>
+	{:else if !liste}
+		<div role="status"><Ladegeruest /></div>
+	{:else}
+		<InfoBox titel="Allergien stehen hier noch nicht"
+			>Schau dafür bitte auf die Notfallkarten der Kinder.</InfoBox
+		>
+		{#if liste.kinder.length > 10}
+			<label class="suche">
+				<Icon name="search" groesse={18} />
+				<span class="unsichtbar">Anmeldeliste durchsuchen</span>
+				<input
+					type="search"
+					placeholder="Name oder Gruppe"
+					autocomplete="off"
+					bind:value={suche}
+					oninput={() => (seite = 0)}
+				/>
+			</label>
+		{/if}
+		{#if zeilen.length}
+			<ul>
+				{#each zeilen as k (k.kind)}
+					<li>
+						<span class="platz" class:wartet={k.wartet}
+							><Icon name={k.wartet ? 'clock' : 'circle-check'} groesse={18} /></span
+						>
+						<span class="wer">
+							<strong>{name(k)}</strong>
+							<span class="leise"
+								>{[...k.gruppen, k.wartet ? 'Warteliste' : 'Fixer Platz'].join(' · ')}</span
+							>
+						</span>
+						<button
+							type="button"
+							aria-label="{name(k)} abmelden"
+							onclick={() => {
+								ziel = k;
+								abmeldenOffen = true;
+							}}>Abmelden</button
+						>
+					</li>
+				{/each}
+			</ul>
+		{:else}
+			<p class="leise">
+				{suche.trim() ? `Niemand passt zu „${suche.trim()}“.` : 'Noch niemand angemeldet.'}
+			</p>
+		{/if}
+		{#if treffer.length > PRO_SEITE}
+			<Blaettern
+				{seite}
+				proSeite={PRO_SEITE}
+				gesamt={treffer.length}
+				was="Anmeldungen"
+				onseite={(n) => (seite = n)}
+			/>
+		{/if}
+		{#if andere > 0}
+			<p class="leise">Dazu {mehrzahl(andere, 'Kind', 'Kinder')} aus anderen Gruppen.</p>
+		{/if}
+	{/if}
+</section>
+
+<Bestaetigung
+	bind:offen={abmeldenOffen}
+	gefaehrlich
+	titel="{ziel ? name(ziel) : ''} abmelden?"
+	erklaerung="Der Platz wird frei. Sag bitte auch der Familie Bescheid."
+	bestaetigenText="Abmelden"
+	rueckmeldung="absagen"
+	absenden={async () => ziel && serverAbmelden(aktion.id, ziel.kind)}
+	onbestaetigen={() => void laden()}
+/>
+
+<style>
+	.karte {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-3);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
+	}
+	h2,
+	p {
+		margin: 0;
+	}
+	h2 {
+		font-size: var(--text-h3);
+	}
+	ul {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	li {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 56px;
+		padding: var(--abstand-1) 0;
+		border-top: 1px solid var(--farbe-linie);
+	}
+	li:first-child {
+		border-top: none;
+	}
+	.platz {
+		display: inline-flex;
+		color: var(--akzent);
+	}
+	.platz.wartet,
+	.leise {
+		color: var(--text-leise);
+	}
+	.leise {
+		font-size: var(--text-mittel);
+	}
+	.wer {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	li button {
+		min-height: 44px;
+		padding: 0 var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-pille);
+		background: transparent;
+		color: var(--text-leise);
+		font: inherit;
+		font-size: var(--text-mittel);
+		cursor: pointer;
+	}
+	li button:hover {
+		border-color: var(--text-leise);
+		color: var(--text);
+	}
+	.suche {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		padding: 0 var(--abstand-3);
+		border: 1px solid var(--farbe-linie);
+		border-radius: var(--radius-knopf);
+	}
+	.suche input {
+		flex: 1;
+		min-width: 0;
+		min-height: 44px;
+		border: none;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+	}
+</style>

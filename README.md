@@ -19,9 +19,9 @@ Eine mobile Web-App (PWA) für die Jungschar- und Ministrant*innen-Arbeit der Pf
 | Eltern-Bereich | Stammblatt mit Notfalldaten, Einwilligungen und Widerruf, Löschanträge                 |
 | Leitungsraum   | Gruppenverwaltung, Anwesenheit, Abzeichen, Anmeldelisten, Küchenübersicht              |
 | Verwaltung     | Rollen und Rechte, Einteilung auf Zeit, Protokoll mit Aufbewahrungsfristen, Papierkorb |
-| Spielesammlung | über 120 eigene Spiele mit Suche und Filtern                                           |
+| Spielesammlung | über 340 Spiele, dazu Gruppenstunden, Spielgeschichten und Rituale                     |
 | Hilfe & Schutz | Notrufnummern und Beratungsstellen für Kinder und Erwachsene                           |
-| Darstellung    | neun Themes, Hell/Dunkel, offline nutzbar und installierbar                            |
+| Darstellung    | zwölf Themes, Hell/Dunkel, offline nutzbar und installierbar                           |
 
 ## Grundsätze
 
@@ -34,8 +34,8 @@ Eine mobile Web-App (PWA) für die Jungschar- und Ministrant*innen-Arbeit der Pf
 
 | Teil     | Technologie                                                                                                                            |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend | SvelteKit 3 mit Svelte 5, TypeScript, statisch ausgeliefert über GitHub Pages, Service Worker für den Offline-Betrieb                  |
-| Backend  | Hono auf Cloudflare Workers                                                                                                            |
+| Frontend | SvelteKit 3 mit Svelte 5, TypeScript, statisch gebaut, Service Worker für den Offline-Betrieb                                          |
+| Backend  | Hono auf Cloudflare Workers; ein Worker liefert App und API unter einer Adresse                                                        |
 | Daten    | Cloudflare D1 für strukturierte Daten (Konten, Termine, Texte), Cloudflare R2 für Fotos, Videos und Dateien, beide mit EU-Jurisdiktion |
 | Tests    | Vitest (Unit- und Komponententests), Playwright (E2E im Handy- und Desktop-Format)                                                     |
 | CI/CD    | GitHub Actions: Typprüfung, Tests, Secret-Scan und Datenschutz-Prüfung bei jedem Pull Request; Deployment nur nach grünen Tests        |

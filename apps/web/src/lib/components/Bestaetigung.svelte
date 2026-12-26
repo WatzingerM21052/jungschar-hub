@@ -51,7 +51,8 @@
 	 *
 	 * `absenden` (24.12.) für alles, was der Server erst annehmen muss: Der Dialog
 	 * wartet auf die Antwort und bleibt mit dem Fehlertext offen, wenn es nicht
-	 * geklappt hat. So geht keine Eingabe verloren.
+	 * geklappt hat. So geht keine Eingabe verloren. Eine `rueckmeldung` kommt erst
+	 * nach dem Ja des Servers.
 	 *
 	 * Sagt `pruefen` Nein, springt der Fokus auf das erste falsche Feld
 	 * (`aria-invalid`), außer die Seite hat ihn schon selbst gesetzt. So sieht
@@ -209,9 +210,10 @@
 			} finally {
 				wartet = false;
 			}
-			if (e) absage = e;
-			else abschliessen();
-			return;
+			if (e) {
+				absage = e;
+				return;
+			}
 		}
 		const ms = rueckmeldung ? (dauer ?? (imTest() ? 0 : RUECK_DAUER[rueckmeldung])) : 0;
 		if (ms <= 0) {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { routeOffen } from '#lib/echt/offen.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import SeitenReiter, { type Reiter } from '#lib/components/SeitenReiter.svelte';
 
 	/*
@@ -12,7 +13,7 @@
 		{
 			id: 'anmeldungen',
 			titel: 'Anmeldungen',
-			kurz: 'Wer kommt mit, Küchenübersicht',
+			kurz: geraet.echt ? 'Wer kommt mit' : 'Wer kommt mit, Küchenübersicht',
 			pfad: '/leitung/aktionen',
 			icon: 'users',
 			ton: 'var(--akzent)'

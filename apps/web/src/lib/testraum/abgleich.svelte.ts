@@ -4,6 +4,7 @@ import { melden } from '../meldung.svelte';
 import { TESTFAMILIE_ID, testfamilieAbzeichen } from '../demo/testfamilie';
 import { demo } from '../demo/zustand.svelte';
 import { artVeraltet, geraet, kontoMarke, ohneTestraum } from './art';
+import { aktionenLaden } from '../echt/aktionen.svelte';
 import { alsKontoAnmelden, gruppenLaden } from '../echt/anmelden.svelte';
 import { verwaltet } from '../echt/identitaet';
 import { ausloggenAmServer, kontoMerken, ohneTestraumMerken } from './konto';
@@ -380,6 +381,8 @@ async function echtStarten(): Promise<void> {
 	await kontoLaden();
 	const konto = kontoStand.wert;
 	if (!konto) return void (server.status = 'nicht-geladen');
+	// Fehlen nur die Anmeldungen, läuft die App trotzdem: Die Seiten bieten einen neuen Versuch an.
+	const anmeldungen = aktionenLaden();
 	if (verwaltet(konto)) {
 		try {
 			if (!(await gruppenLaden())) throw new ServerFehler('server');
@@ -388,6 +391,7 @@ async function echtStarten(): Promise<void> {
 			return nichtGeladen(e);
 		}
 	}
+	await anmeldungen;
 	alsKontoAnmelden(konto);
 }
 
