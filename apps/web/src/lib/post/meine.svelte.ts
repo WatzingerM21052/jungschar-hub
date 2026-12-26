@@ -42,7 +42,7 @@ export type MeinBrief = {
 	bekommt: boolean;
 };
 
-const ausServerInfo = (p: ServerInfo): MeineInfo => ({
+export const ausServerInfo = (p: ServerInfo): MeineInfo => ({
 	id: p.id,
 	gruppe: p.gruppen[0] ?? '',
 	betreff: p.titel,

@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
+	import InfosSchicken from '#lib/components/leitung/InfosSchicken.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -25,8 +26,8 @@
 	 * Teile wie in der Testversion, nur kommen Kinder, Anwesenheit und Abzeichen
 	 * vom Server. „Aufnehmen“ steht unter „Einladen“, der Jahreswechsel folgt.
 	 */
-	type Teil = 'ueberblick' | 'anwesenheit' | 'kinder' | 'abzeichen';
-	const TEILE: Teil[] = ['ueberblick', 'anwesenheit', 'kinder', 'abzeichen'];
+	type Teil = 'ueberblick' | 'anwesenheit' | 'kinder' | 'abzeichen' | 'infos';
+	const TEILE: Teil[] = ['ueberblick', 'anwesenheit', 'kinder', 'abzeichen', 'infos'];
 	const ausHash = page.url.hash.slice(1) as Teil;
 	let teil = $state<Teil>(TEILE.includes(ausHash) ? ausHash : 'ueberblick');
 	const heute = demoStichtag(tagSchluessel(new Date()));
@@ -101,7 +102,8 @@
 		{ id: 'ueberblick', label: 'Überblick' },
 		{ id: 'anwesenheit', label: 'Anwesenheit' },
 		{ id: 'kinder', label: `Kinder (${anzahl})` },
-		{ id: 'abzeichen', label: 'Abzeichen' }
+		{ id: 'abzeichen', label: 'Abzeichen' },
+		{ id: 'infos', label: 'Infos' }
 	]);
 </script>
 
@@ -162,7 +164,9 @@
 			{/if}
 		</div>
 
-		{#if gruppe && teil !== 'kinder'}
+		{#if gruppe && teil === 'infos'}
+			{#key gruppe.id}<InfosSchicken gruppen={[gruppe]} />{/key}
+		{:else if gruppe && teil !== 'kinder'}
 			{#if fehler}
 				<Leer titel="Gerade nicht erreichbar" text={fehler}>
 					{#snippet aktion()}

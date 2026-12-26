@@ -7,6 +7,7 @@
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
+	import { sichtbareInfos } from '#lib/post/meine.svelte.ts';
 	import { relativeZeit } from '#lib/meldungen.ts';
 	import type { Neuigkeit } from '#lib/neuigkeiten.ts';
 
@@ -27,7 +28,7 @@
 	const DREHUNG = ['-2.2deg', '1.6deg', '-0.9deg'];
 
 	const idOhneArt = (n: Neuigkeit) => n.id.slice(n.id.indexOf(':') + 1);
-	const infoVon = (n: Neuigkeit) => demo.infos.find((i) => i.id === idOhneArt(n));
+	const infoVon = (n: Neuigkeit) => sichtbareInfos().find((i) => i.id === idOhneArt(n));
 	const albumVon = (n: Neuigkeit) => demo.alben.find((a) => a.id === idOhneArt(n));
 	const zielVon = (n: Neuigkeit) =>
 		n.art === 'info' ? `/neuigkeiten?filter=infos#${idOhneArt(n)}` : n.pfad;
