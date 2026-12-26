@@ -1,5 +1,5 @@
 import app, { type Env } from './index';
-import { alteAnfragenLoeschen, alteDiensteLoeschen } from './aufraeumen';
+import { alteAnfragenLoeschen, alteDiensteLoeschen, alteFundeLoeschen } from './aufraeumen';
 
 /** Einstieg für Cloudflare: Anfragen beantwortet `app`, einmal in der Nacht wird aufgeräumt. */
 export default {
@@ -7,5 +7,6 @@ export default {
 	async scheduled(_ereignis: unknown, env: Env): Promise<void> {
 		await alteAnfragenLoeschen(env.DB);
 		await alteDiensteLoeschen(env.DB);
+		await alteFundeLoeschen(env.DB);
 	}
 };

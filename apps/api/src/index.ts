@@ -8,6 +8,7 @@ import { einrichtung } from './einrichtung';
 import { abzeichen } from './abzeichen';
 import { aktionen } from './aktionen';
 import { anwesenheit } from './anwesenheit';
+import { fundbuero } from './fundbuero';
 import { kinder } from './kinder';
 import { kueche } from './kueche';
 import { minis } from './minis';
@@ -110,6 +111,9 @@ app.route('/api/zusagen', zusagen);
 
 app.use('/api/minis/*', bremse);
 app.route('/api/minis', minis);
+
+app.use('/api/fundbuero/*', bremse);
+app.route('/api/fundbuero', fundbuero);
 
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);

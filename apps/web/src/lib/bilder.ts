@@ -1,5 +1,6 @@
 import { asset } from '$app/paths';
 import type { BildArt } from './demo/rezepte';
+import { fundBilder, type FundBild } from './fundBilder';
 
 /** Ein fertiges Bild zum Auswählen (`BildAuswahl.svelte`); `bild` ist die Adresse für `src`. */
 export type BildVorlage<T extends string = string> = { id: T; name: string; bild: string };
@@ -37,8 +38,7 @@ const abzeichen = [
 ] as const;
 
 /** Gegenstände im Fundbüro, für die es eine Illustration gibt. */
-export const fundBilder = ['flasche', 'kappe', 'schuh', 'jacke', 'federpennal'] as const;
-export type FundBild = (typeof fundBilder)[number];
+export { fundBilder, type FundBild };
 
 /**
  * Motive für Leerzustände: Lagerfeuer (nichts zu tun), Lichtung (noch nichts
