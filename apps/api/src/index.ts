@@ -10,6 +10,7 @@ import { aktionen } from './aktionen';
 import { anwesenheit } from './anwesenheit';
 import { kinder } from './kinder';
 import { kueche } from './kueche';
+import { minis } from './minis';
 import { neuesPasswort } from './neues-passwort';
 import { post } from './post';
 import { BETRIEB, istVerwaltung, rollenVon } from './rollen';
@@ -106,6 +107,9 @@ app.use('/api/post/*', bremse);
 app.route('/api/post', post);
 app.use('/api/zusagen/*', bremse);
 app.route('/api/zusagen', zusagen);
+
+app.use('/api/minis/*', bremse);
+app.route('/api/minis', minis);
 
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);

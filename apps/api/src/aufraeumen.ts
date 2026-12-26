@@ -1,4 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
+import { tagVor } from './kindrechte';
 
 /** So lange wartet eine Anfrage auf Antwort. Dieselbe Zahl steht in der App (`ANFRAGE_TAGE`). */
 export const ANFRAGE_TAGE = 30;
@@ -24,4 +25,14 @@ export async function alteAnfragenLoeschen(db: D1Database, jetzt = Date.now()): 
 			.bind(grenze),
 		db.prepare('DELETE FROM anfragen WHERE erstellt <= ?1').bind(grenze)
 	]);
+}
+
+/** Minis-Dienste bleiben zwölf Monate gespeichert (Konzept V10). */
+export async function alteDiensteLoeschen(db: D1Database, jetzt = Date.now()): Promise<void> {
+	const grenze = tagVor(1, jetzt);
+	await db.batch(
+		['minis_saetze', 'minis_kind', 'minis_vertretungen'].map((t) =>
+			db.prepare(`DELETE FROM ${t} WHERE tag <> '' AND tag < ?1`).bind(grenze)
+		)
+	);
 }
