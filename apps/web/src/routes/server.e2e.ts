@@ -858,8 +858,11 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await c.getByLabel('E-Mail').fill('eva@example.org');
 	await c.getByLabel('Passwort', { exact: true }).fill(neuesPasswort);
 	await c.getByRole('button', { name: 'Einloggen', exact: true }).click();
+	// Nach dem Einloggen lädt die Seite neu: Eine Abfrage mitten im Wechsel zählt nicht.
 	await expect
-		.poll(() => c.evaluate(() => fetch('/api/konto').then((r) => r.status)), { timeout: 30_000 })
+		.poll(() => c.evaluate(() => fetch('/api/konto').then((r) => r.status)).catch(() => 0), {
+			timeout: 30_000
+		})
 		.toBe(200);
 
 	// Zweiter Admin, damit die beiden einander helfen können (Entscheidung 0014).
