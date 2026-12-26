@@ -111,6 +111,10 @@ export async function einrichten(d: {
 
 export type Uebersicht = {
 	admin: boolean;
+	/** Admin oder Verantwortliche. */
+	verwaltet: boolean;
+	/** Dieses Konto ist Ursprungs-Admin (Entscheidung 0021). */
+	ursprung: boolean;
 	gruppen: { id: string; name: string }[];
 	einladungen: {
 		id: string;
@@ -141,11 +145,14 @@ export type Uebersicht = {
 		testkonto: boolean;
 		/** Passkey oder zweiter Faktor eingerichtet. */
 		geschuetzt: boolean;
+		ursprung: boolean;
 		ich: boolean;
 		rollen: { art: RollenArt; gruppe: string }[];
 		kinder: string[];
 	}[];
 };
+export type Konto = Uebersicht['konten'][number];
+export const istAdmin = (k: Konto): boolean => k.rollen.some((r) => r.art === 'admin');
 export async function uebersichtHolen(): Promise<Antwort<Uebersicht>> {
 	try {
 		const r = await fetch(`${API}/api/leitung`, {
@@ -176,6 +183,23 @@ export const kontoEntfernen = (id: string, email: string, beweis: Beweis) =>
 /** Admin-Rechte geben oder nehmen (Entscheidung 0014). */
 export const adminSetzen = (id: string, an: boolean, email: string, beweis: Beweis) =>
 	mitBeweis<{ ok: true }>('/admin', email, beweis, { id, an }, 'leitung');
+/** Setzt alle Leitungsrollen auf einmal. Familien- und Admin-Rolle bleiben. */
+export const rollenSetzen = (
+	id: string,
+	rollen: { art: 'verantwortlich' | 'gl' | 'minis'; gruppe: string }[],
+	email: string,
+	beweis: Beweis
+) => mitBeweis<{ ok: true }>('/rollen', email, beweis, { id, rollen }, 'leitung');
+export type UrsprungModus = 'zusaetzlich' | 'ersetzen';
+/** Ein anderer Admin wird Ursprungs-Admin (Entscheidung 0021). */
+export const ursprungWeitergeben = (
+	id: string,
+	modus: UrsprungModus,
+	email: string,
+	beweis: Beweis
+) => mitBeweis<{ ok: true }>('/ursprung', email, beweis, { id, modus }, 'leitung');
+export const ursprungAbgeben = (email: string, beweis: Beweis) =>
+	mitBeweis<{ ok: true }>('/ursprung/abgeben', email, beweis, {}, 'leitung');
 /** Link, mit dem jemand sein vergessenes Passwort selbst neu setzt. */
 export const passwortLink = (id: string, email: string, beweis: Beweis) =>
 	mitBeweis<Neu>('/passwort-link', email, beweis, { id }, 'leitung');

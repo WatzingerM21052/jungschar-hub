@@ -1,29 +1,26 @@
 <script lang="ts">
+	import { kontoVerwaltet } from '#lib/echt/offen.svelte.ts';
 	import { geraet } from '#lib/testraum/art.ts';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import Bestaetigen from '#lib/components/konto/Bestaetigen.svelte';
+	import AnfragenAmServer from '#lib/components/verwaltung/AnfragenAmServer.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
-	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import QrCode from '#lib/components/QrCode.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import KontenAmServer from '#lib/components/verwaltung/KontenAmServer.svelte';
 	import { kopieren } from '#lib/kopieren.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
-		adminSetzen,
-		anfrageBeantworten,
 		einladen,
 		einladungsLink,
 		gruppenCodeErstellen,
 		JE_GRUPPE,
-		kontoEntfernen,
-		passwortLink,
 		LEITUNG,
 		ROLLE_TEXT,
 		rolleText,
@@ -31,18 +28,10 @@
 		zurueckziehen,
 		type Uebersicht
 	} from '#lib/testraum/einladungen.ts';
-	import { ablaufText, ANFRAGE_TAGE, zumSelbenKind } from '#lib/testraum/anfragen.ts';
+	import { ANFRAGE_TAGE } from '#lib/testraum/anfragen.ts';
 	import { kinderHolen, name as kindName, type EchtesKind } from '#lib/testraum/kinder.ts';
-	import { tagSchluessel } from '#lib/kalender.ts';
-	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
-	import {
-		fehlerText,
-		nachweiseHolen,
-		type Nachweise,
-		type RollenArt
-	} from '#lib/testraum/konto.ts';
-	import { server } from '#lib/testraum/abgleich.svelte.ts';
+	import { fehlerText, type RollenArt } from '#lib/testraum/konto.ts';
 
 	/*
 	 * Einladen (Entscheidung 0010): Anfragen bestätigen, persönliche Links und
@@ -54,19 +43,20 @@
 	let beschaeftigt = $state(false);
 
 	async function laden() {
-		const e = await uebersichtHolen();
-		if (e.art === 'ok') daten = e.daten;
-		absage = e.art === 'ok' ? '' : fehlerText(e);
-		if (e.art !== 'ok') return;
-		const k = await kinderHolen();
+		const [e, k] = await Promise.all([uebersichtHolen(), kinderHolen()]);
+		// Beides zugleich zeigen: Sonst steht das Formular da, bevor das Kind gewählt ist.
 		if (k.art === 'ok') kinder = k.daten.kinder.filter((x) => x.leitung && x.status === 'aktiv');
-		else absage = fehlerText(k);
+		if (e.art === 'ok') daten = e.daten;
+		absage = e.art !== 'ok' ? fehlerText(e) : k.art !== 'ok' ? fehlerText(k) : '';
 	}
 	let kinder = $state<EchtesKind[]>([]);
 	onMount(async () => {
 		await laden();
 		// Von der Seite „Gruppen und Kinder“: gleich für dieses Kind.
-		const id = new URLSearchParams(location.search).get('kind');
+		const suche = new URLSearchParams(location.search);
+		const id = suche.get('kind');
+		// Von der Verwaltung: „Person hinzufügen“ meint die Leitung.
+		if (suche.get('rolle') === 'gl') gewaehlteRolle = gruppenWahl.length ? 'gl' : 'verantwortlich';
 		if (kinder.some((k) => k.id === id)) kind = id!;
 	});
 
@@ -162,134 +152,6 @@
 		melden(e.art === 'ok' ? erfolg : fehlerText(e));
 		await laden();
 	}
-
-	type Anfrage = Uebersicht['anfragen'][number];
-	const wer = (a: Anfrage) => `${a.vorname} ${a.nachname}`.trim();
-	const heute = tagSchluessel(new Date());
-	const alter = (a: Anfrage) => (a.geburtsdatum ? alterAm(a.geburtsdatum, heute) : undefined);
-	const geboren = (tag: string) =>
-		new Date(`${tag}T12:00`).toLocaleDateString('de-AT', {
-			day: 'numeric',
-			month: 'long',
-			year: 'numeric'
-		});
-	let bestaetigen = $state<Anfrage>();
-	let bestaetigenOffen = $state(false);
-	let zuKind = $state('');
-	/** Die Leitung kennt das Kind schon mit einem anderen Geburtsdatum. */
-	const anderesDatum = $derived(
-		bestaetigen?.geburtsdatum
-			? kinder.find(
-					(k) => k.id === zuKind && k.geburtsdatum && k.geburtsdatum !== bestaetigen!.geburtsdatum
-				)?.geburtsdatum
-			: undefined
-	);
-	/** Bestätigen verbindet das Konto mit einem Kind: neu anlegen oder ausdrücklich eines wählen. */
-	const NEU = 'neu';
-	const ausGruppe = $derived(
-		kinder.filter((k) => bestaetigen && k.gruppen.includes(bestaetigen.gruppe))
-	);
-	const weitereZu = $derived(
-		bestaetigen && daten ? zumSelbenKind(bestaetigen, daten.anfragen) : []
-	);
-	const gleicherName = (a: Anfrage) =>
-		kinder.some((k) => k.gruppen.includes(a.gruppe) && klein(kindName(k)) === klein(wer(a)));
-	function bestaetigenOeffnen(a: Anfrage) {
-		bestaetigen = a;
-		// Gibt es den Namen schon, wählt die Leitung selbst: Die Verknüpfung öffnet die Notfallkarte.
-		zuKind = wer(a) && !gleicherName(a) ? NEU : '';
-		bestaetigenOffen = true;
-	}
-	async function bestaetigenSenden() {
-		if (!bestaetigen) return;
-		if (!zuKind) return 'Bitte wähle, um welches Kind es geht.';
-		const e = await anfrageBeantworten(bestaetigen.id, true, zuKind === NEU ? undefined : zuKind);
-		if (e.art !== 'ok') return fehlerText(e);
-		melden('Bestätigt.');
-		await laden();
-	}
-
-	let ablehnen = $state<Anfrage>();
-	let ablehnenOffen = $state(false);
-
-	const HOECHSTENS = 60;
-	let suche = $state('');
-	const klein = (t: string) => t.toLocaleLowerCase('de');
-	const treffer = $derived(
-		(daten?.konten ?? []).filter((k) => klein(`${k.name} ${k.email}`).includes(klein(suche.trim())))
-	);
-
-	/* Konto löschen oder Link für ein vergessenes Passwort: beides nur mit eigener Bestätigung. */
-	let ziel = $state<Uebersicht['konten'][number]>();
-	let was = $state<'loeschen' | 'link' | 'admin' | 'admin-weg'>('loeschen');
-	const TITEL = {
-		loeschen: 'Konto löschen',
-		link: 'Link für ein neues Passwort',
-		admin: 'Zum Admin machen',
-		'admin-weg': 'Admin-Rechte entziehen'
-	};
-	const KNOPF = {
-		loeschen: 'Löschen',
-		link: 'Link erstellen',
-		admin: 'Zum Admin machen',
-		'admin-weg': 'Entziehen'
-	};
-	const istAdmin = (k: Uebersicht['konten'][number]) => k.rollen.some((r) => r.art === 'admin');
-	const istLeitung = (k: Uebersicht['konten'][number]) =>
-		k.rollen.some((r) => LEITUNG.includes(r.art));
-	let dialog = $state<HTMLDialogElement>();
-	let bestaetigung = $state<Bestaetigen>();
-	let nachweise = $state<Nachweise | null>(null);
-	let neuerLink = $state<{ link: string; bis: number }>();
-	const zeit = (ms: number) =>
-		new Date(ms).toLocaleString('de-AT', {
-			day: 'numeric',
-			month: 'long',
-			hour: '2-digit',
-			minute: '2-digit'
-		});
-	async function oeffnen(k: Uebersicht['konten'][number], w: typeof was) {
-		if (beschaeftigt) return;
-		beschaeftigt = true;
-		nachweise = await nachweiseHolen();
-		beschaeftigt = false;
-		if (!nachweise) {
-			melden('Das geht gerade nicht. Prüfe deine Verbindung oder logg dich neu ein.');
-			return;
-		}
-		ziel = k;
-		was = w;
-		dialog?.showModal();
-	}
-	async function ausfuehren(ereignis: SubmitEvent) {
-		ereignis.preventDefault();
-		if (beschaeftigt || !ziel || !server.konto) return;
-		beschaeftigt = true;
-		const beweis = await bestaetigung?.holen();
-		if (beweis && was === 'link') {
-			const e = await passwortLink(ziel.id, server.konto, beweis);
-			if (e.art === 'ok') {
-				const seite = new URL(resolve('/neues-passwort'), location.href).href;
-				neuerLink = { link: einladungsLink(seite, e.daten.code), bis: e.daten.bis };
-			} else bestaetigung?.absage(e);
-		} else if (beweis && was !== 'loeschen') {
-			const an = was === 'admin';
-			const e = await adminSetzen(ziel.id, an, server.konto, beweis);
-			if (e.art === 'ok') {
-				dialog?.close();
-				melden(an ? `${ziel.name} ist jetzt Admin.` : 'Admin-Rechte entzogen.');
-				await laden();
-			} else bestaetigung?.absage(e);
-		} else if (beweis) {
-			const e = await kontoEntfernen(ziel.id, server.konto, beweis);
-			if (e.art === 'ok') {
-				dialog?.close();
-				melden('Konto gelöscht.');
-				await laden();
-			} else bestaetigung?.absage(e);
-		}
-		beschaeftigt = false;
-	}
 </script>
 
 <svelte:head><title>Einladen · Jungschar-Hub</title></svelte:head>
@@ -320,47 +182,7 @@
 			<section class="karte" aria-labelledby="t-anfragen">
 				<h2 id="t-anfragen">Anfragen</h2>
 				<p class="leise">Ohne Antwort werden sie nach {ANFRAGE_TAGE} Tagen gelöscht.</p>
-				<ul class="liste">
-					{#each daten.anfragen as a (a.id)}
-						{@const weitere = zumSelbenKind(a, daten.anfragen)}
-						{@const ablauf = ablaufText(a.erstellt)}
-						<li>
-							<div class="inhalt">
-								<strong>{a.name}</strong>
-								<span class="leise">{a.email}</span>
-								<span class="leise"
-									>{a.art === 'eltern' && wer(a) ? `Elternteil von ${wer(a)}` : ROLLE_TEXT[a.art]}, {gruppenname(
-										a.gruppe
-									)}{a.geburtsdatum ? `, ${alter(a)} Jahre` : ''}</span
-								>
-								{#if weitere.length}
-									<span class="auch"
-										><Icon name="users" groesse={16} /> Auch angefragt von {weitere
-											.map((x) => x.name)
-											.join(', ')}</span
-									>
-								{/if}
-								{#if ablauf}
-									<span class="auch"><Icon name="clock" groesse={16} /> {ablauf}</span>
-								{/if}
-							</div>
-							<div class="knoepfe">
-								<Knopf
-									aria-label="Ablehnen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
-									onclick={() => {
-										ablehnen = a;
-										ablehnenOffen = true;
-									}}>Ablehnen</Knopf
-								>
-								<Knopf
-									variante="haupt"
-									aria-label="Bestätigen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
-									onclick={() => bestaetigenOeffnen(a)}>Bestätigen</Knopf
-								>
-							</div>
-						</li>
-					{/each}
-				</ul>
+				<AnfragenAmServer {daten} {kinder} {laden} />
 			</section>
 		{/if}
 
@@ -511,64 +333,13 @@
 		{#if daten.admin}
 			<section class="karte" aria-labelledby="t-konten">
 				<h2 id="t-konten">Konten</h2>
-				{#if daten.konten.length > 10}
-					<Feld id="konten-suche" label="Suchen" pflicht>
-						{#snippet children(a)}
-							<input {...a} type="search" autocomplete="off" bind:value={suche} />
-						{/snippet}
-					</Feld>
-				{/if}
-				<ul class="liste">
-					{#each treffer.slice(0, HOECHSTENS) as k (k.id)}
-						<li>
-							<div class="inhalt">
-								<strong>{k.name}{k.ich ? ' (du)' : ''}</strong>
-								<span class="leise">{k.email}</span>
-								<span class="leise"
-									>{[
-										...k.rollen.map((r) => rolleText(r.art, gruppenname(r.gruppe))),
-										...(k.kinder.length ? [`Verbunden mit ${k.kinder.join(', ')}`] : [])
-									].join(' · ') || 'Noch keine Rolle'}</span
-								>
-								{#if istLeitung(k) && !istAdmin(k) && !k.geschuetzt}
-									<span class="leise"
-										>Kann Admin werden, sobald ein Passkey oder die Code-App eingerichtet ist.</span
-									>
-								{/if}
-							</div>
-							{#if !k.testkonto && !k.ich}
-								<div class="knoepfe">
-									{#if istAdmin(k)}
-										<Knopf
-											aria-label="Admin-Rechte entziehen: {k.name}"
-											onclick={() => void oeffnen(k, 'admin-weg')}>Admin-Rechte entziehen</Knopf
-										>
-									{:else if istLeitung(k) && k.geschuetzt}
-										<Knopf
-											aria-label="Zum Admin machen: {k.name}"
-											onclick={() => void oeffnen(k, 'admin')}>Zum Admin machen</Knopf
-										>
-									{/if}
-									<Knopf
-										aria-label="Passwort vergessen: {k.name}"
-										onclick={() => void oeffnen(k, 'link')}>Passwort vergessen</Knopf
-									>
-									<Knopf
-										variante="gefahr"
-										aria-label="Löschen: {k.name}"
-										onclick={() => void oeffnen(k, 'loeschen')}>Löschen</Knopf
-									>
-								</div>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-				{#if treffer.length > HOECHSTENS}
-					<p class="leise">
-						{treffer.length - HOECHSTENS} weitere. Such nach dem Namen, um sie zu finden.
+				{#if kontoVerwaltet()}
+					<p>
+						Rollen, Admin-Rechte und vergessene Passwörter findest du in der
+						<a href={resolve('/leitung/verwaltung')}>Verwaltung</a>.
 					</p>
-				{:else if !treffer.length}
-					<p class="leise">Niemand gefunden.</p>
+				{:else}
+					<KontenAmServer {daten} {laden} />
 				{/if}
 			</section>
 		{/if}
@@ -583,143 +354,6 @@
 >
 	Der bisherige Code für {gruppenname(codeFuer)} gilt dann nicht mehr.
 </Bestaetigung>
-
-<Bestaetigung
-	bind:offen={ablehnenOffen}
-	titel="Anfrage ablehnen?"
-	bestaetigenText="Ablehnen"
-	gefaehrlich
-	onbestaetigen={() => {
-		if (ablehnen) void tun(anfrageBeantworten(ablehnen.id, false), 'Abgelehnt.');
-	}}
->
-	Hat {ablehnen?.name} sonst keine Rolle und kein verbundenes Kind, wird das Konto gleich gelöscht.
-</Bestaetigung>
-
-<Bestaetigung
-	bind:offen={bestaetigenOffen}
-	titel="Anfrage bestätigen"
-	bestaetigenText="Bestätigen"
-	absenden={bestaetigenSenden}
->
-	{#if bestaetigen}
-		<div class="waehlen">
-			<p>
-				<strong>{bestaetigen.name}</strong> sieht danach {bestaetigen.art === 'eltern'
-					? 'Daten und Notfallkarte des Kindes'
-					: 'die eigenen Daten und die eigene Notfallkarte'}. Bestätige nur, wenn du die Person
-				kennst.
-			</p>
-			<div class="feld">
-				<label for="zu-kind">{bestaetigen.art === 'eltern' ? 'Kind' : 'Mitglied'}</label>
-				<Klappwahl
-					id="zu-kind"
-					art="feld"
-					platzhalter="Bitte wählen"
-					wert={zuKind}
-					optionen={[
-						...(wer(bestaetigen) ? [{ wert: NEU, text: `Neu anlegen: ${wer(bestaetigen)}` }] : []),
-						...ausGruppe.map((k) => ({ wert: k.id, text: `Gibt es schon: ${kindName(k)}` }))
-					]}
-					onwahl={(w) => (zuKind = w)}
-				/>
-			</div>
-			{#if bestaetigen.geburtsdatum}
-				<p>
-					Geboren am {geboren(bestaetigen.geburtsdatum)}, also {alter(bestaetigen)} Jahre. Das hat die
-					Person selbst angegeben.
-					{#if (alter(bestaetigen) ?? 0) >= 18 && !anderesDatum}Ab 18 entscheidet sie allein,
-						verbundene Eltern sehen dann nichts mehr.{/if}
-				</p>
-			{/if}
-			{#if anderesDatum}
-				<p class="warnung">
-					Bei diesem Mitglied steht der {geboren(anderesDatum)}. Das bleibt so. Frag im Zweifel
-					nach.
-				</p>
-			{/if}
-			{#if weitereZu.length}
-				<p class="leise">
-					Zu diesem Namen gibt es noch eine Anfrage von {weitereZu.map((x) => x.name).join(', ')}.
-					Ist es dasselbe Kind, wähl es dort danach unter „Gibt es schon“ aus.
-				</p>
-			{/if}
-			{#if gleicherName(bestaetigen)}
-				<p class="leise">Diesen Namen gibt es in der Gruppe schon. Ist es dieselbe Person?</p>
-			{/if}
-		</div>
-	{/if}
-</Bestaetigung>
-
-<dialog
-	bind:this={dialog}
-	aria-labelledby="t-konto"
-	onclose={() => {
-		ziel = neuerLink = undefined;
-	}}
->
-	{#if ziel}
-		<form class="blatt" onsubmit={ausfuehren} novalidate>
-			<h2 id="t-konto">{TITEL[was]}</h2>
-			{#if neuerLink}
-				<p>
-					Schick den Link nur <strong>{ziel.name}</strong> selbst. Er gilt einmal, bis
-					{zeit(neuerLink.bis)} Uhr. Du siehst ihn nur jetzt.
-				</p>
-				<div class="qr mitte"><QrCode text={neuerLink.link} name="QR-Code zum Link" /></div>
-				<code>{neuerLink.link}</code>
-				<div class="knoepfe">
-					<Knopf onclick={() => dialog?.close()}>Fertig</Knopf>
-					<Knopf variante="haupt" onclick={() => void kopieren(neuerLink!.link, 'Link kopiert.')}
-						>Link kopieren</Knopf
-					>
-				</div>
-			{:else}
-				{#if was === 'link'}
-					<p>
-						Damit setzt <strong>{ziel.name}</strong> das vergessene Passwort selbst neu. Ein älterer Link
-						gilt dann nicht mehr. Erstell ihn nur, wenn du sicher bist, dass die Person selbst gefragt
-						hat.
-					</p>
-				{:else if was === 'admin'}
-					<p>
-						<strong>{ziel.name}</strong> darf danach alles, was du darfst: alle Daten sehen, Leitung einladen,
-						Konten löschen und auch dir die Admin-Rechte nehmen. So könnt ihr einander helfen, wenn jemand
-						das Passwort vergisst.
-					</p>
-				{:else if was === 'admin-weg'}
-					<p>
-						<strong>{ziel.name}</strong> ist danach kein Admin mehr. Andere Rollen bleiben.
-					</p>
-				{:else}
-					<p>
-						Das Konto von <strong>{ziel.name}</strong> wird endgültig gelöscht und auf allen Geräten ausgeloggt.
-						Zum Zurückkommen braucht es eine neue Einladung.
-					</p>
-				{/if}
-				<Bestaetigen
-					bind:this={bestaetigung}
-					email={server.konto ?? ''}
-					aktion={was === 'link'
-						? 'passwort-link'
-						: was === 'loeschen'
-							? 'konto-loeschen'
-							: 'admin-rolle'}
-					passkeys={nachweise?.passkeys}
-					mitCode={nachweise?.aktiv}
-				/>
-				<div class="knoepfe">
-					<Knopf onclick={() => dialog?.close()}>Abbrechen</Knopf>
-					<Knopf
-						variante={was === 'link' || was === 'admin' ? 'haupt' : 'gefahr'}
-						type="submit"
-						disabled={beschaeftigt}>{beschaeftigt ? 'Einen Moment …' : KNOPF[was]}</Knopf
-					>
-				</div>
-			{/if}
-		</form>
-	{/if}
-</dialog>
 
 <style>
 	.seite {
@@ -766,19 +400,6 @@
 		margin: 0;
 		line-height: 1.5;
 	}
-	.auch {
-		display: flex;
-		align-items: flex-start;
-		gap: 6px;
-		font-size: var(--text-mittel);
-		font-weight: 700;
-		line-height: 1.45;
-		overflow-wrap: anywhere;
-	}
-	.auch :global(svg) {
-		flex: none;
-		margin-top: 0.2em;
-	}
 	.leise {
 		color: var(--text-leise);
 		font-size: var(--text-mittel);
@@ -811,15 +432,6 @@
 	.feld label {
 		font-weight: 700;
 		font-size: var(--text-mittel);
-	}
-	.warnung {
-		color: var(--warnung);
-		font-weight: 700;
-	}
-	.waehlen {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-3);
 	}
 	.liste {
 		list-style: none;
@@ -866,9 +478,6 @@
 		flex: none;
 		width: 180px;
 	}
-	.mitte {
-		align-self: center;
-	}
 	code {
 		padding: var(--abstand-2) var(--abstand-3);
 		border-radius: var(--radius-mittel);
@@ -881,24 +490,5 @@
 		font-size: var(--text-h2);
 		font-weight: 700;
 		letter-spacing: 0.06em;
-	}
-	dialog {
-		border: none;
-		padding: 0;
-		border-radius: var(--radius-gross);
-		width: min(480px, calc(100vw - 32px));
-		background: var(--flaeche);
-		color: var(--text);
-		box-shadow: var(--schatten-ueberlagerung);
-	}
-	dialog::backdrop {
-		background: rgba(11, 40, 42, 0.45);
-	}
-	.blatt {
-		box-sizing: border-box;
-		padding: var(--abstand-5);
-	}
-	.blatt .knoepfe {
-		align-self: flex-end;
 	}
 </style>

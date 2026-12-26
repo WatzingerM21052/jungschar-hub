@@ -475,7 +475,16 @@ test('Passwort ändern und Geräte ausloggen', async ({ welt }) => {
 		await b.getByLabel('Passwort', { exact: true }).fill(passwort);
 		await b.getByRole('button', { name: 'Einloggen', exact: true }).click();
 	};
-	const status = () => b.evaluate(() => fetch('/api/konto').then((r) => r.status));
+	/** Erste Antwort zählt. Neu gefragt wird nur, wenn b gerade die Seite wechselt. */
+	const status = async (): Promise<number> => {
+		for (;;)
+			try {
+				return await b.evaluate(() => fetch('/api/konto').then((r) => r.status));
+			} catch (e) {
+				if (!String(e).includes('Execution context was destroyed')) throw e;
+				await b.waitForLoadState();
+			}
+	};
 
 	await login(PASSWORT);
 	await expect(b.getByText(`Eingeloggt als ${EMAIL}`)).toBeVisible({ timeout: 30_000 });
@@ -810,7 +819,11 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 
 	// Eva hat ihr Passwort vergessen: Der Admin erstellt einen Link, sie setzt es selbst neu.
 	await a.reload();
-	await a.getByRole('button', { name: 'Passwort vergessen: Eva' }).click();
+	const menue = async (name: string, punkt: string) => {
+		await a.getByRole('button', { name: `Weitere Aktionen: ${name}` }).click();
+		await a.getByRole('button', { name: punkt, exact: true }).click();
+	};
+	await menue('Eva', 'Passwort vergessen…');
 	const fuerEva = a.getByRole('dialog', { name: 'Link für ein neues Passwort' });
 	await fuerEva.getByRole('button', { name: 'Link erstellen' }).click();
 	const passwortLink = (await fuerEva
@@ -850,19 +863,32 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 		.toBe(200);
 
 	// Zweiter Admin, damit die beiden einander helfen können (Entscheidung 0014).
-	await a.getByRole('button', { name: 'Zum Admin machen: Gabi' }).click();
+	// Admin wird nur, wer schon verantwortlich ist (Entscheidung 0021).
+	await menue('Gabi', 'Rollen und Gruppen…');
+	const rollen = a.getByRole('dialog', { name: 'Rollen und Gruppen' });
+	await expect(rollen.getByLabel('Adler')).toBeChecked();
+	await rollen.getByLabel('Jungschar-Verantwortliche*r').check();
+	await rollen.getByRole('button', { name: 'Speichern' }).click();
+	const gabi = a.getByRole('listitem').filter({ hasText: 'gabi@example.org' });
+	await expect(gabi).toContainText('Jungschar-Verantwortliche*r', { timeout: 20_000 });
+	await menue('Gabi', 'Zum Admin machen…');
 	const rolle = a.getByRole('dialog', { name: 'Zum Admin machen' });
 	await rolle.getByRole('button', { name: 'Zum Admin machen' }).click();
-	await expect(a.getByRole('button', { name: 'Admin-Rechte entziehen: Gabi' })).toBeVisible({
-		timeout: 20_000
-	});
+	await expect(gabi).toContainText('Admin', { timeout: 20_000 });
+	// Im Testbereich gibt es die Verwaltung nicht, die Konten stehen darum hier.
 	await b.goto('/konto/einladen');
 	await expect(b.getByRole('heading', { name: 'Konten' })).toBeVisible();
+	// An den Ursprungs-Admin kommt sie nicht heran, an Eva schon.
+	await expect(b.getByRole('button', { name: 'Weitere Aktionen: Eva' })).toBeVisible();
+	await expect(b.getByText(/Ursprungs-Admin/)).toBeVisible();
+	await expect(b.getByRole('button', { name: 'Weitere Aktionen: Testkonto' })).toHaveCount(0);
 
-	await a.getByRole('button', { name: 'Löschen: Eva' }).click();
+	await menue('Eva', 'Konto löschen…');
 	const weg = a.getByRole('dialog', { name: 'Konto löschen' });
 	await weg.getByRole('button', { name: 'Löschen' }).click();
-	await expect(a.getByRole('button', { name: 'Löschen: Eva' })).toHaveCount(0, { timeout: 20_000 });
+	await expect(a.getByRole('button', { name: 'Weitere Aktionen: Eva' })).toHaveCount(0, {
+		timeout: 20_000
+	});
 	expect(await welt.db.prepare('SELECT count(*) AS n FROM zugaenge').first('n')).toBe(2);
 });
 
@@ -1260,6 +1286,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/leitung/rezepte/[id]',
 		'/leitung/rezepte/sammlungen',
 		'/leitung/rezepte/sammlungen/[id]',
+		'/leitung/verwaltung',
 		'/leitung/werkzeuge',
 		'/mehr',
 		'/mehr/pass',
@@ -1344,6 +1371,136 @@ test('Echter Betrieb: Aktion anlegen, ändern und löschen, der Kalender geht mi
 	await expect.poll(() => zahl(welt.db, 'Probe-Seetag')).toBe(0);
 	await page.reload();
 	await expect(page.getByText('Gerade keine Aktionen')).toBeVisible({ timeout: 20_000 });
+});
+
+test('Echter Betrieb: Verwaltung mit Gruppen, Leitung, Anfragen und Ursprungs-Admin', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const { page } = await welt.geraet(0);
+	await erstenAdminAusfuellen(page, welt, 'v');
+	await page.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(page.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	const { db } = welt;
+	const konto = (id: string, art: string, gruppe = '') => [
+		db
+			.prepare(
+				`INSERT INTO zugaenge (id, email, name, raum, salz, verfahren, pruefwert, pfeffer, erstellt)
+				VALUES (?1, lower(?1) || '@example.org', ?1, 'betrieb', 's', '{}', 'p', 1, 1)`
+			)
+			.bind(id),
+		...(art
+			? [
+					db
+						.prepare('INSERT INTO rollen (zugang, art, gruppe, erstellt) VALUES (?1, ?2, ?3, 1)')
+						.bind(id, art, gruppe)
+				]
+			: []),
+		db
+			.prepare(
+				"INSERT INTO passkeys (id, zugang, schluessel, zaehler, wege, name, erstellt) VALUES (?1, ?1, '', 0, '[]', '', 0)"
+			)
+			.bind(id)
+	];
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, alter_von, alter_bis, stand) VALUES ('g-1', 'betrieb', 'Seesterne', '⭐', 6, 8, 1), ('g-2', 'betrieb', 'Delfine', '🐬', 9, 11, 1)"
+		),
+		db.prepare(
+			"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES ('k-1', 'betrieb', 'Ida', 'Echt', 0), ('k-2', 'betrieb', 'Max', 'Echt', 0)"
+		),
+		db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES ('k-1', 'g-1')"),
+		...konto('Moni', 'verantwortlich'),
+		...konto('Gerda', 'gl', 'g-1'),
+		...konto('Zweitadmin', 'admin'),
+		...konto('Eva', ''),
+		db
+			.prepare(
+				"INSERT INTO anfragen (id, zugang, art, gruppe, erstellt, vorname, nachname) VALUES ('a-1', 'Eva', 'eltern', 'g-1', ?1, 'Leo', 'Probe')"
+			)
+			.bind(Date.now())
+	]);
+
+	await page.goto('/leitung/verwaltung');
+	await expect(page.getByRole('heading', { level: 1, name: 'Verwaltung' })).toBeVisible();
+	await expect(page.getByText(/^Speichert noch nicht/)).toHaveCount(0);
+	const zeile = (text: string) => page.getByRole('listitem').filter({ hasText: text });
+	await expect(zeile('Seesterne')).toContainText('Leitung Gerda');
+	await expect(zeile('Delfine')).toContainText('ohne Leitung');
+	await expect(page.getByRole('link', { name: 'Ohne Gruppe (1)' })).toBeVisible();
+	const dialog = page.getByRole('dialog');
+	await page.getByRole('button', { name: 'Gruppe anlegen' }).click();
+	await dialog.getByLabel('Name').fill('Möwen');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(zeile('Möwen')).toBeVisible();
+
+	const teil = (name: RegExp) => page.getByRole('radio', { name }).click();
+	const menue = async (name: string, punkt: string) => {
+		await page.getByRole('button', { name: `Weitere Aktionen: ${name}` }).click();
+		await page.getByRole('button', { name: punkt, exact: true }).click();
+	};
+	const bestaetigen = async (knopf: string) => {
+		await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+		await dialog.getByRole('button', { name: knopf, exact: true }).click();
+		await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+	};
+	await teil(/^Leitung$/);
+	await expect(zeile('Chef (du)')).toContainText('Ursprungs-Admin');
+	await expect(page.getByText('Eva')).toHaveCount(0);
+	await menue('Gerda', 'Rollen und Gruppen…');
+	await dialog.getByLabel('Seesterne').uncheck();
+	await expect(dialog.getByText(/^Ohne Rolle sieht Gerda/)).toBeVisible();
+	await dialog.getByLabel('Delfine').check();
+	await bestaetigen('Speichern');
+	await expect(zeile('Gerda')).toContainText('Delfine');
+
+	await menue('Moni', 'Zum Admin machen…');
+	await bestaetigen('Zum Admin machen');
+	await menue('Zweitadmin', 'Admin-Rechte nehmen…');
+	await bestaetigen('Rechte nehmen');
+	await expect(zeile('Zweitadmin')).toContainText('Jungschar-Verantwortliche*r');
+
+	// Weitergeben: beide Namen genau, sonst geht nichts hinaus.
+	await menue('Moni', 'Ursprungs-Rolle weitergeben…');
+	await dialog.getByLabel('Dein Name: Chef').fill('Chefin');
+	await dialog.getByRole('button', { name: 'Weitergeben' }).click();
+	await expect(dialog.getByText('Bitte tippe genau „Chef“ ein.')).toBeVisible();
+	await expect(dialog.getByText('Bitte wähle eine Möglichkeit.')).toBeVisible();
+	await dialog.getByLabel('Dein Name: Chef').fill('Chef');
+	await dialog.getByLabel('Name der Zielperson: Moni').fill('Moni');
+	await dialog.getByRole('radio', { name: /Zusätzlich/ }).check();
+	await bestaetigen('Weitergeben');
+	await expect(zeile('Moni')).toContainText('Ursprungs-Admin');
+	await expect(page.getByRole('button', { name: 'Weitere Aktionen: Moni' })).toHaveCount(0);
+	await menue('Chef', 'Ursprungs-Rolle abgeben…');
+	await bestaetigen('Abgeben');
+	await expect(zeile('Chef (du)')).not.toContainText('Ursprungs-Admin');
+
+	await teil(/^Anfragen \(1\)$/);
+	await page.getByRole('button', { name: 'Bestätigen: Eva für Leo Probe' }).click();
+	await dialog.getByRole('button', { name: 'Bestätigen' }).click();
+	await expect(page.getByText('Keine offenen Anfragen')).toBeVisible();
+	await teil(/^Konten$/);
+	await expect(zeile('eva@example.org')).toContainText('Verbunden mit Leo');
+	await menue('Eva', 'Konto löschen…');
+	await bestaetigen('Löschen');
+	await expect(zeile('eva@example.org')).toHaveCount(0);
+
+	await page.goto('/konto/einladen');
+	await page.getByRole('region', { name: 'Konten' }).getByRole('link').click();
+	await expect(page).toHaveURL(/\/leitung\/verwaltung$/);
+	for (const t of [/^Gruppen$/, /^Leitung$/, /^Anfragen/, /^Konten$/])
+		await hellUndDunkel(page, async (modus) => {
+			await teil(t);
+			await ohneVerstoss(page, `${t} ${modus}`);
+			expect(
+				await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+				`${t}: nichts ragt hinaus`
+			).toBe(true);
+		});
 });
 
 test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweiten Gerät an', async ({
@@ -1646,7 +1803,7 @@ test('Echter Betrieb: Anwesenheit und Abzeichen eintragen, die Familie sieht den
 	// Eine einfache Gruppenleitung trägt genauso ein, verwaltet aber nichts.
 	await db
 		.prepare(
-			"UPDATE rollen SET art = 'gl', gruppe = 'g-b' WHERE zugang = (SELECT id FROM zugaenge WHERE email = 'chef@example.org')"
+			"UPDATE rollen SET art = 'gl', gruppe = 'g-b', ursprung = 0 WHERE zugang = (SELECT id FROM zugaenge WHERE email = 'chef@example.org')"
 		)
 		.run();
 	await a.goto('/leitung/gruppe');

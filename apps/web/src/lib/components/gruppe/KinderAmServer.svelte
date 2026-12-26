@@ -17,7 +17,6 @@
 	import {
 		absageText,
 		gruppeSetzen,
-		gruppeSpeichern,
 		karteOeffnen,
 		kindAnlegen,
 		name,
@@ -28,8 +27,7 @@
 		type Gruppe,
 		type Karte
 	} from '#lib/testraum/kinder.ts';
-	import { minisLaden } from '#lib/echt/minis.svelte.ts';
-	import { minisGruppeSetzen } from '#lib/testraum/minis.ts';
+	import GruppeDialog from './GruppeDialog.svelte';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
@@ -97,68 +95,8 @@
 		)
 	);
 
-	let gruppeOffen = $state(false);
-	let bearbeitet = $state<Gruppe>();
-	let gName = $state('');
-	let istMinis = $state(false);
-	const andereMinis = $derived(gruppen.find((g) => g.minis && g.id !== bearbeitet?.id));
-	let von = $state<number | null>(6);
-	let bis = $state<number | null>(14);
-	export function gruppeOeffnen(g?: Gruppe) {
-		bearbeitet = g;
-		gName = g?.name ?? '';
-		istMinis = !!g?.minis;
-		von = g?.alterVon ?? 6;
-		bis = g?.alterBis ?? 14;
-		gVersucht = false;
-		gruppeOffen = true;
-	}
-	let gVersucht = $state(false);
-	const gFehler = $derived.by(() => {
-		if (!gVersucht) return {};
-		const passt = (n: number | null) => typeof n === 'number' && n >= 0 && n <= 18;
-		return {
-			name: gName.trim() ? undefined : 'Bitte gib einen Namen ein.',
-			von: passt(von) ? undefined : 'Bitte ein Alter von 0 bis 18.',
-			bis: !passt(bis)
-				? 'Bitte ein Alter von 0 bis 18.'
-				: passt(von) && von! > bis!
-					? 'Das ist jünger als „Alter von“.'
-					: undefined
-		};
-	});
-	function gruppePruefen() {
-		gVersucht = true;
-		return !gFehler.name && !gFehler.von && !gFehler.bis;
-	}
-	async function gruppeSenden() {
-		if (von === null || bis === null) return;
-		const e = await gruppeSpeichern({
-			id: bearbeitet?.id,
-			stand: bearbeitet?.stand,
-			name: gName,
-			symbol: bearbeitet?.symbol ?? '',
-			alterVon: von,
-			alterBis: bis
-		});
-		if (e.art !== 'ok') {
-			if (e.art === 'inzwischen-geaendert') await laden();
-			return absageText(e);
-		}
-		if (verwaltet && istMinis !== !!bearbeitet?.minis) {
-			const m = await minisGruppeSetzen(istMinis ? e.daten.id : null);
-			if (m.art !== 'ok') {
-				await laden();
-				// Die Gruppe selbst ist schon gespeichert, ein neuer Versuch braucht ihren neuen Stand.
-				bearbeitet = gruppen.find((g) => g.id === e.daten.id) ?? bearbeitet;
-				return absageText(m);
-			}
-			void minisLaden();
-		}
-		await fertig(bearbeitet ? 'Gruppe gespeichert.' : 'Gruppe angelegt.');
-		gewaehlt = e.daten.id;
-		if (!bearbeitet) ongruppe?.(e.daten.id);
-	}
+	let dialog = $state<GruppeDialog>();
+	export const gruppeOeffnen = (g?: Gruppe) => dialog?.oeffnen(g);
 
 	let vorname = $state('');
 	let nachname = $state('');
@@ -337,42 +275,16 @@
 	</Feld>
 {/snippet}
 
-<Bestaetigung
-	bind:offen={gruppeOffen}
-	titel={bearbeitet ? 'Gruppe bearbeiten' : 'Neue Gruppe'}
-	bestaetigenText={bearbeitet ? 'Speichern' : 'Anlegen'}
-	pruefen={gruppePruefen}
-	absenden={gruppeSenden}
->
-	<div class="formular">
-		<Feld id="g-name" label="Name" pflicht fehler={gFehler.name}>
-			{#snippet children(a)}
-				<input {...a} type="text" autocomplete="off" maxlength="30" bind:value={gName} />
-			{/snippet}
-		</Feld>
-		<div class="zwei">
-			<Feld id="g-von" label="Alter von" pflicht fehler={gFehler.von}>
-				{#snippet children(a)}
-					<input {...a} type="number" min="0" max="18" bind:value={von} />
-				{/snippet}
-			</Feld>
-			<Feld id="g-bis" label="Alter bis" pflicht fehler={gFehler.bis}>
-				{#snippet children(a)}
-					<input {...a} type="number" min="0" max="18" bind:value={bis} />
-				{/snippet}
-			</Feld>
-		</div>
-		{#if verwaltet}
-			<label class="haken">
-				<input type="checkbox" bind:checked={istMinis} />
-				<span>Das sind die Minis (mit Dienstplan)</span>
-			</label>
-			{#if istMinis && andereMinis}
-				<p class="leise">Bisher war das „{andereMinis.name}“. Es kann nur eine Gruppe sein.</p>
-			{/if}
-		{/if}
-	</div>
-</Bestaetigung>
+<GruppeDialog
+	bind:this={dialog}
+	{gruppen}
+	{verwaltet}
+	{laden}
+	onfertig={(id, neu) => {
+		gewaehlt = id;
+		if (neu) ongruppe?.(id);
+	}}
+/>
 
 <Bestaetigung
 	bind:offen={neuOffen}
@@ -582,11 +494,6 @@
 		padding: 0;
 		font-weight: 700;
 		font-size: var(--text-mittel);
-	}
-	.zwei {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--abstand-3);
 	}
 	fieldset {
 		margin: 0;
