@@ -1129,8 +1129,8 @@
 
 	/* C: ruhig wie ein ausgedrucktes Blatt. */
 	.form-tagesblatt .kopf {
-		background: #fffdf8;
-		border-color: #e3d6bd;
+		background: var(--papier);
+		border-color: var(--papier-rand);
 		border-radius: 6px;
 	}
 	.form-tagesblatt .banner {
@@ -1167,8 +1167,8 @@
 		gap: var(--abstand-2);
 	}
 	.form-tagesblatt .feld-karte {
-		background: #fffdf8;
-		border-color: #e3d6bd;
+		background: var(--papier);
+		border-color: var(--papier-rand);
 		border-radius: 6px;
 		box-shadow: 0 18px 40px rgba(21, 40, 42, 0.1);
 	}
@@ -1188,7 +1188,7 @@
 		color: var(--text-leise);
 	}
 	.form-tagesblatt .liste li {
-		border-top: 1px dotted #e3d6bd;
+		border-top: 1px dotted var(--papier-rand);
 	}
 	.form-tagesblatt .zeile .platz {
 		display: none;

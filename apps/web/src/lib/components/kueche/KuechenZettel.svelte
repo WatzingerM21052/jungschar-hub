@@ -291,8 +291,8 @@
 
 	/* B „Aktionsbühne“: Zettel in Papierfarbe. */
 	.form-buehne {
-		background: #fffdf8;
-		border-color: #e3d6bd;
+		background: var(--papier);
+		border-color: var(--papier-rand);
 	}
 	.form-buehne .kacheln strong {
 		font-size: 2.1rem;
@@ -311,7 +311,7 @@
 		align-items: center;
 		gap: var(--abstand-2);
 		padding: var(--abstand-2) var(--abstand-3);
-		border: 1px solid #efe6d3;
+		border: 1px solid var(--papier-rand);
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
 		font-size: var(--text-mittel);
@@ -330,8 +330,8 @@
 	.form-tagesblatt {
 		position: relative;
 		rotate: 0.6deg;
-		background: #fffdf8;
-		border-color: #e3d6bd;
+		background: var(--papier);
+		border-color: var(--papier-rand);
 		border-radius: 6px;
 		box-shadow: 0 18px 40px rgba(21, 40, 42, 0.1);
 	}
@@ -345,7 +345,7 @@
 		justify-content: flex-start;
 		gap: var(--abstand-3);
 		padding: var(--abstand-2) 0;
-		border-bottom: 1px solid #efe6d3;
+		border-bottom: 1px solid var(--papier-rand);
 		border-radius: 0;
 		background: none;
 	}
