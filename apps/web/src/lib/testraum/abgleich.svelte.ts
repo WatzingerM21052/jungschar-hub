@@ -160,6 +160,7 @@ function uebernehmen(zeilen: readonly Zeile[]): boolean {
 	const je = new Map<string, Zeile[]>();
 	for (const z of zeilen) if (REGELN[z[0]]) je.set(z[0], [...(je.get(z[0]) ?? []), z]);
 	let verdraengt = false;
+	const nummern: [number, number][] = [];
 	for (const [s, neue] of je) {
 		const b = vonSammlung(s);
 		const offen = untrack(() => unterschiede(s));
@@ -175,6 +176,7 @@ function uebernehmen(zeilen: readonly Zeile[]): boolean {
 				eigene.j = JSON.stringify(e.wert);
 				zusammen.add(id);
 				verdraengt ||= e.verloren;
+				nummern.push(...(e.nummern ?? []));
 			} else if (eigene) verdraengt = true;
 			if (f?.j !== j || f.pos !== pos) anders = true;
 			b.set(id, { j, pos, stand: st });
@@ -188,7 +190,12 @@ function uebernehmen(zeilen: readonly Zeile[]): boolean {
 		einsetzen(s);
 		bekannt.set(s, vorher);
 	}
-	return verdraengt;
+	if (!nummern.length) return verdraengt;
+	// Die alte Nummer steht vielleicht schon auf der Rechnung.
+	melden(
+		`Jemand hat gleichzeitig gebucht. ${nummern.map(([alt, neu]) => `Dein Beleg ${alt} hat jetzt die Nummer ${neu}.`).join(' ')}${verdraengt ? ' Etwas anderes hat jemand vor dir geändert, dort gilt die andere Fassung.' : ''}`
+	);
+	return false;
 }
 
 function bestaetigen(paket: Aenderung[], neu: number, abgelehnt: readonly Zeile[]): void {

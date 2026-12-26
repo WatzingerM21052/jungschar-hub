@@ -55,9 +55,11 @@ export const MAX = {
 } as const;
 
 function neueKennung(praefix: string, liste: { id: string }[]): string {
-	let n = liste.length + 1;
-	while (liste.some((x) => x.id === `${praefix}${n}`)) n++;
-	return `${praefix}${n}`;
+	// Zufällig: Legen zwei Leute gleichzeitig etwas an, darf nicht beides gleich heißen.
+	for (;;) {
+		const id = `${praefix}-${crypto.randomUUID().slice(0, 8)}`;
+		if (!liste.some((x) => x.id === id)) return id;
+	}
 }
 
 /**
