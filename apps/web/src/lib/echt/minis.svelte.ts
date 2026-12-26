@@ -82,7 +82,11 @@ function termineEinsetzen(neu: ServerMinis['minisTermine']): void {
 	const alte = new Set([...demo.termine.filter(vonMinis), ...neu].map((t) => t.id));
 	demo.termine = [
 		...demo.termine.filter((t) => !alte.has(t.id)),
-		...neu.map(({ abgesagt: _, ...t }) => ({ ...t, gruppe: 'minis' as const }))
+		...neu.map((t) => {
+			const termin = { ...t, gruppe: 'minis' as const };
+			delete termin.abgesagt;
+			return termin;
+		})
 	];
 	demo.abgesagt = [
 		...demo.abgesagt.filter((id) => !alte.has(id)),

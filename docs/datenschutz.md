@@ -58,6 +58,8 @@ Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwi
 
 **Elternbriefe und Infos am Server** ([0019](entscheidungen/0019-elternbriefe-und-infos.md)): Text, Absender, Gruppen und Zeitpunkt, dazu je Konto, ob es gelesen und zum Elternabend zugesagt hat. Familien sehen nur Post an die Gruppen ihrer Kinder. Die Leitung einer Gruppe sieht, welche Familien noch nicht gelesen haben und welche Kinder kein Elternkonto haben. Schicken und Zurückziehen steht im Protokoll. Entwürfe und Notizen zu Elternabenden sehen nur Admin und Verantwortliche, Angaben über einzelne Kinder gehören dort nicht hinein. **Zu prüfen:** wie lange Post, Lesestand und Zusagen aufbewahrt werden, derzeit wird nichts von selbst gelöscht.
 
+**Minis-Dienstplan am Server** ([0020](entscheidungen/0020-minis-dienstplan.md)): welches Kind bei den Minis ist, seine Dienstwochen, Vertretungen, Abwesenheiten (ohne Grund), Meldungen, Antworten zu Proben und Ferien, Gewand, Abschied und bei welchen Gottesdiensten es da war. Die Zugehörigkeit zu den Minis lässt auf die Religion schließen (Art. 9 DSGVO). Alles sehen nur Minis-Verantwortliche, Verantwortliche und Admin nach Einloggen mit Passkey oder zweitem Faktor. Minis-Familien sehen den veröffentlichten Plan mit Namen, vom Rest nur das eigene Kind. Dienste löscht der Server nach zwölf Monaten, Notizen zu Extra-Diensten nach drei Tagen, alles zu einem Kind mit dem Kind. **Zu prüfen:** ob die Frist zu Archiv, Verlauf und Urkunde passt (L11, L13, L15).
+
 ## 3. Aufbau der Datenschutzinformation
 
 Für die Seite `/datenschutz` (#39), angelehnt an bewährte Datenschutzerklärungen kleiner österreichischer Web-Apps. Die Texte stimmt die Projektleitung vor dem Go-live mit Pfarre und Datenschutzreferat ab.

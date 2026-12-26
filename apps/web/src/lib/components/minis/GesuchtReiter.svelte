@@ -23,7 +23,6 @@
 	} from '#lib/demo/minisExtras.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
-	import { melden } from '#lib/meldung.svelte.ts';
 	import { darfUebernehmen, verhindertAm, type Vertretung } from '#lib/minis/dienstwochen.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
 	import { zeitAm, zeitFarbe } from '#lib/minis/kirchenjahr.ts';

@@ -54,7 +54,7 @@ describe('ErfolgKnopf', () => {
 
 	it('`absenden`: Erfolg erst nach dem Ja des Servers, ein Nein steht als Text da', async () => {
 		const onaktion = vi.fn();
-		let antworten = (_: string | undefined) => {};
+		let antworten: (text: string | undefined) => void = () => {};
 		const absenden = vi.fn(() => new Promise<string | undefined>((ja) => (antworten = ja)));
 		const props = { absenden, onaktion, children: text('Ich kann') };
 		const r = await render(ErfolgKnopf, props);
