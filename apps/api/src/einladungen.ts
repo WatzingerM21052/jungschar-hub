@@ -30,6 +30,8 @@ import {
 	darfGruppe,
 	istAdmin,
 	istLeitung,
+	istUrsprung,
+	istVerwaltung,
 	leitungsrollenAus,
 	rollenVon,
 	type Rolle,
@@ -384,11 +386,24 @@ const gruppenVon = async (c: Context<MitLeitung>) => {
 const GESCHUETZT = `(EXISTS (SELECT 1 FROM passkeys WHERE zugang = z.id)
 	OR EXISTS (SELECT 1 FROM zweite_faktoren WHERE zugang = z.id AND aktiv_seit IS NOT NULL))`;
 
+const hatRolle = (konto: string, ...arten: RollenArt[]) =>
+	`EXISTS (SELECT 1 FROM rollen WHERE zugang = ${konto} AND art IN (${arten.map((a) => `'${a}'`).join(', ')}))`;
+const ursprung = (konto: string) =>
+	`EXISTS (SELECT 1 FROM rollen WHERE zugang = ${konto} AND ursprung = 1)`;
+/**
+ * Darf `wer` das Konto `ziel` anfassen (Entscheidung 0021)? Beide sind Platzhalter
+ * im SQL. Einen Ursprungs-Admin nie, andere Admins nur ein Ursprungs-Admin. Steht
+ * in jeder Änderung selbst, damit auch gleichzeitige Anfragen daran scheitern.
+ */
+const darfAnfassen = (ziel: string, wer: string) =>
+	`(${hatRolle(wer, 'admin')} AND NOT ${ursprung(ziel)} AND (${ursprung(wer)} OR NOT ${hatRolle(ziel, 'admin')}))`;
+
 /** Alles für die Seite „Einladen“, nur aus den Gruppen, für die diese Person zuständig ist. */
 leitung.get('/', async (c) => {
 	const db = c.env.DB;
 	const { id, raum } = c.get('ich');
 	const admin = istAdmin(c.get('rollen'));
+	const verwaltet = istVerwaltung(c.get('rollen'));
 	const gruppen = await gruppenVon(c);
 	const ids = JSON.stringify(gruppen.map((g) => g.id));
 	const [einladungen, anfragen, konten] = await Promise.all([
@@ -410,15 +425,18 @@ leitung.get('/', async (c) => {
 			)
 			.bind(raum, ids)
 			.all(),
-		admin
+		verwaltet
 			? db
 					.prepare(
 						`SELECT z.id, z.name, z.email, z.testkonto, ${GESCHUETZT} AS geschuetzt,
 							(SELECT json_group_array(json_object('art', art, 'gruppe', gruppe)) FROM rollen WHERE zugang = z.id) AS rollen,
+							${ursprung('z.id')} AS ursprung,
 							(SELECT json_group_array(k.vorname) FROM kind_konten kk JOIN kinder k ON k.id = kk.kind WHERE kk.zugang = z.id) AS kinder
-						FROM zugaenge z WHERE z.raum = ?1 ORDER BY z.name LIMIT 1000`
+						FROM zugaenge z WHERE z.raum = ?1
+							AND (?2 OR EXISTS (SELECT 1 FROM rollen WHERE zugang = z.id AND art IN ('admin', 'verantwortlich', 'gl', 'minis')))
+						ORDER BY z.name LIMIT 1000`
 					)
-					.bind(raum)
+					.bind(raum, admin ? 1 : 0)
 					.all<{
 						id: string;
 						name: string;
@@ -426,12 +444,15 @@ leitung.get('/', async (c) => {
 						testkonto: number;
 						geschuetzt: number;
 						rollen: string;
+						ursprung: number;
 						kinder: string;
 					}>()
 			: null
 	]);
 	return c.json({
 		admin,
+		verwaltet,
+		ursprung: istUrsprung(c.get('rollen')),
 		gruppen,
 		einladungen: einladungen.results,
 		anfragen: anfragen.results,
@@ -440,9 +461,12 @@ leitung.get('/', async (c) => {
 				...k,
 				testkonto: !!k.testkonto,
 				geschuetzt: !!k.geschuetzt,
+				ursprung: !!k.ursprung,
 				ich: k.id === id,
-				rollen: JSON.parse(k.rollen) as Rolle[],
-				kinder: JSON.parse(k.kinder) as string[]
+				// Verantwortliche sehen, wer mitleitet. Adresse und Familie gehen nur den Admin etwas an.
+				email: admin ? k.email : '',
+				rollen: (JSON.parse(k.rollen) as Rolle[]).filter((x) => admin || istLeitung([x])),
+				kinder: admin ? (JSON.parse(k.kinder) as string[]) : []
 			})) ?? []
 	});
 });
@@ -672,32 +696,29 @@ leitung.post('/passwort-link', async (c) => {
 		db
 			.prepare(
 				`INSERT INTO passwort_links (zugang, pruefwert, von, bis)
-				SELECT id, ?3, ?4, ?5 FROM zugaenge WHERE id = ?1 AND raum = ?2 AND id <> ?4
+				SELECT id, ?3, ?4, ?5 FROM zugaenge WHERE id = ?1 AND raum = ?2 AND id <> ?4 AND ${darfAnfassen('?1', '?4')}
 				ON CONFLICT (zugang) DO UPDATE SET pruefwert = excluded.pruefwert, von = excluded.von, bis = excluded.bis`
 			)
 			.bind(String(r.d.id), r.z.raum, await linkWert(c.get('pfeffer'), code), r.z.id, bis),
 		db
 			.prepare(
 				`INSERT INTO konto_protokoll (id, raum, zugang, von, aktion, am)
-				SELECT ?1, raum, id, ?4, 'link-erstellt', ?5 FROM zugaenge WHERE id = ?2 AND raum = ?3 AND id <> ?4`
+				SELECT ?1, raum, id, ?4, 'link-erstellt', ?5 FROM zugaenge
+					WHERE id = ?2 AND raum = ?3 AND id <> ?4 AND ${darfAnfassen('?2', '?4')}`
 			)
 			.bind(crypto.randomUUID(), String(r.d.id), r.z.raum, r.z.id, jetzt)
 	]);
 	return neu.meta.changes ? c.json({ code, bis }) : nein(c);
 });
 
-/**
- * Löschen oder entmachten zwei Admins einander gleichzeitig, gilt nur das erste:
- * Es bleibt immer mindestens einer. `?3` ist, wer es tut.
- */
-const NOCH_ADMIN = "EXISTS (SELECT 1 FROM rollen WHERE zugang = ?3 AND art = 'admin')";
+/** Admin-Rechte gibt und nimmt nur ein Ursprungs-Admin. `?3` ist, wer es tut, und muss es noch sein. */
+const NOCH_URSPRUNG = ursprung('?3');
+const protokollZeile = `INSERT INTO konto_protokoll (id, raum, zugang, von, aktion, am)
+	SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE changes() > 0`;
 
-const LEITUNGSROLLE = "art IN ('verantwortlich', 'gl', 'minis')";
-const KEIN_ADMIN = "NOT EXISTS (SELECT 1 FROM rollen WHERE zugang = ?1 AND art = 'admin')";
-
-/** Admin-Rechte geben oder nehmen (Entscheidung 0014), nie sich selbst und nie über Bereiche hinweg. */
+/** Admin-Rechte geben oder nehmen (Entscheidungen 0014 und 0021), nie sich selbst und nie über Bereiche hinweg. */
 leitung.post('/admin', async (c) => {
-	if (!istAdmin(c.get('rollen'))) return nein(c);
+	if (!istUrsprung(c.get('rollen'))) return nein(c);
 	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'admin-rolle');
 	if (r instanceof Response) return r;
 	const { an } = r.d;
@@ -706,49 +727,55 @@ leitung.post('/admin', async (c) => {
 	const id = String(r.d.id);
 	const ziel = await db
 		.prepare(
-			`SELECT ${GESCHUETZT} AS geschuetzt,
-				EXISTS (SELECT 1 FROM rollen WHERE zugang = z.id AND art IN ('verantwortlich', 'gl', 'minis')) AS leitung
-			FROM zugaenge z WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3`
+			`SELECT ${GESCHUETZT} AS geschuetzt, ${hatRolle('z.id', 'verantwortlich')} AS verantwortlich
+			FROM zugaenge z WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3 AND NOT ${ursprung('z.id')}`
 		)
 		.bind(id, r.z.raum, r.z.id)
-		.first<{ geschuetzt: number; leitung: number }>();
+		.first<{ geschuetzt: number; verantwortlich: number }>();
 	if (!ziel) return nein(c);
-	if (an && !ziel.leitung) return nein(c);
+	if (an && !ziel.verantwortlich) return nein(c);
 	if (an && !ziel.geschuetzt) return c.json({ fehler: 'konto-ungeschuetzt' }, 409);
 	const jetzt = Date.now();
+	const aktion = an ? 'admin-gegeben' : 'admin-entzogen';
+	const eintrag = crypto.randomUUID();
 	const [neu] = await db.batch([
 		an
 			? db
 					.prepare(
 						`INSERT OR IGNORE INTO rollen (zugang, art, erstellt)
-						SELECT z.id, 'admin', ?4 FROM zugaenge z WHERE z.id = ?1 AND z.raum = ?2 AND ${GESCHUETZT} AND ${NOCH_ADMIN}`
+						SELECT z.id, 'admin', ?4 FROM zugaenge z WHERE z.id = ?1 AND z.raum = ?2
+							AND ${GESCHUETZT} AND ${hatRolle('?1', 'verantwortlich')} AND ${NOCH_URSPRUNG}`
 					)
 					.bind(id, r.z.raum, r.z.id, jetzt)
 			: db
 					.prepare(
-						`DELETE FROM rollen WHERE zugang = ?1 AND art = 'admin' AND ?2 = (SELECT raum FROM zugaenge WHERE id = ?1) AND ${NOCH_ADMIN}`
+						`DELETE FROM rollen WHERE zugang = ?1 AND art = 'admin' AND ursprung = 0
+							AND ?2 = (SELECT raum FROM zugaenge WHERE id = ?1) AND ${NOCH_URSPRUNG}`
 					)
 					.bind(id, r.z.raum, r.z.id),
+		// Ab hier zählt `changes()` nicht mehr die Rolle.
+		db.prepare(protokollZeile).bind(eintrag, r.z.raum, id, r.z.id, aktion, jetzt),
+		// Wer nur Admin war, bleibt Verantwortliche*r und steht nicht plötzlich ohne Rolle da.
 		db
 			.prepare(
-				`INSERT INTO konto_protokoll (id, raum, zugang, von, aktion, am)
-				SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE changes() > 0`
+				`INSERT OR IGNORE INTO rollen (zugang, art, erstellt)
+				SELECT ?1, 'verantwortlich', ?3 FROM konto_protokoll WHERE id = ?2 AND aktion = 'admin-entzogen'`
 			)
-			.bind(
-				crypto.randomUUID(),
-				r.z.raum,
-				id,
-				r.z.id,
-				an ? 'admin-gegeben' : 'admin-entzogen',
-				jetzt
-			),
+			.bind(id, eintrag, jetzt),
+		// Einen Link für dieses Konto könnte noch jemand haben, der es jetzt nicht mehr anfassen darf.
+		db
+			.prepare(
+				'DELETE FROM passwort_links WHERE zugang = ?1 AND EXISTS (SELECT 1 FROM konto_protokoll WHERE id = ?2)'
+			)
+			.bind(id, eintrag),
 		// Was nur ein Admin ausstellen darf, gilt ohne Adminrechte nicht weiter.
-		// Steht nach dem Protokoll, weil `changes()` dort die Rolle meint.
-		db.prepare(`DELETE FROM passwort_links WHERE von = ?1 AND ${KEIN_ADMIN}`).bind(id),
+		db
+			.prepare(`DELETE FROM passwort_links WHERE von = ?1 AND NOT ${hatRolle('?1', 'admin')}`)
+			.bind(id),
 		db
 			.prepare(
 				`DELETE FROM einladungen WHERE von = ?1 AND einloesung IS NULL
-					AND rolle IN ('verantwortlich', 'gl', 'minis') AND ${KEIN_ADMIN}`
+					AND rolle IN ('verantwortlich', 'gl', 'minis') AND NOT ${hatRolle('?1', 'admin')}`
 			)
 			.bind(id)
 	]);
@@ -756,11 +783,77 @@ leitung.post('/admin', async (c) => {
 });
 
 /**
- * Leitungsrollen eines bestehenden Kontos setzen: nur der Admin, nie bei sich
- * selbst. Familien- und Admin-Rollen bleiben, wie sie sind.
+ * Einen anderen Admin zum Ursprungs-Admin machen: zusätzlich oder statt einem
+ * selbst. Niemand nimmt die Rolle einem anderen, darum bleibt immer einer.
+ */
+leitung.post('/ursprung', async (c) => {
+	if (!istUrsprung(c.get('rollen'))) return nein(c);
+	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'ursprung');
+	if (r instanceof Response) return r;
+	const { modus } = r.d;
+	if (modus !== 'zusaetzlich' && modus !== 'ersetzen') return c.json({ fehler: 'ungültig' }, 400);
+	const db = c.env.DB;
+	const id = String(r.d.id);
+	const eintrag = crypto.randomUUID();
+	const aktion = modus === 'ersetzen' ? 'ursprung-weitergegeben' : 'ursprung-hinzugefuegt';
+	const gelungen = 'EXISTS (SELECT 1 FROM konto_protokoll WHERE id = ?2)';
+	const [neu] = await db.batch([
+		db
+			.prepare(
+				`UPDATE rollen SET ursprung = 1 WHERE zugang = ?1 AND art = 'admin' AND ursprung = 0
+					AND EXISTS (SELECT 1 FROM zugaenge z WHERE z.id = ?1 AND z.raum = ?2 AND ${GESCHUETZT})
+					AND ${NOCH_URSPRUNG}`
+			)
+			.bind(id, r.z.raum, r.z.id),
+		db.prepare(protokollZeile).bind(eintrag, r.z.raum, id, r.z.id, aktion, Date.now()),
+		...(modus === 'ersetzen'
+			? [
+					db
+						.prepare(`UPDATE rollen SET ursprung = 0 WHERE zugang = ?1 AND ${gelungen}`)
+						.bind(r.z.id, eintrag)
+				]
+			: []),
+		db.prepare(`DELETE FROM passwort_links WHERE zugang = ?1 AND ${gelungen}`).bind(id, eintrag)
+	]);
+	return neu.meta.changes ? c.json({ ok: true }) : nein(c);
+});
+
+/** Die eigene Ursprungs-Rolle abgeben und normaler Admin bleiben: nur, wenn noch einer da ist. */
+leitung.post('/ursprung/abgeben', async (c) => {
+	if (!istUrsprung(c.get('rollen'))) return nein(c);
+	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'ursprung');
+	if (r instanceof Response) return r;
+	const db = c.env.DB;
+	const [weg] = await db.batch([
+		db
+			.prepare(
+				`UPDATE rollen SET ursprung = 0 WHERE zugang = ?1 AND ursprung = 1 AND EXISTS (
+					SELECT 1 FROM rollen a JOIN zugaenge z ON z.id = a.zugang
+					WHERE a.ursprung = 1 AND a.zugang <> ?1 AND z.raum = ?2)`
+			)
+			.bind(r.z.id, r.z.raum),
+		db
+			.prepare(protokollZeile)
+			.bind(crypto.randomUUID(), r.z.raum, r.z.id, r.z.id, 'ursprung-abgegeben', Date.now())
+	]);
+	return weg.meta.changes ? c.json({ ok: true }) : c.json({ fehler: 'letzter-ursprung' }, 409);
+});
+
+const LEITUNGSROLLE = "art IN ('verantwortlich', 'gl', 'minis')";
+/**
+ * Verantwortliche ändern nur, wer schon mitleitet und nicht selbst verantwortlich
+ * ist, und machen niemanden dazu. `?1` Ziel, `?2` neue Rollen, `?3` wer es tut.
+ */
+const DARF_ROLLEN = `(${darfAnfassen('?1', '?3')} OR (${hatRolle('?3', 'verantwortlich')}
+	AND ${hatRolle('?1', 'gl', 'minis')} AND NOT ${hatRolle('?1', 'admin', 'verantwortlich')}
+	AND NOT EXISTS (SELECT 1 FROM json_each(?2) WHERE value ->> '$.art' = 'verantwortlich')))`;
+
+/**
+ * Leitungsrollen eines bestehenden Kontos setzen, nie bei sich selbst. Familien-
+ * und Admin-Rollen bleiben, wie sie sind.
  */
 leitung.post('/rollen', async (c) => {
-	if (!istAdmin(c.get('rollen'))) return nein(c);
+	if (!istVerwaltung(c.get('rollen'))) return nein(c);
 	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'rollen-setzen');
 	if (r instanceof Response) return r;
 	const rollen = leitungsrollenAus(r.d.rollen);
@@ -771,10 +864,10 @@ leitung.post('/rollen', async (c) => {
 	const gruppen = JSON.stringify(rollen.flatMap((x) => x.gruppe || []));
 	const ziel = await db
 		.prepare(
-			`SELECT (SELECT count(*) FROM gruppen WHERE raum = ?2 AND id IN (SELECT value FROM json_each(?4))) AS gruppen
-			FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3`
+			`SELECT (SELECT count(*) FROM gruppen WHERE raum = ?4 AND id IN (SELECT value FROM json_each(?5))) AS gruppen
+			FROM zugaenge WHERE id = ?1 AND raum = ?4 AND testkonto = 0 AND id <> ?3 AND ${DARF_ROLLEN}`
 		)
-		.bind(id, r.z.raum, r.z.id, gruppen)
+		.bind(id, liste, r.z.id, r.z.raum, gruppen)
 		.first<{ gruppen: number }>();
 	if (!ziel || ziel.gruppen !== rollen.filter((x) => x.gruppe).length) return nein(c);
 	const jetzt = Date.now();
@@ -783,26 +876,27 @@ leitung.post('/rollen', async (c) => {
 		db
 			.prepare(
 				`INSERT INTO konto_protokoll (id, raum, zugang, von, aktion, am)
-				SELECT ?4, ?5, ?1, ?3, 'rollen-geaendert', ?6 WHERE ${NOCH_ADMIN} AND EXISTS (
+				SELECT ?4, ?5, ?1, ?3, 'rollen-geaendert', ?6 WHERE ${DARF_ROLLEN} AND EXISTS (
 					SELECT art, gruppe FROM (
 						SELECT art, gruppe FROM rollen WHERE zugang = ?1 AND ${LEITUNGSROLLE}
 						UNION ALL SELECT value ->> '$.art', value ->> '$.gruppe' FROM json_each(?2)
 					) GROUP BY art, gruppe HAVING count(*) = 1)`
 			)
 			.bind(id, liste, r.z.id, crypto.randomUUID(), r.z.raum, jetzt),
-		db
-			.prepare(
-				`DELETE FROM rollen WHERE zugang = ?1 AND ${LEITUNGSROLLE} AND ${NOCH_ADMIN}
-					AND (art, gruppe) NOT IN (SELECT value ->> '$.art', value ->> '$.gruppe' FROM json_each(?2))`
-			)
-			.bind(id, liste, r.z.id),
+		// Erst dazugeben, dann wegnehmen: `DARF_ROLLEN` verlangt, dass die Person noch mitleitet.
 		db
 			.prepare(
 				`INSERT OR IGNORE INTO rollen (zugang, art, gruppe, erstellt)
 				SELECT z.id, e.value ->> '$.art', e.value ->> '$.gruppe', ?4 FROM json_each(?2) e
-				JOIN zugaenge z ON z.id = ?1 WHERE ${NOCH_ADMIN}`
+				JOIN zugaenge z ON z.id = ?1 WHERE ${DARF_ROLLEN}`
 			)
 			.bind(id, liste, r.z.id, jetzt),
+		db
+			.prepare(
+				`DELETE FROM rollen WHERE zugang = ?1 AND ${LEITUNGSROLLE} AND ${DARF_ROLLEN}
+					AND (art, gruppe) NOT IN (SELECT value ->> '$.art', value ->> '$.gruppe' FROM json_each(?2))`
+			)
+			.bind(id, liste, r.z.id),
 		// Einladungen in Gruppen, die jemand nicht mehr leitet, gelten nicht weiter.
 		db
 			.prepare(
@@ -821,7 +915,7 @@ leitung.post('/entfernen', async (c) => {
 	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'konto-loeschen');
 	if (r instanceof Response) return r;
 	const weg = await c.env.DB.prepare(
-		`DELETE FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3 AND ${NOCH_ADMIN}`
+		`DELETE FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3 AND ${darfAnfassen('?1', '?3')}`
 	)
 		.bind(String(r.d.id), r.z.raum, r.z.id)
 		.run();

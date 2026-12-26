@@ -416,7 +416,8 @@ const AKTIONEN = [
 	'passwort-link',
 	'email',
 	'admin-rolle',
-	'rollen-setzen'
+	'rollen-setzen',
+	'ursprung'
 ] as const;
 export type Aktion = (typeof AKTIONEN)[number];
 

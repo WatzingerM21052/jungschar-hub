@@ -48,7 +48,7 @@ try {
 				jetzt
 			),
 		db
-			.prepare("INSERT INTO rollen (zugang, art, erstellt) VALUES (?1, 'admin', ?2)")
+			.prepare("INSERT INTO rollen (zugang, art, erstellt, ursprung) VALUES (?1, 'admin', ?2, 1)")
 			.bind(id, jetzt)
 	]);
 	console.log('Testkonto ist lokal angelegt.');

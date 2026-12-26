@@ -8,6 +8,8 @@ import type { D1Database } from '@cloudflare/workers-types';
 export type RollenArt = 'admin' | 'verantwortlich' | 'gl' | 'minis' | 'eltern' | 'jugend';
 /** `gruppe` leer: gilt für alle Gruppen. */
 export type Rolle = { art: RollenArt; gruppe: string };
+/** Rollen eines Kontos. `ursprung` steht nur bei der Admin-Rolle (Entscheidung 0021). */
+export type EigeneRolle = Rolle & { ursprung?: number };
 
 const LEITUNG: readonly RollenArt[] = ['admin', 'verantwortlich', 'gl', 'minis'];
 /** Diese Rollen gelten immer für genau eine Gruppe. */
@@ -32,11 +34,11 @@ export function leitungsrollenAus(x: unknown): Rolle[] | null {
 	return [...je.values()];
 }
 
-export async function rollenVon(db: D1Database, zugang: string): Promise<Rolle[]> {
+export async function rollenVon(db: D1Database, zugang: string): Promise<EigeneRolle[]> {
 	const r = await db
-		.prepare('SELECT art, gruppe FROM rollen WHERE zugang = ?1 ORDER BY art, gruppe')
+		.prepare('SELECT art, gruppe, ursprung FROM rollen WHERE zugang = ?1 ORDER BY art, gruppe')
 		.bind(zugang)
-		.all<Rolle>();
+		.all<EigeneRolle>();
 	return r.results;
 }
 export const istLeitung = (rollen: readonly Rolle[]): boolean =>
@@ -48,6 +50,9 @@ const hat = (rollen: readonly Rolle[], ...arten: RollenArt[]): boolean =>
 export const istVerwaltung = (rollen: readonly Rolle[]): boolean =>
 	hat(rollen, 'admin', 'verantwortlich');
 export const istAdmin = (rollen: readonly Rolle[]): boolean => hat(rollen, 'admin');
+/** Gibt und nimmt Admin-Rechte und kann selbst nie entmachtet werden (Entscheidung 0021). */
+export const istUrsprung = (rollen: readonly EigeneRolle[]): boolean =>
+	rollen.some((r) => r.art === 'admin' && !!r.ursprung);
 /** Familien einladen und Anfragen bestätigen: in allen Gruppen oder nur in der eigenen. */
 export const darfGruppe = (rollen: readonly Rolle[], gruppe: string): boolean =>
 	istVerwaltung(rollen) || rollen.some((r) => r.art === 'gl' && r.gruppe === gruppe);

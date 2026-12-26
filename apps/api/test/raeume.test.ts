@@ -58,7 +58,7 @@ function geraet() {
 type Ruf = ReturnType<typeof geraet>;
 const staerken = () => db.prepare('UPDATE sitzungen SET stark = 1').run();
 
-/** Konto direkt in der Datenbank, stark eingeloggt. */
+/** Konto direkt in der Datenbank, stark eingeloggt. `ursprung` ist ein Admin mit Ursprungs-Rolle. */
 async function konto(raum: string, name: string, rolle: string | null) {
 	const pfeffer = (await pfefferAus(env.PFEFFER!))!;
 	const id = crypto.randomUUID();
@@ -73,8 +73,13 @@ async function konto(raum: string, name: string, rolle: string | null) {
 		.run();
 	if (rolle)
 		await db
-			.prepare('INSERT INTO rollen (zugang, art, erstellt) VALUES (?1, ?2, ?3)')
-			.bind(id, rolle, Date.now())
+			.prepare('INSERT INTO rollen (zugang, art, erstellt, ursprung) VALUES (?1, ?2, ?3, ?4)')
+			.bind(
+				id,
+				rolle === 'ursprung' ? 'admin' : rolle,
+				Date.now(),
+				rolle === 'ursprung' ? 1 : 0
+			)
 			.run();
 	const ruf = geraet();
 	expect((await ruf('/api/konto/einloggen', { email, schluessel: b64(1) })).status).toBe(200);
@@ -84,7 +89,7 @@ async function konto(raum: string, name: string, rolle: string | null) {
 
 /** Ein Raum mit Admin, einfachem Konto, Gruppe, Kind, Anfrage und Einladungen. */
 async function raumMit(raum: string) {
-	const admin = await konto(raum, `admin-${raum}`, 'admin');
+	const admin = await konto(raum, `admin-${raum}`, 'ursprung');
 	const gast = await konto(raum, `gast-${raum}`, null);
 	const gruppe = (
 		await admin.ruf('/api/kinder/gruppe/speichern', {
@@ -243,7 +248,7 @@ describe('Admin-Rechte', () => {
 			.join();
 
 	it('gibt es nur für abgesicherte Leitung, mit eigener Bestätigung und mit Protokoll', async () => {
-		const a = await konto('betrieb', 'anna', 'admin');
+		const a = await konto('betrieb', 'anna', 'ursprung');
 		const b = await konto('betrieb', 'bert', 'verantwortlich');
 		const gast = await konto('betrieb', 'gast', null);
 		await passkey(gast.id);
@@ -271,7 +276,7 @@ describe('Admin-Rechte', () => {
 	});
 
 	it('ohne Adminrechte gelten die eigenen Passwort-Links und Leitungs-Einladungen nicht mehr', async () => {
-		const a = await konto('betrieb', 'anna', 'admin');
+		const a = await konto('betrieb', 'anna', 'ursprung');
 		const b = await konto('betrieb', 'bert', 'admin');
 		const gast = await konto('betrieb', 'gast', null);
 		const ausstellen = async (wer: typeof a) => ({
@@ -293,22 +298,25 @@ describe('Admin-Rechte', () => {
 		expect(await gilt(vonAnna)).toEqual([200, 200]);
 	});
 
-	it('zwei Admins können einander nicht gleichzeitig entfernen', async () => {
+	it('ein Ursprungs-Admin gewinnt gegen einen Admin, der ihn gleichzeitig entfernen will', async () => {
 		for (const art of ['admin', 'entfernen'] as const) {
 			await db.prepare('DELETE FROM zugaenge').run();
-			const a = await konto('betrieb', 'anna', 'admin');
+			const a = await konto('betrieb', 'anna', 'ursprung');
 			const b = await konto('betrieb', 'bert', 'admin');
 			const r = await Promise.all([
 				a.ruf(`/api/leitung/${art}`, { id: b.id, an: false, schluessel }),
 				b.ruf(`/api/leitung/${art}`, { id: a.id, an: false, schluessel })
 			]);
-			expect(r.filter((x) => x.status === 200).length, art).toBe(1);
-			expect((await admins()).split(',').length, art).toBe(1);
+			expect(
+				r.map((x) => x.status === 200),
+				art
+			).toEqual([true, false]);
+			expect(await admins(), art).toBe('anna');
 		}
 	});
 
 	it('Admin-Rechte, Passwort-Link und Löschen wirken nie im anderen Bereich', async () => {
-		const a = await konto('testdaten', 'anna', 'admin');
+		const a = await konto('testdaten', 'anna', 'ursprung');
 		const b = await konto('betrieb', 'bert', 'verantwortlich');
 		const chef = await konto('betrieb', 'chef', 'admin');
 		await passkey(b.id);
@@ -321,6 +329,123 @@ describe('Admin-Rechte', () => {
 		] as const)
 			expect((await a.ruf(`/api/leitung/${pfad}`, { id, an, schluessel })).status, pfad).toBe(403);
 		expect(await abbild()).toBe(vorher);
+	});
+});
+
+describe('Ursprungs-Admin', () => {
+	const schluessel = b64(1);
+	const schuetzen = (id: string) =>
+		db
+			.prepare(
+				"INSERT INTO passkeys (id, zugang, schluessel, zaehler, wege, name, erstellt) VALUES (?1, ?1, '', 0, '[]', '', 0)"
+			)
+			.bind(id)
+			.run();
+	const arten = async (id: string) =>
+		(
+			await db
+				.prepare('SELECT art, ursprung FROM rollen WHERE zugang = ?1 ORDER BY art')
+				.bind(id)
+				.all<{ art: string; ursprung: number }>()
+		).results.map((x) => (x.ursprung ? 'ursprung' : x.art));
+	const letzte = () =>
+		db
+			.prepare("SELECT aktion FROM konto_protokoll WHERE aktion LIKE 'ursprung%'")
+			.first<string>('aktion');
+	type K = Awaited<ReturnType<typeof konto>>;
+	const geben = (wer: K, id: string, modus: string, mehr = {}) =>
+		wer.ruf('/api/leitung/ursprung', { id, modus, schluessel, ...mehr });
+	const abgeben = (wer: K) => wer.ruf('/api/leitung/ursprung/abgeben', { schluessel });
+
+	it('ein normaler Admin kommt weder an ihn noch an andere Admins heran', async () => {
+		const chef = await konto('betrieb', 'chef', 'ursprung');
+		const zwei = await konto('betrieb', 'zwei', 'ursprung');
+		const a = await konto('betrieb', 'anna', 'admin');
+		const b = await konto('betrieb', 'bert', 'admin');
+		const v = await konto('betrieb', 'vera', 'verantwortlich');
+		await schuetzen(v.id);
+		await schuetzen(b.id);
+		const vorher = await abbild();
+		const wege = (id: string) =>
+			[
+				['admin', { id, an: false }],
+				['entfernen', { id }],
+				['passwort-link', { id }],
+				['rollen', { id, rollen: [{ art: 'gl', gruppe: '' }] }],
+				['rollen', { id, rollen: [{ art: 'minis', gruppe: '' }] }],
+				['ursprung', { id, modus: 'ersetzen' }]
+			] as const;
+		for (const ziel of [chef, zwei, b])
+			for (const [pfad, d] of wege(ziel.id))
+				expect(
+					(await a.ruf(`/api/leitung/${pfad}`, { ...d, schluessel })).status,
+					pfad
+				).toBeGreaterThanOrEqual(400);
+		expect((await a.ruf('/api/leitung/admin', { id: v.id, an: true, schluessel })).status).toBe(403);
+		expect((await abgeben(a)).status).toBe(403);
+		// Auch ein zweiter Ursprungs-Admin nimmt dem ersten nichts.
+		for (const [pfad, d] of wege(chef.id))
+			expect(
+				(await zwei.ruf(`/api/leitung/${pfad}`, { ...d, schluessel })).status,
+				pfad
+			).toBeGreaterThanOrEqual(400);
+		expect(await abbild()).toBe(vorher);
+		expect(await db.prepare('SELECT count(*) AS n FROM konto_protokoll').first('n')).toBe(0);
+	}, 40_000);
+
+	it('nimmt einem Admin die Rechte: Er bleibt verantwortlich, offene Links gelten nicht mehr', async () => {
+		const chef = await konto('betrieb', 'chef', 'ursprung');
+		const a = await konto('betrieb', 'anna', 'admin');
+		expect((await chef.ruf('/api/leitung/passwort-link', { id: a.id, schluessel })).status).toBe(200);
+		expect(
+			(await chef.ruf('/api/leitung/admin', { id: a.id, an: false, schluessel })).status
+		).toBe(200);
+		expect(await arten(a.id)).toEqual(['verantwortlich']);
+		expect(await db.prepare('SELECT count(*) AS n FROM passwort_links').first('n')).toBe(0);
+	});
+
+	it('gibt die Rolle zusätzlich oder als Ersatz weiter, nur an abgesicherte Admins', async () => {
+		const chef = await konto('betrieb', 'chef', 'ursprung');
+		const a = await konto('betrieb', 'anna', 'admin');
+		const v = await konto('betrieb', 'vera', 'verantwortlich');
+		const fremd = await konto('testdaten', 'fremd', 'admin');
+		for (const x of [v, fremd]) await schuetzen(x.id);
+		expect((await geben(chef, a.id, 'zusaetzlich')).status).toBe(403);
+		await schuetzen(a.id);
+		for (const r of [
+			await geben(chef, a.id, 'zusaetzlich', { schluessel: b64(2) }),
+			await geben(chef, a.id, 'irgendwie'),
+			await geben(chef, v.id, 'ersetzen'),
+			await geben(chef, fremd.id, 'ersetzen'),
+			await geben(chef, chef.id, 'ersetzen')
+		])
+			expect(r.status).toBeGreaterThanOrEqual(400);
+		expect([await arten(chef.id), await arten(a.id)]).toEqual([['ursprung'], ['admin']]);
+
+		await chef.ruf('/api/leitung/passwort-link', { id: a.id, schluessel });
+		expect((await geben(chef, a.id, 'zusaetzlich')).status).toBe(200);
+		expect(await letzte()).toBe('ursprung-hinzugefuegt');
+		expect([await arten(chef.id), await arten(a.id)]).toEqual([['ursprung'], ['ursprung']]);
+		expect(await db.prepare('SELECT count(*) AS n FROM passwort_links').first('n')).toBe(0);
+		// Wer es schon ist, nimmt sie dem anderen auch über „ersetzen“ nicht ab.
+		expect((await geben(chef, a.id, 'ersetzen')).status).toBe(403);
+		expect(await arten(chef.id)).toEqual(['ursprung']);
+
+		await db.prepare('UPDATE rollen SET ursprung = 0 WHERE zugang = ?1').bind(a.id).run();
+		await db.prepare('DELETE FROM konto_protokoll').run();
+		expect((await geben(chef, a.id, 'ersetzen')).status).toBe(200);
+		expect(await letzte()).toBe('ursprung-weitergegeben');
+		expect([await arten(chef.id), await arten(a.id)]).toEqual([['admin'], ['ursprung']]);
+	}, 40_000);
+
+	it('abgeben geht nur, solange einer im selben Raum bleibt, auch gleichzeitig', async () => {
+		const a = await konto('betrieb', 'anna', 'ursprung');
+		await konto('testdaten', 'fremd', 'ursprung');
+		expect(await abgeben(a)).toEqual({ status: 409, d: { fehler: 'letzter-ursprung' } });
+		const b = await konto('betrieb', 'bert', 'ursprung');
+		const r = await Promise.all([abgeben(a), abgeben(b)]);
+		expect(r.map((x) => x.status).sort()).toEqual([200, 409]);
+		expect([...(await arten(a.id)), ...(await arten(b.id))].sort()).toEqual(['admin', 'ursprung']);
 	});
 });
 
@@ -387,6 +512,8 @@ describe('Rollen bestehender Konten', () => {
 		const v = [{ art: 'verantwortlich', gruppe: '' }];
 		for (const r of [
 			await setzen(chef, gast.id, v),
+			await setzen(chef, gast.id, [{ art: 'minis', gruppe: '' }]),
+			await setzen(chef, admin.id, []),
 			await setzen(gast, gast.id, v),
 			await setzen(admin, admin.id, v),
 			await setzen(admin, fremd.gast.id, v),
@@ -402,4 +529,35 @@ describe('Rollen bestehender Konten', () => {
 		expect(await abbild()).toBe(vorher);
 		expect(await protokoll()).toBe(0);
 	});
+
+	it('Verantwortliche ändern nur Gruppenleitung und Minis, und sehen nur, wer mitleitet', async () => {
+		const { admin, gast, gruppe } = await raumMit('betrieb');
+		const chef = await konto('betrieb', 'vera', 'verantwortlich');
+		const zweite = await konto('betrieb', 'vroni', 'verantwortlich');
+		const gl = await konto('betrieb', 'gerda', 'minis');
+		await db
+			.prepare("INSERT INTO rollen (zugang, art, gruppe, erstellt) VALUES (?1, 'eltern', ?2, 1)")
+			.bind(gl.id, gruppe)
+			.run();
+		expect((await setzen(chef, gl.id, [{ art: 'gl', gruppe }])).status).toBe(200);
+		expect(await rollenVon(gl.id)).toEqual([`eltern:${gruppe}`, `gl:${gruppe}`]);
+		for (const [id, rollen] of [
+			[gl.id, [{ art: 'verantwortlich', gruppe: '' }]],
+			[zweite.id, []],
+			[admin.id, []]
+		] as const)
+			expect((await setzen(chef, id, rollen)).status).toBe(403);
+		const sicht = (await chef.ruf('/api/leitung')).d;
+		expect(sicht).toMatchObject({ admin: false, verwaltet: true, ursprung: false });
+		type Zeile = { id: string; email: string; rollen: { art: string }[]; ursprung: boolean };
+		const konten = sicht.konten as Zeile[];
+		expect(konten.some((k) => k.id === gast.id)).toBe(false);
+		expect(konten.every((k) => k.email === '')).toBe(true);
+		expect(konten.find((k) => k.id === gl.id)!.rollen.map((x) => x.art)).toEqual(['gl']);
+		expect(konten.find((k) => k.id === admin.id)!.ursprung).toBe(true);
+		expect((await gl.ruf('/api/leitung')).d.konten).toEqual([]);
+		// Ganz aus der Leitung nehmen geht, zurückholen dann nur noch der Admin.
+		expect((await setzen(chef, gl.id, [])).status).toBe(200);
+		expect((await setzen(chef, gl.id, [{ art: 'gl', gruppe }])).status).toBe(403);
+	}, 40_000);
 });

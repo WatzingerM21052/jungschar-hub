@@ -100,7 +100,7 @@ einrichtung.post('/anlegen', async (c) => {
 				),
 			db
 				.prepare(
-					"INSERT INTO rollen (zugang, art, erstellt) SELECT id, 'admin', ?2 FROM zugaenge WHERE id = ?1"
+					"INSERT INTO rollen (zugang, art, erstellt, ursprung) SELECT id, 'admin', ?2, 1 FROM zugaenge WHERE id = ?1"
 				)
 				.bind(id, jetzt),
 			// Auch ältere Links: Ab jetzt braucht sie niemand mehr.
