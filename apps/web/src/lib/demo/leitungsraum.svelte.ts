@@ -14,6 +14,7 @@ import type { Verwaltungsgruppe } from '../verwaltung/modell';
 import { kinderAmServer } from '../echt/anmelden.svelte';
 import { routeOffen } from '../echt/offen.svelte';
 import { geraet } from '../testraum/art';
+import { angemeldetZahl } from './aktionAnmeldungen.svelte';
 import { alleAktionen } from './aktionenJetzt.svelte';
 import { elternAufgabenDerLeitung, type AufgabenBereich } from './aufgabenJetzt.svelte';
 import { ich, kinderDerGruppe, sichtbareGruppen } from './auswahl.svelte';
@@ -84,7 +85,7 @@ export function offeneAktionen(heute: string): { id: string; titel: string; ange
 	return alleAktionen()
 		.filter((a) => a.anmeldeschluss >= heute)
 		.sort((a, b) => a.anmeldeschluss.localeCompare(b.anmeldeschluss))
-		.map(({ id, titel, angemeldet }) => ({ id, titel, angemeldet }));
+		.map((a) => ({ id: a.id, titel: a.titel, angemeldet: angemeldetZahl(a) }));
 }
 
 export type LagerStand = {

@@ -7,14 +7,16 @@ import { elternKontoVon } from '../verwaltung/doppelrolle';
 import { istEigenesKind } from '../verwaltung/rechte';
 import type { Kind } from '../verwaltung/modell';
 import { tagSchluessel } from '../kalender';
+import { serverZahl } from '../echt/aktionen.svelte';
 import { geraet } from '../testraum/art';
 import { anmeldeStatus, type AnmeldeStatus } from './aktionen';
 import { aktionVon } from './aktionenJetzt.svelte';
 import { allergeneFuerAnmeldung, ernaehrungFuerAnmeldung, type Anmeldung } from './anmeldungen';
 import { demo, demoJetzt, gruppenNameAufloesen, protokollieren } from './zustand.svelte';
 
-/** Teilnehmende einer Aktion mit den Änderungen aus der App. */
+/** Teilnehmende einer Aktion: vom Server, in der Testversion mit den Änderungen aus der App. */
 export function angemeldetZahl(aktion: { id: string; angemeldet: number }): number {
+	if (geraet.echt) return serverZahl(aktion.id);
 	const an = demo.aktionAnmeldungen.filter((a) => a.aktionId === aktion.id).length;
 	const ab = demo.aktionAbmeldungen.filter((a) => a.aktionId === aktion.id).length;
 	return Math.max(0, aktion.angemeldet + an - ab);
@@ -55,7 +57,7 @@ function eigenesKindFuerAktion(kind: Kind): boolean {
  * eigene Kinder. `false`, wenn nicht erlaubt oder schon angemeldet.
  */
 export function aktionAnmelden(aktionId: string, kindId: string): boolean {
-	// Echte Anmeldungen bekommen eine eigene Tabelle: Kinder stehen nie in Terminen oder Inhalten.
+	// Echte Kinder stehen nie in Terminen oder Inhalten, sondern nur am Server (Entscheidung 0016).
 	if (geraet.echt) return false;
 	const kind = demo.kinder.find((k) => k.id === kindId);
 	if (!kind || !eigenesKindFuerAktion(kind) || aktionGeschlossen(aktionId)) return false;

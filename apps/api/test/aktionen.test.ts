@@ -131,6 +131,7 @@ describe('Anmelden', () => {
 		const m = (await mutter.ruf('')).d;
 		expect(m.aktionen).toMatchObject([{ id: 'lager', titel: 'Lager', angemeldet: 1 }]);
 		expect(m.meine).toEqual([{ aktion: 'lager', kind: 'lena', wartet: false }]);
+		expect(m.kinder).toEqual([{ id: 'lena', vorname: 'lena', selbst: false }]);
 		const a = await andere.ruf('');
 		expect(a.d.aktionen[0].angemeldet).toBe(1);
 		expect(JSON.stringify(a.d)).not.toContain('lena');
@@ -248,7 +249,7 @@ describe('Wer sieht was?', () => {
 	it('ohne Bestätigung keine Aktionen, ohne Login gar nichts', async () => {
 		await aktion();
 		const neu = await person('neu');
-		expect((await neu.ruf('')).d).toEqual({ aktionen: [], meine: [] });
+		expect((await neu.ruf('')).d).toEqual({ aktionen: [], meine: [], kinder: [] });
 		expect((await app.request(`${B}/api/aktionen`, {}, env)).status).toBe(401);
 	});
 

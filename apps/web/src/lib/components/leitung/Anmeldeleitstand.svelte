@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
+	import AnmeldeListe from '#lib/components/aktionen/AnmeldeListe.svelte';
+	import { geraet } from '#lib/testraum/art.ts';
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
@@ -369,16 +371,21 @@
 						: 'Anmeldung bis'}
 					{schlussText(aktion)}
 				</p>
-				<button type="button" class="zweit drucken" onclick={() => (druckenOffen = true)}
-					><Icon name="printer" groesse={16} />Liste drucken</button
-				>
+				{#if !geraet.echt}
+					<button type="button" class="zweit drucken" onclick={() => (druckenOffen = true)}
+						><Icon name="printer" groesse={16} />Liste drucken</button
+					>
+				{/if}
 				<a class="familien" href={resolve('/aktionen/[id]', { id: aktion.id })}
 					>Seite für Familien ansehen <Icon name="chevron-right" groesse="1em" /></a
 				>
 			</div>
 		</section>
 
-		{#if form === 'leitstand'}<div class="reiter">
+		{#if geraet.echt}
+			<!-- Nur die Liste vom Server: Küche und Druck rechnen noch mit erfundenen Angaben. -->
+			{#key aktionId}<AnmeldeListe {aktion} />{/key}
+		{:else if form === 'leitstand'}<div class="reiter">
 				<Umschalter
 					bezeichnung="Ansicht"
 					optionen={[
@@ -389,205 +396,206 @@
 				/>
 			</div>{/if}
 
-		<div class="spalten">
-			{#if form !== 'leitstand' || reiter === 'liste'}
-				<section class="feld-karte" aria-labelledby="liste-titel">
-					<h2 class="abschnitt" id="liste-titel">Anmeldeliste ({liste.length})</h2>
-					<div class="filter">
-						{#if liste.length > 0}
-							<div class="suche liste-suche">
-								<label class="unsichtbar" for="a-suche">Anmeldeliste durchsuchen</label>
-								<Icon name="search" groesse={18} />
-								<input
-									id="a-suche"
-									type="search"
-									placeholder="Name oder Gruppe"
-									autocomplete="off"
-									bind:value={suche}
-								/>
-							</div>
-						{/if}
-						<div class="chips" role="group" aria-label="Platz">
-							{#each [{ id: 'alle', text: `Alle ${liste.length}` }, { id: 'angemeldet', text: `Fix ${zahl('angemeldet')}` }, { id: 'warteliste', text: `Warteliste ${zahl('warteliste')}` }] as c (c.id)}
-								<button
-									type="button"
-									class="chip"
-									aria-pressed={platzFilter === c.id}
-									onclick={() => (platzFilter = c.id as 'alle' | PlatzStatus)}>{c.text}</button
-								>
-							{/each}
-						</div>
-						{#if gruppen.length > 1}
-							<div class="gruppe-wahl">
-								<Klappwahl
-									aria-label="Gruppe"
-									wert={gruppeFilter}
-									icon="users"
-									an={gruppeFilter !== ''}
-									optionen={[
-										{ wert: '', text: 'Alle Gruppen' },
-										...gruppen.map((g) => ({ wert: g as string, text: gruppenMarke(g) }))
-									]}
-									onwahl={(w) => (gruppeFilter = w as typeof gruppeFilter)}
-								/>
-							</div>
-						{/if}
-						{#if liste.length > 1}
-							<div class="gruppe-wahl">
-								<Klappwahl
-									aria-label="Sortieren"
-									wert={sortierung}
-									icon="arrow-up-down"
-									optionen={[
-										{ wert: 'anmeldung', text: 'Nach Anmeldung' },
-										{ wert: 'gruppe', text: 'Nach Gruppe' },
-										{ wert: 'name', text: 'Nach Name' }
-									]}
-									onwahl={(w) => (sortierung = w as typeof sortierung)}
-								/>
-							</div>
-						{/if}
-					</div>
-					<p class="unsichtbar" aria-live="polite">
-						{#if suche.trim() || platzFilter !== 'alle' || gruppeFilter}{treffer.length} von {liste.length}
-							Anmeldungen{/if}
-					</p>
-					{#if treffer.length === 0}
-						<p class="leise keine">
-							{suche.trim() ? `Niemand passt zu „${suche.trim()}“.` : 'Niemand passt zum Filter.'}
-						</p>
-					{:else}
-						{#if form === 'tagesblatt'}
-							<div class="kopfzeile" aria-hidden="true">
-								<span>Name</span><span>Gruppe</span><span>Platz</span>
-							</div>
-						{/if}
-						<ul class="liste">
-							{#each zeilen as k (k.id)}
-								<li>
+		{#if !geraet.echt}<div class="spalten">
+				{#if form !== 'leitstand' || reiter === 'liste'}
+					<section class="feld-karte" aria-labelledby="liste-titel">
+						<h2 class="abschnitt" id="liste-titel">Anmeldeliste ({liste.length})</h2>
+						<div class="filter">
+							{#if liste.length > 0}
+								<div class="suche liste-suche">
+									<label class="unsichtbar" for="a-suche">Anmeldeliste durchsuchen</label>
+									<Icon name="search" groesse={18} />
+									<input
+										id="a-suche"
+										type="search"
+										placeholder="Name oder Gruppe"
+										autocomplete="off"
+										bind:value={suche}
+									/>
+								</div>
+							{/if}
+							<div class="chips" role="group" aria-label="Platz">
+								{#each [{ id: 'alle', text: `Alle ${liste.length}` }, { id: 'angemeldet', text: `Fix ${zahl('angemeldet')}` }, { id: 'warteliste', text: `Warteliste ${zahl('warteliste')}` }] as c (c.id)}
 									<button
 										type="button"
-										class="zeile"
-										id="anmeldung-{k.id}"
-										aria-haspopup="dialog"
-										onclick={() => (offenId = k.id)}
+										class="chip"
+										aria-pressed={platzFilter === c.id}
+										onclick={() => (platzFilter = c.id as 'alle' | PlatzStatus)}>{c.text}</button
 									>
-										<span class={['platz', k.status]} title={platzText[k.status]}>
-											<Icon
-												name={k.status === 'angemeldet' ? 'circle-check' : 'clock'}
-												groesse={18}
-											/>
-										</span>
-										<span class="name">{namen.get(k.id)}</span>
-										<span class="marke">{gruppenMarke(k.gruppe)}</span>
-										<span class={['platz-text', k.status]} aria-hidden="true"
-											>{k.status === 'angemeldet' ? 'fix' : 'Warteliste'}</span
-										>
-										<span class="unsichtbar">, {platzText[k.status]}, Details öffnen</span>
-										<span class="pfeil" aria-hidden="true"
-											><Icon name="chevron-right" groesse={18} /></span
-										>
-									</button>
-								</li>
-							{/each}
-						</ul>
-						{#if treffer.length > ZEILEN_JE_SEITE}
-							<Blaettern
-								seite={listeSeite}
-								proSeite={ZEILEN_JE_SEITE}
-								gesamt={treffer.length}
-								was="Anmeldungen"
-								onseite={(n) => (listeSeite = n)}
-							/>
-						{/if}
-					{/if}
-					<div class="fuss">
-						<GesperrtKnopf grund="PDF-Export kommt mit dem Echtbetrieb"
-							>Als PDF exportieren</GesperrtKnopf
-						>
-					</div>
-				</section>
-			{/if}
-			{#if form !== 'leitstand' || reiter === 'kueche'}
-				<section class="feld-karte kueche" aria-labelledby="kueche-titel">
-					{#if form === 'tagesblatt'}<span class="klebe" aria-hidden="true"></span>{/if}
-					<h2 class="abschnitt" id="kueche-titel">
-						{form === 'leitstand'
-							? 'Küchenübersicht'
-							: form === 'buehne'
-								? 'Küchenzettel'
-								: `Für ${liste.length} ${liste.length === 1 ? 'Kind' : 'Kinder'} kochen`}
-					</h2>
-					<h3>Ernährung</h3>
-					<ul class="kacheln">
-						<li><strong>{ernaehrung.alles}</strong>isst alles</li>
-						<li class="gruen"><strong>{ernaehrung.vegetarisch}</strong>vegetarisch</li>
-						<li class="gruen"><strong>{ernaehrung.vegan}</strong>vegan</li>
-					</ul>
-
-					<div class="titelzeile">
-						<h3>Allergien und Unverträglichkeiten</h3>
-						<!-- Design-Runde B2 (L-35): statt Infokasten am Ende, ohne „LMIV“. -->
-						<Erklaerung begriff="allergenCodes" label="Allergen-Codes">
-							<dl class="codes">
-								{#each allergene as a (a.id)}
-									<div>
-										<dt>{a.id}</dt>
-										<dd>{a.name}</dd>
-									</div>
 								{/each}
-							</dl>
-						</Erklaerung>
-					</div>
-					{#if allergieZeilen.length === 0}
-						<p class="leise">Keine Allergien angegeben.</p>
-					{:else if form === 'buehne'}
-						<ul class="allergen-kacheln">
-							{#each allergieZeilen as z (z.id)}
-								<li>
-									<span class="code">{z.id}</span><span>{z.name}</span><strong>{z.anzahl}</strong>
-								</li>
-							{/each}
-						</ul>
-					{:else if form === 'tagesblatt'}
-						<p class="achtung">
-							<strong class="etikett">Achtung bei</strong>
-							{#each allergieZeilen as z, i (z.id)}{i ? ' · ' : ''}{z.name} <b>{z.anzahl}</b>{/each}
-						</p>
-					{:else}
-						<table>
-							<caption class="unsichtbar">Allergene mit Anzahl der Kinder</caption>
-							<thead>
-								<tr>
-									<th scope="col">Allergen</th>
-									<th scope="col" class="zahl">Kinder</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each allergieZeilen as z (z.id)}
-									<tr>
-										<td><span class="code">{z.id}</span> {z.name}</td>
-										<td class="zahl">{z.anzahl}</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					{/if}
-					<p class="leise">{ohne} Kinder ohne Allergien.</p>
-
-					{#if allergieZeilen.length > 0}
-						<div class="fuss">
-							<button type="button" class="zweit" aria-haspopup="dialog" onclick={namenZeigen}
-								><Icon name="lock" groesse={16} />Namen für die Küche zeigen</button
-							>
-							<p class="leise klein">
-								Nur bei Bedarf, z. B. beim Ausgeben des Essens. Wird festgehalten.
-							</p>
+							</div>
+							{#if gruppen.length > 1}
+								<div class="gruppe-wahl">
+									<Klappwahl
+										aria-label="Gruppe"
+										wert={gruppeFilter}
+										icon="users"
+										an={gruppeFilter !== ''}
+										optionen={[
+											{ wert: '', text: 'Alle Gruppen' },
+											...gruppen.map((g) => ({ wert: g as string, text: gruppenMarke(g) }))
+										]}
+										onwahl={(w) => (gruppeFilter = w as typeof gruppeFilter)}
+									/>
+								</div>
+							{/if}
+							{#if liste.length > 1}
+								<div class="gruppe-wahl">
+									<Klappwahl
+										aria-label="Sortieren"
+										wert={sortierung}
+										icon="arrow-up-down"
+										optionen={[
+											{ wert: 'anmeldung', text: 'Nach Anmeldung' },
+											{ wert: 'gruppe', text: 'Nach Gruppe' },
+											{ wert: 'name', text: 'Nach Name' }
+										]}
+										onwahl={(w) => (sortierung = w as typeof sortierung)}
+									/>
+								</div>
+							{/if}
 						</div>
-					{/if}
-				</section>
-			{/if}
-		</div>
+						<p class="unsichtbar" aria-live="polite">
+							{#if suche.trim() || platzFilter !== 'alle' || gruppeFilter}{treffer.length} von {liste.length}
+								Anmeldungen{/if}
+						</p>
+						{#if treffer.length === 0}
+							<p class="leise keine">
+								{suche.trim() ? `Niemand passt zu „${suche.trim()}“.` : 'Niemand passt zum Filter.'}
+							</p>
+						{:else}
+							{#if form === 'tagesblatt'}
+								<div class="kopfzeile" aria-hidden="true">
+									<span>Name</span><span>Gruppe</span><span>Platz</span>
+								</div>
+							{/if}
+							<ul class="liste">
+								{#each zeilen as k (k.id)}
+									<li>
+										<button
+											type="button"
+											class="zeile"
+											id="anmeldung-{k.id}"
+											aria-haspopup="dialog"
+											onclick={() => (offenId = k.id)}
+										>
+											<span class={['platz', k.status]} title={platzText[k.status]}>
+												<Icon
+													name={k.status === 'angemeldet' ? 'circle-check' : 'clock'}
+													groesse={18}
+												/>
+											</span>
+											<span class="name">{namen.get(k.id)}</span>
+											<span class="marke">{gruppenMarke(k.gruppe)}</span>
+											<span class={['platz-text', k.status]} aria-hidden="true"
+												>{k.status === 'angemeldet' ? 'fix' : 'Warteliste'}</span
+											>
+											<span class="unsichtbar">, {platzText[k.status]}, Details öffnen</span>
+											<span class="pfeil" aria-hidden="true"
+												><Icon name="chevron-right" groesse={18} /></span
+											>
+										</button>
+									</li>
+								{/each}
+							</ul>
+							{#if treffer.length > ZEILEN_JE_SEITE}
+								<Blaettern
+									seite={listeSeite}
+									proSeite={ZEILEN_JE_SEITE}
+									gesamt={treffer.length}
+									was="Anmeldungen"
+									onseite={(n) => (listeSeite = n)}
+								/>
+							{/if}
+						{/if}
+						<div class="fuss">
+							<GesperrtKnopf grund="PDF-Export kommt mit dem Echtbetrieb"
+								>Als PDF exportieren</GesperrtKnopf
+							>
+						</div>
+					</section>
+				{/if}
+				{#if form !== 'leitstand' || reiter === 'kueche'}
+					<section class="feld-karte kueche" aria-labelledby="kueche-titel">
+						{#if form === 'tagesblatt'}<span class="klebe" aria-hidden="true"></span>{/if}
+						<h2 class="abschnitt" id="kueche-titel">
+							{form === 'leitstand'
+								? 'Küchenübersicht'
+								: form === 'buehne'
+									? 'Küchenzettel'
+									: `Für ${liste.length} ${liste.length === 1 ? 'Kind' : 'Kinder'} kochen`}
+						</h2>
+						<h3>Ernährung</h3>
+						<ul class="kacheln">
+							<li><strong>{ernaehrung.alles}</strong>isst alles</li>
+							<li class="gruen"><strong>{ernaehrung.vegetarisch}</strong>vegetarisch</li>
+							<li class="gruen"><strong>{ernaehrung.vegan}</strong>vegan</li>
+						</ul>
+
+						<div class="titelzeile">
+							<h3>Allergien und Unverträglichkeiten</h3>
+							<!-- Design-Runde B2 (L-35): statt Infokasten am Ende, ohne „LMIV“. -->
+							<Erklaerung begriff="allergenCodes" label="Allergen-Codes">
+								<dl class="codes">
+									{#each allergene as a (a.id)}
+										<div>
+											<dt>{a.id}</dt>
+											<dd>{a.name}</dd>
+										</div>
+									{/each}
+								</dl>
+							</Erklaerung>
+						</div>
+						{#if allergieZeilen.length === 0}
+							<p class="leise">Keine Allergien angegeben.</p>
+						{:else if form === 'buehne'}
+							<ul class="allergen-kacheln">
+								{#each allergieZeilen as z (z.id)}
+									<li>
+										<span class="code">{z.id}</span><span>{z.name}</span><strong>{z.anzahl}</strong>
+									</li>
+								{/each}
+							</ul>
+						{:else if form === 'tagesblatt'}
+							<p class="achtung">
+								<strong class="etikett">Achtung bei</strong>
+								{#each allergieZeilen as z, i (z.id)}{i ? ' · ' : ''}{z.name}
+									<b>{z.anzahl}</b>{/each}
+							</p>
+						{:else}
+							<table>
+								<caption class="unsichtbar">Allergene mit Anzahl der Kinder</caption>
+								<thead>
+									<tr>
+										<th scope="col">Allergen</th>
+										<th scope="col" class="zahl">Kinder</th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each allergieZeilen as z (z.id)}
+										<tr>
+											<td><span class="code">{z.id}</span> {z.name}</td>
+											<td class="zahl">{z.anzahl}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						{/if}
+						<p class="leise">{ohne} Kinder ohne Allergien.</p>
+
+						{#if allergieZeilen.length > 0}
+							<div class="fuss">
+								<button type="button" class="zweit" aria-haspopup="dialog" onclick={namenZeigen}
+									><Icon name="lock" groesse={16} />Namen für die Küche zeigen</button
+								>
+								<p class="leise klein">
+									Nur bei Bedarf, z. B. beim Ausgeben des Essens. Wird festgehalten.
+								</p>
+							</div>
+						{/if}
+					</section>
+				{/if}
+			</div>{/if}
 	</div>
 </div>
 
@@ -657,17 +665,23 @@
 	</div>
 </Bestaetigung>
 
-<PersonenDetails
-	{person}
-	aktion={aktion.titel}
-	ernaehrung={ernaehrungDerPerson}
-	allergie={allergieDerPerson}
-	{stammblattKind}
-	onschliessen={detailsSchliessen}
-/>
+{#if !geraet.echt}<PersonenDetails
+		{person}
+		aktion={aktion.titel}
+		ernaehrung={ernaehrungDerPerson}
+		allergie={allergieDerPerson}
+		{stammblattKind}
+		onschliessen={detailsSchliessen}
+	/>
 
-<DruckDialog bind:offen={druckenOffen} />
-<ListeDruck {aktion} {liste} {namen} gruppe={gruppenMarke} bunt={druckWahl.farbe === 'bunt'} />
+	<DruckDialog bind:offen={druckenOffen} />
+	<ListeDruck
+		{aktion}
+		{liste}
+		{namen}
+		gruppe={gruppenMarke}
+		bunt={druckWahl.farbe === 'bunt'}
+	/>{/if}
 
 <style>
 	/* Leitstand (Variante A, 5.12.): links die Aktionen, rechts die gewählte. */

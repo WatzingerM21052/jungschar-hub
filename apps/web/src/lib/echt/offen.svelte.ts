@@ -1,11 +1,15 @@
 import { geraet } from '../testraum/art';
 import { kontoStand } from '../testraum/kontoStand.svelte';
-import { verwaltet } from './identitaet';
+import { stufeVon, verwaltet } from './identitaet';
 import { hinweisFuer, seiteFertig, seiteOffen, wegFuer } from './wege';
 
 /** Darf das eingeloggte echte Konto Termine und Inhalte pflegen? */
 export const kontoVerwaltet = (): boolean =>
 	geraet.echt && !!kontoStand.wert && verwaltet(kontoStand.wert);
+
+/** Gruppenleitung ohne Verwaltung, in einer starken Sitzung: sieht Listen nur für ihre Gruppen. */
+export const leitetGruppe = (): boolean =>
+	geraet.echt && !!kontoStand.wert && !kontoVerwaltet() && stufeVon(kontoStand.wert) === 'gl';
 
 /** Mit wie vielen Kindern ist das echte Konto verbunden? */
 export const kontoKinder = (): number => (geraet.echt ? (kontoStand.wert?.kinder.length ?? 0) : 0);

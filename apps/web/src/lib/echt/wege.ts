@@ -12,6 +12,8 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	'/',
 	'/mehr',
 	'/entdecken',
+	'/aktionen',
+	'/aktionen/[id]',
 	'/profil',
 	'/einstellungen',
 	'/konto',
@@ -31,8 +33,6 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 const FUER_VERWALTUNG: ReadonlySet<string> = new Set([
 	'/kalender',
 	'/aktivitaeten',
-	'/aktionen',
-	'/aktionen/[id]',
 	'/organisation',
 	'/leitung',
 	'/leitung/aufgaben',

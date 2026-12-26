@@ -97,6 +97,8 @@ type Absage =
 	| 'nicht-gefunden'
 	| 'inzwischen-geaendert'
 	| 'einwilligung-fehlt'
+	/** Anmeldung zu einer Aktion nach dem Anmeldeschluss. */
+	| 'geschlossen'
 	| 'kind-waehlen'
 	| 'zu-jung'
 	| 'schon-verbunden'
@@ -131,6 +133,7 @@ const VOM_SERVER: readonly string[] = [
 	'nicht-gefunden',
 	'inzwischen-geaendert',
 	'einwilligung-fehlt',
+	'geschlossen',
 	'kind-waehlen',
 	'zu-jung',
 	'schon-verbunden',
@@ -403,6 +406,7 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		'nicht-gefunden': 'Das gibt es nicht mehr, oder dein Konto darf es nicht. Lade die Seite neu.',
 		'inzwischen-geaendert':
 			'Jemand anderes hat das gerade geändert. Schließ das Fenster und schau dir den neuen Stand an.',
+		geschlossen: 'Die Anmeldung ist schon beendet. Frag bitte die Leitung.',
 		'einwilligung-fehlt': 'Ohne deine Einwilligung wird nichts gespeichert.',
 		'kind-waehlen': 'Bitte wähle, um welches Kind es geht.',
 		'zu-jung': 'Ein eigenes Konto gibt es erst ab 14 Jahren. Bis dahin machen das die Eltern.',

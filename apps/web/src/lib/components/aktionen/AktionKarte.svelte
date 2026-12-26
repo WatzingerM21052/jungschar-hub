@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { angemeldetZahl } from '#lib/demo/aktionAnmeldungen.svelte.ts';
 	import { resolve } from '$app/paths';
 	import { kalenderblatt, schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
@@ -62,7 +63,7 @@
 			</ul>
 			<div class="plaetze" class:knapp>
 				<span class="frei">{plaetzeText}</span>
-				<Fortschritt angemeldet={aktion.angemeldet} plaetze={aktion.plaetze} />
+				<Fortschritt angemeldet={angemeldetZahl(aktion)} plaetze={aktion.plaetze} />
 			</div>
 			<div class="fuss">
 				{#if dabei}

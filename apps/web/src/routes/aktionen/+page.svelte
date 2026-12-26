@@ -14,6 +14,11 @@
 		type AktionenFilter,
 		type AktionenSortierung
 	} from '#lib/aktionenListe.ts';
+	import { onMount } from 'svelte';
+	import { anmeldeText, meineAnmeldungen } from '#lib/anmeldung.svelte.ts';
+	import AnmeldungenFehlen from '#lib/components/aktionen/AnmeldungenFehlen.svelte';
+	import { aktionenLaden, serverAktionen } from '#lib/echt/aktionen.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import { goto } from '$app/navigation';
 	import AktionFormular from '#lib/components/aktionen/AktionFormular.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -30,34 +35,22 @@
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { statusText, type AnmeldeStatus, type AktionDetail } from '#lib/demo/aktionen.ts';
 	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
-	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import {
-		aktionStatus,
-		angemeldetIn,
-		angemeldetZahl
-	} from '#lib/demo/aktionAnmeldungen.svelte.ts';
+	import { aktionStatus, angemeldetZahl } from '#lib/demo/aktionAnmeldungen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	let neuOffen = $state(false);
 
-	// Design-Runde D1 (Spez. §2): Familie und Jugend sehen in der Fußzeile den
-	// Stand der eigenen Kinder. Die Karte der Leitung bleibt, wie sie ist.
-	const kinder = $derived(demo.rolle === 'leitung' ? [] : kinderDesKontos());
-	/** Haken-Zeile für Familie und Jugend, wenn eigene Kinder angemeldet sind (Rework P1). */
-	function angemeldetText(aktion: AktionDetail): string {
-		if (demo.rolle === 'leitung') return '';
-		const ids = angemeldetIn(
-			aktion.id,
-			kinder.map((k) => k.id)
-		);
-		if (!ids.length) return '';
-		if (demo.rolle === 'jugend') return 'Du bist angemeldet';
-		const namen = kinder.filter((k) => ids.includes(k.id)).map((k) => k.vorname);
-		return `${namen.join(', ')} angemeldet`;
-	}
+	// Familie und Jugend sehen in der Fußzeile den Stand der eigenen Kinder (Design-Runde D1).
+	const angemeldetText = (aktion: AktionDetail): string =>
+		demo.rolle === 'leitung' ? '' : anmeldeText(meineAnmeldungen(aktion.id));
+	/** Echtes Konto ohne Verbindung: „keine Aktionen“ wäre falsch. */
+	const nichtDa = $derived(geraet.echt && !serverAktionen());
+	onMount(() => {
+		if (geraet.echt) void aktionenLaden();
+	});
 
 	// Status als Icon + Farbe + Wort (Feedback „kompakt und optisch“).
 	const STATUS_ICON: Record<AnmeldeStatus, 'circle-check' | 'triangle-alert' | 'clock' | 'lock'> = {
@@ -201,7 +194,8 @@
 	</p>
 {/if}
 
-{#if treffer.length === 0}
+{#if nichtDa}<AnmeldungenFehlen />{/if}
+{#if treffer.length === 0 && (gefiltert || !nichtDa)}
 	<Leer
 		bild="lichtung"
 		titel={gefiltert ? 'Keine Aktion passt' : 'Gerade keine Aktionen'}

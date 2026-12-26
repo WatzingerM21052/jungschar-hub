@@ -52,6 +52,17 @@
 					} as const
 				]
 			: []),
+		...(k && (k.rollen.length || k.kinder.length)
+			? [
+					{
+						id: 'aktionen',
+						label: 'Aktionen',
+						pfad: '/aktionen',
+						icon: 'aktionen',
+						hinweis: 'Ausflüge und Lager, an- und abmelden'
+					} as const
+				]
+			: []),
 		{
 			id: 'ideen',
 			label: 'Ideenkiste',

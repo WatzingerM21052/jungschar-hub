@@ -31,7 +31,7 @@ export const aktionen = eingeloggt();
 /** Alle Aktionen mit der Zahl der Angemeldeten und dem Stand der eigenen Kinder. */
 aktionen.get('/', async (c) => {
 	const werte = wer(c.get('ich'));
-	const [liste, meine] = await c.env.DB.batch<Record<string, unknown>>([
+	const [liste, meine, kinder] = await c.env.DB.batch<Record<string, unknown>>([
 		c.env.DB.prepare(
 			`SELECT s.json, ${ZAHL} AS zahl FROM saetze s WHERE ${AKTION} AND ${DABEI}
 			ORDER BY s.json ->> '$.beginn' DESC, s.id LIMIT ${HOECHSTENS_AKTIONEN}`
@@ -41,6 +41,11 @@ aktionen.get('/', async (c) => {
 			JOIN kinder k ON k.id = a.kind AND k.status = 'aktiv'
 			JOIN saetze s ON ${AKTION} AND s.id = a.aktion
 			WHERE a.raum = ?1 AND ${FAMILIE}`
+		).bind(...werte),
+		c.env.DB.prepare(
+			`SELECT k.id, k.vorname, EXISTS (SELECT 1 FROM kind_konten x
+				WHERE x.kind = k.id AND x.zugang = ?2 AND x.art = 'selbst') AS selbst
+			FROM kinder k WHERE k.status = 'aktiv' AND ${FAMILIE} ORDER BY k.vorname, k.id`
 		).bind(...werte)
 	]);
 	return c.json({
@@ -48,7 +53,8 @@ aktionen.get('/', async (c) => {
 			...(JSON.parse(a.json as string) as object),
 			angemeldet: a.zahl
 		})),
-		meine: meine.results.map((m) => ({ ...m, wartet: !!m.wartet }))
+		meine: meine.results.map((m) => ({ ...m, wartet: !!m.wartet })),
+		kinder: kinder.results.map((k) => ({ ...k, selbst: !!k.selbst }))
 	});
 });
 
@@ -64,7 +70,8 @@ aktionen.post('/liste', async (c) => {
 		).bind(...werte),
 		c.env.DB.prepare(
 			`SELECT k.id AS kind, k.vorname, k.nachname, a.am, ${WARTET} AS wartet,
-				(SELECT json_group_array(gruppe) FROM kind_gruppen WHERE kind = k.id) AS gruppen
+				(SELECT json_group_array(g.name) FROM kind_gruppen x JOIN gruppen g ON g.id = x.gruppe
+					WHERE x.kind = k.id) AS gruppen
 			FROM aktion_anmeldungen a
 			JOIN kinder k ON k.id = a.kind AND k.status = 'aktiv'
 			JOIN saetze s ON ${AKTION} AND s.id = a.aktion

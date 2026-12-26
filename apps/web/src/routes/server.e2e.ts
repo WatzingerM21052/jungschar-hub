@@ -1380,3 +1380,120 @@ test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweite
 			.then((x) => x.results)
 	).toEqual([{ raum: 'betrieb' }]);
 });
+
+test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', async ({ welt }) => {
+	test.setTimeout(240_000);
+	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	const aktion = {
+		id: 'a-see',
+		titel: 'Probe-Seelager',
+		kurz: '',
+		beschreibung: 'Nur ein Versuch.',
+		art: 'ausflug',
+		motiv: 'wandern',
+		beginn: '2027-01-08T09:00',
+		ende: '2027-01-08T16:00',
+		ort: 'Badesee',
+		fuer: '',
+		kosten: '',
+		plaetze: 1,
+		angemeldet: 0,
+		anmeldeschluss: '2099-01-05',
+		ausgeschrieben: '2026-12-01',
+		ablauf: [],
+		mitbringen: []
+	};
+	const satz = (id: string, inhalt: object) =>
+		db
+			.prepare(
+				"INSERT OR REPLACE INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'aktionen', ?1, ?2, 0, 1, 0)"
+			)
+			.bind(id, JSON.stringify(inhalt));
+	await db.batch([
+		satz('a-see', aktion),
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-see', 'betrieb', 'Seesterne', '', 1)"
+		),
+		...['Ida', 'Max'].flatMap((v) => [
+			db
+				.prepare(
+					"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES (?1, 'betrieb', ?1, 'Echt', 0)"
+				)
+				.bind(v),
+			db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES (?1, 'g-see')").bind(v)
+		])
+	]);
+
+	// Die Familie kommt über die Einladung zu ihrem Konto.
+	await a.goto('/konto/einladen');
+	await a.goto('/konto/gruppen');
+	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await c.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await c.getByLabel('Dein Name').fill('Eva');
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await c.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await c.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	await db
+		.prepare(
+			"INSERT INTO kind_konten (kind, zugang, art, erstellt) SELECT 'Max', id, 'eltern', 0 FROM zugaenge WHERE email = 'eva@example.org'"
+		)
+		.run();
+
+	await c.goto('/');
+	await c
+		.getByRole('main')
+		.getByRole('link', { name: /^Aktionen/ })
+		.click();
+	await c.getByRole('link', { name: /Probe-Seelager/ }).click();
+	const stand = c.getByRole('list', { name: 'Anmeldestand' });
+	const dialog = c.getByRole('dialog');
+	await c.getByRole('button', { name: 'Ida anmelden' }).click();
+	await dialog.getByRole('button', { name: 'Verbindlich anmelden' }).click();
+	await expect(stand).toContainText(/Ida\s+angemeldet/);
+	await c.getByRole('button', { name: 'Max auf die Warteliste' }).click();
+	await dialog.getByRole('button', { name: 'Auf die Warteliste' }).click();
+	await expect(stand).toContainText(/Max\s+–\s+auf der Warteliste/);
+	await c.reload();
+	await expect(stand).toContainText(/Ida\s+angemeldet/, { timeout: 20_000 });
+	await expect(c.getByText(/^Speichert noch nicht/)).toHaveCount(0);
+	for (const modus of ['dunkel', 'hell']) {
+		await c.evaluate((m) => localStorage.setItem('jh.modus', m), modus);
+		await c.reload();
+		await expect(stand).toBeVisible({ timeout: 20_000 });
+		const { violations } = await new AxeBuilder({ page: c })
+			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+			.analyze();
+		expect(
+			violations.flatMap((v) => v.nodes.map((n) => `${modus} ${v.id}: ${n.target.join(' ')}`))
+		).toEqual([]);
+	}
+
+	// Die Leitung sieht beide, meldet Ida ab, und Max rückt nach.
+	await a.goto('/leitung/aktionen');
+	const zeile = (wer: string) => a.getByRole('listitem').filter({ hasText: `${wer} Echt` });
+	await expect(zeile('Ida')).toContainText('Fixer Platz', { timeout: 20_000 });
+	await expect(zeile('Max')).toContainText('Warteliste');
+	await expect(a.getByText('Allergien stehen hier noch nicht')).toBeVisible();
+	await a.getByRole('button', { name: 'Ida Echt abmelden' }).click();
+	await a.getByRole('dialog').getByRole('button', { name: 'Abmelden' }).click();
+	await expect(zeile('Ida')).toHaveCount(0);
+	await expect(zeile('Max')).toContainText('Fixer Platz');
+	await a.goto('/aktionen/a-see');
+	await a.getByRole('button', { name: /Probe-Seelager/ }).click();
+	await a.getByRole('button', { name: 'Aktion löschen', exact: true }).click();
+	await expect(a.getByRole('dialog')).toContainText('schon 1 Kind angemeldet');
+	expect(await zahl(db, 'Ida')).toBe(0);
+	await c.reload();
+	await expect(stand).toContainText(/Max\s+angemeldet/, { timeout: 20_000 });
+});
