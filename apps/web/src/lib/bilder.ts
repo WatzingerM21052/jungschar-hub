@@ -1,4 +1,8 @@
+import { asset } from '$app/paths';
 import type { BildArt } from './demo/rezepte';
+
+/** Ein fertiges Bild zum Auswählen (`BildAuswahl.svelte`); `bild` ist die Adresse für `src`. */
+export type BildVorlage<T extends string = string> = { id: T; name: string; bild: string };
 
 /**
  * Bildwelt (Phase 4): welche Illustration zu welchem Inhalt gehört. Die
@@ -55,6 +59,9 @@ export function aktionsBild(motiv?: AktionsMotiv) {
 	const { datei } = aktionsMotive.find((m) => m.id === motiv) ?? aktionsMotive[0];
 	return `bilder/${datei}.svg` as const;
 }
+
+export const aktionsVorlagen = (): BildVorlage<AktionsMotiv>[] =>
+	aktionsMotive.map((m) => ({ id: m.id, name: m.name, bild: asset(aktionsBild(m.id)) }));
 
 /** Cover eines Albums (16:10), sonst eine Lichtung. */
 export function albumBild(id: string) {

@@ -14,13 +14,14 @@
 	import type { AktionDetail } from '#lib/demo/aktionen.ts';
 	import { ORT_VORSCHLAEGE, hatFehler, type Fehler } from '#lib/eingaben.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { aktionsVorlagen } from '#lib/bilder.ts';
+	import BildAuswahl from '#lib/components/bild/BildAuswahl.svelte';
 	import AblaufFelder from './AblaufFelder.svelte';
-	import BildWahl from './BildWahl.svelte';
 
 	/*
 	 * Aktion anlegen oder bearbeiten, im Dialogstil von Spielen und
-	 * Gruppenstunden: oben worum es geht und wann, darunter wer mitkann, das
-	 * Bild und zuletzt Ablauf und Mitbringen (beides freiwillig).
+	 * Gruppenstunden: oben worum es geht und wann, darunter wer mitkann,
+	 * Bild und Mitbringen, zuletzt der Ablauf.
 	 */
 	let {
 		offen = $bindable(false),
@@ -244,33 +245,41 @@
 				</Feld>
 			</section>
 
-			<section class="spalte" aria-labelledby="ak-bild-{uid}">
-				<h3 class="ueberzeile" id="ak-bild-{uid}">Titelbild</h3>
-				<BildWahl bind:wert={form.motiv} />
-			</section>
+			<div class="stapel">
+				<section class="spalte" aria-labelledby="ak-bild-{uid}">
+					<h3 class="ueberzeile" id="ak-bild-{uid}">Titelbild</h3>
+					<BildAuswahl
+						bind:wert={form.motiv}
+						vorlagen={aktionsVorlagen()}
+						bezeichnung="Titelbild"
+					/>
+				</section>
+				<section class="spalte" aria-labelledby="ak-mit-{uid}">
+					<h3 class="ueberzeile" id="ak-mit-{uid}">Mitbringen</h3>
+					<Feld
+						id="ak-mitbringen-{uid}"
+						label="Was die Kinder brauchen"
+						hilfe="Eine Sache je Zeile."
+					>
+						{#snippet children(a)}
+							<textarea
+								{...a}
+								rows="4"
+								maxlength={G.mitbringen}
+								placeholder="z. B. Badesachen"
+								bind:value={form.mitbringen}></textarea>
+						{/snippet}
+					</Feld>
+				</section>
+			</div>
 		</div>
 
-		<div class="dialog-spalten">
-			<section class="spalte" aria-labelledby="ak-ablauf-{uid}">
-				<h3 class="ueberzeile" id="ak-ablauf-{uid}">
-					Ablauf <span class="freiwillig">(freiwillig)</span>
-				</h3>
-				<AblaufFelder bind:punkte={form.ablauf} />
-			</section>
-			<section class="spalte" aria-labelledby="ak-mit-{uid}">
-				<h3 class="ueberzeile" id="ak-mit-{uid}">Mitbringen</h3>
-				<Feld id="ak-mitbringen-{uid}" label="Was die Kinder brauchen" hilfe="Eine Sache je Zeile.">
-					{#snippet children(a)}
-						<textarea
-							{...a}
-							rows="4"
-							maxlength={G.mitbringen}
-							placeholder="z. B. Badesachen"
-							bind:value={form.mitbringen}></textarea>
-					{/snippet}
-				</Feld>
-			</section>
-		</div>
+		<section class="spalte" aria-labelledby="ak-ablauf-{uid}">
+			<h3 class="ueberzeile" id="ak-ablauf-{uid}">
+				Ablauf <span class="freiwillig">(freiwillig)</span>
+			</h3>
+			<AblaufFelder bind:punkte={form.ablauf} />
+		</section>
 	</div>
 </Bestaetigung>
 
@@ -280,6 +289,11 @@
 		flex-direction: column;
 		gap: var(--abstand-5);
 		color: var(--text);
+	}
+	.stapel {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-5);
 	}
 	.spalte {
 		display: flex;

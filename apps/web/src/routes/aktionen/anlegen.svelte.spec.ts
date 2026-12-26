@@ -42,7 +42,15 @@ describe('Aktion anlegen, bearbeiten, löschen', () => {
 		await expect.element(page.getByLabelText('Ende')).toHaveValue('2027-08-19');
 		await page.getByRole('combobox', { name: 'Ort' }).fill('Badesee');
 		await page.getByLabelText('Anmeldung möglich bis').fill('2027-08-10');
+		// Abbrechen im Bild-Dialog ändert nichts.
+		await knopf('Bild auswählen: Titelbild').click();
+		await page.getByRole('radio', { name: 'Lagerfeuer' }).click({ force: true });
+		const bildDialog = page.getByRole('dialog', { name: 'Titelbild auswählen' });
+		await bildDialog.getByRole('button', { name: 'Abbrechen' }).click();
+		await expect.element(page.getByText('Wandern', { exact: true })).toBeVisible();
+		await knopf('Bild auswählen: Titelbild').click();
 		await page.getByRole('radio', { name: 'Badetag' }).click({ force: true });
+		await knopf('Übernehmen').click();
 		await knopf('Punkt hinzufügen').click();
 		await page.getByLabelText('Punkt 1: Wann').fill('9:00');
 		await page.getByLabelText('Punkt 1: Was').fill('Abfahrt');

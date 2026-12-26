@@ -1,26 +1,29 @@
-<script lang="ts">
-	import { asset } from '$app/paths';
-	import { aktionsBild, aktionsMotive, type AktionsMotiv } from '#lib/bilder.ts';
+<script lang="ts" generics="T extends string">
+	import type { BildVorlage } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 
 	/*
-	 * Titelbild einer Aktion als kleine Vorschauen. Echte Radios liegen
-	 * unsichtbar über den Bildern, also Pfeiltasten wie bei jeder Radiogruppe.
+	 * Fertige Bilder als kleine Vorschauen. Echte Radios liegen unsichtbar
+	 * über den Bildern, also Pfeiltasten wie bei jeder Radiogruppe.
 	 */
-	let { wert = $bindable() }: { wert: AktionsMotiv } = $props();
+	let {
+		wert = $bindable(),
+		vorlagen,
+		bezeichnung
+	}: { wert: T; vorlagen: readonly BildVorlage<T>[]; bezeichnung: string } = $props();
 	const uid = $props.id();
 </script>
 
 <div class="rahmen-breite">
-	<div class="bilder" role="radiogroup" aria-label="Titelbild">
-		{#each aktionsMotive as m (m.id)}
+	<div class="bilder" role="radiogroup" aria-label={bezeichnung}>
+		{#each vorlagen as v (v.id)}
 			<label class="bild">
-				<input type="radio" name="bild-{uid}" value={m.id} bind:group={wert} />
+				<input type="radio" name="bild-{uid}" value={v.id} bind:group={wert} />
 				<span class="rahmen">
-					<img src={asset(aktionsBild(m.id))} alt="" width="600" height="400" loading="lazy" />
+					<img src={v.bild} alt="" width="600" height="400" loading="lazy" />
 					<span class="haken" aria-hidden="true"><Icon name="check" groesse={14} /></span>
 				</span>
-				<span class="name">{m.name}</span>
+				<span class="name">{v.name}</span>
 			</label>
 		{/each}
 	</div>
@@ -32,7 +35,7 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--abstand-3) var(--abstand-2);
 	}
-	/* Acht Bilder: zwei volle Reihen, am schmalen Handy vier. */
+	/* Am schmalen Handy zwei nebeneinander, sonst vier. */
 	.rahmen-breite {
 		container-type: inline-size;
 	}
