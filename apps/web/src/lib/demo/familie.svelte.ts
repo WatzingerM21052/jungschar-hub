@@ -12,6 +12,8 @@ import { dientBei, wochenBeginn } from '../minis/dienstwochen';
 import { miniSeit } from '../minis/verlauf';
 import { dabeiSeit } from './gruppen';
 import { seitAngaben, type SeitAngaben } from '../meinkind/ausweis';
+import { eigeneMinis } from '../echt/minis.svelte';
+import { geraet } from '../testraum/art';
 import { istEigenesKind } from '../verwaltung/rechte';
 import type { Rolle } from './konten';
 import { gruppenName } from './gruppenNamen.svelte';
@@ -193,9 +195,11 @@ export function termineFuer(
 
 /**
  * Die Minis, deren Dienste das angemeldete Konto verwaltet, als Kind-IDs
- * (Rework P9a, E-P9a-3: Vornamen nur noch zur Anzeige). Die Leitung hat keine.
+ * (Rework P9a, E-P9a-3: Vornamen nur noch zur Anzeige). In der Testversion hat
+ * die Leitung keine, im echten Konto kann sie auch Elternteil sein.
  */
 export function meineMiniIds(): string[] {
+	if (geraet.echt) return eigeneMinis();
 	return eigeneKinder()
 		.filter((k) => k.gruppen.includes('minis'))
 		.map((k) => k.id);

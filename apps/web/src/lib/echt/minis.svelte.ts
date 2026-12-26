@@ -1,0 +1,189 @@
+import { untrack } from 'svelte';
+import { demo } from '../demo/zustand.svelte';
+import type { MiniQuelle, PlanGottesdienst } from '../demo/minis';
+import { alleMeldungenSchliessen, melden } from '../meldung.svelte';
+import { wochenEnde } from '../minis/dienstwochen';
+import { geraet } from '../testraum/art';
+import {
+	minisBefehl,
+	minisHolen,
+	minisSpeichern,
+	type MinisBefehl,
+	type ServerMinis
+} from '../testraum/minis';
+import { unterschied, zeilenAus, zustandAus, type Zeilen } from './minisZeilen';
+
+/*
+ * Minis-Dienstplan im echten Konto (Entscheidung 0020). Der Plan liegt wie in
+ * der Testversion in `demo`, alle Aktionen der Leitung ändern ihn dort. Dieses
+ * Modul schickt die Unterschiede. Familien schicken einzelne Befehle und
+ * sehen danach den neuen Stand vom Server. Namen und Gottesdienste bleiben
+ * hier und kommen nie in den allgemeinen Abgleich.
+ */
+type Status = 'gespeichert' | 'speichert' | 'wartet' | 'abgelaufen' | 'nicht-angenommen';
+const stand = $state<{ da: Omit<ServerMinis, keyof Zeilen> | null; status: Status }>({
+	da: null,
+	status: 'gespeichert'
+});
+
+/** Ist der Plan da? Vorher darf nirgends „nicht eingeteilt“ stehen. */
+export const minisBekannt = (): boolean => !geraet.echt || stand.da !== null;
+export const minisStatus = (): Status => stand.status;
+export const fuehrtMinis = (): boolean => !!stand.da?.fuehrt;
+export const minisGruppe = (): string | null => stand.da?.gruppe ?? null;
+export const eigeneMinis = (): string[] => stand.da?.eigene ?? [];
+export const minisTermine = (): readonly PlanGottesdienst[] => stand.da?.termine ?? [];
+
+/** Die Namen kommen fertig vom Server, darum steht der ganze Name im Vornamen. */
+const minis = $derived<MiniQuelle[]>(
+	(stand.da?.kinder ?? []).map((k) => ({
+		...{ id: k.id, vorname: k.name, nachname: '', status: 'aktiv', gruppen: ['minis'] },
+		eltern: k.familie ? [k.familie] : []
+	}))
+);
+export const minisKinder = (): readonly MiniQuelle[] => (geraet.echt ? minis : demo.kinder);
+
+/** So steht es am Server. Alles, was davon abweicht, ist noch zu speichern. */
+let basis: Zeilen | null = null;
+const offen = () => (basis && stand.da?.fuehrt ? unterschied(basis, zeilenAus(demo)) : null);
+
+function einsetzen({ saetze, zeilen, vertretungen, ...da }: ServerMinis): void {
+	stand.da = da;
+	Object.assign(demo, zustandAus({ saetze, zeilen, vertretungen }));
+	basis = structuredClone($state.snapshot(zeilenAus(demo)) as Zeilen);
+}
+
+/** Nur die jüngste Anfrage zählt, und nie über eine eigene offene Änderung hinweg. */
+let anfrage = 0;
+async function holen(verwerfen: boolean): Promise<boolean> {
+	const diese = ++anfrage;
+	const neu = await minisHolen();
+	if (!neu) return false;
+	if (diese !== anfrage || (!verwerfen && untrack(offen))) return true;
+	const fremd = stand.da !== null && stand.da.stand !== neu.stand;
+	// „Rückgängig“ gehört zum alten Stand und würde Fremdes überschreiben.
+	if (fremd && neu.fuehrt) alleMeldungenSchliessen();
+	untrack(() => einsetzen(neu));
+	return true;
+}
+export const minisLaden = (): Promise<boolean> => holen(false);
+
+/* ---------- Leitung: Unterschiede speichern ---------- */
+
+const SAMMELN_MS = 500;
+let uhr: ReturnType<typeof setTimeout> | undefined;
+let laeuft: Promise<void> | null = null;
+let fehlversuche = 0;
+/** Diese Fassung hat der Server abgelehnt: erst nach einer neuen Änderung wieder versuchen. */
+let abgelehnt = '';
+
+/** Bis wann eine Vertretung gebraucht wird: der Tag ihres Gottesdienstes. */
+function tagFuer(v: { gottesdienstId: string; dienstwocheId: string }): string {
+	const termin = [...demo.termine, ...minisTermine()].find((t) => t.id === v.gottesdienstId);
+	const woche = demo.dienstwochen.find((w) => w.id === v.dienstwocheId);
+	return termin?.start.slice(0, 10) ?? wochenEnde(woche?.beginn ?? new Date().toISOString());
+}
+
+async function speichern(): Promise<void> {
+	for (;;) {
+		const a = untrack(offen);
+		const text = JSON.stringify(a);
+		if (!a || text === abgelehnt) {
+			stand.status = a ? 'nicht-angenommen' : 'gespeichert';
+			return;
+		}
+		stand.status = 'speichert';
+		const geschickt = structuredClone($state.snapshot(untrack(() => zeilenAus(demo))) as Zeilen);
+		const vertretungen = a.vertretungen.map((v) => ({ ...v, tag: tagFuer(v) }));
+		anfrage++;
+		const e = await minisSpeichern({ ...a, vertretungen, stand: stand.da!.stand });
+		// Inzwischen ausgeloggt: Es gibt nichts mehr, wozu die Antwort gehört.
+		if (!stand.da) return;
+		if (e.art === 'ok') {
+			fehlversuche = 0;
+			basis = geschickt;
+			stand.da.stand = e.daten.stand;
+		} else if (e.art === 'inzwischen-geaendert' || e.art === 'nicht-gefunden') {
+			if (!(await holen(true))) return spaeter();
+			melden(
+				'Den Minis-Plan hat gerade jemand anderes geändert. Du siehst jetzt die neueste Fassung, deine letzte Änderung wurde nicht gespeichert.'
+			);
+		} else if (e.art === 'ausgeloggt') {
+			stand.status = 'abgelaufen';
+			return;
+		} else if (e.art === 'falsch') abgelehnt = text;
+		else return spaeter();
+	}
+}
+function spaeter(): void {
+	stand.status = 'wartet';
+	planen(Math.min(60_000, 3_000 * 2 ** fehlversuche++));
+}
+export function minisJetztSpeichern(): Promise<void> {
+	clearTimeout(uhr);
+	laeuft ??= speichern().finally(() => (laeuft = null));
+	return laeuft;
+}
+function planen(ms: number): void {
+	clearTimeout(uhr);
+	uhr = setTimeout(() => void minisJetztSpeichern(), ms);
+}
+
+/** Einmal nach dem ersten Laden: speichert ab jetzt laufend. Gibt das Beenden zurück. */
+export function minisBeobachten(): () => void {
+	const sichtbar = () => {
+		if (document.hidden) void (untrack(offen) && minisJetztSpeichern());
+		else if (stand.status === 'wartet') void minisJetztSpeichern();
+		else void minisLaden();
+	};
+	const verlassen = (e: BeforeUnloadEvent) => {
+		if (stand.status !== 'abgelaufen' && (laeuft || untrack(offen))) e.preventDefault();
+	};
+	const ende = $effect.root(() => {
+		$effect(() => {
+			if (offen() && untrack(() => stand.status) !== 'wartet') planen(SAMMELN_MS);
+		});
+	});
+	document.addEventListener('visibilitychange', sichtbar);
+	addEventListener('online', sichtbar);
+	addEventListener('beforeunload', verlassen);
+	return () => {
+		ende();
+		clearTimeout(uhr);
+		document.removeEventListener('visibilitychange', sichtbar);
+		removeEventListener('online', sichtbar);
+		removeEventListener('beforeunload', verlassen);
+	};
+}
+
+/* ---------- Familien: einzelne Befehle ---------- */
+
+/** Erst der Server, dann die Anzeige: Eine Abmeldung gilt nur, wenn sie wirklich angekommen ist. */
+export async function minisBefehlen(b: MinisBefehl): Promise<boolean> {
+	// Offene Änderungen der Leitung zuerst, sonst wären sie danach veraltet.
+	if (untrack(offen)) await minisJetztSpeichern();
+	const e = await minisBefehl(b);
+	const geladen = await minisLaden();
+	if (e.art === 'ok') return true;
+	melden(
+		e.art === 'nicht-gefunden' || e.art === 'inzwischen-geaendert'
+			? 'Das geht nicht mehr, der Plan hat sich inzwischen geändert.' +
+					(geladen ? ' Du siehst jetzt die neueste Fassung.' : '')
+			: e.art === 'ausgeloggt'
+				? 'Du bist nicht mehr eingeloggt. Es wurde nichts gespeichert.'
+				: 'Nicht gespeichert: Der Server ist gerade nicht erreichbar. Bitte versuch es noch einmal.'
+	);
+	return false;
+}
+
+/** Nur für Tests. */
+export function serverMinisSetzen(neu: ServerMinis | null): void {
+	anfrage++;
+	clearTimeout(uhr);
+	abgelehnt = '';
+	fehlversuche = 0;
+	stand.status = 'gespeichert';
+	if (neu) return einsetzen(neu);
+	stand.da = null;
+	basis = null;
+}

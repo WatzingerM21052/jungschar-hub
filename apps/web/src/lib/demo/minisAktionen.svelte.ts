@@ -28,6 +28,8 @@ import {
 } from '../minis/dienstwochen';
 import { abschiedsZeitraeume, istAusgeschieden } from '../minis/abschied';
 import { darfMinisFuehren } from '../verwaltung/rechte';
+import { fuehrtMinis, minisKinder, minisTermine } from '../echt/minis.svelte';
+import { geraet } from '../testraum/art';
 import { meineMiniIds } from './familie.svelte';
 import {
 	gottesdiensteAus,
@@ -46,21 +48,27 @@ const heute = () => jetztLokal().slice(0, 10);
  * (Teams, Vorschläge, Proben-Stand, Ferien-Familien).
  */
 export const alleMinis = () =>
-	minisAus(demo.kinder, demo.minisMerkmale, demo.minisFamilien, heute());
+	minisAus(minisKinder(), demo.minisMerkmale, demo.minisFamilien, heute());
 
 /** P9f2b: alle Minis mit Ehemaligen, für Namen, Verlauf, Ehemalige und Dankesblatt. */
 export const alleMinisMitEhemaligen = () =>
-	minisAus(demo.kinder, demo.minisMerkmale, demo.minisFamilien);
+	minisAus(minisKinder(), demo.minisMerkmale, demo.minisFamilien);
 
-/** Die Gottesdienste aus dem Kalender des Demo-Zustands, ohne abgesagte. */
+/**
+ * Die Gottesdienste aus dem Kalender, ohne abgesagte. Im echten Konto lädt nur
+ * die Verwaltung den Kalender, alle anderen bekommen sie mit dem Plan.
+ */
 export const alleGottesdienste = (): PlanGottesdienst[] =>
-	gottesdiensteAus(demo.termine, demo.abgesagt);
+	geraet.echt && demo.rolle !== 'leitung'
+		? [...minisTermine()]
+		: gottesdiensteAus(demo.termine, demo.abgesagt);
 
 /** „Jetzt“ als lokale Zeit, vergleichbar mit den Startzeiten im Kalender. */
 export const jetztLokal = () => lokalIso(demoJetzt());
 
 /** Leitungsansicht und Recht am Minis-Plan (P0b). Unbekannte Person: nie. */
 export function darfPlanFuehren(): boolean {
+	if (geraet.echt) return fuehrtMinis();
 	if (demo.rolle !== 'leitung') return false;
 	const ich = demo.personen.find((p) => p.id === demo.ichId);
 	return !!ich && darfMinisFuehren(ich);
@@ -71,7 +79,7 @@ export function darfPlanFuehren(): boolean {
  * Ansehen (Status, Verlauf, Dankesblatt). Nie in der Leitungsansicht.
  */
 export const istMeinKind = (kindId: string | undefined): boolean =>
-	!!kindId && demo.rolle !== 'leitung' && meineMiniIds().includes(kindId);
+	!!kindId && (geraet.echt || demo.rolle !== 'leitung') && meineMiniIds().includes(kindId);
 
 /**
  * Eigener aktiver Mini: für alle Aktionen (melden, antworten, Zeiträume).
@@ -308,6 +316,7 @@ export function vertretungEintragen(vertretungId: string, kindId: string): Umkeh
 /** Darf das angemeldete Konto Zeiträume dieses Minis pflegen? */
 function darfZeitraum(kindId: string): boolean {
 	if (!alleMinis().some((m) => m.id === kindId)) return false;
+	if (geraet.echt) return fuehrtMinis() || istMeinMini(kindId);
 	return demo.rolle === 'leitung' ? darfPlanFuehren() : istMeinMini(kindId);
 }
 

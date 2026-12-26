@@ -100,6 +100,12 @@ export const startMinisMerkmale: Record<string, MiniMerkmale> = {
 	'k-rafael': { inVorbereitung: true }
 };
 
+/** Was der Plan von einem Kind braucht. Im echten Konto kommt nur das vom Server. */
+export type MiniQuelle = Pick<
+	Kind,
+	'id' | 'vorname' | 'nachname' | 'gruppen' | 'status' | 'eltern'
+>;
+
 /**
  * Die Minis aus den Kindern: alle aktiven Kinder mit der Gruppe `minis`.
  * `name` ist der Anzeigename (gleiche Vornamen mit Nachnamen-Initial).
@@ -114,7 +120,7 @@ export const startMinisMerkmale: Record<string, MiniMerkmale> = {
  * P9f2b §3.3: Mit `heute` fehlen Ausgeschiedene ab ihrem Tag (aktive Minis).
  */
 export function minisAus(
-	kinder: readonly Kind[],
+	kinder: readonly MiniQuelle[],
 	merkmale: Record<string, MiniMerkmale>,
 	hand: MinisHandFamilien = {},
 	heute?: string
@@ -134,7 +140,7 @@ export function minisAus(
 }
 
 /** Familie je Mini: Eltern-Konto und Hand-Verbindungen zusammengeführt (Union-Find). */
-function familienAus(minis: readonly Kind[], hand: MinisHandFamilien): Map<string, string> {
+function familienAus(minis: readonly MiniQuelle[], hand: MinisHandFamilien): Map<string, string> {
 	const eltern = new Map<string, string>();
 	const wurzel = (x: string): string => {
 		while (eltern.has(x) && eltern.get(x) !== x) x = eltern.get(x)!;
