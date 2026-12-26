@@ -786,15 +786,14 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 			.prepare("SELECT count(*) AS n FROM zugriffe WHERE aktion = 'notfallkarte-geoeffnet'")
 			.first('n');
 	await b.goto('/konto/gruppen');
+	// Der alte Weg führt zur Gruppe, mit den echten Kindern und nie mit Testpersonen (0015, 0018).
+	await expect(b).toHaveURL(/\/leitung\/gruppe$/);
+	await b.getByText('Kinder (', { exact: false }).click();
 	await expect(b.getByRole('listitem').filter({ hasText: 'Max Echt' })).toBeVisible();
 	expect(await blicke()).toBe(0);
 	await b.getByRole('button', { name: 'Notfallkarte: Ida Echt' }).click();
 	await expect(b.getByRole('dialog')).toContainText('Erdnüsse');
 	expect(await blicke()).toBe(1);
-	// Der alte Weg führt zu den echten Kindern, nie zu Testpersonen (Entscheidung 0015).
-	await b.goto('/leitung/gruppe');
-	await expect(b).toHaveURL(/\/konto\/gruppen$/);
-	await expect(b.getByRole('listitem').filter({ hasText: 'Max Echt' })).toBeVisible();
 
 	await c.addInitScript(
 		([k]) => sessionStorage.setItem(k, JSON.stringify('leitung')),
@@ -1234,17 +1233,18 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/kalender',
 		'/konto',
 		'/konto/einladen',
-		'/konto/gruppen',
 		'/konto/kinder',
 		'/leitung',
 		'/leitung/aktionen',
 		'/leitung/aufgaben',
+		'/leitung/gruppe',
 		'/leitung/rezepte',
 		'/leitung/rezepte/[id]',
 		'/leitung/rezepte/sammlungen',
 		'/leitung/rezepte/sammlungen/[id]',
 		'/leitung/werkzeuge',
 		'/mehr',
+		'/mehr/pass',
 		'/neues-passwort',
 		'/nutzungsbedingungen',
 		'/organisation',
@@ -1434,7 +1434,7 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 
 	// Die Familie kommt über die Einladung zu ihrem Konto.
 	await a.goto('/konto/einladen');
-	await a.goto('/konto/gruppen');
+	await a.goto('/leitung/gruppe#kinder');
 	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
 	await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
 	await a.getByRole('button', { name: 'Link erstellen' }).click();
@@ -1508,4 +1508,128 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 	expect(await zahl(db, 'Ida')).toBe(0);
 	await c.reload();
 	await expect(stand).toContainText(/Max\s+angemeldet/, { timeout: 20_000 });
+});
+
+const ohneVerstoss = async (p: Page, wo: string) => {
+	const { violations } = await new AxeBuilder({ page: p })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.exclude('.profilbild')
+		.analyze();
+	expect(
+		violations.flatMap((v) => v.nodes.map((n) => `${wo} ${v.id}: ${n.target.join(' ')}`))
+	).toEqual([]);
+};
+
+test('Echter Betrieb: Anwesenheit und Abzeichen eintragen, die Familie sieht den Pass', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	const termin = (id: string, start: string) =>
+		db
+			.prepare(
+				"INSERT OR REPLACE INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'termine', ?1, ?2, 0, 1, 0)"
+			)
+			.bind(id, JSON.stringify({ id, titel: 'Bärenstunde', gruppe: 'g-b', start, ort: 'Heim' }));
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-b', 'betrieb', 'Bären', '', 1)"
+		),
+		termin('t-alt', '2026-12-04T17:00'),
+		termin('t-neu', '2026-12-18T17:00'),
+		...['Ida', 'Max'].flatMap((v) => [
+			db
+				.prepare(
+					"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES (?1, 'betrieb', ?1, 'Echt', 0)"
+				)
+				.bind(v),
+			db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES (?1, 'g-b')").bind(v)
+		])
+	]);
+	const anzahl = (tabelle: string) => db.prepare(`SELECT count(*) AS n FROM ${tabelle}`).first('n');
+	const teil = (name: string) =>
+		a.getByRole('radiogroup', { name: 'Teil der Gruppe' }).getByText(name).click();
+
+	await a.goto('/leitung/gruppe');
+	await expect(a.getByRole('heading', { level: 1, name: 'Gruppe Bären' })).toBeVisible({
+		timeout: 20_000
+	});
+	await expect(a.getByText(/^Speichert noch nicht/)).toHaveCount(0);
+	await teil('Anwesenheit');
+	await a.getByRole('button', { name: /Ida/ }).first().click();
+	await expect.poll(() => anzahl('anwesenheit')).toBe(1);
+	await a.reload();
+	await teil('Anwesenheit');
+	await expect(a.getByRole('button', { name: /Ida/ }).first()).toHaveAttribute(
+		'aria-pressed',
+		'true',
+		{ timeout: 20_000 }
+	);
+
+	// Abzeichen für alle, die es noch nicht haben. Danach stehen sie beim Kind.
+	await teil('Abzeichen');
+	await a.getByRole('button', { name: 'Lager', exact: true }).click();
+	await a.getByRole('button', { name: 'Alle, die es noch nicht haben' }).click();
+	await a.getByRole('button', { name: 'An 2 Kinder vergeben' }).click();
+	await a.getByRole('button', { name: 'Ja, vergeben' }).click();
+	await expect.poll(() => anzahl('abzeichen_vergaben')).toBe(2);
+	await a.reload();
+	await teil('Kinder (2)');
+	await a.getByRole('button', { name: '1 Abzeichen: Max' }).click();
+	await a
+		.getByRole('dialog')
+		.getByRole('button', { name: /^Abnehmen/ })
+		.click();
+	await expect.poll(() => anzahl('abzeichen_vergaben')).toBe(1);
+	await a.getByRole('dialog').getByRole('button', { name: 'Fertig' }).click();
+	const haupt = a.getByRole('main');
+	// Sonst misst die Prüfung mitten im Aufklappen des Menüs.
+	await a.emulateMedia({ reducedMotion: 'reduce' });
+	const teile = {
+		Überblick: haupt.getByRole('heading', { level: 2 }),
+		Anwesenheit: haupt.getByRole('button', { name: /Ida/ }),
+		'Kinder (2)': haupt.getByText('Ida Echt'),
+		Abzeichen: haupt.getByRole('button', { name: 'Lager', exact: true })
+	};
+	for (const [t, da] of Object.entries(teile))
+		for (const modus of ['dunkel', 'hell']) {
+			await a.evaluate((m) => localStorage.setItem('jh.modus', m), modus);
+			await a.reload();
+			await teil(t);
+			await expect(da.first()).toBeVisible({ timeout: 20_000 });
+			await ohneVerstoss(a, `${t} ${modus}`);
+		}
+	// Namen und Haken der Kinder stehen nie bei den Inhalten.
+	expect(await zahl(db, 'Ida')).toBe(0);
+
+	// Die Familie sieht den Pass ihres Kindes und sonst keinen.
+	await a.getByText('Kinder (2)').click();
+	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await c.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await c.getByLabel('Dein Name').fill('Eva');
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await c.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await c.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	await c.goto('/');
+	await c
+		.getByRole('main')
+		.getByRole('link', { name: /Abenteuer-Pass/ })
+		.click();
+	await expect(c.getByRole('heading', { name: 'Idas Abenteuer-Pass' })).toBeVisible({
+		timeout: 20_000
+	});
+	await expect(c.getByText('Max')).toHaveCount(0);
+	await c.goto('/leitung/gruppe');
+	await expect(c.getByText('Hier siehst du die Gruppen, die du leitest.')).toBeVisible();
 });

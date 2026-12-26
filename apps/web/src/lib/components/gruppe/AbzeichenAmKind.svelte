@@ -33,9 +33,12 @@
 	}
 </script>
 
-<Knopf aria-label="Abzeichen: {kind.vorname}" onclick={() => (offen = true)}
-	>{liste.length} Abzeichen</Knopf
->
+<!-- Der Dialog bleibt offen, auch wenn das letzte Abzeichen weg ist. -->
+{#if liste.length}
+	<Knopf aria-label="{liste.length} Abzeichen: {kind.vorname}" onclick={() => (offen = true)}
+		>{liste.length} Abzeichen</Knopf
+	>
+{/if}
 
 <Bestaetigung
 	bind:offen

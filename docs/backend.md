@@ -15,7 +15,7 @@ Plan für das Backend (`apps/api`, Hono auf Cloudflare Workers). Stand 26.12.202
 
 - Die D1-Datenbank ist mit `--jurisdiction=eu` angelegt (23.12.). Es gibt zwei getrennte Räume: Testdaten und echter Betrieb ([0014](entscheidungen/0014-test-und-betrieb-getrennt.md)).
 - **Inhalte ohne Personen** (Termine, Aktionen, Spiele, Rezepte …) liegen als Datensätze im Raum und gehen über `/api/inhalte` ([0015](entscheidungen/0015-echtes-konto-gleiche-app.md)).
-- **Alles mit Kindern** hat eigene Tabellen und eigene Wege, die Rechte stehen im SQL jeder Abfrage (`kindrechte.ts`): Gruppen, Kinder und Notfallkarten ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md)), Anmeldungen ([0016](entscheidungen/0016-anmeldungen.md)), Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md)).
+- **Alles mit Kindern** hat eigene Tabellen und eigene Wege, die Rechte stehen im SQL jeder Abfrage (`kindrechte.ts`): Gruppen, Kinder und Notfallkarten ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md)), Anmeldungen ([0016](entscheidungen/0016-anmeldungen.md)), Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md)), Anwesenheit und Abzeichen ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)).
 - Welche Bereiche schon angeschlossen sind, steht in [STAND.md](STAND.md).
 - Die Regeln in `lib/verwaltung/` und die Prüfungen in `lib/eingaben.ts` gelten im Backend genauso.
 

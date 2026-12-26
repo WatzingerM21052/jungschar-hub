@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
@@ -34,6 +34,12 @@
 	const b = gruppenBestand();
 	onMount(b.laden);
 	let liste = $state<KinderAmServer>();
+	/** Dialoge gehören zum Teil „Kinder“: In einem ausgeblendeten Teil sähe man sie nicht. */
+	async function inDerListe(tun: (l: KinderAmServer) => void) {
+		teil = 'kinder';
+		await tick();
+		if (liste) tun(liste);
+	}
 
 	let gewaehlt = $state(page.url.searchParams.get('gruppe') ?? '');
 	const kinder = $derived(b.daten?.kinder.filter((k) => k.leitung) ?? []);
@@ -73,7 +79,8 @@
 	}
 	$effect(() => {
 		void [gruppe, b.daten];
-		void quelleLaden();
+		// Nur bei neuer Gruppe oder neuen Kindern, nicht bei allem, was beim Laden gelesen wird.
+		untrack(() => void quelleLaden());
 	});
 
 	const titel = $derived(
@@ -105,10 +112,13 @@
 	untertitel={auswahl ? `${alter}${mehrzahl(anzahl, 'Kind', 'Kinder')}` : undefined}
 >
 	{#snippet aktionen()}
-		{#if b.gruppen.length}<Knopf variante="haupt" onclick={() => liste?.neuOeffnen()}
-				>Kind anlegen</Knopf
+		{#if b.gruppen.length}<Knopf
+				variante="haupt"
+				onclick={() => void inDerListe((l) => l.neuOeffnen())}>Kind anlegen</Knopf
 			>{/if}
-		{#if b.verwaltet}<Knopf onclick={() => liste?.gruppeOeffnen()}>Neue Gruppe</Knopf>{/if}
+		{#if b.verwaltet}<Knopf onclick={() => void inDerListe((l) => l.gruppeOeffnen())}
+				>Neue Gruppe</Knopf
+			>{/if}
 	{/snippet}
 </SeitenKopf>
 
@@ -134,7 +144,7 @@
 			/>
 		{/if}
 
-		<!-- Bleibt immer eingehängt: Die Knöpfe oben öffnen ihre Dialoge. -->
+		<!-- Bleibt eingehängt, damit Suche und Blättern beim Wechsel der Teile gleich bleiben. -->
 		<div hidden={!!gruppe && teil !== 'kinder'} class="liste">
 			{#if auswahl || !b.gruppen.length}
 				<KinderAmServer
@@ -146,7 +156,7 @@
 					ongruppe={(id) => (gewaehlt = id)}
 				>
 					{#snippet zusatz(kind)}
-						{#if quelle?.abzeichen[kind.id]?.length}<AbzeichenAmKind {quelle} {kind} />{/if}
+						{#if quelle}<AbzeichenAmKind {quelle} {kind} />{/if}
 					{/snippet}
 				</KinderAmServer>
 			{/if}

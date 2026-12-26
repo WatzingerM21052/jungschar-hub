@@ -81,7 +81,7 @@
 			type="button"
 			class="mit-text"
 			aria-haspopup="dialog"
-			aria-label="Was heißt „{name}“?"
+			aria-label={name.includes(label) ? `Was heißt „${name}“?` : `${label}: ${name}`}
 			onclick={oeffnen}>{label}</button
 		>
 	{:else}

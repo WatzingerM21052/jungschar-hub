@@ -283,6 +283,7 @@
 		onbestaetigen={ausfuehren}
 	>
 		<strong>{termin.titel}</strong>, {datumText}. {f.text}
+		{#if frage === 'loeschen' && mitListe}Die Anwesenheitsliste dazu wird mit gelöscht.{/if}
 	</Bestaetigung>
 {/if}
 

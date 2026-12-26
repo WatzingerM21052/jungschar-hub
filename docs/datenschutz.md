@@ -54,6 +54,8 @@ Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwi
 
 **Küchenübersicht am Server** ([0017](entscheidungen/0017-kuechenuebersicht.md)): Ernährung und Allergene der fix Angemeldeten als Zahlen für jede Leitung mit starker Sitzung, Namen erst auf Klick und nur von Kindern, die man leitet. Jede dafür geöffnete Notfallkarte steht mit Konto, Zeitpunkt, Kind und Aktion im Protokoll. Freitext (Hinweis, Medikamente) sieht die Küche nicht, nur dass es ihn gibt. Grundlage ist die Einwilligung auf der Notfallkarte, die seit 26.12.2026 Notfall **und** Essen bei Aktionen nennt. **Zu prüfen:** ob ein Haken für beide Zwecke genügt oder die Familie getrennt zustimmen können muss, und ob Zahlen bei sehr wenigen Angemeldeten ausreichend unpersönlich sind.
 
+**Anwesenheit und Abzeichen am Server** ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)): welches Kind in welcher Gruppenstunde da war und welches Abzeichen es an welchem Tag bekommen hat, dazu das eintragende Konto und der Zeitpunkt. Das sieht nur, wer die Gruppe leitet, samt Admin und Verantwortlichen. Familien sehen die Abzeichen der eigenen Kinder, nicht die Anwesenheit. Der Leitungsraum bekommt nur Zahlen. Vergeben und Abnehmen steht im Protokoll. **Zu prüfen:** die Speicherfrist (siehe L2), derzeit wird nichts von selbst gelöscht.
+
 ## 3. Aufbau der Datenschutzinformation
 
 Für die Seite `/datenschutz` (#39), angelehnt an bewährte Datenschutzerklärungen kleiner österreichischer Web-Apps. Die Texte stimmt die Projektleitung vor dem Go-live mit Pfarre und Datenschutzreferat ab.

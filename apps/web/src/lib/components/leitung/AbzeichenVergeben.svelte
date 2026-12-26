@@ -204,9 +204,9 @@
 		);
 
 	// Auswahl der Kinder; wechselt das Abzeichen oder die Gruppe, beginnt sie neu.
+	const auswahlGilt = $derived(`${quelle.id}|${abzeichen?.id}`);
 	let auswahl = $derived.by(() => {
-		void abzeichen?.id;
-		void quelle.id;
+		void auswahlGilt;
 		return [] as string[];
 	});
 	// Wer nach einem Wechsel des Datums doch schon eines hat, zählt nicht mit.

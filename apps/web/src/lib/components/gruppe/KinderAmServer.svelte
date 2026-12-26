@@ -238,7 +238,7 @@
 </script>
 
 <section class="karte" aria-label="Kinder">
-	<div class="filter">
+	<div class="filter" class:fest={fest !== undefined}>
 		{#if fest === undefined}
 			<Klappwahl
 				art="feld"
@@ -486,6 +486,9 @@
 		.filter {
 			grid-template-columns: 1fr 1fr auto;
 			align-items: center;
+		}
+		.filter.fest {
+			grid-template-columns: 1fr auto;
 		}
 	}
 	input[type='search'] {
