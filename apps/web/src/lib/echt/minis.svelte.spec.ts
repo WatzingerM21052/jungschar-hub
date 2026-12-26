@@ -184,8 +184,15 @@ it('Familien: erst der Server, dann die Anzeige', async () => {
 const TERMIN = { id: 'x1', start: '2027-01-08T14:00', titel: 'Begräbnis', ort: 'Pfarrkirche' };
 const HOCHZEIT = { ...TERMIN, id: 'x2', titel: 'Hochzeit' };
 
+const konto = (art: 'admin' | 'minis') =>
+	({
+		...{ id: 'z1', name: 'Anna', email: 'a@example.org', testbereich: false, stark: true },
+		...{ rollen: [{ id: 'r1', art, gruppe: null, gruppenname: '' }], kinder: [] }
+	}) as unknown as KontoStand;
+
 it('Minis-Verantwortliche ohne Verwaltung bekommen und speichern Extra-Termine hier', async () => {
 	const kalender = demo.termine.filter((t) => !t.extra && !t.probe).length;
+	kontoStand.wert = konto('minis');
 	server.holen = () => antwort({ minisTermine: [{ ...TERMIN, extra: true, abgesagt: true }] });
 	await starten();
 	expect(demo.termine).toHaveLength(kalender + 1);
@@ -209,13 +216,15 @@ it('Minis-Verantwortliche ohne Verwaltung bekommen und speichern Extra-Termine h
 	await warten();
 	expect(geschickt).toHaveLength(2);
 	expect(minisStatus()).toBe('gespeichert');
+	kontoStand.wert = undefined;
 });
 
-it('die Verwaltung behält ihren eigenen Kalender', async () => {
-	kontoStand.wert = {
-		...{ id: 'z1', name: 'Anna', email: 'a@example.org', testbereich: false, stark: true },
-		...{ rollen: [{ id: 'r1', art: 'admin', gruppe: null, gruppenname: '' }], kinder: [] }
-	} as unknown as KontoStand;
+it.each([
+	['Verwaltung', konto('admin')],
+	['Konto lädt noch', undefined],
+	['Konto nicht erreichbar', null]
+])('der Kalender bleibt unberührt: %s', async (_name, wert) => {
+	kontoStand.wert = wert;
 	const vorher = JSON.stringify(demo.termine);
 	server.holen = () => antwort({ minisTermine: [{ ...TERMIN, extra: true }] });
 	await starten();

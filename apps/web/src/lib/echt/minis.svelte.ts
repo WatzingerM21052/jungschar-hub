@@ -61,7 +61,8 @@ const kopie = () => structuredClone($state.snapshot(untrack(jetzigeZeilen)) as Z
  * speichert ihn über den allgemeinen Abgleich. Alle anderen Konten bekommen
  * hier nur diese Termine, Minis-Verantwortliche speichern sie auch hier.
  */
-const hatKalender = () => !!kontoStand.wert && verwaltet(kontoStand.wert);
+// Ist das Konto gerade nicht bekannt, bleibt der Kalender unberührt: Er könnte der Verwaltung gehören.
+const ohneKalender = () => !!kontoStand.wert && !verwaltet(kontoStand.wert);
 const vonMinis = (t: { extra?: true; probe?: unknown }) => !!(t.extra || t.probe);
 const jetzigeTermine = (): TerminEingabe[] =>
 	demo.termine.filter(vonMinis).map(({ id, start, ende, titel, ort, probe }) => ({
@@ -70,7 +71,7 @@ const jetzigeTermine = (): TerminEingabe[] =>
 	}));
 let termineBasis: TerminEingabe[] = [];
 function termineOffen() {
-	if (hatKalender()) return null;
+	if (!ohneKalender()) return null;
 	const jetzt = jetzigeTermine();
 	const vorher = new Map(termineBasis.map((t) => [t.id, JSON.stringify(t)]));
 	const termine = jetzt.filter((t) => vorher.get(t.id) !== JSON.stringify(t));
@@ -78,7 +79,7 @@ function termineOffen() {
 	return termine.length || weg.length ? { termine, weg } : null;
 }
 function termineEinsetzen(neu: ServerMinis['minisTermine']): void {
-	if (hatKalender()) return;
+	if (!ohneKalender()) return;
 	const alte = new Set([...demo.termine.filter(vonMinis), ...neu].map((t) => t.id));
 	demo.termine = [
 		...demo.termine.filter((t) => !alte.has(t.id)),
@@ -254,6 +255,11 @@ export async function minisBefehlen(b: MinisBefehl): Promise<string | undefined>
 /** Im echten Betrieb gibt es noch keine Benachrichtigungen, nur den neuen Stand in der App. */
 export const familieErfaehrt = (): string =>
 	geraet.echt ? 'Die Familie sieht es in der App.' : 'Die Familie bekommt Bescheid.';
+
+export const leitungErfaehrt = (): string =>
+	geraet.echt
+		? 'die Minis-Verantwortlichen sehen es in der App'
+		: 'die Minis-Verantwortlichen bekommen Bescheid';
 
 /** Mehrere Kinder nacheinander. Beim ersten Nein ist Schluss, die Anzeige zeigt, was schon gilt. */
 export async function alleBefehlen(befehle: readonly MinisBefehl[]): Promise<string | undefined> {

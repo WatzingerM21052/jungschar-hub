@@ -1967,31 +1967,81 @@ test('Echter Betrieb: Minis-Plan veröffentlichen, Familie meldet sich ab, Extra
 		await ohneVerstoss(c, `Minis ${modus}`);
 	});
 
+	const extraTermine = () =>
+		db
+			.prepare(
+				"SELECT count(*) AS n FROM saetze WHERE sammlung = 'termine' AND geloescht = 0 AND (json_extract(json, '$.extra') = 1 OR json_extract(json, '$.probe') IS NOT NULL)"
+			)
+			.first('n');
+	const eintragen = async (p: Page, menue: string, titel: string, tag: string) => {
+		await p.getByRole('button', { name: 'Neu', exact: true }).first().click({ timeout: 20_000 });
+		await p.getByText(menue).first().click();
+		const d = p.getByRole('dialog', { name: titel });
+		await d.getByLabel('Datum').fill(tag);
+		await d.getByLabel('Uhrzeit').fill('14:00');
+		await expect(d.getByText('Parte oder Anhang')).toHaveCount(0);
+		await d.getByRole('button', { name: 'Speichern' }).click();
+	};
+	const demnaechst = (p: Page) => p.getByRole('region', { name: 'Demnächst' });
+
+	// Der Admin setzt eine Probe an und trägt einen Dienst ein: Beides bleibt nach dem Neuladen.
+	await a.goto('/leitung/minis');
+	await eintragen(a, 'Probe oder Mini-Stunde ansetzen', 'Probe ansetzen', sonntag(1));
+	await expect.poll(extraTermine, { timeout: 20_000 }).toBe(1);
+	await eintragen(a, 'Extra-Dienst eintragen', 'Extra-Dienst eintragen', sonntag(1));
+	await expect.poll(extraTermine, { timeout: 20_000 }).toBe(2);
+	await expect
+		.poll(() =>
+			db.prepare("SELECT count(*) AS n FROM minis_saetze WHERE sammlung = 'extras'").first('n')
+		)
+		.toBe(1);
+	await a.reload();
+	await expect(demnaechst(a).getByRole('button', { name: /^Hochzeit/ })).toHaveCount(1, {
+		timeout: 20_000
+	});
+	await expect(demnaechst(a).getByRole('button', { name: /probe/i })).toHaveCount(1);
+
 	// Die Minis-Verantwortliche trägt einen Extra-Dienst ein, er landet im Kalender.
+	const fehler: string[] = [];
+	m.on('pageerror', (e) => fehler.push(e.message));
+	m.on('console', (k) => {
+		if (/TypeError|ReferenceError/.test(k.text())) fehler.push(k.text());
+	});
 	await m.goto('/');
 	await m
 		.getByRole('main')
 		.getByRole('link', { name: /Dienstplan/ })
 		.click({ timeout: 20_000 });
-	await m.getByRole('button', { name: 'Neu', exact: true }).first().click({ timeout: 20_000 });
-	await m.getByText('Extra-Dienst eintragen').first().click();
-	const extra = m.getByRole('dialog', { name: 'Extra-Dienst eintragen' });
-	await extra.getByLabel('Datum').fill(sonntag(2));
-	await extra.getByLabel('Uhrzeit').fill('14:00');
-	await expect(extra.getByText('Parte oder Anhang')).toHaveCount(0);
-	await extra.getByRole('button', { name: 'Speichern' }).click();
-	const extraTermine = () =>
-		db
-			.prepare(
-				"SELECT count(*) AS n FROM saetze WHERE sammlung = 'termine' AND geloescht = 0 AND json_extract(json, '$.extra') = 1"
-			)
-			.first('n');
-	await expect.poll(extraTermine, { timeout: 20_000 }).toBe(1);
+	await eintragen(m, 'Extra-Dienst eintragen', 'Extra-Dienst eintragen', sonntag(2));
+	await expect.poll(extraTermine, { timeout: 20_000 }).toBe(3);
+	// Jeder Bereich geht auch ohne Verwaltung auf, der Verlauf eines Minis ebenso.
+	for (const bereich of ['Plan', 'Neuer Plan', 'Minis']) {
+		await m
+			.getByRole('radiogroup', { name: 'Bereich' })
+			.getByText(bereich, { exact: true })
+			.click();
+		await expect(m.getByRole('radio', { name: bereich, exact: true })).toBeChecked();
+	}
+	await m.goto('/leitung/minis/verlauf/Eva');
+	await expect(m.getByRole('heading', { level: 1 })).toContainText('Eva', { timeout: 20_000 });
+	await expect(m.getByText('Da ist etwas schiefgelaufen')).toHaveCount(0);
+	await m.goto('/leitung/minis');
+	expect(fehler).toEqual([]);
+
+	// Beim Admin sind danach alle drei da, der Kalender ist heil.
+	await a.reload();
+	await expect(demnaechst(a).getByRole('button', { name: /^Hochzeit/ })).toHaveCount(2, {
+		timeout: 20_000
+	});
+	await expect(demnaechst(a).getByRole('button', { name: /^Pfarrgottesdienst/ })).not.toHaveCount(
+		0
+	);
+	expect(await extraTermine()).toBe(3);
 
 	// Die Familie meldet Ida dafür, die Verantwortliche sieht es.
 	await c.goto('/minis');
 	await c
-		.getByText(/Gesucht \(1\)/)
+		.getByText(/Gesucht \([1-9]\)/)
 		.first()
 		.click({ timeout: 20_000 });
 	await c

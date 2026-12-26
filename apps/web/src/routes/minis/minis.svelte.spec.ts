@@ -445,7 +445,9 @@ describe('Meine Abwesenheiten', () => {
 		expect(x.meldungen).toEqual([]);
 		expect(x.abgesprungen).toEqual(['k-jonas']);
 		const toast = meldungen.liste.at(-1)!;
-		expect(toast.text).toBe('Eingetragen. Die Minis-Verantwortlichen bekommen Bescheid.');
+		expect(toast.text).toBe(
+			'Eingetragen. Der Platz ist wieder frei, die Minis-Verantwortlichen bekommen Bescheid.'
+		);
 		toast.rueckgaengig!();
 		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true }]);
 		expect(demo.zeitraeume).toEqual([]);
@@ -1055,7 +1057,9 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		const frage = dialog('Jonas kann doch nicht?');
 		await expect
 			.element(
-				frage.getByText('Der Platz wird wieder frei, die Minis-Verantwortlichen bekommen Bescheid.')
+				frage.getByText(
+					'Der Platz wird wieder frei und die Minis-Verantwortlichen bekommen Bescheid.'
+				)
 			)
 			.toBeVisible();
 		await frage.getByRole('button', { name: 'Abbrechen' }).click();
@@ -1066,7 +1070,7 @@ describe('P9f2a: Extra-Dienste im Reiter „Gesucht“', () => {
 		await frage.getByRole('button', { name: 'Absagen' }).click();
 		expect(x.meldungen).toEqual([]);
 		expect(x.abgesprungen).toEqual(['k-jonas']);
-		expect(texte().at(-1)).toBe('Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.');
+		expect(texte().at(-1)).toBe('Abgesagt, die Minis-Verantwortlichen bekommen Bescheid.');
 		meldungen.liste.at(-1)!.rueckgaengig!();
 		expect(x.meldungen).toEqual([{ miniId: 'k-jonas', bestaetigt: true, eingeteilt: true }]);
 	});

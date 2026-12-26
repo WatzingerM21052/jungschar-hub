@@ -42,7 +42,13 @@
 	import { kontextZeile } from '#lib/tageszeit.ts';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
-	import { alleBefehlen, handlung, minisBefehlen, type Handlung } from '#lib/echt/minis.svelte.ts';
+	import {
+		alleBefehlen,
+		handlung,
+		minisBefehlen,
+		type Handlung,
+		leitungErfaehrt
+	} from '#lib/echt/minis.svelte.ts';
 	import { geraet } from '#lib/testraum/art.ts';
 	import type { MinisBefehl } from '#lib/testraum/minis.ts';
 	import { istElternKonto, meineMiniIds } from '#lib/demo/familie.svelte.ts';
@@ -589,12 +595,15 @@
 		const absagen = handlung(
 			['extra-geht-nicht', { termin: terminId, kind: mini }],
 			() => extraGehtNicht(terminId, mini),
-			'Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.'
+			`Abgesagt, ${leitungErfaehrt()}.`
 		);
 		fragen({
 			titel: fuerKind ? `${name(mini)} kann doch nicht?` : 'Du kannst doch nicht?',
 			liste: [dienstZeile(s)],
-			text: 'Der Platz wird wieder frei, die Minis-Verantwortlichen bekommen Bescheid.',
+			text: `Der Platz wird wieder frei und ${leitungErfaehrt()}.`,
+			hinweis: geraet.echt
+				? `Ist der Dienst schon bald, ${fuerKind ? 'sagt' : 'sag'} den Minis-Verantwortlichen bitte auch selbst Bescheid.`
+				: undefined,
 			knopf: 'Absagen',
 			art: 'absagen',
 			gefaehrlich: true,
@@ -871,7 +880,7 @@
 		fragen({
 			titel: fuerKind ? `${name(kind)} ist eingeteilt` : 'Du bist eingeteilt',
 			liste: konflikte.map(dienstZeile),
-			text: `Trägst du trotzdem ein, ${konflikte.length === 1 ? 'wird der Platz' : 'werden die Plätze'} wieder frei und die Minis-Verantwortlichen bekommen Bescheid.`,
+			text: `Trägst du trotzdem ein, ${konflikte.length === 1 ? 'wird der Platz' : 'werden die Plätze'} wieder frei und ${leitungErfaehrt()}.`,
 			knopf: 'Trotzdem eintragen',
 			art: 'speichern',
 			...eintragen
@@ -887,7 +896,7 @@
 				ersatz
 					? `Eingetragen. Für ${ersatz === 1 ? '1 Gottesdienst' : `${ersatz} Gottesdienste`} wird Ersatz gesucht.`
 					: 'Eingetragen.'
-			}${frei ? ' Die Minis-Verantwortlichen bekommen Bescheid.' : ''}`
+			}${frei ? ` Der Platz ist wieder frei, ${leitungErfaehrt()}.` : ''}`
 		);
 	}
 </script>

@@ -123,7 +123,7 @@ test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „k
 	await expect(frage.getByText(/· Begräbnis · 14:00$/)).toBeVisible();
 	await frage.getByRole('button', { name: 'Trotzdem eintragen' }).click();
 	await expect(
-		page.getByRole('status').getByText(/Die Minis-Verantwortlichen bekommen Bescheid\.$/)
+		page.getByRole('status').getByText(/Die Minis-Verantwortlichen bekommen Bescheid\.$/i)
 	).toBeVisible();
 	await liste.getByRole('button', { name: 'Fertig' }).click();
 	await expect(liste).toBeHidden();
