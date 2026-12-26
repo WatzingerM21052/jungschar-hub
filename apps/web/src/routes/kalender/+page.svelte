@@ -33,6 +33,7 @@
 		abTag,
 		monatsRaster,
 		monatVon,
+		jeTag,
 		nachTag,
 		punkteFuer,
 		tagName,
@@ -159,7 +160,7 @@
 	const listeSichtbar = $derived(liste.slice(0, gezeigt));
 	const weitereTage = $derived(Math.max(0, liste.length - gezeigt));
 	const raster = $derived(monatsRaster(monat.jahr, monat.monat));
-	const proTag = $derived(new Map(nachTag(gefiltert).map((g) => [g.tag, g.termine])));
+	const proTag = $derived(jeTag(gefiltert));
 	const tagesTermine = $derived(gewaehlterTag ? (proTag.get(gewaehlterTag) ?? []) : []);
 
 	// Ab 1200 px steht in der Listenansicht rechts der Monat als Übersicht.

@@ -5,7 +5,7 @@
  * enthalten keine Kinderdaten (nur, wer aus der Leitung übernimmt) und kommen
  * darum nicht ins Protokoll, wie bei den Gruppenstunden.
  */
-import { aktionen } from './aktionen';
+import { aktionVon, alleAktionen } from './aktionenJetzt.svelte';
 import {
 	ABLAUF_MAX,
 	NAME_MAX,
@@ -41,11 +41,11 @@ export function darfLagerPlanen(): boolean {
 
 /** Lager-Aktionen mit Plan, in der Reihenfolge der Aktionen. */
 export function lagerAktionen() {
-	return aktionen.filter((a) => a.art === 'lager' && a.id in demo.lagerplaene);
+	return alleAktionen().filter((a) => a.art === 'lager' && a.id in demo.lagerplaene);
 }
 
 export function lagerRahmen(aktionId: string): LagerRahmen {
-	const a = aktionen.find((x) => x.id === aktionId);
+	const a = aktionVon(aktionId);
 	return { alterVon: a?.alterVon ?? 6, alterBis: a?.alterBis ?? 14 };
 }
 

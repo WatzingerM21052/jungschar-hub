@@ -4,7 +4,7 @@
  * darum in einem `$derived` aufrufen.
  */
 import { neuigkeitenFuer, type Neuigkeit } from '../neuigkeiten';
-import { aktionen } from './aktionen';
+import { alleAktionen } from './aktionenJetzt.svelte';
 import { sichtbareGruppen } from './auswahl.svelte';
 import { eigeneKinder } from './familie.svelte';
 import { demo } from './zustand.svelte';
@@ -56,7 +56,7 @@ export function meineNeuigkeiten(heute: string): Neuigkeit[] {
 		leitungGruppen: demo.rolle === 'leitung' ? sichtbareGruppen().map((g) => g.id) : undefined,
 		infos: demo.infos,
 		briefe: briefeFuerNeuigkeiten(),
-		aktionen,
+		aktionen: alleAktionen(),
 		alben: demo.alben,
 		heute
 	});

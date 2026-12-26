@@ -1,11 +1,13 @@
 <script lang="ts">
+	import { zeitraumText } from '#lib/aktionDatum.ts';
 	import { meineWerkzeuge } from '#lib/demo/menue.svelte.ts';
 	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import { asset, resolve } from '$app/paths';
 	import { aktionsBild, szeneBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { aktionen, naechsteAktion } from '#lib/demo/aktionen.ts';
+	import { naechsteAktion } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { eigeneKinder, meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import { naechsteDienstwoche, wochenZeitraum } from '#lib/demo/minis.ts';
 	import { alleGottesdienste, jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
@@ -19,7 +21,7 @@
 	 * getrennten Zugängen. Die Inhalte bleiben auf /aktionen und /minis.
 	 */
 	const heute = demoStichtag(tagSchluessel(new Date()));
-	const aktion = $derived(naechsteAktion(aktionen, heute));
+	const aktion = $derived(naechsteAktion(alleAktionen(), heute));
 	// P9a (E-P9a-1): die nächste Dienstwoche der eigenen Minis statt eines Einzeldienstes.
 	const minis = $derived(meineMiniIds());
 	const woche = $derived(
@@ -44,20 +46,14 @@
 	<section class="karte" data-ton="gruen">
 		<a class="haupt" href={resolve('/aktionen')}>
 			<!-- Paket 5 (Designplan 29.11.): große Bildkachel, das Bild der nächsten Aktion. -->
-			<img
-				class="bild"
-				src={asset(aktionsBild(aktion?.id ?? ''))}
-				alt=""
-				width="600"
-				height="400"
-			/>
+			<img class="bild" src={asset(aktionsBild(aktion?.motiv))} alt="" width="600" height="400" />
 			<span class="zeile">
 				<span class="icon"><Icon name="aktionen" groesse={24} /></span>
 				<span class="text">
 					<strong>{wortschatz.aktionen.name}</strong>
 					<span>Ausflüge, Lager, Feste</span>
 					<span class="vorschau">
-						{#if aktion}Als Nächstes: {aktion.titel} · {aktion.zeitraum}{:else}Gerade ist keine
+						{#if aktion}Als Nächstes: {aktion.titel} · {zeitraumText(aktion)}{:else}Gerade ist keine
 							Anmeldung offen.{/if}
 					</span>
 				</span>

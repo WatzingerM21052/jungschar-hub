@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aktionen } from '../demo/aktionen';
+import { startAktionen } from '../demo/aktionen';
 import type { Elternbrief } from './modell';
 import {
 	PLATZHALTER,
@@ -15,7 +15,7 @@ import {
 } from './platzhalter';
 
 /* Block F1: Platzhalter füllen sich aus Aktion, Lager und Empfängergruppen. */
-const lager = aktionen.find((a) => a.id === 'lager-2027')!;
+const lager = startAktionen.find((a) => a.id === 'lager-2027')!;
 const kontext: BriefKontext = {
 	heute: '2026-12-19',
 	aktion: lager,

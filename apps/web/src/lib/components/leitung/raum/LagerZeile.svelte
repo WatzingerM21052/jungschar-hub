@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { aktionVon } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import type { LagerStand } from '#lib/demo/leitungsraum.svelte.ts';
 
@@ -9,7 +10,7 @@
 </script>
 
 <a href={resolve('/aktionen/[id]/programm', { id: lager.id })}>
-	<span class="bild"><AktionsBild id={lager.id} form="klein" /></span>
+	<span class="bild"><AktionsBild motiv={aktionVon(lager.id)?.motiv} form="klein" /></span>
 	<span class="text">
 		<strong>{lager.titel}</strong>
 		<span>{lager.belegt} von {lager.bloecke} Blöcken geplant</span>

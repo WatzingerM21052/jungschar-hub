@@ -11,7 +11,7 @@
 	import GruppenPunkt from '../GruppenPunkt.svelte';
 	import Icon from '../Icon.svelte';
 	import Klappwahl from '../Klappwahl.svelte';
-	import { aktionen } from '../../demo/aktionen';
+	import { alleAktionen } from '../../demo/aktionenJetzt.svelte';
 	import { briefAnlegen, briefGruppenErlaubt } from '../../demo/elternbriefeAktionen.svelte';
 	import {
 		abendDarfSchreiben,
@@ -81,7 +81,7 @@
 	const moegliche = $derived(
 		info.bezug === 'keiner'
 			? []
-			: aktionen.filter((a) => info.bezug !== 'lager' || a.art === 'lager')
+			: alleAktionen().filter((a) => info.bezug !== 'lager' || a.art === 'lager')
 	);
 	/** Passt die gewählte Aktion nicht zur Vorlage, die erste passende nehmen. */
 	function passend() {
@@ -91,7 +91,8 @@
 			if (!abende.some((a) => a.id === abendId)) abendId = abende[0]?.id ?? '';
 			return;
 		}
-		const liste = b === 'keiner' ? [] : aktionen.filter((a) => b !== 'lager' || a.art === 'lager');
+		const liste =
+			b === 'keiner' ? [] : alleAktionen().filter((a) => b !== 'lager' || a.art === 'lager');
 		if (b === 'keiner') aktionId = '';
 		else if (!liste.some((a) => a.id === aktionId))
 			aktionId = b === 'beliebig' ? '' : (liste[0]?.id ?? '');

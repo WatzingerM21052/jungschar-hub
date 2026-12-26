@@ -7,7 +7,7 @@
 	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
-	import { aktionen } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { kinderDerGruppe, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import { verwaltungAnfragenAnzahl } from '#lib/demo/verwaltungAktionen.svelte.ts';
 	import { meinKonto } from '#lib/demo/meinKonto.svelte.ts';
@@ -39,7 +39,7 @@
 		return {
 			gruppe: mehrzahl(kinder, 'Kind', 'Kinder'),
 			minisplan: minisStand(minisErledigen()),
-			'leitung-aktionen': `${mehrzahl(offeneAnmeldungen(aktionen, heute), 'Anmeldung', 'Anmeldungen')} zu offenen Aktionen`,
+			'leitung-aktionen': `${mehrzahl(offeneAnmeldungen(alleAktionen(), heute), 'Anmeldung', 'Anmeldungen')} zu offenen Aktionen`,
 			verwaltung:
 				anfragen > 0
 					? mehrzahl(anfragen, 'offene Anfrage', 'offene Anfragen')

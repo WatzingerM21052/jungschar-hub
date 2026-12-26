@@ -1,4 +1,5 @@
 import type { KalenderTermin } from './demo/termine';
+import { tageZwischen } from './demo/lagerTage';
 
 /** Lokales Datum als „JJJJ-MM-TT“ (ohne Zeitzonen-Verschiebung). */
 export function tagSchluessel(datum: Date): string {
@@ -39,9 +40,26 @@ export function nachTag(termine: KalenderTermin[]): { tag: string; termine: Kale
 	return [...gruppen].map(([tag, liste]) => ({ tag, termine: liste }));
 }
 
-/** Nur Termine ab einem Tag (inklusive). */
+/** Letzter Tag eines Termins (ISO), meist derselbe wie der erste. */
+export const letzterTag = (t: Pick<KalenderTermin, 'start' | 'ende'>): string =>
+	(t.ende ?? t.start).slice(0, 10);
+
+/** Dauert der Termin über mehrere Tage (Lager, Sternsingen)? */
+export const mehrtaegig = (t: Pick<KalenderTermin, 'start' | 'ende'>): boolean =>
+	letzterTag(t) > t.start.slice(0, 10);
+
+/** Nur Termine, die an diesem Tag noch laufen oder später beginnen. */
 export function abTag(termine: KalenderTermin[], tag: string): KalenderTermin[] {
-	return termine.filter((t) => t.start.slice(0, 10) >= tag);
+	return termine.filter((t) => letzterTag(t) >= tag);
+}
+
+/** Termine je Tag fürs Monatsraster: Mehrtägige stehen an jedem ihrer Tage. */
+export function jeTag(termine: KalenderTermin[]): Map<string, KalenderTermin[]> {
+	const tage = new Map<string, KalenderTermin[]>();
+	for (const t of [...termine].sort((a, b) => a.start.localeCompare(b.start)))
+		for (const tag of tageZwischen(t.start.slice(0, 10), letzterTag(t)))
+			tage.set(tag, [...(tage.get(tag) ?? []), t]);
+	return tage;
 }
 
 /** „Heute“ oder „Morgen“ für einen Tag (ISO) relativ zu `heute` (ISO), sonst leer (Rework P8). */

@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { aktionen } from '#lib/demo/aktionen.ts';
+import { startAktionen } from '#lib/demo/aktionen.ts';
 import { meineMiniIds } from '#lib/demo/familie.svelte.ts';
 import type { Ansicht } from '#lib/demo/konten.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -116,14 +116,10 @@ describe('Startseite: Aufbau je Rolle', () => {
 
 describe('Startseite: Neuigkeiten', () => {
 	beforeEach(() => demoZuruecksetzen());
-	afterEach(() => {
-		const i = aktionen.findIndex((a) => a.id === 'test-aktion');
-		if (i >= 0) aktionen.splice(i, 1);
-	});
 
 	const testAktion = (schlussInTagen: number) =>
-		aktionen.push({
-			...structuredClone(aktionen.find((a) => a.id === 'lager-2027')!),
+		demo.aktionen.push({
+			...structuredClone(startAktionen.find((a) => a.id === 'lager-2027')!),
 			id: 'test-aktion',
 			titel: 'Testaktion',
 			anmeldeschluss: tagPlus(heute, schlussInTagen),
@@ -189,14 +185,10 @@ describe('Startseite: Neuigkeiten', () => {
 		demo.infos = [];
 		demo.alben = [];
 		demo.elternbriefe = [];
-		const gemerkt = aktionen.splice(0, aktionen.length);
-		try {
-			zeigen('eltern');
-			await expect.element(page.getByText('Gerade gibt es nichts Neues.')).toBeVisible();
-			expect(neuigkeiten().getByRole('link').elements()).toHaveLength(0);
-		} finally {
-			aktionen.push(...gemerkt);
-		}
+		demo.aktionen = [];
+		zeigen('eltern');
+		await expect.element(page.getByText('Gerade gibt es nichts Neues.')).toBeVisible();
+		expect(neuigkeiten().getByRole('link').elements()).toHaveLength(0);
 	});
 });
 

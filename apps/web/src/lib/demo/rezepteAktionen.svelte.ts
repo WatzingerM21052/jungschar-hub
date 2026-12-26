@@ -11,7 +11,7 @@ import { allergene as ALLERGENE } from '../allergene';
 import { demoStichtag } from './termine';
 import { tagSchluessel } from '../kalender';
 import { darfLagerPlanen, darfLagerSehen } from './lagerplanAktionen.svelte';
-import { aktionen } from './aktionen';
+import { aktionVon } from './aktionenJetzt.svelte';
 import { mahlzeiten } from './lagerorga';
 import {
 	ABTEILUNGEN,
@@ -255,7 +255,7 @@ export function rezeptGeplantIn(id: string): GeplantIn[] {
 	const aus: GeplantIn[] = [];
 	for (const [aktionId, o] of Object.entries(demo.lagerorga)) {
 		const plan = demo.lagerplaene[aktionId];
-		const name = aktionen.find((a) => a.id === aktionId)?.titel ?? aktionId;
+		const name = aktionVon(aktionId)?.titel ?? aktionId;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur für die Rechnung, kein Zustand
 		const texte = new Map(plan ? mahlzeiten(plan).map((m) => [m.schluessel, m.text]) : []);
 		for (const [k, e] of Object.entries(o.essen)) {

@@ -45,6 +45,7 @@ export const INHALTE: readonly string[] = [
 export const BETRIEB_SAMMLUNGEN: readonly string[] = [
 	...INHALTE,
 	'abgesagt',
+	'aktionen',
 	'eigeneTermine',
 	'materialkiste',
 	'termine',
@@ -57,6 +58,7 @@ export const REGELN: Record<string, Regel> = {
 	abzeichenKatalog: mitId,
 	aktionAbmeldungen: nach('aktionId', 'kindId'),
 	aktionAnmeldungen: nach('aktionId', 'kindId'),
+	aktionen: mitId,
 	alben: mitId,
 	anwesenheit: objekt,
 	aufloesungen: mitId,

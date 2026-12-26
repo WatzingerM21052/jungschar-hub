@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	abzeichenBild,
 	aktionsBild,
+	aktionsMotive,
 	albumBild,
 	fundBild,
 	bereichBilder,
@@ -31,10 +32,15 @@ const gibtEs = (pfad: string) => existsSync(join(statisch, pfad));
 
 describe('Zuordnung der Bilder', () => {
 	it('jede Aktion der Testdaten hat ein eigenes Titelbild', () => {
-		for (const a of aktionenAm('2026-11-11')) {
-			expect(aktionsBild(a.id)).toBe(`bilder/aktionen/${a.id}.svg`);
-			expect(gibtEs(aktionsBild(a.id)), a.id).toBe(true);
-		}
+		const bilder = aktionenAm('2026-11-11').map((a) => aktionsBild(a.motiv));
+		expect(new Set(bilder).size).toBe(bilder.length);
+		expect(bilder).not.toContain(aktionsBild());
+	});
+
+	it('jedes wählbare Titelbild gibt es, und jedes nur einmal', () => {
+		for (const m of aktionsMotive) expect(gibtEs(aktionsBild(m.id)), m.id).toBe(true);
+		expect(new Set(aktionsMotive.map((m) => m.datei)).size).toBe(aktionsMotive.length);
+		expect(new Set(aktionsMotive.map((m) => m.name)).size).toBe(aktionsMotive.length);
 	});
 
 	it('jedes Album, jedes Abzeichen und jedes Fundstück der Testdaten hat ein Bild', () => {
@@ -45,13 +51,13 @@ describe('Zuordnung der Bilder', () => {
 	});
 
 	it('Unbekanntes bekommt das Ersatzbild, und auch das gibt es', () => {
-		expect(aktionsBild('test-aktion')).toBe('bilder/aktionen/aktion.svg');
+		expect(aktionsBild(undefined)).toBe('bilder/aktionen/aktion.svg');
 		expect(albumBild('neu')).toBe('bilder/alben/album.svg');
 		expect(abzeichenBild('neu')).toBe('bilder/abzeichen/frei.svg');
 		expect(fundBild(undefined)).toBe('bilder/fundstuecke/sonst.svg');
 		expect(fundBild('regenschirm')).toBe('bilder/fundstuecke/sonst.svg');
 		for (const pfad of [
-			aktionsBild('x'),
+			aktionsBild(),
 			albumBild('x'),
 			abzeichenBild('x'),
 			fundBild('x'),

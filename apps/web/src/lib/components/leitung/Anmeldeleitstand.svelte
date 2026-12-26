@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { resolve } from '$app/paths';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import GesperrtKnopf from '#lib/components/GesperrtKnopf.svelte';
@@ -12,25 +13,21 @@
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { allergene } from '#lib/allergene.ts';
-	import {
-		aktionen,
-		statusText,
-		type AktionDetail,
-		type AnmeldeStatus
-	} from '#lib/demo/aktionen.ts';
+	import { statusText, type AnmeldeStatus } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
 	import ListeDruck from '#lib/components/druck/ListeDruck.svelte';
 	import { druckWahl } from '#lib/druckwahl.svelte.ts';
-	import { aktionBeginn, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
+	import { aktionVorbei } from '#lib/demo/archiv.svelte.ts';
 	import { anmeldungen, platzText, type PlatzStatus } from '#lib/demo/anmeldungen.ts';
 	import { darfIchSehen, kindPerId } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
 		aktionStatus,
 		anmeldelisteMitApp,
-		angemeldetZahl,
-		kuecheNamenAnsehen
-	} from '#lib/demo/zustand.svelte.ts';
+		angemeldetZahl
+	} from '#lib/demo/aktionAnmeldungen.svelte.ts';
+	import { kuecheNamenAnsehen } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { allergenUebersicht, ernaehrungUebersicht, ohneAllergene } from '#lib/kueche.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
@@ -55,26 +52,23 @@
 	 *   Küchenzettel mit Klebestreifen daneben, mit „Drucken“
 	 */
 	const form = $derived(design('anmeldungen'));
-	const nachBeginn = (a: AktionDetail) => aktionBeginn(a.id) ?? a.anmeldeschluss;
-	const kommende = $derived(
-		aktionen
-			.filter((a) => !aktionVorbei(a))
-			.sort((a, b) => nachBeginn(a).localeCompare(nachBeginn(b)))
-	);
-	const archiv = $derived(
-		aktionen.filter(aktionVorbei).sort((a, b) => nachBeginn(b).localeCompare(nachBeginn(a)))
-	);
+	const aktionen = $derived(alleAktionen());
+	const kommende = $derived(aktionen.filter((a) => !aktionVorbei(a)));
+	const archiv = $derived(aktionen.filter(aktionVorbei).reverse());
 	let bereich = $state<'kommend' | 'archiv'>(
-		aktionen.some((a) => !aktionVorbei(a)) ? 'kommend' : 'archiv'
+		untrack(() => (kommende.length ? 'kommend' : 'archiv'))
 	);
-	let aktionId = $state((aktionen.find((a) => !aktionVorbei(a)) ?? aktionen[0]).id);
+	let gewaehlt = $state<string>();
+	/** Ohne Wahl, oder wenn die gewählte inzwischen gelöscht ist: die nächste Aktion. */
+	const aktion = $derived(aktionen.find((a) => a.id === gewaehlt) ?? kommende[0] ?? aktionen[0]);
+	const aktionId = $derived(aktion.id);
 	let aktionSuche = $state('');
 	let aktionSeite = $state(0);
 	const AKTIONEN_PRO_SEITE = 30;
 	const aktionTreffer = $derived.by(() => {
 		const w = klein(aktionSuche).split(/\s+/).filter(Boolean);
 		return (bereich === 'kommend' ? kommende : archiv).filter((a) =>
-			w.every((x) => klein(`${a.titel} ${a.zeitraum} ${a.ort}`).includes(x))
+			w.every((x) => klein(`${a.titel} ${zeitraumText(a)} ${a.ort}`).includes(x))
 		);
 	});
 	const aktionSichtbar = $derived(
@@ -83,7 +77,7 @@
 	// Am Handy klappt die Liste der Aktionen auf und nach der Wahl wieder zu.
 	let auswahlOffen = $state(false);
 	function aktionWaehlen(id: string) {
-		aktionId = id;
+		gewaehlt = id;
 		auswahlOffen = false;
 	}
 	const STATUS_ICON: Record<AnmeldeStatus, 'circle-check' | 'triangle-alert' | 'clock' | 'lock'> = {
@@ -93,7 +87,6 @@
 		geschlossen: 'lock'
 	};
 	let reiter = $state<'liste' | 'kueche'>('liste');
-	const aktion = $derived(aktionen.find((a) => a.id === aktionId)!);
 	const liste = $derived(anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []));
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
 	const namen = $derived(anzeigeNamen(liste));
@@ -299,10 +292,10 @@
 								aria-current={a.id === aktionId ? 'true' : undefined}
 								onclick={() => aktionWaehlen(a.id)}
 							>
-								<span class="mini-bild"><AktionsBild id={a.id} form="klein" /></span>
+								<span class="mini-bild"><AktionsBild motiv={a.motiv} form="klein" /></span>
 								<span class="wahl-text">
 									<strong>{a.titel}</strong>
-									<span class="wahl-zeit">{a.zeitraum}</span>
+									<span class="wahl-zeit">{zeitraumText(a)}</span>
 									<span class={['wahl-status', st]}
 										><Icon name={STATUS_ICON[st]} groesse={14} />{angemeldetZahl(a)} von {a.plaetze}
 										· {statusText[st]}</span
@@ -332,7 +325,7 @@
 	<div class="gewaehlt-bereich">
 		<section class="kopf" aria-labelledby="aktion-titel">
 			<div class="banner">
-				<AktionsBild id={aktion.id} form="karte" />
+				<AktionsBild motiv={aktion.motiv} form="karte" />
 				<div class="banner-text">
 					<span class={['banner-status', aktionStatus(aktion, heute)]}
 						><Icon name={STATUS_ICON[aktionStatus(aktion, heute)]} groesse={16} />{statusText[
@@ -340,7 +333,7 @@
 						]}</span
 					>
 					<h2 id="aktion-titel">{aktion.titel}</h2>
-					<p>{aktion.zeitraum} · {aktion.ort}</p>
+					<p>{zeitraumText(aktion)} · {aktion.ort}</p>
 				</div>
 			</div>
 			<div class="kopf-zahlen">
@@ -374,7 +367,7 @@
 					<Icon name="clock" groesse={16} />{heute > aktion.anmeldeschluss
 						? 'Anmeldung war bis'
 						: 'Anmeldung bis'}
-					{aktion.anmeldeschlussText}
+					{schlussText(aktion)}
 				</p>
 				<button type="button" class="zweit drucken" onclick={() => (druckenOffen = true)}
 					><Icon name="printer" groesse={16} />Liste drucken</button

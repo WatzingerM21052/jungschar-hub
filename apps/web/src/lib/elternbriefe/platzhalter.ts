@@ -6,6 +6,7 @@
  * `{Lagertelefon}` kommt bewusst nie aus den Daten: Eine Nummer trägt die
  * Leitung selbst ein (keine echten Nummern im Repo, keine erfundenen im Brief).
  */
+import { schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 import type { AktionDetail } from '../demo/aktionen';
 import { PFARRE } from '../ort';
 import { abendWann, type Elternabend } from './elternabend';
@@ -125,10 +126,10 @@ export function platzhalterWerte(k: BriefKontext): PlatzhalterWerte {
 	const abend = k.elternabend;
 	return {
 		Aktion: leer(a?.titel),
-		Datum: leer(a?.zeitraum) ?? (abend ? abendWann(abend) : undefined),
+		Datum: leer(a && zeitraumText(a)) ?? (abend ? abendWann(abend) : undefined),
 		Ort: leer(a?.ort) ?? leer(abend?.ort),
 		Kosten: leer(a?.kosten),
-		Anmeldeschluss: leer(a?.anmeldeschlussText),
+		Anmeldeschluss: leer(a && schlussText(a)),
 		Abfahrt: k.lager?.abfahrt ? langesDatum(k.lager.abfahrt) : undefined,
 		Rückkehr: k.lager?.rueckkehr ? langesDatum(k.lager.rueckkehr) : undefined,
 		Lagertelefon: leer(k.lager?.telefon),

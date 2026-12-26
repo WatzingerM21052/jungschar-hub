@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 	import { asset } from '$app/paths';
 	import { aktionsBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -11,7 +12,7 @@
 		vorbei,
 		bunt
 	}: { aktion: AktionDetail; vorbei: boolean; bunt: boolean } = $props();
-	const bild = $derived(asset(aktionsBild(a.id)));
+	const bild = $derived(asset(aktionsBild(a.motiv)));
 </script>
 
 <svelte:head>
@@ -20,7 +21,7 @@
 
 <DruckBlatt art={a.art === 'lager' ? 'Lager' : 'Aktion'} {bunt}>
 	{#if bunt}<img class="titelbild" src={bild} alt="" />{/if}
-	<p class="wann" class:ohne-bild={!bunt}>{a.zeitraum}</p>
+	<p class="wann" class:ohne-bild={!bunt}>{zeitraumText(a)}</p>
 	<h1>{a.titel}</h1>
 	<p class="worum">{a.beschreibung}</p>
 	<dl class="eckdaten">
@@ -29,23 +30,27 @@
 			<dt>Wo</dt>
 			<dd>{a.ort}</dd>
 		</div>
-		<div>
-			<Icon name="users" groesse={20} />
-			<dt>Für wen</dt>
-			<dd>{a.fuer}</dd>
-		</div>
-		<div>
-			<Icon name="tag" groesse={20} />
-			<dt>Kosten</dt>
-			<dd>{a.kosten}</dd>
-		</div>
+		{#if a.fuer}
+			<div>
+				<Icon name="users" groesse={20} />
+				<dt>Für wen</dt>
+				<dd>{a.fuer}</dd>
+			</div>
+		{/if}
+		{#if a.kosten}
+			<div>
+				<Icon name="tag" groesse={20} />
+				<dt>Kosten</dt>
+				<dd>{a.kosten}</dd>
+			</div>
+		{/if}
 	</dl>
 	<div class="zwei">
 		{#if a.ablauf.length}
 			<section>
 				<h2>{a.art === 'lager' ? 'So läuft das Lager' : 'So läuft der Tag'}</h2>
 				<ol class="ablauf">
-					{#each a.ablauf as s (s.wann + s.was)}<li><b>{s.wann}</b><span>{s.was}</span></li>{/each}
+					{#each a.ablauf as s, i (i)}<li><b>{s.wann}</b><span>{s.was}</span></li>{/each}
 				</ol>
 			</section>
 		{/if}
@@ -60,7 +65,7 @@
 	</div>
 	{#if !vorbei}
 		<p class="achtung anmelden">
-			<b>Anmeldung bis {a.anmeldeschlussText}</b> im Jungschar-Hub oder bei der Gruppenleitung.
+			<b>Anmeldung bis {schlussText(a)}</b> im Jungschar-Hub oder bei der Gruppenleitung.
 		</p>
 	{/if}
 </DruckBlatt>

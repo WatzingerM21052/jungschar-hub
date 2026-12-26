@@ -1,4 +1,8 @@
+import { asset } from '$app/paths';
 import type { BildArt } from './demo/rezepte';
+
+/** Ein fertiges Bild zum Auswählen (`BildAuswahl.svelte`); `bild` ist die Adresse für `src`. */
+export type BildVorlage<T extends string = string> = { id: T; name: string; bild: string };
 
 /**
  * Bildwelt (Phase 4): welche Illustration zu welchem Inhalt gehört. Die
@@ -10,7 +14,18 @@ import type { BildArt } from './demo/rezepte';
  * Später können echte, freigegebene Fotos dieselben Flächen füllen (Brief §4):
  * Dann kommt der Pfad aus den Daten, und diese Zuordnung ist nur noch Ersatz.
  */
-const aktionen = ['herbstausflug', 'sternsingen-2027', 'lager-2027'] as const;
+/** Titelbilder für Aktionen, wählbar im Formular. */
+export const aktionsMotive = [
+	{ id: 'wandern', name: 'Wandern', datei: 'aktionen/aktion' },
+	{ id: 'tierpark', name: 'Tierpark', datei: 'aktionen/herbstausflug' },
+	{ id: 'baden', name: 'Badetag', datei: 'alben/album' },
+	{ id: 'zeltlager', name: 'Zeltlager', datei: 'aktionen/lager-2027' },
+	{ id: 'lagerfeuer', name: 'Lagerfeuer', datei: 'alben/lager-2026' },
+	{ id: 'fest', name: 'Fest', datei: 'alben/start' },
+	{ id: 'erntedank', name: 'Erntedank', datei: 'alben/erntedank' },
+	{ id: 'sternsingen', name: 'Sternsingen', datei: 'aktionen/sternsingen-2027' }
+] as const;
+export type AktionsMotiv = (typeof aktionsMotive)[number]['id'];
 const alben = ['erntedank', 'start', 'lager-2026'] as const;
 const abzeichen = [
 	'lager-1',
@@ -39,10 +54,14 @@ export type LeerBild = Extract<
 const kennt = <T extends string>(liste: readonly T[], id: string): id is T =>
 	(liste as readonly string[]).includes(id);
 
-/** Titelbild einer Aktion (3:2), sonst ein Zelt auf der Wiese. */
-export function aktionsBild(id: string) {
-	return `bilder/aktionen/${kennt(aktionen, id) ? id : 'aktion'}.svg` as const;
+/** Titelbild einer Aktion (3:2), ohne Motiv die Wanderung. */
+export function aktionsBild(motiv?: AktionsMotiv) {
+	const { datei } = aktionsMotive.find((m) => m.id === motiv) ?? aktionsMotive[0];
+	return `bilder/${datei}.svg` as const;
 }
+
+export const aktionsVorlagen = (): BildVorlage<AktionsMotiv>[] =>
+	aktionsMotive.map((m) => ({ id: m.id, name: m.name, bild: asset(aktionsBild(m.id)) }));
 
 /** Cover eines Albums (16:10), sonst eine Lichtung. */
 export function albumBild(id: string) {

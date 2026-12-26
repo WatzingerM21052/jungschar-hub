@@ -9,7 +9,7 @@
 import type { AllergenId } from '../allergene';
 import { gesundheitGueltig } from '../verwaltung/einwilligung';
 import type { Kind } from '../verwaltung/modell';
-import { aktionen } from './aktionen';
+import { startAktionen } from './aktionen';
 import { startKinder, startVerwaltungsgruppen } from './verwaltung';
 
 /**
@@ -196,7 +196,7 @@ const versatz: Record<string, number> = {
 
 /** Aktion → Anmeldungen. Lena ist beim Herbstausflug und beim Sternsingen dabei, beim Lager noch nicht. */
 export const anmeldungen: Record<string, Anmeldung[]> = Object.fromEntries(
-	aktionen.map((a) => [
+	startAktionen.map((a) => [
 		a.id,
 		// Aktionen nur für Füchse und Wichtel: dort gibt es keine Minis-Gruppe.
 		liste(a.id, a.angemeldet, a.plaetze, versatz[a.id] ?? 0, a.fuer.includes('Füchse und Wichtel'))

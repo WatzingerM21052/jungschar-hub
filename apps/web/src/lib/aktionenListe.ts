@@ -1,8 +1,9 @@
 /**
  * Suche, Filter und Sortierung der Aktionen-Liste (User 5.12.: „falls mal
  * 1000 Einträge werden“, Regel „jede Größe passt“). Rein und testbar, die
- * Seite reicht Status, Beginn und „eigene Kinder dabei“ als Funktionen herein.
+ * Seite reicht Status und „eigene Kinder dabei“ als Funktionen herein.
  */
+import { zeitraumText } from '#lib/aktionDatum.ts';
 import type { AktionDetail, AnmeldeStatus } from '#lib/demo/aktionen.ts';
 
 export type AktionenFilter = 'alle' | 'offen' | 'warteliste' | 'beendet' | 'angemeldet';
@@ -32,14 +33,13 @@ export function aktionenFiltern(
 	wahl: { suche: string; filter: AktionenFilter; sortierung: AktionenSortierung },
 	hilfe: {
 		status: (a: AktionDetail) => AnmeldeStatus;
-		beginn: (a: AktionDetail) => string | undefined;
 		dabei: (a: AktionDetail) => boolean;
 	}
 ): AktionDetail[] {
 	const worte = klein(wahl.suche).split(/\s+/).filter(Boolean);
 	const passt = (a: AktionDetail) => {
 		if (worte.length) {
-			const text = klein([a.titel, a.kurz, a.ort, a.fuer, a.zeitraum].join(' '));
+			const text = klein([a.titel, a.kurz, a.ort, a.fuer, zeitraumText(a)].join(' '));
 			if (!worte.every((w) => text.includes(w))) return false;
 		}
 		const s = hilfe.status(a);
@@ -61,7 +61,7 @@ export function aktionenFiltern(
 			? klein(a.titel)
 			: wahl.sortierung === 'frist'
 				? a.anmeldeschluss
-				: (hilfe.beginn(a) ?? a.anmeldeschluss);
+				: a.beginn;
 	return liste
 		.filter(passt)
 		.sort(

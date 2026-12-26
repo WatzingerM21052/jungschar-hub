@@ -3,7 +3,7 @@
 	import FilterLade from '#lib/components/FilterLade.svelte';
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
-	import { aktionArchiv, aktionBeginn, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
+	import { aktionArchiv, aktionVorbei } from '#lib/demo/archiv.svelte.ts';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import {
@@ -14,6 +14,10 @@
 		type AktionenFilter,
 		type AktionenSortierung
 	} from '#lib/aktionenListe.ts';
+	import { goto } from '$app/navigation';
+	import AktionFormular from '#lib/components/aktionen/AktionFormular.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import { darfAktionenPflegen } from '#lib/demo/aktionPflege.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import { listeMerken } from '#lib/listeMerken.ts';
@@ -22,20 +26,22 @@
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import Fortschritt from '#lib/components/Fortschritt.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
-	import { datumsAbriss } from '#lib/aktionDatum.ts';
+	import { datumsAbriss, schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
-	import {
-		statusText,
-		type AnmeldeStatus,
-		aktionen,
-		type AktionDetail
-	} from '#lib/demo/aktionen.ts';
+	import { statusText, type AnmeldeStatus, type AktionDetail } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { kinderDesKontos } from '#lib/demo/familie.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { aktionStatus, angemeldetIn, angemeldetZahl, demo } from '#lib/demo/zustand.svelte.ts';
+	import {
+		aktionStatus,
+		angemeldetIn,
+		angemeldetZahl
+	} from '#lib/demo/aktionAnmeldungen.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
+	let neuOffen = $state(false);
 
 	// Design-Runde D1 (Spez. §2): Familie und Jugend sehen in der Fußzeile den
 	// Stand der eigenen Kinder. Die Karte der Leitung bleibt, wie sie ist.
@@ -79,14 +85,13 @@
 			(f) => f !== 'angemeldet' || demo.rolle !== 'leitung'
 		)
 	);
-	const aktuelle = $derived(aktionen.filter((a) => !aktionVorbei(a)));
+	const aktuelle = $derived(alleAktionen().filter((a) => !aktionVorbei(a)));
 	const treffer = $derived(
 		aktionenFiltern(
 			aktuelle,
 			{ suche, filter, sortierung },
 			{
 				status: (a) => aktionStatus(a, heute),
-				beginn: (a) => aktionBeginn(a.id),
 				dabei: (a) => angemeldetText(a) !== ''
 			}
 		)
@@ -130,7 +135,21 @@
 	archiv="aktionen"
 	titel={wortschatz.aktionen.name}
 	untertitel="Ausflüge, Sternsingen und Lager. Alles, wofür man sich anmelden kann."
-/>
+>
+	{#snippet aktionen()}
+		{#if darfAktionenPflegen()}
+			<Knopf variante="haupt" onclick={() => (neuOffen = true)}
+				><Icon name="plus" groesse={18} /> Aktion anlegen</Knopf
+			>
+		{/if}
+	{/snippet}
+</SeitenKopf>
+{#if darfAktionenPflegen()}
+	<AktionFormular
+		bind:offen={neuOffen}
+		ongespeichert={(id) => goto(resolve('/aktionen/[id]', { id }))}
+	/>
+{/if}
 
 <div class="werkzeuge">
 	<FilterLade aktiv={filter !== filterOptionen[0] ? 1 : 0}>
@@ -188,7 +207,9 @@
 		titel={gefiltert ? 'Keine Aktion passt' : 'Gerade keine Aktionen'}
 		text={gefiltert
 			? 'Probier einen anderen Suchbegriff oder zeig alle Aktionen.'
-			: 'Sobald die Leitung etwas ausschreibt, steht es hier.'}
+			: darfAktionenPflegen()
+				? 'Leg mit „Aktion anlegen“ die erste an.'
+				: 'Sobald die Leitung etwas ausschreibt, steht es hier.'}
 	>
 		{#snippet aktion()}
 			{#if gefiltert}
@@ -203,7 +224,7 @@
 	{#each sichtbar as aktion (aktion.id)}
 		{@const status = aktionStatus(aktion, heute)}
 		{@const frei = Math.max(0, aktion.plaetze - angemeldetZahl(aktion))}
-		{@const datum = datumsAbriss(aktion.zeitraum)}
+		{@const datum = datumsAbriss(aktion)}
 		{@const dabei = angemeldetText(aktion)}
 		<li class="platz">
 			{#if form !== 'ticket'}
@@ -227,16 +248,16 @@
 					class:beendet={status === 'geschlossen'}
 					href={resolve('/aktionen/[id]', { id: aktion.id })}
 				>
-					<div class="bild"><AktionsBild id={aktion.id} /></div>
+					<div class="bild"><AktionsBild motiv={aktion.motiv} /></div>
 					<div class="inhalt">
 						<span class="status {status}"
 							><Icon name={STATUS_ICON[status]} groesse={16} />{statusText[status]}</span
 						>
 						<h2>{aktion.titel}</h2>
-						<p class="kurz">{aktion.kurz}</p>
+						{#if aktion.kurz}<p class="kurz">{aktion.kurz}</p>{/if}
 						<ul class="fakten">
 							<li><Icon name="map-pin" groesse={16} />{aktion.ort}</li>
-							<li><Icon name="users" groesse={16} />{aktion.fuer}</li>
+							{#if aktion.fuer}<li><Icon name="users" groesse={16} />{aktion.fuer}</li>{/if}
 						</ul>
 						<div class="unten">
 							{#if dabei}
@@ -253,14 +274,14 @@
 						</div>
 					</div>
 					<div class="abriss">
-						<span class="datum" aria-label={aktion.zeitraum}>
+						<span class="datum" aria-label={zeitraumText(aktion)}>
 							{#if datum.oben}<span class="klein" aria-hidden="true">{datum.oben}</span>{/if}
 							<span class="gross" aria-hidden="true">{datum.gross}</span>
 							{#if datum.unten}<span class="klein" aria-hidden="true">{datum.unten}</span>{/if}
 						</span>
 						<span class="frist"
 							>{status === 'geschlossen' ? 'Anmeldung war bis' : 'Anmeldung bis'}
-							<span class="ohne-umbruch">{aktion.anmeldeschlussText}</span></span
+							<span class="ohne-umbruch">{schlussText(aktion)}</span></span
 						>
 					</div>
 				</a>

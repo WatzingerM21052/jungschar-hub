@@ -4,7 +4,8 @@
 	import { albumImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import { asset, resolve } from '$app/paths';
 	import { SICHT_ICON } from '#lib/components/galerie/sichtbarkeit.ts';
-	import { aktionen, naechsteAktion } from '#lib/demo/aktionen.ts';
+	import { naechsteAktion } from '#lib/demo/aktionen.ts';
+	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
@@ -59,7 +60,9 @@
 	const aeltere = $derived(jahre.slice(3));
 	const imJahr = $derived(jahre.find((j) => j.jahr === jahr)?.alben ?? []);
 	// Steht nur ein Album da, wartet daneben ein Platz für die nächste Aktion.
-	const naechste = $derived(naechsteAktion(aktionen, demoStichtag(tagSchluessel(new Date()))));
+	const naechste = $derived(
+		naechsteAktion(alleAktionen(), demoStichtag(tagSchluessel(new Date())))
+	);
 	const legende = `Das Symbol am Album zeigt, wer es sieht: Schloss für ${sichtbarkeitKurz('teilnehmende')}, Gruppe für ${sichtbarkeitKurz('jungschar')}, Kompass für „${sichtbarkeitKurz('oeffentlich')}“.`;
 	/*
 	 * Design „Pinnwand“ (Entwurfsrunde 30.11., wählbar seit 6.12.): die Alben

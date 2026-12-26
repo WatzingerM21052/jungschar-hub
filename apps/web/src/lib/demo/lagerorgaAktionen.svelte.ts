@@ -7,7 +7,7 @@
  * nie gelöscht, sondern storniert werden.
  */
 import { allergenUebersicht, ernaehrungUebersicht } from '../kueche';
-import { aktionen } from './aktionen';
+import { aktionVon } from './aktionenJetzt.svelte';
 import { anmeldungen } from './anmeldungen';
 import {
 	ABTEILUNGEN,
@@ -34,7 +34,8 @@ import { lagerMaterial, tagKurz, type Lagerplan } from './lagerplan';
 import { darfLagerPlanen, darfLagerSehen, lagerSammlung } from './lagerplanAktionen.svelte';
 import { aktuelleKiste } from './materialkiste.svelte';
 import { materialStatus } from './materialkiste';
-import { anmeldelisteMitApp, demo, type Umkehr } from './zustand.svelte';
+import { anmeldelisteMitApp } from './aktionAnmeldungen.svelte';
+import { demo, type Umkehr } from './zustand.svelte';
 
 export { darfLagerPlanen as darfOrgaAendern, darfLagerSehen as darfOrgaSehen };
 
@@ -75,7 +76,7 @@ function aendern(aktionId: string, fn: (o: Lagerorga) => boolean | void): Umkehr
 
 /** Allergene und Ernährung der Angemeldeten, nur als Zahlen (Küchenübersicht). */
 export function kuecheZahlen(aktionId: string): KuecheZahlen {
-	const aktion = aktionen.find((a) => a.id === aktionId);
+	const aktion = aktionVon(aktionId);
 	if (!aktion) return { allergene: {}, vegetarisch: 0, vegan: 0 };
 	const liste = anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []).filter(
 		(a) => a.status !== 'warteliste'
@@ -90,7 +91,7 @@ export function kuecheZahlen(aktionId: string): KuecheZahlen {
 
 /** Kinder (ohne Warteliste) für die Mengen. */
 export function kinderZahl(aktionId: string): number {
-	const aktion = aktionen.find((a) => a.id === aktionId);
+	const aktion = aktionVon(aktionId);
 	if (!aktion) return 0;
 	return anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []).filter(
 		(a) => a.status !== 'warteliste'

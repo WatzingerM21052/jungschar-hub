@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { zeitraumText } from '#lib/aktionDatum.ts';
 	import { resolve } from '$app/paths';
 	import ArchivAbschnitt from '#lib/components/ArchivAbschnitt.svelte';
 	import { aktionArchiv, type AktionArchivZeile } from '#lib/demo/archiv.svelte.ts';
@@ -12,7 +13,7 @@
 	 */
 	const zeilen = $derived(aktionArchiv());
 	const suchtext = (z: AktionArchivZeile) =>
-		[z.aktion.titel, z.aktion.kurz, z.aktion.ort, z.aktion.zeitraum, ...z.dabei].join(' ');
+		[z.aktion.titel, z.aktion.kurz, z.aktion.ort, zeitraumText(z.aktion), ...z.dabei].join(' ');
 </script>
 
 <ArchivAbschnitt
@@ -29,7 +30,7 @@
 			<span class="was">
 				<b>{z.aktion.titel}</b>
 				<span class="leise"
-					>{z.aktion.zeitraum} · {z.aktion.ort}{#if z.dabei.length}
+					>{zeitraumText(z.aktion)} · {z.aktion.ort}{#if z.dabei.length}
 						· dabei: {z.dabei.join(', ')}{/if}</span
 				>
 			</span>

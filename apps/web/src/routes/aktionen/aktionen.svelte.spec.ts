@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { klappOptionen, waehle } from '#lib/klappwahl-test.ts';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { aktionen } from '#lib/demo/aktionen.ts';
+import { startAktionen } from '#lib/demo/aktionen.ts';
 import { aktionVorbei } from '#lib/demo/archiv.svelte.ts';
 import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
@@ -25,7 +25,7 @@ describe('Aktionen-Seite', () => {
 
 	it('zeigt jede aktuelle Aktion als Karte mit Abriss (Datum und Frist)', async () => {
 		const { container } = await render(Seite);
-		const aktuell = aktionen.filter((a) => !aktionVorbei(a));
+		const aktuell = startAktionen.filter((a) => !aktionVorbei(a));
 		const karten = container.querySelectorAll('.ticket');
 		expect(karten.length).toBe(aktuell.length);
 		const lager = [...karten].find((k) => k.textContent!.includes('Jungscharlager 2027'))!;
@@ -105,9 +105,7 @@ describe('Aktionen-Seite: andere Kartenformen', () => {
 		)!;
 		expect(lager.querySelector('.blatt .monat')!.textContent).toBe('JULI');
 		expect(lager.querySelector('.blatt .tag')!.textContent).toBe('12.–18.');
-		expect(lager.querySelector('.blatt')!.getAttribute('aria-label')).toBe(
-			aktionen.find((a) => a.titel === 'Jungscharlager 2027')!.zeitraum
-		);
+		expect(lager.querySelector('.blatt')!.getAttribute('aria-label')).toBe('12.–18. Juli 2027');
 		expect(lager.textContent).toMatch(/Plätze frei/);
 		await expect.element(page.getByRole('link', { name: /Jungscharlager 2027/ })).toBeVisible();
 	});
@@ -116,7 +114,7 @@ describe('Aktionen-Seite: andere Kartenformen', () => {
 		designSetzen('aktionen', 'heft');
 		const { container } = await render(Seite);
 		const karten = [...container.querySelectorAll('.karte.heft')];
-		expect(karten.length).toBe(aktionen.filter((a) => !aktionVorbei(a)).length);
+		expect(karten.length).toBe(startAktionen.filter((a) => !aktionVorbei(a)).length);
 		const lager = karten.find((k) => k.textContent!.includes('Jungscharlager 2027'))!;
 		expect(lager.querySelector('.datum')!.textContent).toMatch(/JULI 2027/);
 		expect(lager.querySelector('.pille')!.textContent).toMatch(/Anmeldung offen · \d+ Plätze frei/);
