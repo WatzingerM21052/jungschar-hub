@@ -11,6 +11,16 @@ export const daten = (c: C) => datenAus(c as unknown as Context<App>);
 export const weg = (c: C) => c.json({ fehler: 'nicht-gefunden' }, 404);
 export const ungueltig = (c: C) => c.json({ fehler: 'ungültig' }, 400);
 
+const KENNUNG_MAX = 300;
+/** So viele Kinder passen in eine Anfrage. Dieselbe Zahl steht in der App (`KINDER_JE_ANFRAGE`). */
+export const KINDER_JE_ANFRAGE = 150;
+export const kennung = (x: unknown): string | null =>
+	typeof x === 'string' && !!x && x.length <= KENNUNG_MAX ? x : null;
+export const kennungen = (x: unknown): string[] | null =>
+	Array.isArray(x) && x.length > 0 && x.length <= KINDER_JE_ANFRAGE && x.every(kennung)
+		? (x as string[])
+		: null;
+
 /** Neue Wege, die nur mit Login gehen; das Konto steht in `c.get('ich')`. */
 export function eingeloggt() {
 	const wege = new Hono<MitIch>();

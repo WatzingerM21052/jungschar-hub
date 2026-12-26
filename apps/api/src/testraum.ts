@@ -94,13 +94,16 @@ export async function lesen(
 }
 
 /**
- * Eine Aktion mit Anmeldungen und ihr Kalendertermin lassen sich nicht löschen
- * (`d` ist der Datensatz). Er kommt dann wie bei einem Konflikt zurück.
+ * Eine Aktion mit Anmeldungen, ihr Kalendertermin und eine Gruppenstunde mit
+ * eingetragener Anwesenheit lassen sich nicht löschen (`d` ist der Datensatz).
+ * Er kommt dann wie bei einem Konflikt zurück.
  */
-const MIT_ANMELDUNGEN = `EXISTS (
+const IN_VERWENDUNG = `(EXISTS (
 	SELECT 1 FROM aktion_anmeldungen n JOIN kinder x ON x.id = n.kind AND x.status = 'aktiv'
 	WHERE n.raum = d.raum AND n.aktion = CASE d.sammlung
-		WHEN 'aktionen' THEN d.id WHEN 'termine' THEN d.json ->> '$.aktionId' END)`;
+		WHEN 'aktionen' THEN d.id WHEN 'termine' THEN d.json ->> '$.aktionId' END)
+	OR (d.sammlung = 'termine' AND EXISTS (
+		SELECT 1 FROM anwesenheit_listen l WHERE l.raum = d.raum AND l.termin = d.id)))`;
 
 export type SchreibErgebnis =
 	| { art: 'epoche'; epoche: number }
@@ -135,7 +138,7 @@ export async function schreiben(
 				JOIN raeume r ON r.raum = ?1 AND r.epoche = ?3
 				LEFT JOIN saetze d ON d.raum = ?1 AND d.sammlung = e.value ->> '$.s' AND d.id = e.value ->> '$.id'
 				WHERE coalesce(d.stand, 0) = e.value ->> '$.basis'
-					AND NOT ((e.value ->> '$.j') IS NULL AND ${MIT_ANMELDUNGEN})
+					AND NOT ((e.value ->> '$.j') IS NULL AND ${IN_VERWENDUNG})
 				ON CONFLICT (raum, sammlung, id) DO UPDATE SET
 					pos = excluded.pos, json = excluded.json,
 					stand = excluded.stand, geloescht = excluded.geloescht`
@@ -165,7 +168,9 @@ export async function schreiben(
 export async function leeren(db: D1Database, raum: string): Promise<Kopf> {
 	await db.batch([
 		db.prepare('DELETE FROM saetze WHERE raum = ?1').bind(raum),
-		db.prepare('DELETE FROM aktion_anmeldungen WHERE raum = ?1').bind(raum),
+		...['aktion_anmeldungen', 'anwesenheit', 'anwesenheit_listen', 'abzeichen_vergaben'].map((t) =>
+			db.prepare(`DELETE FROM ${t} WHERE raum = ?1`).bind(raum)
+		),
 		db
 			.prepare(
 				`INSERT INTO raeume (raum, stand, epoche) VALUES (?1, 1, 2)
