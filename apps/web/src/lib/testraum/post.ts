@@ -5,7 +5,11 @@
 import type { BriefInhalt } from '../elternbriefe/einfrieren';
 import type { ZusageAntwort } from '../elternbriefe/elternabend';
 import type { Bezug, BriefVorlageId } from '../elternbriefe/modell';
+import { lokalIso } from '../demo/minis';
 import { holen, ruf } from './konto';
+
+/** Zeitpunkt vom Server als ISO in lokaler Zeit, wie überall in der App. */
+export const zeitVon = (ms: number): string => lokalIso(new Date(ms));
 
 type Gemeinsam = {
 	id: string;

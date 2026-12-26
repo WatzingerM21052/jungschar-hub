@@ -13,7 +13,6 @@ import {
 } from '../demo/elternbriefeAktionen.svelte';
 import { eigeneKinder } from '../demo/familie.svelte';
 import type { GruppenInfo } from '../demo/infos';
-import { lokalIso } from '../demo/minis';
 import {
 	demo,
 	infoGelesen,
@@ -27,7 +26,7 @@ import { briefeFuerGruppen } from '../elternbriefe/pruefung';
 import { melden } from '../meldung.svelte';
 import { geraet } from '../testraum/art';
 import { fehlerText } from '../testraum/konto';
-import { lesestandHolen, type ServerBrief, type ServerInfo } from '../testraum/post';
+import { lesestandHolen, zeitVon, type ServerBrief, type ServerInfo } from '../testraum/post';
 
 /** `bekommt`: an die eigene Familie, also mit „Gelesen“. Sonst liest man als Leitung mit. */
 export type MeineInfo = GruppenInfo & { bekommt: boolean };
@@ -43,7 +42,6 @@ export type MeinBrief = {
 	bekommt: boolean;
 };
 
-const zeitVon = (ms: number) => lokalIso(new Date(ms));
 const ausServerInfo = (p: ServerInfo): MeineInfo => ({
 	id: p.id,
 	gruppe: p.gruppen[0] ?? '',

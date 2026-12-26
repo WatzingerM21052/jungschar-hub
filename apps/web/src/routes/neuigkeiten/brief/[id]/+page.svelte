@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import DruckStil from '#lib/components/DruckStil.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -8,27 +8,21 @@
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import BriefBlatt from '#lib/components/briefe/BriefBlatt.svelte';
-	import {
-		briefAktion,
-		briefDarfLesen,
-		briefGelesen,
-		briefGelesenZuruecknehmen,
-		briefIstGelesen,
-		briefKontext,
-		briefPerId,
-		briefTitel
-	} from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import { briefEmpfaengerText } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
+	import { postErreichbar, postLaden } from '#lib/echt/post.svelte.ts';
+	import { zusagenLaden } from '#lib/echt/zusagen.svelte.ts';
+	import { abendVorbei } from '#lib/elternbriefe/elternabend.ts';
+	import { briefWerte, fuellenText } from '#lib/elternbriefe/platzhalter.ts';
 	import {
-		abendPerId,
-		meineZusage,
-		zusageMoeglich,
-		zusageSetzen,
-		zusageZuruecksetzen
-	} from '#lib/demo/elternabendAktionen.svelte.ts';
-	import { abendVorbei, type ZusageAntwort } from '#lib/elternbriefe/elternabend.ts';
-	import { darfFotoSeiteAendern, demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
-	import { melden } from '#lib/meldung.svelte.ts';
+		abendZu,
+		antworten,
+		kannAntworten as antwortMoeglich,
+		leseBrief,
+		meineAntwort
+	} from '#lib/post/brief.svelte.ts';
+	import { alsGelesen, istGelesen, nichtGelesen } from '#lib/post/meine.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
+	import { darfFotoSeiteAendern, demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { meineKinder } from '#lib/demo/familie.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -43,11 +37,27 @@
 	 */
 	let { data }: { data: { id: string } } = $props();
 
-	const brief = $derived(briefPerId(data.id));
-	const sichtbar = $derived(brief?.verschickt && briefDarfLesen(brief) ? brief : undefined);
-	const kontext = $derived(sichtbar ? briefKontext(sichtbar) : undefined);
-	const aktion = $derived(sichtbar ? briefAktion(sichtbar) : undefined);
-	const eltern = $derived(demo.rolle === 'eltern');
+	const quelle = leseBrief(() => data.id);
+	const lese = $derived(quelle.wert);
+	const sichtbar = $derived(lese?.brief);
+	const kontext = $derived(lese?.kontext);
+	const titel = $derived(
+		sichtbar && kontext ? fuellenText(sichtbar.titel, briefWerte(sichtbar, kontext)) : ''
+	);
+	const aktionId = $derived(sichtbar?.bezug.art === 'aktion' ? sichtbar.bezug.id : undefined);
+	/** Ging der Brief an die eigene Familie? Sonst liest die Leitung mit. */
+	const eltern = $derived(!!lese?.bekommt);
+
+	let laedt = $state(geraet.echt);
+	async function laden() {
+		laedt = true;
+		await Promise.all([postLaden(), quelle.laden(), zusagenLaden()]);
+		laedt = false;
+	}
+	$effect(() => {
+		void data.id;
+		if (geraet.echt) void untrack(laden);
+	});
 	// Foto-Zustimmung: je eigenem Kind der Stand und ein Weg direkt zum Dialog.
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const fotoKinder = $derived(
@@ -66,23 +76,12 @@
 		nein: { icon: 'circle-x', text: 'Keine Fotos' },
 		offen: { icon: 'circle-alert', text: 'Noch offen' }
 	} as const;
-	const gelesen = $derived(!!sichtbar && eltern && briefIstGelesen(sichtbar.id));
+	const gelesen = $derived(!!sichtbar && eltern && istGelesen('brief', sichtbar.id));
 
 	// Block F2: Zusage zum Elternabend, je Familie, bis zum Tag des Abends.
-	const abend = $derived(
-		sichtbar?.bezug.art === 'elternabend' ? abendPerId(sichtbar.bezug.id) : undefined
-	);
-	const meine = $derived(abend && eltern ? meineZusage(abend.id) : undefined);
-	const kannAntworten = $derived(!!abend && eltern && zusageMoeglich(abend.id));
-	function antworten(antwort: ZusageAntwort) {
-		if (!abend || meine?.antwort === antwort) return;
-		const id = abend.id;
-		const r = zusageSetzen(id, antwort);
-		if (!r) return;
-		melden(antwort === 'ja' ? 'Zusage gespeichert.' : 'Absage gespeichert.', {
-			rueckgaengig: () => void zusageZuruecksetzen(id, r.vorher)
-		});
-	}
+	const abend = $derived(lese && abendZu(lese));
+	const meine = $derived(lese && meineAntwort(lese));
+	const kannAntworten = $derived(!!lese && antwortMoeglich(lese));
 
 	const zeit = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'long',
@@ -91,14 +90,6 @@
 		year: 'numeric'
 	});
 
-	function alsGelesen() {
-		if (!sichtbar) return;
-		const id = sichtbar.id;
-		briefGelesen(id);
-		melden('Als gelesen markiert.', {
-			rueckgaengig: () => briefGelesenZuruecknehmen(id)
-		});
-	}
 	async function drucken() {
 		await tick();
 		window.print();
@@ -106,7 +97,7 @@
 </script>
 
 <svelte:head>
-	<title>{sichtbar ? briefTitel(sichtbar) : 'Elternbrief'} · Jungschar-Hub</title>
+	<title>{titel || 'Elternbrief'} · Jungschar-Hub</title>
 </svelte:head>
 
 <div class="seite">
@@ -119,9 +110,9 @@
 	{#snippet rueckmeldung(frage: string)}
 		<section class="antwort" aria-label="Rückmeldung">
 			<p class="antwort-frage">{frage}</p>
-			{#if aktion}
+			{#if aktionId}
 				<p class="antwort-text">Du meldest dich direkt im Hub an, ganz ohne Zettel.</p>
-				<a class="antwort-knopf" href={resolve('/aktionen/[id]', { id: aktion.id })}
+				<a class="antwort-knopf" href={resolve('/aktionen/[id]', { id: aktionId })}
 					><Icon name="aktionen" groesse={18} />Zur Anmeldung</a
 				>
 			{:else}
@@ -171,23 +162,23 @@
 						type="button"
 						class="zusage-knopf"
 						data-antwort="ja"
-						aria-pressed={meine?.antwort === 'ja'}
-						onclick={() => antworten('ja')}
+						aria-pressed={meine === 'ja'}
+						onclick={() => lese && void antworten(lese, 'ja')}
 						><Icon name="circle-check" groesse={18} />Wir kommen</button
 					>
 					<button
 						type="button"
 						class="zusage-knopf"
 						data-antwort="nein"
-						aria-pressed={meine?.antwort === 'nein'}
-						onclick={() => antworten('nein')}
+						aria-pressed={meine === 'nein'}
+						onclick={() => lese && void antworten(lese, 'nein')}
 						><Icon name="circle-x" groesse={18} />Wir kommen nicht</button
 					>
 				</div>
 				<p class="antwort-text" aria-live="polite">
-					{#if meine?.antwort === 'ja'}
+					{#if meine === 'ja'}
 						Schön, dass du kommst! Ändern geht bis zum Tag des Elternabends.
-					{:else if meine?.antwort === 'nein'}
+					{:else if meine === 'nein'}
 						Danke für deine Rückmeldung. Ändern geht bis zum Tag des Elternabends.
 					{:else}
 						Ein Tipp genügt, ganz ohne Zettel.
@@ -195,7 +186,7 @@
 				</p>
 			{:else if eltern && meine}
 				<p class="antwort-text">
-					{meine.antwort === 'ja' ? 'Du hast zugesagt.' : 'Du hast abgesagt.'}
+					{meine === 'ja' ? 'Du hast zugesagt.' : 'Du hast abgesagt.'}
 				</p>
 			{:else if eltern && abend && abendVorbei(abend, tagSchluessel(demoJetzt()))}
 				<p class="antwort-text">Der Elternabend ist vorbei.</p>
@@ -211,18 +202,29 @@
 
 	{#if !sichtbar || !kontext}
 		<SeitenKopf titel="Elternbrief" />
-		<Leer
-			bild="wegweiser"
-			titel="Diesen Brief gibt es nicht"
-			text="Vielleicht hat die Leitung ihn zurückgezogen, oder er ging an eine andere Gruppe."
-		/>
+		{#if laedt}
+			<p role="status">Der Brief wird geladen …</p>
+		{:else if quelle.fehlt === 'netz' || (geraet.echt && !postErreichbar())}
+			<Leer
+				bild="wegweiser"
+				titel="Der Brief ist gerade nicht erreichbar"
+				text="Prüfe deine Internetverbindung und versuche es noch einmal."
+			/>
+			<Knopf variante="neben" onclick={() => void laden()}>Noch einmal versuchen</Knopf>
+		{:else}
+			<Leer
+				bild="wegweiser"
+				titel="Diesen Brief gibt es nicht"
+				text="Vielleicht hat die Leitung ihn zurückgezogen, oder er ging an eine andere Gruppe."
+			/>
+		{/if}
 	{:else}
 		<header class="kopf">
 			<p class="ueber">
 				<Icon name="mail-open" groesse={16} />
 				Elternbrief
 			</p>
-			<h1>{briefTitel(sichtbar)}</h1>
+			<h1>{titel}</h1>
 			<p class="meta">
 				Von {sichtbar.verschickt!.von}, {briefEmpfaengerText(sichtbar)}, am
 				{zeit.format(new Date(sichtbar.verschickt!.zeit))}
@@ -245,12 +247,12 @@
 			<div class={['bestaetigen', { fertig: gelesen }]}>
 				{#if gelesen}
 					<p><Icon name="check" groesse={18} /> Du hast den Brief als gelesen markiert.</p>
-					<Knopf variante="leise" onclick={() => briefGelesenZuruecknehmen(sichtbar.id)}
+					<Knopf variante="leise" onclick={() => void nichtGelesen('brief', sichtbar.id)}
 						>Doch nicht gelesen</Knopf
 					>
 				{:else}
 					<p>Alles gelesen? Dann tipp kurz auf „Gelesen“.</p>
-					<Knopf variante="haupt" onclick={alsGelesen}
+					<Knopf variante="haupt" onclick={() => void alsGelesen('brief', sichtbar.id)}
 						><Icon name="check" groesse={18} /> Gelesen</Knopf
 					>
 				{/if}
