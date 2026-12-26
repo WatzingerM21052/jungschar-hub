@@ -5,11 +5,9 @@
  */
 import { neuigkeitenFuer, type Neuigkeit } from '../neuigkeiten';
 import { alleAktionen } from './aktionenJetzt.svelte';
-import { sichtbareGruppen } from './auswahl.svelte';
-import { eigeneKinder } from './familie.svelte';
 import { demo } from './zustand.svelte';
-import { briefeFuerGruppen } from '../elternbriefe/pruefung';
-import { briefTitel, empfaengerGruppen, familienBriefe } from './elternbriefeAktionen.svelte';
+import { sichtbareBriefe, sichtbareInfos } from '../post/meine.svelte';
+import { empfaengerGruppen } from './elternbriefeAktionen.svelte';
 import { gruppenName } from './gruppenNamen.svelte';
 import { namenListe } from '../elternbriefe/platzhalter';
 import type { Elternbrief } from '../elternbriefe/modell';
@@ -21,28 +19,14 @@ export function briefEmpfaengerText(b: Pick<Elternbrief, 'gruppen'>): string {
 		: `an die ${namenListe(empfaengerGruppen(b).map((g) => gruppenName(g)))}`;
 }
 
-/** Verschickte Briefe für die Neuigkeiten: Familien ihre, die Leitung die ihrer Gruppen. */
-function briefeFuerNeuigkeiten() {
-	const liste =
-		demo.rolle === 'eltern'
-			? familienBriefe()
-			: demo.rolle === 'leitung'
-				? briefeFuerGruppen(
-						demo.elternbriefe,
-						sichtbareGruppen().map((g) => g.id)
-					)
-				: [];
-	return liste.map((b) => ({
+const briefeFuerNeuigkeiten = () =>
+	sichtbareBriefe().map((b) => ({
 		id: b.id,
-		titel: briefTitel(b),
-		unter:
-			demo.rolle === 'leitung'
-				? `Elternbrief ${briefEmpfaengerText(b)} · von ${b.verschickt!.von}`
-				: `Elternbrief ${briefEmpfaengerText(b)}`,
-		zeit: b.verschickt!.zeit,
+		titel: b.titel,
+		unter: `Elternbrief ${briefEmpfaengerText(b)}${demo.rolle === 'leitung' ? ` · von ${b.von}` : ''}`,
+		zeit: b.zeit,
 		bild: `bilder/briefe/${b.vorlage}.svg`
 	}));
-}
 
 /**
  * Bewusst ohne den Kinder-Filter der Eltern: Neuigkeiten sind Inhalte der
@@ -50,11 +34,13 @@ function briefeFuerNeuigkeiten() {
  * wirkenden Rolle (`demo.rolle`), wie die Seite „Infos“ selbst.
  */
 export function meineNeuigkeiten(heute: string): Neuigkeit[] {
+	const infos = sichtbareInfos();
+	const gruppen = infos.map((i) => i.gruppe);
 	return neuigkeitenFuer({
 		rolle: demo.rolle,
-		gruppen: eigeneKinder().flatMap((k) => k.gruppen),
-		leitungGruppen: demo.rolle === 'leitung' ? sichtbareGruppen().map((g) => g.id) : undefined,
-		infos: demo.infos,
+		gruppen,
+		leitungGruppen: gruppen,
+		infos,
 		briefe: briefeFuerNeuigkeiten(),
 		aktionen: alleAktionen(),
 		alben: demo.alben,

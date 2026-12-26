@@ -1,3 +1,4 @@
+import { gruppenNamenMerken } from '../demo/gruppenNamen.svelte';
 import type { BriefInhalt } from '../elternbriefe/einfrieren';
 import type { Antwort } from '../testraum/konto';
 import {
@@ -31,7 +32,10 @@ export async function postLaden(): Promise<boolean> {
 	const neu = await postHolen();
 	if (diese !== anfrage) return neu !== null;
 	stand.erreichbar = neu !== null;
-	if (neu) stand.post = neu.post;
+	if (neu) {
+		for (const p of neu.post) gruppenNamenMerken(p.gruppen, p.gruppenNamen);
+		stand.post = neu.post;
+	}
 	return neu !== null;
 }
 

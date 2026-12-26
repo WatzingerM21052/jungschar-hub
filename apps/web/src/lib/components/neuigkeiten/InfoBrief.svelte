@@ -1,15 +1,15 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import type { GruppenInfo } from '#lib/demo/infos.ts';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
-	import {
-		infoGelesen,
-		infoGelesenZuruecknehmen,
-		infoIstGelesen,
-		infoLesestand
-	} from '#lib/demo/zustand.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
 	import { gruppenFarbe } from '#lib/gruppenFarben.ts';
-	import { melden } from '#lib/meldung.svelte.ts';
+	import {
+		alsGelesen,
+		infoFehlende,
+		infoStand,
+		istGelesen,
+		type MeineInfo
+	} from '#lib/post/meine.svelte.ts';
 
 	/*
 	 * Eine Info der Leitung in den Neuigkeiten (User 6.12., Zeitleiste + Brief).
@@ -23,13 +23,11 @@
 	 */
 	let {
 		info,
-		eltern,
 		leitung,
 		offen = false,
 		form = 'brief'
 	}: {
-		info: GruppenInfo;
-		eltern: boolean;
+		info: MeineInfo;
 		leitung: boolean;
 		/** Über „#<id>“ angesprungen: ganzer Text. */
 		offen?: boolean;
@@ -37,14 +35,18 @@
 	} = $props();
 
 	const uid = $props.id();
-	const gelesen = $derived(eltern && infoIstGelesen(info.id));
-	const ungelesen = $derived(eltern && !gelesen);
+	const gelesen = $derived(info.bekommt && istGelesen('info', info.id));
+	const ungelesen = $derived(info.bekommt && !gelesen);
 	let aufgeklappt = $state(false);
 	// Kurze Infos passen in zwei Zeilen: dann kein „Ganzen Text zeigen“.
 	const lang = $derived(info.text.length > 160 || info.text.includes('\n'));
 	const ganz = $derived(ungelesen || offen || aufgeklappt);
-	const stand = $derived(leitung ? infoLesestand(info) : null);
-	let werOffen = $state(false);
+	const stand = $derived(leitung ? infoStand(info) : null);
+	/** Wer fehlt noch? Zugeklappt sind keine Namen da. */
+	let wer = $state.raw<Awaited<ReturnType<typeof infoFehlende>>>(null);
+	async function werZeigen() {
+		wer = wer ? null : await infoFehlende(info);
+	}
 
 	const wann = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'short',
@@ -53,11 +55,6 @@
 		hour: '2-digit',
 		minute: '2-digit'
 	});
-
-	function gelesenTippen() {
-		infoGelesen(info.id);
-		melden('Als gelesen markiert.', { rueckgaengig: () => infoGelesenZuruecknehmen(info.id) });
-	}
 </script>
 
 <article
@@ -91,40 +88,53 @@
 					>
 				{/if}
 				{#if ungelesen}
-					<button type="button" class="gelesen-knopf" onclick={gelesenTippen}
+					<button
+						type="button"
+						class="gelesen-knopf"
+						onclick={() => void alsGelesen('info', info.id)}
 						><Icon name="check" groesse={18} />Gelesen</button
 					>
 				{/if}
 			</div>
 		</div>
 		{#if stand}
-			{@const alle = stand.gelesen.length + stand.offen.length}
 			<div class="stand">
 				<span class="balken" aria-hidden="true"
-					><i style:width="{alle ? (stand.gelesen.length / alle) * 100 : 0}%"></i></span
+					><i style:width="{stand.gesamt ? (stand.gelesen / stand.gesamt) * 100 : 0}%"></i></span
 				>
-				{#if stand.offen.length}
+				{#if stand.gelesen < stand.gesamt || stand.ohneKonto}
 					<button
 						type="button"
 						class="leise"
-						aria-expanded={werOffen}
+						aria-expanded={!!wer}
 						aria-controls="{uid}-offen"
-						onclick={() => (werOffen = !werOffen)}
-						>{stand.gelesen.length} von {alle}
-						{alle === 1 ? 'Familie hat' : 'Familien haben'} gelesen</button
+						onclick={() => void werZeigen()}
+						>{stand.gelesen} von {stand.gesamt}
+						{stand.gesamt === 1 ? 'Familie hat' : 'Familien haben'} gelesen{#if stand.ohneKonto}, {mehrzahl(
+								stand.ohneKonto,
+								'Kind',
+								'Kinder'
+							)} ohne Elternkonto{/if}</button
 					>
 				{:else}
 					<span class="alle"
-						><Icon name="circle-check" groesse={16} />Alle {alle}
-						{alle === 1 ? 'Familie hat' : 'Familien haben'} gelesen</span
+						><Icon name="circle-check" groesse={16} />Alle {stand.gesamt}
+						{stand.gesamt === 1 ? 'Familie hat' : 'Familien haben'} gelesen</span
 					>
 				{/if}
 			</div>
-			{#if werOffen && stand.offen.length}
-				<p class="wer" id="{uid}-offen">
-					<strong>Noch nicht gelesen:</strong>
-					{stand.offen.map((k) => k.name).join(', ')}
-				</p>
+			{#if wer}
+				<div class="wer" id="{uid}-offen">
+					{#if wer.offen.length}
+						<p><strong>Noch nicht gelesen:</strong> {wer.offen.join(', ')}</p>
+					{/if}
+					{#if wer.ohneKonto.length}
+						<p>
+							<strong>Ohne Elternkonto, bitte persönlich Bescheid geben:</strong>
+							{wer.ohneKonto.join(', ')}
+						</p>
+					{/if}
+				</div>
 			{/if}
 		{/if}
 	</div>
@@ -349,9 +359,13 @@
 		color: var(--erfolg);
 	}
 	.wer {
-		margin: 0;
+		display: grid;
+		gap: 0.25rem;
 		font-size: var(--text-klein);
 		color: var(--text-leise);
+	}
+	.wer p {
+		margin: 0;
 	}
 	.wer strong {
 		color: var(--text);

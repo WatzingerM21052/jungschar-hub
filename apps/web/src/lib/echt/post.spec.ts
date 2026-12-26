@@ -26,6 +26,8 @@ const eintrag = (id: string, mehr: Partial<ServerPost> = {}) =>
 		leitung: false,
 		gelesen: false,
 		inhalt: { text: '' },
+		gruppen: ['g'],
+		gruppenNamen: ['Füchse'],
 		...mehr
 	}) as ServerPost;
 const antwort = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status });

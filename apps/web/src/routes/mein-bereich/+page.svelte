@@ -4,11 +4,11 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
-	import { infoAufgaben } from '#lib/aufgaben.ts';
 	import { bereichBetreten } from '#lib/demo/bereich.svelte.ts';
 	import { familie } from '#lib/demo/familie.svelte.ts';
-	import { demo, gelesenInfos } from '#lib/demo/zustand.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
+	import { familienInfos, istGelesen } from '#lib/post/meine.svelte.ts';
 
 	/*
 	 * Kategorieübersicht „Mein Bereich“ (Rework P3, Spez. §5). Sie gehört zum
@@ -24,11 +24,7 @@
 	// Dieselben Regeln wie die Seiten selbst: ungelesene Infos wie „Bitte erledigen“,
 	// Abzeichen wie im Abenteuer-Pass (nur solche aus dem Katalog).
 	const ungelesen = $derived(
-		infoAufgaben(
-			demo.infos,
-			kinder.flatMap((k) => k.gruppen),
-			gelesenInfos()
-		).length
+		familienInfos(kinder.flatMap((k) => k.gruppen)).filter((i) => !istGelesen('info', i.id)).length
 	);
 	const abzeichen = $derived(
 		kinder.reduce((summe, k) => summe + (demo.abzeichen[k.id]?.length ?? 0), 0)

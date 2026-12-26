@@ -10,8 +10,10 @@
 </script>
 
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import InfoBrief from '#lib/components/neuigkeiten/InfoBrief.svelte';
 	import NeuigkeitEintrag from '#lib/components/neuigkeiten/NeuigkeitEintrag.svelte';
@@ -20,15 +22,19 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { infoImArchiv } from '#lib/demo/archiv.svelte.ts';
-	import { sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
-	import { familie } from '#lib/demo/familie.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import { demo, infoIstGelesen } from '#lib/demo/zustand.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { postErreichbar, postLaden, serverPost } from '#lib/echt/post.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { NEUIGKEIT_TAGE, type Neuigkeit } from '#lib/neuigkeiten.ts';
-	import { briefIstGelesen } from '#lib/demo/elternbriefeAktionen.svelte.ts';
-	import type { GruppenInfo } from '#lib/demo/infos.ts';
+	import {
+		istGelesen,
+		sichtbareBriefe,
+		sichtbareInfos,
+		type MeineInfo
+	} from '#lib/post/meine.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 
 	/*
 	 * Neuigkeiten und Infos in einer Liste (Paket 3, Vorschlag 30.11.):
@@ -55,27 +61,32 @@
 	} = $props();
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
-	const eltern = $derived(demo.rolle === 'eltern');
 	const leitung = $derived(demo.rolle === 'leitung');
 	// Paket 4 (30.11.): Die Leitung sieht die Infos an ihre Gruppen, ohne „Neu“-Marke.
-	const mitInfos = $derived(eltern || leitung);
+	// Im echten Konto entscheidet der Server, wer Infos bekommt.
+	const mitInfos = $derived(demo.rolle !== 'jugend' || geraet.echt);
+	onMount(() => {
+		if (geraet.echt) void postLaden();
+	});
 	const neuigkeiten = $derived(meineNeuigkeiten(heute));
-	const gruppen = $derived(
-		leitung ? sichtbareGruppen().map((g) => g.id) : familie.kinder.flatMap((k) => k.gruppen)
-	);
 	const infos = $derived(
 		mitInfos
-			? demo.infos
-					.filter((i) => gruppen.includes(i.gruppe) && !infoImArchiv(i.zeit))
+			? sichtbareInfos()
+					.filter((i) => !infoImArchiv(i.zeit))
 					.sort((a, b) => b.zeit.localeCompare(a.zeit))
 			: []
 	);
 
+	const infoUngelesen = (i: MeineInfo) => i.bekommt && !istGelesen('info', i.id);
 	// Ungelesene Infos der Familie (nur „Gelesen“ zählt), als Zahl am Chip.
-	const ungelesenZahl = $derived(eltern ? infos.filter((i) => !infoIstGelesen(i.id)).length : 0);
+	const ungelesenZahl = $derived(infos.filter(infoUngelesen).length);
 	// Elternbriefe (Block F1): ungelesen nur für Familien, wie bei den Infos.
-	const briefUngelesen = (n: Neuigkeit) =>
-		eltern && n.art === 'brief' && !briefIstGelesen(n.id.slice('brief:'.length));
+	const briefeNeuIds = $derived(
+		sichtbareBriefe()
+			.filter((b) => b.bekommt && !istGelesen('brief', b.id))
+			.map((b) => `brief:${b.id}`)
+	);
+	const briefUngelesen = (n: Neuigkeit) => briefeNeuIds.includes(n.id);
 	const briefeNeu = $derived(neuigkeiten.filter(briefUngelesen).length);
 	// Ohne Infos (Jugendliche) gibt es den Filter nicht; ein vorgewählter fällt auf „Alle“.
 	const wirksam = $derived<NeuigkeitenFilter>(filter === 'infos' && !mitInfos ? 'alle' : filter);
@@ -106,9 +117,9 @@
 		onfilter?.(f);
 	}
 
-	type Zeile = { art: 'info'; info: GruppenInfo; zeit: string } | { art: 'link'; n: Neuigkeit };
+	type Zeile = { art: 'info'; info: MeineInfo; zeit: string } | { art: 'link'; n: Neuigkeit };
 	const infoVon = (n: Neuigkeit) =>
-		n.art === 'info' ? demo.infos.find((i) => `info:${i.id}` === n.id) : undefined;
+		n.art === 'info' ? sichtbareInfos().find((i) => `info:${i.id}` === n.id) : undefined;
 	const zeilen = $derived.by((): Zeile[] => {
 		if (wirksam === 'infos') return infos.map((info) => ({ art: 'info', info, zeit: info.zeit }));
 		const art =
@@ -203,11 +214,7 @@
 	});
 	// Erst das Neue: ungelesene Infos der Familie obenauf, der Rest nach Woche.
 	const neu = $derived(
-		eltern
-			? sichtbar.filter((z) =>
-					z.art === 'info' ? !infoIstGelesen(z.info.id) : briefUngelesen(z.n)
-				)
-			: []
+		sichtbar.filter((z) => (z.art === 'info' ? infoUngelesen(z.info) : briefUngelesen(z.n)))
 	);
 	const rest = $derived(sichtbar.filter((z) => !neu.includes(z)));
 </script>
@@ -227,7 +234,6 @@
 	{#if z.art === 'info'}
 		<InfoBrief
 			info={z.info}
-			{eltern}
 			{leitung}
 			offen={offen === z.info.id}
 			form={form === 'ticket' || form === 'foto' ? 'zettel' : 'brief'}
@@ -243,6 +249,17 @@
 {/snippet}
 
 <div class="neuigkeiten">
+	{#if geraet.echt && !postErreichbar()}
+		<p class="nicht-aktuell" role="status">
+			<Icon name="triangle-alert" groesse={18} />
+			<span
+				>{serverPost()
+					? 'Der Server ist gerade nicht erreichbar. Vielleicht fehlt etwas Neues.'
+					: 'Infos und Elternbriefe sind gerade nicht erreichbar.'}</span
+			>
+			<Knopf variante="leise" onclick={() => void postLaden()}>Noch einmal versuchen</Knopf>
+		</p>
+	{/if}
 	{#if zeilen.length === 0}
 		<Leer bild="lichtung" titel={leer.titel} text={leer.text} />
 	{:else if ansicht === 'brett'}
@@ -311,6 +328,20 @@
 </div>
 
 <style>
+	.nicht-aktuell {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0 0 1rem;
+		padding: 0.5rem 0.875rem;
+		border: 1px solid var(--karte-rand);
+		border-radius: 0.75rem;
+		background: var(--flaeche);
+	}
+	.nicht-aktuell span {
+		flex: 1 1 12rem;
+	}
 	.neuigkeiten {
 		container: neuigkeiten / inline-size;
 		max-width: 820px;
