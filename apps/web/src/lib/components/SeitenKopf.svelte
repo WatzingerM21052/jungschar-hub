@@ -93,4 +93,13 @@
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
 	}
+	/* Das ⋯ liegt direkt auf dem Himmel: eigene Fläche, sonst geht es auf Mond und Wolken unter. */
+	.aktionen :global(.ausloeser:not(.mit-text, .eigen)) {
+		background: var(--flaeche);
+		color: var(--text);
+		box-shadow: inset 0 0 0 1px var(--farbe-linie);
+	}
+	.aktionen :global(.ausloeser:not(.mit-text, .eigen):is(:hover, [aria-expanded='true'])) {
+		background: var(--akzent-hell);
+	}
 </style>
