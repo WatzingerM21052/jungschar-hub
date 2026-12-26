@@ -36,61 +36,66 @@
 	{:else}
 		{#if z.ohneAngabe > 0}
 			<InfoBox art="fehlt" titel="{kinderText(z.ohneAngabe)} ohne Angaben"
-				>Es gibt keine Notfallkarte. Frag bitte nach Allergien, bevor ihr kocht.</InfoBox
+				>Die Notfallkarte fehlt oder ist nicht lesbar. Frag bitte nach Allergien, bevor ihr kocht.</InfoBox
 			>
 		{/if}
-		<h3>Ernährung</h3>
-		<ul class="kacheln">
-			<li><strong>{z.ernaehrung.alles}</strong>isst alles</li>
-			<li class="gruen"><strong>{z.ernaehrung.vegetarisch}</strong>vegetarisch</li>
-			<li class="gruen"><strong>{z.ernaehrung.vegan}</strong>vegan</li>
-		</ul>
-		{#if z.ernaehrung.offen > 0}
-			<p class="leise">Bei {z.ernaehrung.offen} fehlt die Ernährung auf der Notfallkarte.</p>
-		{/if}
-
-		<div class="titelzeile">
-			<h3>Allergien und Unverträglichkeiten</h3>
-			<!-- Design-Runde B2 (L-35): statt Infokasten am Ende, ohne „LMIV“. -->
-			<Erklaerung begriff="allergenCodes" label="Allergen-Codes">
-				<dl class="codes">
-					{#each allergene as a (a.id)}
-						<div>
-							<dt>{a.id}</dt>
-							<dd>{a.name}</dd>
-						</div>
-					{/each}
-				</dl>
-			</Erklaerung>
-		</div>
-		{#if zeilen.length === 0}
-			<p class="leise">Auf den Notfallkarten ist keine Allergie angekreuzt.</p>
-		{:else if form === 'buehne'}
-			<ul class="allergen-kacheln">
-				{#each zeilen as a (a.id)}
-					<li><span class="code">{a.id}</span><span>{a.name}</span><strong>{a.anzahl}</strong></li>
-				{/each}
+		<!-- Ohne eine einzige Karte gibt es nichts zu zählen: Nullen sähen wie „keine Allergien“ aus. -->
+		{#if z.ohneAngabe < z.gesamt}
+			<h3>Ernährung</h3>
+			<ul class="kacheln">
+				<li><strong>{z.ernaehrung.alles}</strong>isst alles</li>
+				<li class="gruen"><strong>{z.ernaehrung.vegetarisch}</strong>vegetarisch</li>
+				<li class="gruen"><strong>{z.ernaehrung.vegan}</strong>vegan</li>
 			</ul>
-		{:else if form === 'tagesblatt'}
-			<p class="achtung">
-				<strong class="etikett">Achtung bei</strong>
-				{#each zeilen as a, i (a.id)}{i ? ' · ' : ''}{a.name} <b>{a.anzahl}</b>{/each}
-			</p>
-		{:else}
-			<table>
-				<caption class="unsichtbar">Allergene mit Anzahl der Kinder</caption>
-				<thead>
-					<tr><th scope="col">Allergen</th><th scope="col" class="zahl">Kinder</th></tr>
-				</thead>
-				<tbody>
+			{#if z.ernaehrung.offen > 0}
+				<p class="leise">Bei {z.ernaehrung.offen} fehlt die Ernährung auf der Notfallkarte.</p>
+			{/if}
+
+			<div class="titelzeile">
+				<h3>Allergien und Unverträglichkeiten</h3>
+				<!-- Design-Runde B2 (L-35): statt Infokasten am Ende, ohne „LMIV“. -->
+				<Erklaerung begriff="allergenCodes" label="Allergen-Codes">
+					<dl class="codes">
+						{#each allergene as a (a.id)}
+							<div>
+								<dt>{a.id}</dt>
+								<dd>{a.name}</dd>
+							</div>
+						{/each}
+					</dl>
+				</Erklaerung>
+			</div>
+			{#if zeilen.length === 0}
+				<p class="leise">Auf den Notfallkarten ist keine Allergie angekreuzt.</p>
+			{:else if form === 'buehne'}
+				<ul class="allergen-kacheln">
 					{#each zeilen as a (a.id)}
-						<tr>
-							<td><span class="code">{a.id}</span> {a.name}</td>
-							<td class="zahl">{a.anzahl}</td>
-						</tr>
+						<li>
+							<span class="code">{a.id}</span><span>{a.name}</span><strong>{a.anzahl}</strong>
+						</li>
 					{/each}
-				</tbody>
-			</table>
+				</ul>
+			{:else if form === 'tagesblatt'}
+				<p class="achtung">
+					<strong class="etikett">Achtung bei</strong>
+					{#each zeilen as a, i (a.id)}{i ? ' · ' : ''}{a.name} <b>{a.anzahl}</b>{/each}
+				</p>
+			{:else}
+				<table>
+					<caption class="unsichtbar">Allergene mit Anzahl der Kinder</caption>
+					<thead>
+						<tr><th scope="col">Allergen</th><th scope="col" class="zahl">Kinder</th></tr>
+					</thead>
+					<tbody>
+						{#each zeilen as a (a.id)}
+							<tr>
+								<td><span class="code">{a.id}</span> {a.name}</td>
+								<td class="zahl">{a.anzahl}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
 		{/if}
 		<p class="leise">
 			{#if ohneAllergie > 0 && zeilen.length > 0}{kinderText(ohneAllergie)} ohne angekreuzte Allergie.{/if}
