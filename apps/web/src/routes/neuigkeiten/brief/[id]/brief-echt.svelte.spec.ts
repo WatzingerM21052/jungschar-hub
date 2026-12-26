@@ -57,7 +57,10 @@ beforeEach(() => {
 		if (init?.method !== 'POST')
 			return json(
 				url.endsWith('/zusagen')
-					? { zusagen: zusage ? [{ abend: 'ea', antwort: zusage, herkunft: 'app', am: 1 }] : [] }
+					? {
+							stand: [],
+							zusagen: zusage ? [{ abend: 'ea', antwort: zusage, herkunft: 'app', am: 1 }] : []
+						}
 					: { post: [kopf] }
 			);
 		const d = JSON.parse(init.body as string) as Record<string, unknown>;

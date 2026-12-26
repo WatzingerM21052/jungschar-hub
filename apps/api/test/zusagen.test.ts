@@ -34,7 +34,14 @@ it('Familie sagt zu, ändert und nimmt zurück, die Leitung sieht den Stand', as
 	expect(await antworten(mutter, 'ja')).toBe(200);
 	expect(await antworten(mutter, 'nein')).toBe(200);
 	expect(await stand()).toMatchObject([{ antwort: 'nein', herkunft: 'app' }]);
-	expect((await mutter.ruf('')).d.zusagen).toMatchObject([{ abend: 'ea', antwort: 'nein' }]);
+	expect((await mutter.ruf('')).d).toMatchObject({
+		zusagen: [{ abend: 'ea', antwort: 'nein' }],
+		stand: []
+	});
+	expect((await gl.ruf('')).d).toEqual({
+		zusagen: [],
+		stand: [{ abend: 'ea', gesamt: 1, ja: 0, nein: 1 }]
+	});
 	expect(await antworten(mutter, null)).toBe(200);
 	expect(await zahl('zusagen')).toBe(0);
 	expect(await antworten(mutter, 'vielleicht')).toBe(400);

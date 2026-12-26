@@ -4,11 +4,12 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import NeuerBriefDialog from '#lib/components/briefe/NeuerBriefDialog.svelte';
 	import {
-		briefLesestand,
+		alleBriefe,
 		briefTitel,
 		briefeDarfAnlegen
 	} from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { briefStand } from '#lib/post/briefe.svelte.ts';
 	import type { BriefVorlageId } from '#lib/elternbriefe/modell.ts';
 
 	/*
@@ -20,7 +21,7 @@
 	let { aktionId, vorlage }: { aktionId: string; vorlage: BriefVorlageId } = $props();
 
 	const briefe = $derived(
-		demo.elternbriefe
+		alleBriefe()
 			.filter((b) => b.bezug.art === 'aktion' && b.bezug.id === aktionId)
 			.sort((a, b) =>
 				(b.verschickt?.zeit ?? b.erstellt).localeCompare(a.verschickt?.zeit ?? a.erstellt)
@@ -52,15 +53,14 @@
 		{#if briefe.length}
 			<ul class="liste">
 				{#each briefe as b (b.id)}
-					{@const stand = b.verschickt ? briefLesestand(b) : undefined}
-					{@const gesamt = stand ? stand.gelesen.length + stand.offen.length : 0}
+					{@const stand = b.verschickt ? briefStand(b) : undefined}
 					<li>
 						<a href={resolve('/leitung/elternbriefe/[id]', { id: b.id })}>
 							<span class="titel">{briefTitel(b) || 'Ohne Betreff'}</span>
 							{#if stand}
 								<span class="stand verschickt">
 									<Icon name="send" groesse={14} />
-									{`${stand.gelesen.length} von ${gesamt} gelesen`}
+									{`${stand.gelesen} von ${stand.gesamt} gelesen`}
 								</span>
 							{:else}
 								<span class="stand entwurf"><Icon name="pen-line" groesse={14} /> Entwurf</span>

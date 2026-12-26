@@ -9,6 +9,7 @@
 	import LastMinute from '#lib/components/gruppenstunden/LastMinute.svelte';
 	import { planbar, programmSetzen, programmVon } from '#lib/demo/wochenplan.svelte.ts';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
+	import { alleBriefe } from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import {
@@ -49,7 +50,7 @@
 		!termin.elternabendId && darfTerminPflegen(termin) && (!vergangen || verwaltung)
 	);
 	const einladung = $derived(
-		termin.elternabendId ? verschickteEinladung(demo.elternbriefe, termin.elternabendId) : undefined
+		termin.elternabendId ? verschickteEinladung(alleBriefe(), termin.elternabendId) : undefined
 	);
 	const eigener = $derived(demo.eigeneTermine.includes(termin.id));
 	/*

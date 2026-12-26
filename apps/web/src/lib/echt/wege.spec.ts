@@ -7,6 +7,7 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			'/',
 			'/kalender',
 			'/leitung',
+			'/leitung/elternbriefe/[id]',
 			'/leitung/rezepte/[id]',
 			'/spiele/[id]',
 			'/datenschutz',
@@ -15,7 +16,6 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			expect(seiteFertig(ja, true), String(ja)).toBe(true);
 		for (const nein of [
 			'/leitung/minis',
-			'/leitung/elternbriefe',
 			'/leitung/gruppe/[kind]',
 			'/galerie',
 			'/fundbuero',
@@ -33,10 +33,22 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 		expect(seiteOffen('/galerie', false)).toBe(false);
 	});
 	it('gibt Termine und Leitungsraum nur der Verwaltung', () => {
-		for (const ja of ['/aktionen', '/aktionen/[id]', '/leitung/gruppe', '/mehr/pass'])
+		for (const ja of [
+			'/aktionen',
+			'/aktionen/[id]',
+			'/leitung/gruppe',
+			'/mehr/pass',
+			'/neuigkeiten'
+		])
 			expect(seiteFertig(ja, false), ja).toBe(true);
 		expect(seiteFertig('/leitung/aktionen', true)).toBe(true);
-		for (const nein of ['/kalender', '/leitung', '/leitung/rezepte', '/organisation'])
+		for (const nein of [
+			'/kalender',
+			'/leitung',
+			'/leitung/elternbriefe',
+			'/leitung/rezepte',
+			'/organisation'
+		])
 			expect(seiteOffen(nein, false), nein).toBe(false);
 	});
 	it('führt zu den Seiten, die der Server schon hat', () => {

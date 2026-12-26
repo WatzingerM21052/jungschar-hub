@@ -47,6 +47,8 @@ export const BETRIEB_SAMMLUNGEN: readonly string[] = [
 	'abgesagt',
 	'aktionen',
 	'eigeneTermine',
+	'elternabende',
+	'elternbriefe',
 	'materialkiste',
 	'termine',
 	'termineGeloescht'

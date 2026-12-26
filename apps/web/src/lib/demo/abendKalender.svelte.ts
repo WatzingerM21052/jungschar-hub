@@ -6,10 +6,11 @@
  * importieren.
  */
 import { elternabendTermine } from '../elternbriefe/abendKalender';
+import type { Elternbrief } from '../elternbriefe/modell';
 import { demo } from './zustand.svelte';
 
-export function elternabendKalenderAbgleichen(): void {
-	const neu = elternabendTermine(demo.elternabende, demo.elternbriefe, demo.kinder);
+export function elternabendKalenderAbgleichen(briefe: readonly Elternbrief[]): void {
+	const neu = elternabendTermine(demo.elternabende, briefe, demo.kinder);
 	const alt = demo.termine.filter((t) => t.elternabendId);
 	if (JSON.stringify(alt) === JSON.stringify(neu)) return;
 	demo.termine = [...demo.termine.filter((t) => !t.elternabendId), ...neu];

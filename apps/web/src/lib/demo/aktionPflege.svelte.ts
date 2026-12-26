@@ -13,6 +13,7 @@ import { geraet } from '../testraum/art';
 import { angemeldetZahl } from './aktionAnmeldungen.svelte';
 import type { AktionDetail } from './aktionen';
 import { aktionVon } from './aktionenJetzt.svelte';
+import { alleBriefe } from './elternbriefeAktionen.svelte';
 import { leereOrga } from './lagerorga';
 import { STANDARD_ABLAUF } from './lagerplan';
 import { darfLagerPlanen as darfAktionenPflegen } from './lagerplanAktionen.svelte';
@@ -98,7 +99,7 @@ export function loeschHindernis(a: AktionDetail): string | null {
 	const zahl = angemeldetZahl(a);
 	if (zahl > 0)
 		return `Es ${zahl === 1 ? 'ist' : 'sind'} schon ${mehrzahl(zahl, 'Kind', 'Kinder')} angemeldet.`;
-	if (demo.elternbriefe.some((b) => b.bezug.art === 'aktion' && b.bezug.id === a.id))
+	if (alleBriefe().some((b) => b.bezug.art === 'aktion' && b.bezug.id === a.id))
 		return 'Es gibt einen Elternbrief dazu.';
 	return null;
 }

@@ -8,16 +8,12 @@
 	import GruppenPunkt from '../GruppenPunkt.svelte';
 	import Icon from '../Icon.svelte';
 	import Knopf from '../Knopf.svelte';
-	import {
-		abendEinladung,
-		abendFamilien,
-		abendeSichtbar,
-		zusagenVon
-	} from '../../demo/elternabendAktionen.svelte';
+	import { abendEinladung, abendeSichtbar } from '../../demo/elternabendAktionen.svelte';
 	import { empfaengerGruppen } from '../../demo/elternbriefeAktionen.svelte';
 	import { briefEmpfaengerText } from '../../demo/neuigkeitenJetzt.svelte';
 	import { demoJetzt } from '../../demo/zustand.svelte';
-	import { abendVorbei, zusagenStand, type Elternabend } from '../../elternbriefe/elternabend';
+	import { abendVorbei, type Elternabend } from '../../elternbriefe/elternabend';
+	import { abendStand } from '../../post/abend.svelte';
 	import { tagSchluessel } from '../../kalender';
 
 	let { darfPlanen, onplanen }: { darfPlanen: boolean; onplanen: () => void } = $props();
@@ -33,13 +29,9 @@
 
 	function stand(a: Elternabend) {
 		const e = abendEinladung(a.id);
-		const s = zusagenStand(
-			abendFamilien(a).map((k) => k.id),
-			zusagenVon(a.id)
-		);
 		return {
 			einladung: e?.verschickt ? 'verschickt' : e ? 'entwurf' : 'keine',
-			...s
+			...abendStand(a)
 		} as const;
 	}
 </script>

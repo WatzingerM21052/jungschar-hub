@@ -57,12 +57,14 @@ export const postGelesen = (post: string, ja: boolean) => anPost<unknown>('/gele
 export const lesestandHolen = (post: string) => anPost<Lesestand>('/lesestand', { post });
 
 export type ServerZusage = { antwort: ZusageAntwort; herkunft: 'app' | 'papier'; am: number };
+/** Zahlen je Abend, nur für die Leitung. */
+export type AbendStand = { abend: string; gesamt: number; ja: number; nein: number };
 export type EingeladeneFamilie = { id: string; name: string; kinder: string[] } & (
 	ServerZusage | { antwort: null; herkunft: null; am: null }
 );
 const anZusagen = <T>(pfad: string, daten: unknown) => ruf<T>(pfad, daten, 'zusagen');
 export const zusagenHolen = () =>
-	holen<{ zusagen: (ServerZusage & { abend: string })[] }>('/zusagen');
+	holen<{ zusagen: (ServerZusage & { abend: string })[]; stand: AbendStand[] }>('/zusagen');
 export const zusageSenden = (abend: string, antwort: ZusageAntwort | null) =>
 	anZusagen<unknown>('/antworten', { abend, antwort });
 export const zusagenStandHolen = (abend: string) =>

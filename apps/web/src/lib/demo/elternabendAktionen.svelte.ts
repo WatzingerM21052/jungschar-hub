@@ -12,6 +12,7 @@
 import { neueKennung } from '../kennung';
 import { elternabendKalenderAbgleichen } from './abendKalender.svelte';
 import {
+	alleBriefe,
 	briefAnlegen,
 	briefDarfSchreiben,
 	briefFamilien,
@@ -136,7 +137,7 @@ export function abendAendern(id: string, aendern: (a: Elternabend) => void): boo
 	// Entwürfe zum Abend gehen an dieselben Gruppen wie der Abend.
 	for (const b of abendBriefe(id))
 		if (!b.verschickt) b.gruppen = a.gruppen === 'alle' ? 'alle' : [...a.gruppen];
-	elternabendKalenderAbgleichen();
+	elternabendKalenderAbgleichen(alleBriefe());
 	return true;
 }
 
@@ -152,13 +153,13 @@ export function abendWiederherstellen(stand: Elternabend): boolean {
 		if (!abendDarfSchreiben(stand)) return false;
 		demo.elternabende.unshift(kopie(stand));
 	}
-	elternabendKalenderAbgleichen();
+	elternabendKalenderAbgleichen(alleBriefe());
 	return true;
 }
 
 /** Briefe, die zu einem Elternabend gehören (Einladung, Protokoll, Entwürfe). */
 export const abendBriefe = (abendId: string): Elternbrief[] =>
-	demo.elternbriefe.filter((b) => b.bezug.art === 'elternabend' && b.bezug.id === abendId);
+	alleBriefe().filter((b) => b.bezug.art === 'elternabend' && b.bezug.id === abendId);
 
 export type GeloeschterAbend = {
 	abend: Elternabend;
@@ -183,7 +184,7 @@ export function abendLoeschen(id: string): GeloeschterAbend | null {
 	demo.elternabende = demo.elternabende.filter((x) => x.id !== id);
 	demo.elternbriefe = demo.elternbriefe.filter((b) => !entwuerfe.some((e) => e.id === b.id));
 	delete demo.elternabendZusagen[id];
-	elternabendKalenderAbgleichen();
+	elternabendKalenderAbgleichen(alleBriefe());
 	return stand;
 }
 
@@ -193,7 +194,7 @@ export function abendZurueckholen(stand: GeloeschterAbend): boolean {
 	if (Object.keys(stand.zusagen).length)
 		demo.elternabendZusagen[stand.abend.id] = kopie(stand.zusagen);
 	demo.elternbriefe.unshift(...kopie(stand.entwuerfe));
-	elternabendKalenderAbgleichen();
+	elternabendKalenderAbgleichen(alleBriefe());
 	return true;
 }
 
@@ -210,7 +211,7 @@ export function abendEinladung(abendId: string): Elternbrief | undefined {
 
 /** Sind die Familien eingeladen (Einladung verschickt)? */
 export const abendEingeladen = (abendId: string) =>
-	!!verschickteEinladung(demo.elternbriefe, abendId);
+	!!verschickteEinladung(alleBriefe(), abendId);
 
 /** Einladung als Brief: besteht schon eine, wird sie geöffnet (ihre ID zurück). */
 export function einladungAnlegen(abendId: string): string | null {

@@ -7,24 +7,39 @@ import { daten, eingeloggt, kennung, ungueltig, weg } from './mitKonto';
  * Eingeladen ist, wer den Brief mit der Einladung bekommen hat. Eine
  * zurückgezogene Einladung gilt nicht mehr, die Antworten bleiben gespeichert.
  */
-/** `p` ist die Einladung zum Abend ?5. */
-const EINLADUNG = `p.art = 'brief' AND p.zurueck_am IS NULL
+/** `p` ist eine gültige Einladung. */
+const IST_EINLADUNG = `p.art = 'brief' AND p.zurueck_am IS NULL
 	AND p.inhalt ->> '$.brief.vorlage' = 'elternabend'
-	AND p.inhalt ->> '$.brief.bezug.art' = 'elternabend' AND p.inhalt ->> '$.brief.bezug.id' = ?5`;
+	AND p.inhalt ->> '$.brief.bezug.art' = 'elternabend'`;
+const ABEND = "p.inhalt ->> '$.brief.bezug.id'";
+/** `p` ist die Einladung zum Abend ?5. */
+const EINLADUNG = `${IST_EINLADUNG} AND ${ABEND} = ?5`;
 const istAntwort = (x: unknown): x is 'ja' | 'nein' | null =>
 	x === null || x === 'ja' || x === 'nein';
 
 export const zusagen = eingeloggt();
 
-/** Die eigenen Antworten. */
+/** Die eigenen Antworten, für die Leitung dazu die Zahlen je Abend. */
 zusagen.get('/', async (c) => {
 	const ich = c.get('ich');
-	const r = await c.env.DB.prepare(
-		'SELECT abend, antwort, herkunft, am FROM zusagen WHERE raum = ?1 AND zugang = ?2'
-	)
-		.bind(ich.raum, ich.id)
-		.all();
-	return c.json({ zusagen: r.results });
+	const db = c.env.DB;
+	const zahl = (antwort: string) =>
+		`count(DISTINCT CASE WHEN a.antwort = '${antwort}' THEN z.id END) AS ${antwort}`;
+	const [eigene, stand] = await db.batch([
+		db
+			.prepare('SELECT abend, antwort, herkunft, am FROM zusagen WHERE raum = ?1 AND zugang = ?2')
+			.bind(ich.raum, ich.id),
+		db
+			.prepare(
+				`SELECT ${ABEND} AS abend, count(DISTINCT z.id) AS gesamt, ${zahl('ja')}, ${zahl('nein')}
+				FROM ${familienIn(GRUPPEN_DER_POST)}
+				JOIN post p ON p.id = pg.post AND ${IST_EINLADUNG} AND ${LIEST_MIT}
+				LEFT JOIN zusagen a ON a.raum = ?1 AND a.abend = ${ABEND} AND a.zugang = z.id
+				GROUP BY 1`
+			)
+			.bind(...wer(ich))
+	]);
+	return c.json({ zusagen: eigene.results, stand: stand.results });
 });
 
 /** Die Familie antwortet, bis zum Tag des Abends. `null` nimmt die Antwort zurück. */
