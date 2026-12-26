@@ -367,7 +367,13 @@ describe('VorDemDienst (P9f2b §1.2)', () => {
 });
 
 describe('GewandDialog (P9f2b §1.1)', () => {
-	const basis = { offen: true, name: 'Elias', fuerKind: false, gewand: '140', onzurueck: () => {} };
+	const basis = {
+		offen: true,
+		name: 'Elias',
+		fuerKind: false,
+		gewand: '140',
+		zurueck: { onaktion: () => {} }
+	};
 	it('mittel, Größe, Messhinweis, „Gewand wird zu klein“ ruft onmelden; nur „Fertig“', async () => {
 		const onmelden = vi.fn();
 		await render(GewandDialog, {
@@ -375,7 +381,7 @@ describe('GewandDialog (P9f2b §1.1)', () => {
 			gemeldet: false,
 			darfMelden: true,
 			darfZurueckziehen: false,
-			onmelden
+			melden: { onaktion: onmelden }
 		});
 		const d = page.getByRole('dialog', { name: 'Dein Gewand' });
 		await expect.element(d).toHaveAttribute('data-groesse', 'mittel');
@@ -395,8 +401,8 @@ describe('GewandDialog (P9f2b §1.1)', () => {
 			gemeldet: true,
 			darfMelden: false,
 			darfZurueckziehen: true,
-			onmelden: () => {},
-			onzurueck
+			melden: { onaktion: () => {} },
+			zurueck: { onaktion: onzurueck }
 		});
 		const d = page.getByRole('dialog', { name: 'Gewand von Elias' });
 		await expect.element(d).toBeVisible();
@@ -799,8 +805,10 @@ describe('FerienAbfrageDialog (P9f2b §2.2)', () => {
 				fuerKind: true,
 				darf: () => true,
 				darfNirgends: true,
-				onspeichern: aufrufe.speichern,
-				onnirgends: aufrufe.nirgends,
+				speichern: (...x: [string, string[], string[]]) => ({
+					onaktion: () => aufrufe.speichern(...x)
+				}),
+				nirgends: { onaktion: aufrufe.nirgends },
 				onfertig: aufrufe.fertig,
 				...mehr
 			}

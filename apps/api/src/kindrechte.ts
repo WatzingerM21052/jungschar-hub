@@ -45,3 +45,12 @@ export function tagVor(jahre: number, jetzt = Date.now()): string {
 
 /** Werte für ?1 bis ?4. */
 export const wer = (z: Zugang) => [z.raum, z.id, z.stark ? 1 : 0, tagVor(18)] as const;
+
+/** Führt den Minis-Dienstplan (Entscheidung 0020): Verwaltung oder Minis-Verantwortliche. */
+export const FUEHRT_MINIS = `(?3 = 1 AND EXISTS (
+	SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art IN ('admin', 'verantwortlich', 'minis')))`;
+
+/** Aktives Kind in der Gruppe, die als Minis-Gruppe festgelegt ist. */
+export const IST_MINI = `(k.raum = ?1 AND k.status = 'aktiv' AND EXISTS (
+	SELECT 1 FROM kind_gruppen mg JOIN gruppen g ON g.id = mg.gruppe AND g.raum = ?1 AND g.minis = 1
+	WHERE mg.kind = k.id))`;

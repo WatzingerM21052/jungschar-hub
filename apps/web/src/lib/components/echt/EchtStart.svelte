@@ -7,6 +7,11 @@
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import type { MenueEintrag } from '#lib/navigation.ts';
 	import { serverUngelesen } from '#lib/echt/post.svelte.ts';
+	import { eigeneMinis, fuehrtMinis, minisBekannt, minisTermine } from '#lib/echt/minis.svelte.ts';
+	import MinisGeladen from '#lib/components/minis/MinisGeladen.svelte';
+	import { naechsteDienstwoche, wochenZeitraum } from '#lib/demo/minis.ts';
+	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { LEITUNG, rolleText } from '#lib/testraum/einladungen.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
@@ -25,6 +30,9 @@
 		].join(' · ')
 	);
 	const ungelesen = $derived(serverUngelesen().length);
+	const dienstwoche = $derived(
+		naechsteDienstwoche(demo.dienstwochen, eigeneMinis(), [...minisTermine()], jetztLokal())
+	);
 	const karten = $derived<MenueEintrag[]>([
 		...(k && (k.rollen.length || k.kinder.length)
 			? [
@@ -70,6 +78,30 @@
 						pfad: '/konto/einladen',
 						icon: 'mail',
 						hinweis: 'Eltern und Leitung einladen, Anfragen bestätigen'
+					} as const
+				]
+			: []),
+		...(eigeneMinis().length
+			? [
+					{
+						id: 'minis',
+						label: 'Minis',
+						pfad: '/minis',
+						icon: 'minis',
+						hinweis: dienstwoche
+							? `Dienstwoche ${wochenZeitraum(dienstwoche.beginn)}`
+							: 'Dienstwochen und wo Minis gebraucht werden'
+					} as const
+				]
+			: []),
+		...(fuehrtMinis()
+			? [
+					{
+						id: 'dienstplan',
+						label: wortschatz.minisDienstplan.name,
+						pfad: '/leitung/minis',
+						icon: 'minisplan',
+						hinweis: 'Plan führen, Vertretungen bestätigen'
 					} as const
 				]
 			: []),
@@ -124,6 +156,9 @@
 					: 'Deine Leitungsrechte gelten erst mit einem Passkey oder zweitem Faktor.'}
 				<a href={resolve('/konto')}>Zu Konto & Sicherheit</a>
 			</InfoBox>
+		{/if}
+		{#if !minisBekannt() && (k.kinder.length || k.rollen.some((r) => r.art === 'minis'))}
+			<MinisGeladen />
 		{/if}
 		<div class:paare={karten.length === 4}><UebersichtKarten eintraege={karten} /></div>
 	</div>

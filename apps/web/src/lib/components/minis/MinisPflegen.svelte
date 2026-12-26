@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { minisKinder } from '#lib/echt/minis.svelte.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { idsSortiert, nachRolleUndName } from '#lib/minis/sortierung.ts';
 	import { tick } from 'svelte';
@@ -157,11 +158,10 @@
 	const geschwister = (id: string) => geschwisterVon(id).filter((x) => x !== id);
 	/** Geschwister über das gemeinsame Eltern-Konto (lassen sich hier nicht trennen). */
 	function kontoGeschwister(id: string): string[] {
-		const konto = demo.kinder.find((k) => k.id === id)?.eltern[0];
+		const kontoVon = (x: string) => minisKinder().find((k) => k.id === x)?.eltern[0];
+		const konto = kontoVon(id);
 		if (!konto) return [];
-		return minis
-			.filter((m) => m.id !== id && demo.kinder.find((k) => k.id === m.id)?.eltern[0] === konto)
-			.map((m) => m.id);
+		return minis.filter((m) => m.id !== id && kontoVon(m.id) === konto).map((m) => m.id);
 	}
 	const zeitraeumeVon = (id: string) =>
 		demo.zeitraeume.filter((z) => z.miniId === id).sort((a, b) => a.von.localeCompare(b.von));

@@ -13,6 +13,7 @@
 		darfZurueckziehen as darfZurueckziehenDemo,
 		type ExtraSicht
 	} from '#lib/demo/minisExtras.svelte.ts';
+	import type { Handlung } from '#lib/echt/minis.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
 	import { uhrzeit } from '#lib/minis/dran.ts';
 	import { anhangKnopf, besetzt, gesuchtText } from '#lib/minis/extras.ts';
@@ -51,9 +52,9 @@
 		darf,
 		verhindert = () => false,
 		fuerKind = false,
-		onmelden,
-		onzurueckziehen,
-		onpasst = () => {},
+		melden,
+		zurueckziehen,
+		passt = () => ({ onaktion: () => {} }),
 		ongehtnicht = () => {},
 		darfPassen = (mini: string) => darfPassenDemo(sicht.termin.id, mini),
 		darfZurueckziehen = (mini: string) => darfZurueckziehenDemo(sicht.termin.id, mini)
@@ -68,10 +69,10 @@
 		verhindert?: (miniId: string) => boolean;
 		/** Eltern sprechen über ihr Kind (P9a-Fix W2): dann immer mit Namen. */
 		fuerKind?: boolean;
-		onmelden: (miniId: string) => void;
-		onzurueckziehen: (miniId: string) => void;
+		melden: (miniId: string) => Handlung;
+		zurueckziehen: (miniId: string) => Handlung;
 		/** Nachtrag F7: Eingeteilt – die Familie sagt „Passt“. */
-		onpasst?: (miniId: string) => void;
+		passt?: (miniId: string) => Handlung;
 		/** Nachtrag F7: Eingeteilt – die Familie sagt „Geht nicht“. */
 		ongehtnicht?: (miniId: string) => void;
 		/** Prüfung vor dem Haken (Review W2); Standard: die Regeln der Demo. */
@@ -199,7 +200,7 @@
 								ansage="Danke, eingetragen"
 								pruefen={() => darfPassen(mini)}
 								onlaeuft={laeuftIn(mini)}
-								onaktion={() => onpasst(mini)}>Passt</ErfolgKnopf
+								{...passt(mini)}>Passt</ErfolgKnopf
 							>
 							<Knopf
 								variante="leise"
@@ -230,7 +231,7 @@
 							aria-label="Zurückziehen: Meldung {mitName ? `von ${n} ` : ''}für {wann}"
 							ansage="Zurückgezogen"
 							pruefen={() => darfZurueckziehen(mini)}
-							onaktion={() => onzurueckziehen(mini)}>Zurückziehen</ErfolgKnopf
+							{...zurueckziehen(mini)}>Zurückziehen</ErfolgKnopf
 						>
 					</li>
 				{:else if art === 'kann'}
@@ -242,7 +243,7 @@
 							aria-label="{text} ({wann})"
 							ansage="Gemeldet"
 							pruefen={() => darf(mini)}
-							onaktion={() => onmelden(mini)}>{text}</ErfolgKnopf
+							{...melden(mini)}>{text}</ErfolgKnopf
 						>
 					</li>
 				{:else}

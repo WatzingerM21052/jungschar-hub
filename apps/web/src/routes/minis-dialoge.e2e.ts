@@ -137,7 +137,7 @@ test('Leitung: alle Dialoge auf Heute, Plan, Neuer Plan, Minis', async ({ page }
 	await neuDialog.getByLabel('Uhrzeit').fill('13:00');
 	await neuDialog.getByRole('button', { name: 'Speichern' }).click();
 	const spaeter = demnaechst.getByRole('list', { name: 'Später' });
-	await expect(spaeter.getByRole('button', { name: /^Hochzeit · 13:00, 0 von 2$/ })).toBeVisible();
+	await expect(spaeter.getByRole('button', { name: /^Hochzeit · 13:00 0 von 2$/ })).toBeVisible();
 
 	// „+ n weitere“ aufklappen, bevor der Ausgangsstand genommen wird.
 	await knopf(/^\+ \d+ weitere$/).click();

@@ -8,6 +8,12 @@ import { aktionenLaden } from '../echt/aktionen.svelte';
 import { alsKontoAnmelden, gruppenLaden } from '../echt/anmelden.svelte';
 import { verwaltet } from '../echt/identitaet';
 import { listenLaden } from '../echt/listen.svelte';
+import {
+	minisBeobachten,
+	minisJetztSpeichern,
+	minisLaden,
+	minisStatus
+} from '../echt/minis.svelte';
 import { postLaden } from '../echt/post.svelte';
 import { ausloggenAmServer, kontoMerken, ohneTestraumMerken } from './konto';
 import { kontoLaden, kontoStand } from './kontoStand.svelte';
@@ -54,9 +60,12 @@ export const server = $state<{
 	konto: string | null;
 }>({ status: 'aus', konto: null });
 export { hatServer };
+const LAEUFT: readonly Status[] = ['aus', 'gespeichert', 'speichert'];
+/** Der Minis-Plan speichert für sich (Entscheidung 0020). Gezeigt wird, was gerade klemmt. */
+export const speicherStatus = (): Status =>
+	LAEUFT.includes(server.status) && !LAEUFT.includes(minisStatus()) ? minisStatus() : server.status;
 /** Änderungen kommen gerade nicht an: Die Kopfleiste zeigt eine Marke. */
-export const serverStoerung = (): boolean =>
-	!['aus', 'gespeichert', 'speichert'].includes(server.status);
+export const serverStoerung = (): boolean => !LAEUFT.includes(speicherStatus());
 
 type Fassung = { j: string | null; pos: number; stand: number };
 type Bekannt = Map<string, Fassung>;
@@ -384,7 +393,7 @@ async function echtStarten(): Promise<void> {
 	const konto = kontoStand.wert;
 	if (!konto) return void (server.status = 'nicht-geladen');
 	// Fehlen nur Anmeldungen oder Post, läuft die App trotzdem: Die Seiten bieten einen neuen Versuch an.
-	const anmeldungen = Promise.all([aktionenLaden(), postLaden()]);
+	const anmeldungen = Promise.all([aktionenLaden(), postLaden(), minisLaden()]);
 	if (verwaltet(konto)) {
 		try {
 			if (!(await gruppenLaden())) throw new ServerFehler('server');
@@ -395,6 +404,7 @@ async function echtStarten(): Promise<void> {
 	}
 	await anmeldungen;
 	alsKontoAnmelden(konto);
+	minisBeobachten();
 }
 
 /** Beim Öffnen war die Sitzung schon abgelaufen: Es sind keine eigenen Daten geladen. */
@@ -431,6 +441,7 @@ export function kontoUmbenannt(email: string): void {
 /** Speichert Offenes und beendet die Sitzung. `false`: Server nicht erreichbar, nichts passiert. */
 export async function kontoAusloggen(ueberall = false): Promise<boolean> {
 	if (geaendert.size) await jetztSpeichern();
+	await minisJetztSpeichern();
 	if (!(await ausloggenAmServer(ueberall))) return false;
 	kontoMerken(null);
 	laedtNeu = true; // Danach öffnet sich die Einlogg-Seite frisch, ohne Daten vom Server.

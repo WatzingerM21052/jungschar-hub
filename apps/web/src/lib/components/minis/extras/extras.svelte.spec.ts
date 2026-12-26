@@ -48,6 +48,10 @@ const namen: Record<string, string> = { 'k-elias': 'Elias', 'k-lena': 'Lena' };
 const name = (id: string) => namen[id] ?? 'Unbekannt';
 const klasseVon = (text: string) =>
 	page.getByText(text, { exact: true }).element().closest('.status')?.classList;
+/** Ein Knopf, der `f` mit dem Kind aufruft. */
+const tut =
+	(f: (kind: string) => void = () => {}) =>
+	(kind: string) => ({ onaktion: () => f(kind) });
 const glocke = () => document.querySelector('img[src*="altarglocke"]');
 
 describe('ExtraKarte (P9f2a §2.1)', () => {
@@ -58,8 +62,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			minis: ['k-elias'],
 			name,
 			darf: () => true,
-			onmelden,
-			onzurueckziehen: vi.fn()
+			melden: tut(onmelden),
+			zurueckziehen: tut()
 		});
 		await expect.element(page.getByRole('heading', { name: 'Begräbnis' })).toBeVisible();
 		await expect.element(page.getByText('14:00 · Pfarrkirche')).toBeVisible();
@@ -80,8 +84,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			minis: ['k-elias'],
 			name,
 			darf: () => false,
-			onmelden: vi.fn(),
-			onzurueckziehen
+			melden: tut(),
+			zurueckziehen: tut(onzurueckziehen)
 		});
 		await expect.element(page.getByText('wartet auf Bestätigung')).toBeVisible();
 		expect(page.getByRole('button', { name: /^Ich kann/ }).elements()).toHaveLength(0);
@@ -103,8 +107,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			minis: ['k-elias'],
 			name,
 			darf: () => false,
-			onmelden: vi.fn(),
-			onzurueckziehen: vi.fn()
+			melden: tut(),
+			zurueckziehen: tut()
 		});
 		await expect.element(page.getByText('besetzt', { exact: true })).toBeVisible();
 		expect(glocke()).toBeNull();
@@ -117,8 +121,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			minis: ['k-elias', 'k-lena'],
 			name,
 			darf: () => true,
-			onmelden,
-			onzurueckziehen: vi.fn()
+			melden: tut(onmelden),
+			zurueckziehen: tut()
 		});
 		const knopf = page.getByRole('button', { name: /^Ich kann: Elias/ });
 		await expect.element(knopf).toBeVisible();
@@ -140,8 +144,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			name,
 			darf: () => false,
 			verhindert: () => true,
-			onmelden: vi.fn(),
-			onzurueckziehen: vi.fn()
+			melden: tut(),
+			zurueckziehen: tut()
 		});
 		await expect.element(page.getByText('Elias ist an dem Tag abwesend')).toBeVisible();
 		expect(page.getByRole('button').elements()).toHaveLength(0);
@@ -155,8 +159,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			name,
 			darf: () => false,
 			verhindert: () => false,
-			onmelden: vi.fn(),
-			onzurueckziehen
+			melden: tut(),
+			zurueckziehen: tut(onzurueckziehen)
 		});
 		await expect.element(page.getByText('Elias ist dabei')).toBeVisible();
 		expect(document.body.textContent).not.toContain('Lena');
@@ -187,8 +191,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			name,
 			darf: () => true,
 			fuerKind: true,
-			onmelden: vi.fn(),
-			onzurueckziehen: vi.fn()
+			melden: tut(),
+			zurueckziehen: tut()
 		});
 		await expect.element(page.getByRole('button', { name: /^Ich kann: Elias/ })).toBeVisible();
 		await r.rerender({ sicht: sicht({ meldungen: [{ miniId: 'k-elias', bestaetigt: true }] }) });
@@ -207,8 +211,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			minis: ['k-elias', 'k-lena'],
 			name,
 			darf: () => true,
-			onmelden: vi.fn(),
-			onzurueckziehen: vi.fn()
+			melden: tut(),
+			zurueckziehen: tut()
 		});
 		await expect.element(page.getByText('abgesagt', { exact: true })).toBeVisible();
 		expect(klasseVon('abgesagt')?.contains('abgesagt')).toBe(true);
@@ -225,8 +229,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			minis: ['k-elias'],
 			name,
 			darf: () => false,
-			onmelden: vi.fn(),
-			onzurueckziehen: vi.fn()
+			melden: tut(),
+			zurueckziehen: tut()
 		});
 		await expect.element(page.getByText('Diesmal nicht nötig, danke!')).toBeVisible();
 		// Kein Fehler-Rot: grau wie „Schon besetzt“.
@@ -251,8 +255,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			minis: ['k-elias', 'k-lena'],
 			name,
 			darf: () => false,
-			onmelden: vi.fn(),
-			onzurueckziehen: vi.fn()
+			melden: tut(),
+			zurueckziehen: tut()
 		});
 		// Einmal, nicht je Kind.
 		expect(page.getByText(satz).elements()).toHaveLength(1);
@@ -290,9 +294,9 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			minis: ['k-elias'],
 			name,
 			darf: () => false,
-			onmelden: vi.fn(),
-			onzurueckziehen: vi.fn(),
-			onpasst,
+			melden: tut(),
+			zurueckziehen: tut(),
+			passt: tut(onpasst),
 			ongehtnicht
 		});
 		await expect.element(page.getByText('Eingeteilt von den Minis-Verantwortlichen')).toBeVisible();
@@ -327,9 +331,9 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 				name,
 				darf: () => false,
 				darfPassen: () => true,
-				onmelden: vi.fn(),
-				onzurueckziehen: vi.fn(),
-				onpasst,
+				melden: tut(),
+				zurueckziehen: tut(),
+				passt: tut(onpasst),
 				ongehtnicht
 			});
 			const passt = page.getByRole('button', { name: /^Passt/ });
@@ -356,9 +360,9 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 				name,
 				darf: () => false,
 				darfPassen: () => false,
-				onmelden: vi.fn(),
-				onzurueckziehen: vi.fn(),
-				onpasst
+				melden: tut(),
+				zurueckziehen: tut(),
+				passt: tut(onpasst)
 			});
 			const passt = page.getByRole('button', { name: /^Passt/ });
 			await passt.click();
@@ -376,8 +380,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			name,
 			darf: () => false,
 			verhindert: (id) => id === 'k-elias',
-			onmelden: vi.fn(),
-			onzurueckziehen: vi.fn()
+			melden: tut(),
+			zurueckziehen: tut()
 		});
 		await expect.element(page.getByText('Elias ist an dem Tag abwesend')).toBeVisible();
 		await expect
@@ -393,8 +397,8 @@ describe('ExtraKarte (P9f2a §2.1)', () => {
 			minis: ['k-elias'],
 			name,
 			darf: () => true,
-			onmelden: vi.fn(),
-			onzurueckziehen: vi.fn()
+			melden: tut(),
+			zurueckziehen: tut()
 		});
 		await expect.element(page.getByText('Anhang nicht mehr verfügbar')).toBeVisible();
 		expect(page.getByRole('link').elements()).toHaveLength(0);
@@ -655,11 +659,11 @@ describe('Demnaechst (P9f2b §0b.2)', () => {
 		await expect
 			.element(teil.getByRole('heading', { level: 3, name: 'Woche 5.–11. Mai · Team 2' }))
 			.toBeVisible();
-		const zeile = teil.getByRole('button', { name: 'Hochzeit · 14:00, 0 von 2' });
+		const zeile = teil.getByRole('button', { name: 'Hochzeit · 14:00 0 von 2' });
 		await expect.element(zeile).toBeVisible();
 		expect(zeile.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
 		await expect
-			.element(teil.getByRole('button', { name: /^Sonntagsmesse · 0?9:30, 6 Minis$/ }))
+			.element(teil.getByRole('button', { name: /^Sonntagsmesse · 0?9:30 6 Minis$/ }))
 			.toBeVisible();
 		await zeile.click();
 		expect(p.onoeffnen).toHaveBeenCalledWith(gruppen[0].eintraege[1]);

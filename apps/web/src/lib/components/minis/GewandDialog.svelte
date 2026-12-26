@@ -2,6 +2,7 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import MinisStatus from './MinisStatus.svelte';
+	import type { Handlung } from '#lib/echt/minis.svelte.ts';
 	import { GEWAND_MESSHINWEIS, gewandText } from '#lib/minis/gewand.ts';
 
 	/*
@@ -19,8 +20,8 @@
 		gemeldet,
 		darfMelden,
 		darfZurueckziehen,
-		onmelden,
-		onzurueck
+		melden,
+		zurueck
 	}: {
 		offen?: boolean;
 		name: string;
@@ -29,8 +30,8 @@
 		gemeldet: boolean;
 		darfMelden: boolean;
 		darfZurueckziehen: boolean;
-		onmelden: () => void;
-		onzurueck: () => void;
+		melden: Handlung;
+		zurueck: Handlung;
 	} = $props();
 
 	let laeuft = $state(false);
@@ -58,7 +59,7 @@
 					pruefen={() => darfZurueckziehen}
 					gesperrt={laeuft}
 					onlaeuft={(an) => (laeuft = an)}
-					onaktion={onzurueck}>Zurückziehen</ErfolgKnopf
+					{...zurueck}>Zurückziehen</ErfolgKnopf
 				>
 			</div>
 		{:else}
@@ -75,7 +76,7 @@
 					pruefen={() => darfMelden}
 					gesperrt={laeuft}
 					onlaeuft={(an) => (laeuft = an)}
-					onaktion={onmelden}>Gewand wird zu klein</ErfolgKnopf
+					{...melden}>Gewand wird zu klein</ErfolgKnopf
 				>
 			</div>
 		{/if}

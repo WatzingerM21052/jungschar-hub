@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { pwa } from '#lib/pwa/zustand.svelte.ts';
-	import { server, type Status } from '#lib/testraum/abgleich.svelte.ts';
+	import { speicherStatus, type Status } from '#lib/testraum/abgleich.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import Erklaerung from './Erklaerung.svelte';
 	import Icon from './Icon.svelte';
@@ -18,10 +18,11 @@
 		abgelaufen: 'serverNichtVerbunden',
 		'nicht-angenommen': 'serverNichtAngenommen'
 	};
-	const begriff = $derived(BEGRIFF[server.status]);
+	const status = $derived(speicherStatus());
+	const begriff = $derived(BEGRIFF[status]);
 </script>
 
-{#if begriff && (pwa.online || server.status !== 'nicht-geladen')}
+{#if begriff && (pwa.online || status !== 'nicht-geladen')}
 	<Erklaerung {begriff}>
 		{#snippet ausloeser(oeffnen)}
 			<button

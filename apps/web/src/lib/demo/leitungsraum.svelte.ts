@@ -4,6 +4,7 @@
  * Was es nicht gibt (kein Lager, keine Anwesenheit eingetragen), ist `null`
  * und nie „0 %“.
  */
+import { minisBekannt } from '../echt/minis.svelte';
 import { mehrzahl } from '../format';
 import type { IconName } from '../icons';
 import { tagPlus } from '../leitung';
@@ -295,7 +296,7 @@ export function kennzahlen(heute: string): Kennzahl[] {
 			liste.push({
 				id: 'minis',
 				titel: 'Minis',
-				zahl: zahlKurz(alleMinis().length),
+				zahl: minisBekannt() ? zahlKurz(alleMinis().length) : '–',
 				unter: 'im Dienstplan',
 				pfad: '/leitung/minis?bereich=minis'
 			});

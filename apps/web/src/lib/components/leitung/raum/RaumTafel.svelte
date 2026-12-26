@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { minisBekannt } from '#lib/echt/minis.svelte.ts';
 	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -67,7 +68,11 @@
 				pfad: '/leitung/minis',
 				icon: 'minisplan',
 				ton: 'gelb',
-				zeilen: zahl('minis') ? [] : ['Alles eingeteilt'],
+				zeilen: !minisBekannt()
+					? ['Gerade nicht erreichbar']
+					: zahl('minis')
+						? []
+						: ['Alles eingeteilt'],
 				offen: zahl('minis')
 			});
 		if (darf.has('anmeldungen')) {

@@ -18,16 +18,19 @@ import { tagPlus, wochenBeginn, wochenEnde } from '../minis/dienstwochen';
 import {
 	abfrageOffen,
 	abfrageStand,
-	abfrageTage,
 	abfrageWochenIm,
+	antwortPruefen,
 	darfErinnern,
 	ferienFehler,
 	ferienLuecke,
-	ferienSonntage,
 	ferienWochen,
 	fristFehler,
 	ooeFerien,
+	sonntageDerAbfrage,
+	sonntageListe,
 	tagPunkt,
+	wirdGefragt,
+	wochenDerAbfrage,
 	type Ferien,
 	type FerienAbfrage,
 	type FerienAntwort,
@@ -44,6 +47,7 @@ import {
 	jetztLokal
 } from './minisAktionen.svelte';
 import { zeitraumMitExtras } from './minisExtras.svelte';
+import { geraet } from '../testraum/art';
 import { fruehesterStart, WOCHEN_MAX } from './minisPlanAktionen.svelte';
 import {
 	demo,
@@ -62,26 +66,8 @@ const familieVon = (id: string) => {
 	const m = alleMinis().find((x) => x.id === id);
 	return m ? (m.familie ?? m.id) : undefined;
 };
-/**
- * Erster Ferientag der Abfrage: Beginn der ersten gefragten Woche, oder der
- * spätere Ferienbeginn darin.
- */
-function ferienBeginn(wochen: readonly string[]): string | undefined {
-	const erste = [...wochen].sort()[0];
-	if (!erste) return undefined;
-	const w = abfrageWochenIm(demo.minisFerien, gottesdienstTage(), erste, erste)[0];
-	const von = demo.minisFerien.find((f) => f.id === w?.ferienId)?.von;
-	return von && von > erste ? von : erste;
-}
-/**
- * Gesamt-Review K5: Wer laut bestätigtem Abschied vor (oder am) ersten
- * Ferientag aufhört, wird nicht nach den Ferien gefragt.
- */
-const gefragt = (miniId: string, wochen: readonly string[]): boolean => {
-	const am = demo.minisMerkmale[miniId]?.ausgeschieden?.am;
-	const beginn = ferienBeginn(wochen);
-	return !am || !beginn || am > beginn;
-};
+const gefragt = (miniId: string, wochen: readonly string[]): boolean =>
+	wirdGefragt(kalender(), wochen, demo.minisMerkmale[miniId]?.ausgeschieden?.am);
 const meineAktiven = () => meineMiniIds().filter((id) => istMeinMini(id));
 /** Eigene Minis, die diese Abfrage betrifft. */
 const meineGefragten = (a: FerienAbfrage) => meineAktiven().filter((id) => gefragt(id, a.wochen));
@@ -180,6 +166,7 @@ export const ferienwochenImPlan = (anzahl?: number, ab?: string): FerienWoche[] 
 };
 
 const gottesdienstTage = () => alleGottesdienste().map((g) => g.start.slice(0, 10));
+const kalender = () => ({ ferien: demo.minisFerien, gottesdienstTage: gottesdienstTage() });
 
 /** Wochen, nach denen die Abfrage fragt: Ferienwochen und Teilwochen mit Gottesdienst in den Ferien. */
 export const abfrageWochenImPlan = (anzahl?: number, ab?: string): FerienWoche[] => {
@@ -199,16 +186,7 @@ export const offeneAbfrage = (): FerienAbfrage | undefined =>
 	demo.minisFerienAbfragen.find((a) => abfrageOffen(a, heute()));
 
 /** Die gefragten Wochen mit Namen; Ferien, die inzwischen fehlen, heißen „Ferien“. */
-export const abfrageWochen = (a: FerienAbfrage): FerienWoche[] =>
-	a.wochen.map(
-		(b) =>
-			abfrageWochenIm(demo.minisFerien, gottesdienstTage(), b, b)[0] ?? {
-				beginn: b,
-				ferienId: '',
-				name: 'Ferien',
-				nummer: 0
-			}
-	);
+export const abfrageWochen = (a: FerienAbfrage): FerienWoche[] => wochenDerAbfrage(kalender(), a);
 
 export function abfrageStarten(frist: string, anzahl?: number, ab?: string): Umkehr | null {
 	if (!darfPlanFuehren() || offeneAbfrage()) return null;
@@ -284,7 +262,14 @@ function offeneFamilien(a: FerienAbfrage): string[] {
 
 export function darfAbfrageErinnern(): boolean {
 	const a = offeneAbfrage();
-	return darfPlanFuehren() && !!a && darfErinnern(a, heute()) && offeneFamilien(a).length > 0;
+	// Ohne Benachrichtigungen erreicht eine Erinnerung niemanden.
+	return (
+		!geraet.echt &&
+		darfPlanFuehren() &&
+		!!a &&
+		darfErinnern(a, heute()) &&
+		offeneFamilien(a).length > 0
+	);
 }
 
 /** Erneute Glocke an die Familien, die noch nicht geantwortet haben; einmal am Tag. */
@@ -396,28 +381,9 @@ function abfrageZeitraeumeWeg(a: FerienAbfrage, miniId: string): MiniZeitraum[] 
 	return weg;
 }
 
-/**
- * Tage mit Gottesdienst für die Sonntags-Häkchen. Reicht der Kalender noch
- * nicht bis zu einem Sonntag, zählt er mit: Sonntags ist Gottesdienst, nur
- * ein schon eingetragener Kalender kann das Gegenteil zeigen.
- */
-function sonntagsTage(wochen: readonly FerienWoche[]): string[] {
-	const tage = gottesdienstTage();
-	const bekannt = [...tage].sort().at(-1) ?? '';
-	const sonntage = wochen.flatMap((w) => [-7, 0, 7, 14].map((n) => tagPlus(w.beginn, n)));
-	return [...tage, ...sonntage.filter((t) => t > bekannt)];
-}
-
 /** P9f2c: Sonntage davor/danach mit Gottesdienst, die zu den Ferien der Abfrage passen. */
 const erlaubteSonntage = (wochen: readonly FerienWoche[]): FerienSonntage[] =>
-	ferienSonntage(demo.minisFerien, wochen, sonntagsTage(wochen)).map((f) => ({
-		ferienId: f.ferienId,
-		name: f.name,
-		...(f.davor && f.davor >= heute() ? { davor: f.davor } : {}),
-		...(f.danach && f.danach >= heute() ? { danach: f.danach } : {})
-	}));
-const sonntageListe = (s: readonly FerienSonntage[]): string[] =>
-	s.flatMap((f) => [f.davor, f.danach].filter((t): t is string => !!t));
+	sonntageDerAbfrage(kalender(), wochen, heute());
 
 /**
  * Die Ferienwochen, in denen das Kind weg ist (auch keine = Antwort), dazu
@@ -432,16 +398,10 @@ export function ferienAntworten(
 	const a = offeneAbfrage();
 	const familie = familieVon(miniId);
 	if (!a || !familie || !darfFerienAntworten(miniId)) return null;
-	if (wochen.some((b) => !a.wochen.includes(b))) return null;
-	const erlaubt = sonntageListe(erlaubteSonntage(abfrageWochen(a)));
-	if (sonntage.some((t) => !erlaubt.includes(t))) return null;
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
-	const auswahl = [...new Set(wochen)].sort();
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- frischer Wert, kein Zustand
-	const tage = [...new Set(sonntage)].sort();
+	const antwortet = antwortPruefen(kalender(), a, { wochen, sonntage }, heute());
+	if (!antwortet) return null;
 	const alteAntworten = kopie(a.antworten);
 	const alteZeitraeume = abfrageZeitraeumeWeg(a, miniId);
-	const wochenInfo = abfrageWochen(a);
 
 	const zurueck: Umkehr[] = [];
 	const ruecknahme = () => {
@@ -449,18 +409,8 @@ export function ferienAntworten(
 		demo.zeitraeume.push(...alteZeitraeume);
 		a.antworten = alteAntworten;
 	};
-	for (const b of auswahl) {
-		const w = wochenInfo.find((x) => x.beginn === b);
-		const { von, bis } = w ? abfrageTage(w) : { von: b, bis: wochenEnde(b) };
+	for (const { von, bis } of antwortet.zeiten) {
 		const u = zeitraumMitExtras(miniId, von, bis, a.id);
-		if (!u) {
-			ruecknahme();
-			return null;
-		}
-		zurueck.push(u);
-	}
-	for (const t of tage) {
-		const u = zeitraumMitExtras(miniId, t, t, a.id);
 		if (!u) {
 			ruecknahme();
 			return null;
@@ -470,8 +420,8 @@ export function ferienAntworten(
 	const antwort: FerienAntwort = {
 		familie,
 		miniId,
-		wochen: auswahl,
-		...(tage.length ? { sonntage: tage } : {}),
+		wochen: antwortet.wochen,
+		...(antwortet.sonntage.length ? { sonntage: antwortet.sonntage } : {}),
 		am: jetztLokal()
 	};
 	a.antworten = [...a.antworten.filter((x) => x.miniId !== miniId), antwort];

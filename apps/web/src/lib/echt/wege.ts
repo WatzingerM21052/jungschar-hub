@@ -21,6 +21,13 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	'/konto/einladen',
 	'/leitung/gruppe',
 	'/mehr/pass',
+	// Was jemand davon sieht, entscheidet der Server (Entscheidung 0020).
+	'/minis',
+	'/minis/danke/[kind]',
+	'/minis/urkunde/[kind]',
+	'/minis/verlauf/[kind]',
+	'/leitung/minis',
+	'/leitung/minis/verlauf/[kind]',
 	'/neuigkeiten',
 	'/neuigkeiten/brief/[id]',
 	'/spiele',

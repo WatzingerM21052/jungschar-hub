@@ -3,6 +3,7 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Rueckmeldung from '#lib/components/Rueckmeldung.svelte';
+	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		imTest,
 		RUECK_ANSAGE,
@@ -43,6 +44,9 @@
 	 * der Fokus auf `fokusZiel` (sonst den nächsten Vorfahren mit
 	 * `tabindex="-1"`, z. B. die Karte), nicht auf `body`.
 	 *
+	 * `absenden` (26.12.) wie im Dialog `Bestaetigung`: Der Server muss erst Ja
+	 * sagen, dann kommen Haken und `onaktion`. Bei Nein erscheint sein Text.
+	 *
 	 * In Unit-Tests (`import.meta.env.MODE === 'test'`) ist die Dauer 0: Die
 	 * Aktion läuft sofort, bestehende Tests warten nicht. Komponententests der
 	 * Animation geben `dauer` ausdrücklich mit.
@@ -60,6 +64,7 @@
 		gesperrt = false,
 		onlaeuft,
 		fokusZiel,
+		absenden,
 		onaktion,
 		children,
 		...rest
@@ -83,6 +88,8 @@
 		onlaeuft?: (an: boolean) => void;
 		/** Wohin der Fokus nach der Aktion geht, wenn der Knopf verschwindet. */
 		fokusZiel?: () => HTMLElement | null | undefined;
+		/** Schickt an den Server. Ergebnis: Fehlertext, oder nichts, wenn es geklappt hat. */
+		absenden?: () => Promise<string | undefined>;
 		onaktion: () => unknown;
 		children: Snippet;
 	} = $props();
@@ -95,36 +102,58 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	/** Läuft die Aktion erst nach der Anzeige (also nicht `zuerst`)? */
 	let ausstehend = false;
+	/** Der Server hat noch nicht geantwortet. */
+	let wartet = $state(false);
+	let abgebaut = false;
 
 	/**
 	 * Aktion ausführen; hatte der Knopf den Fokus und ist er danach verloren
 	 * (Knopf abgebaut oder Fokus auf `body`), Fokus aufs Ziel. Setzt die Aktion
 	 * den Fokus selbst (z. B. auf die nächste Überschrift), bleibt er dort.
 	 */
-	async function ausfuehren(el: HTMLElement) {
+	function vorbereiten(el: HTMLElement) {
 		const hatteFokus = document.activeElement === el;
 		const ziel = fokusZiel?.() ?? el.parentElement?.closest<HTMLElement>('[tabindex="-1"]');
-		await onaktion();
-		if (!hatteFokus) return;
-		await tick();
-		const aktiv = document.activeElement;
-		const verloren = !aktiv || aktiv === document.body || !aktiv.isConnected;
-		if (verloren && ziel?.isConnected) ziel.focus();
+		return async () => {
+			await onaktion();
+			if (!hatteFokus) return;
+			await tick();
+			const aktiv = document.activeElement;
+			const verloren = !aktiv || aktiv === document.body || !aktiv.isConnected;
+			if (verloren && ziel?.isConnected) ziel.focus();
+		};
 	}
 
-	function klick(ev: MouseEvent) {
+	/** Wartet auf das Ja des Servers. */
+	async function angenommen(senden: () => Promise<string | undefined>): Promise<boolean> {
+		wartet = true;
+		onlaeuft?.(true);
+		const fehler = await senden().catch(() => 'Das hat nicht geklappt. Versuche es noch einmal.');
+		wartet = false;
+		onlaeuft?.(false);
+		if (fehler) melden(fehler);
+		return !fehler;
+	}
+
+	async function klick(ev: MouseEvent) {
 		const el = ev.currentTarget as HTMLElement;
 		// `type="submit"`: Der Knopf übernimmt das Absenden selbst (`onaktion`),
 		// damit die Rückmeldung vorher läuft. Enter im Formular löst ebenfalls
 		// diesen Klick aus, das native Absenden bleibt deshalb immer aus.
 		if (el instanceof HTMLButtonElement && el.type === 'submit') ev.preventDefault();
-		if (erfolgt || gesperrt) return;
-		if (ms <= 0 || (pruefen && !pruefen())) {
-			void ausfuehren(el);
+		if (erfolgt || gesperrt || wartet) return;
+		const ausfuehren = vorbereiten(el);
+		const geht = !pruefen || pruefen();
+		// `onaktion` meldet hier schon den Erfolg, ohne den Server läuft sie nie.
+		if (absenden && !geht) return void melden('Das war nicht möglich.');
+		if (absenden && !(await angenommen(absenden))) return;
+		// Mit der Antwort kann die Zeile schon den neuen Stand zeigen, ohne diesen Knopf.
+		if (ms <= 0 || !geht || abgebaut) {
+			void ausfuehren();
 			return;
 		}
 		ausstehend = !zuerst;
-		if (zuerst) void ausfuehren(el);
+		if (zuerst) void ausfuehren();
 		erfolgt = true;
 		onlaeuft?.(true);
 		timer = setTimeout(() => {
@@ -134,12 +163,13 @@
 			onlaeuft?.(false);
 			if (ausstehend) {
 				ausstehend = false;
-				void ausfuehren(el);
+				void ausfuehren();
 			}
 		}, wartezeit(ms));
 	}
 
 	onDestroy(() => {
+		abgebaut = true;
 		if (timer === undefined) return;
 		clearTimeout(timer);
 		timer = undefined;
@@ -160,7 +190,7 @@
 		erfolgt && `erfolg-${tonWirk}`,
 		erfolgt && `erfolg-${art}`
 	]}
-	aria-disabled={erfolgt || gesperrt || undefined}
+	aria-disabled={erfolgt || gesperrt || wartet || undefined}
 	{...rest}
 	onclick={klick}
 >

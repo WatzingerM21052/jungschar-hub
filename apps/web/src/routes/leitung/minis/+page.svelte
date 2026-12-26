@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { familieErfaehrt } from '#lib/echt/minis.svelte.ts';
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import type { RueckArt } from '#lib/rueckmeldung.ts';
@@ -31,7 +32,6 @@
 	import PlanDruck from '#lib/components/minis/PlanDruck.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
-	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { entwurfsWochen, wochenZeitraumLang, type PlanGottesdienst } from '#lib/demo/minis.ts';
 	import { ausgabeBeschriften, istFerienwocheJetzt } from '#lib/demo/minisPlanAktionen.svelte.ts';
 	import {
@@ -54,6 +54,7 @@
 		alleGottesdienste,
 		alleMinis,
 		alleMinisMitEhemaligen,
+		darfPlanFuehren,
 		jetztLokal,
 		planZeitraeume,
 		uebernahmeAblehnen,
@@ -125,7 +126,6 @@
 		abschiedFolgenJetzt
 	} from '#lib/demo/minisAbschied.svelte.ts';
 	import { abschiedFolgenText } from '#lib/minis/abschied.ts';
-	import { darfMinisFuehren } from '#lib/verwaltung/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
 	/*
@@ -473,7 +473,7 @@
 	function abschiedDochNichtFragen(e: AbschiedZuErledigen) {
 		fragen({
 			titel: 'Abschied gilt nicht?',
-			text: `${name(e.miniId)} bleibt Mini. Die Familie bekommt eine Nachricht.`,
+			text: `${name(e.miniId)} bleibt Mini. ${familieErfaehrt()}`,
 			knopf: 'Doch nicht',
 			art: 'aufnehmen',
 			aktion: () => {
@@ -583,7 +583,7 @@
 	}
 
 	// P0b: Den Plan führen nur Minis-Verantwortliche und die Verwaltung.
-	const darf = $derived(darfMinisFuehren(ich()));
+	const darf = $derived(darfPlanFuehren());
 
 	/*
 	 * P9f2c (#145): veröffentlichten Plan nachträglich ändern. Nur Wochen, die

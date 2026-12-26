@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { familieErfaehrt } from '#lib/echt/minis.svelte.ts';
 	import { asset } from '$app/paths';
 	import { leerBild } from '#lib/bilder.ts';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
@@ -134,10 +135,10 @@
 			return;
 		}
 		const text = gleich
-			? 'Erledigt. Die Familie bekommt Bescheid.'
+			? `Erledigt. ${familieErfaehrt()}`
 			: tausch
-				? `Gewandgröße auf ${groesse} gesetzt, Nr. ${tausch.neu.nummer} aus der Sakristei${tausch.alt ? `, Nr. ${tausch.alt.nummer} ist wieder frei` : ''}. Die Familie bekommt Bescheid.`
-				: `Gewandgröße auf ${groesse} gesetzt. Die Familie bekommt Bescheid.`;
+				? `Gewandgröße auf ${groesse} gesetzt, Nr. ${tausch.neu.nummer} aus der Sakristei${tausch.alt ? `, Nr. ${tausch.alt.nummer} ist wieder frei` : ''}. ${familieErfaehrt()}`
+				: `Gewandgröße auf ${groesse} gesetzt. ${familieErfaehrt()}`;
 		melden(text, {
 			rueckgaengig: () => {
 				umkehr();
@@ -147,7 +148,7 @@
 	}
 	function gewandPasst(meldungId: string) {
 		const umkehr = gewandErledigen(meldungId, { ergebnis: 'passt' });
-		if (umkehr) melden('Erledigt. Die Familie bekommt Bescheid.', { rueckgaengig: umkehr });
+		if (umkehr) melden(`Erledigt. ${familieErfaehrt()}`, { rueckgaengig: umkehr });
 		else melden('Das war nicht möglich.');
 	}
 	// Abschied (P9f2b §3.2): „Nachfragen“ vermerkt nur, ohne Rückfrage.

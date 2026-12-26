@@ -3,6 +3,7 @@
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import type { MeineFerienAbfrage } from '#lib/demo/minisFerien.svelte.ts';
+	import type { Handlung } from '#lib/echt/minis.svelte.ts';
 	import { ferienWocheText, tagPunkt } from '#lib/minis/ferien.ts';
 
 	/*
@@ -29,8 +30,8 @@
 		fuerKind,
 		darf,
 		darfNirgends,
-		onspeichern,
-		onnirgends,
+		speichern,
+		nirgends,
 		onfertig
 	}: {
 		offen?: boolean;
@@ -40,8 +41,8 @@
 		fuerKind: boolean;
 		darf: (miniId: string) => boolean;
 		darfNirgends: boolean;
-		onspeichern: (miniId: string, wochen: string[], sonntage: string[]) => void;
-		onnirgends: () => void;
+		speichern: (miniId: string, wochen: string[], sonntage: string[]) => Handlung;
+		nirgends: Handlung;
 		/** Beim Zugehen (auf jedem Weg): die noch nicht gespeicherten Häkchen je Kind, ggf. leer. */
 		onfertig: (aenderungen: { miniId: string; wochen: string[]; sonntage: string[] }[]) => void;
 	} = $props();
@@ -184,7 +185,7 @@
 						ansage="Gespeichert"
 						aria-label={fuerKind ? `Speichern für ${name(k.miniId)}` : undefined}
 						pruefen={() => darf(k.miniId)}
-						onaktion={() => onspeichern(k.miniId, wochenVon(k.miniId), sonntageVon(k.miniId))}
+						{...speichern(k.miniId, wochenVon(k.miniId), sonntageVon(k.miniId))}
 						>Speichern</ErfolgKnopf
 					>
 					{#if geantwortet(k.miniId) && unveraendert(k)}
@@ -206,8 +207,7 @@
 				variante="leise"
 				ansage="Danke"
 				pruefen={() => darfNirgends}
-				onaktion={onnirgends}
-				>{fuerKind ? 'Wir sind nirgends weg' : 'Ich bin nirgends weg'}</ErfolgKnopf
+				{...nirgends}>{fuerKind ? 'Wir sind nirgends weg' : 'Ich bin nirgends weg'}</ErfolgKnopf
 			>
 		{/if}
 	</div>

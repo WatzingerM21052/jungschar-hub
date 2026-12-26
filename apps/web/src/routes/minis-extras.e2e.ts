@@ -48,7 +48,7 @@ test('Leitung trägt über „Neu“ eine Andacht ein, sie steht in „Demnächs
 	await d.getByLabel('Uhrzeit').fill('18:30');
 	await d.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('status').getByText('Extra-Dienst eingetragen.')).toBeVisible();
-	await expect(teil.getByRole('button', { name: /^Andacht · 18:30, 0 von 2$/ })).toBeVisible();
+	await expect(teil.getByRole('button', { name: /^Andacht · 18:30 0 von 2$/ })).toBeVisible();
 });
 
 test('Familie sagt zur Minis-Probe zu (P9f2a, P9f2b „Bitte antworten“)', async ({ page }) => {
@@ -123,7 +123,7 @@ test('Bestätigt, dann „kann nicht“: Hinweis, Platz frei, Leitung sieht „k
 	await expect(frage.getByText(/· Begräbnis · 14:00$/)).toBeVisible();
 	await frage.getByRole('button', { name: 'Trotzdem eintragen' }).click();
 	await expect(
-		page.getByRole('status').getByText(/Die Minis-Verantwortlichen bekommen Bescheid\.$/)
+		page.getByRole('status').getByText(/Die Minis-Verantwortlichen bekommen Bescheid\.$/i)
 	).toBeVisible();
 	await liste.getByRole('button', { name: 'Fertig' }).click();
 	await expect(liste).toBeHidden();
@@ -151,7 +151,7 @@ test('Leitung trägt mit „Gleich bestätigen“ ein: bestätigt ohne Rückfrag
 	await d.getByRole('group', { name: 'Gleich bestätigen' }).getByRole('checkbox').first().check();
 	await d.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('status').getByText('Extra-Dienst eingetragen.')).toBeVisible();
-	await expect(teil.getByRole('button', { name: /^Taufe · 11:00, 1 von 2$/ })).toBeVisible();
+	await expect(teil.getByRole('button', { name: /^Taufe · 11:00 1 von 2$/ })).toBeVisible();
 });
 
 test('Glocke „passt das?“ führt nach „Meine Wochen“, auch aus einem anderen Reiter (P9f2b S8)', async ({

@@ -1,4 +1,8 @@
 import type { D1Database } from '@cloudflare/workers-types';
+import { tagPlus } from '../../web/src/lib/minis/dienstwochen';
+import { EXTRA_LOESCH_TAGE } from '../../web/src/lib/minis/extras';
+import { tagVor } from './kindrechte';
+import { jetztInWien } from './minisLage';
 
 /** So lange wartet eine Anfrage auf Antwort. Dieselbe Zahl steht in der App (`ANFRAGE_TAGE`). */
 export const ANFRAGE_TAGE = 30;
@@ -23,5 +27,31 @@ export async function alteAnfragenLoeschen(db: D1Database, jetzt = Date.now()): 
 			)
 			.bind(grenze),
 		db.prepare('DELETE FROM anfragen WHERE erstellt <= ?1').bind(grenze)
+	]);
+}
+
+/** Bis wann eine Zeile gilt: der Tag ihres Kalendertermins, sonst ihr eigener. Termine verschieben sich. */
+const giltBis = (t: string) => `coalesce((SELECT substr(s.json ->> '$.start', 1, 10) FROM saetze s
+	WHERE s.raum = ${t}.raum AND s.sammlung = 'termine' AND s.id = ${t}.id), ${t}.tag)`;
+
+/**
+ * Minis-Dienste bleiben zwölf Monate gespeichert (Konzept V10), Notizen zu
+ * Extra-Diensten nur ein paar Tage: Bei einem Begräbnis stehen dort Namen.
+ */
+export async function alteDiensteLoeschen(db: D1Database, jetzt = Date.now()): Promise<void> {
+	const grenze = tagVor(1, jetzt);
+	const notizen = tagPlus(jetztInWien(jetzt).slice(0, 10), -EXTRA_LOESCH_TAGE);
+	await db.batch([
+		...['minis_saetze', 'minis_kind'].map((t) =>
+			db.prepare(`DELETE FROM ${t} WHERE tag <> '' AND ${giltBis(t)} < ?1`).bind(grenze)
+		),
+		db.prepare('DELETE FROM minis_vertretungen WHERE tag < ?1').bind(grenze),
+		db
+			.prepare(
+				`UPDATE minis_saetze SET json = json_remove(json, '$.notiz')
+				WHERE sammlung = 'extras' AND json ->> '$.notiz' IS NOT NULL
+					AND ${giltBis('minis_saetze')} < ?1`
+			)
+			.bind(notizen)
 	]);
 }

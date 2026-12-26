@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Handlung } from '#lib/echt/minis.svelte.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -21,7 +22,7 @@
 		name,
 		heute,
 		gottesdienste,
-		onspeichern
+		speichern
 	}: {
 		/** Die eigenen aktiven Minis. */
 		minis: string[];
@@ -31,7 +32,7 @@
 		name: (id: string | undefined) => string;
 		heute: string;
 		gottesdienste: PlanGottesdienst[];
-		onspeichern: (kind: string, von: string, bis: string, konflikte: ExtraSicht[]) => void;
+		speichern: (kind: string, von: string, bis: string, konflikte: ExtraSicht[]) => Handlung;
 	} = $props();
 
 	const gd = (id: string) => gottesdienste.find((g) => g.id === id);
@@ -66,6 +67,7 @@
 		zeitraumFehler = '';
 		zeitraumOffen = true;
 	}
+	let eintragen: Handlung | undefined;
 	function zeitraumPruefen(): boolean {
 		zeitraumFehler =
 			!zeitraumVon || !zeitraumBis
@@ -86,7 +88,11 @@
 	erklaerung="Urlaub, Skikurs, Prüfungen: In dieser Zeit wird niemand eingeteilt."
 	bestaetigenText="Eintragen"
 	pruefen={zeitraumPruefen}
-	onbestaetigen={() => onspeichern(zeitraumFuer, zeitraumVon, zeitraumBis, extraKonflikte)}
+	absenden={async () => {
+		eintragen = speichern(zeitraumFuer, zeitraumVon, zeitraumBis, extraKonflikte);
+		return eintragen.absenden?.();
+	}}
+	onbestaetigen={() => eintragen?.onaktion()}
 >
 	<div class="felder">
 		{#if mehrereMinis}
