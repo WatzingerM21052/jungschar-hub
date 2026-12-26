@@ -50,6 +50,8 @@ Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwi
 
 **Gruppen und Kinder am Server** ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md)): Name, Rufname, Geburtsdatum, T-Shirt-Größe, Gruppen und welche Konten verbunden sind. Die Notfallkarte liegt getrennt und zusätzlich verschlüsselt, nur mit Einwilligung (Zeitpunkt und Konto werden gespeichert). Ein Widerruf löscht sie sofort. Öffnet die Leitung eine Karte, steht das mit Konto und Zeitpunkt im Protokoll. Am Gerät wird davon nichts gespeichert. Bis zur Freigabe nur erfundene Kinder.
 
+**Anmeldungen am Server** ([0016](entscheidungen/0016-anmeldungen.md)): welches Kind bei welcher Aktion angemeldet ist, seit wann und von welchem Konto. Familien sehen nur die eigenen Kinder und die Zahl der Angemeldeten, die Leitung nur Kinder, die sie leitet. An- und Abmelden steht mit Konto, Zeitpunkt und Aktion im Protokoll. Allergien werden dabei nicht mitgeschickt. Eine Löschfrist nach dem Ende der Aktion ist noch nicht festgelegt (E7, siehe L6).
+
 ## 3. Aufbau der Datenschutzinformation
 
 Für die Seite `/datenschutz` (#39), angelehnt an bewährte Datenschutzerklärungen kleiner österreichischer Web-Apps. Die Texte stimmt die Projektleitung vor dem Go-live mit Pfarre und Datenschutzreferat ab.

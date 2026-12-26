@@ -1,4 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { startAktionen } from './aktionen';
+import { serverAktionenSetzen } from '../echt/aktionen.svelte';
+import { geraet } from '../testraum/art';
+import type { KontoStand } from '../testraum/konto';
+import { kontoStand } from '../testraum/kontoStand.svelte';
 import { kinderDerGruppe } from './auswahl.svelte';
 import { leitungsEinzelAufgaben } from './aufgabenJetzt.svelte';
 import {
@@ -6,6 +11,7 @@ import {
 	gruppenStaende,
 	kommendeTermine,
 	lagerStaende,
+	offeneAktionen,
 	zaehler,
 	zahlKurz
 } from './leitungsraum.svelte';
@@ -41,6 +47,28 @@ describe('Anwesenheit der letzten vier Wochen', () => {
 		const alle = kinderDerGruppe('fuechse').map((k) => k.id);
 		demo.anwesenheit = { 'f-1120': [...alle, 'k-weg'] };
 		expect(anwesenheitVierWochen(['fuechse'], heute)!.prozent).toBe(100);
+	});
+});
+
+describe('Echtes Konto ohne Verbindung', () => {
+	it('kennt die Zahl der Angemeldeten nicht und zeigt keine Null', () => {
+		geraet.echt = true;
+		kontoStand.wert = { stark: true, rollen: [{ art: 'admin' }] } as unknown as KontoStand;
+		try {
+			demo.aktionen = [{ ...startAktionen[0], anmeldeschluss: '2099-01-01' }];
+			serverAktionenSetzen(null);
+			expect(offeneAktionen(heute).map((a) => a.angemeldet)).toEqual([null]);
+			serverAktionenSetzen({
+				aktionen: [{ ...demo.aktionen[0], angemeldet: 3 }],
+				meine: [],
+				kinder: []
+			});
+			expect(offeneAktionen(heute).map((a) => a.angemeldet)).toEqual([3]);
+		} finally {
+			geraet.echt = false;
+			kontoStand.wert = null;
+			serverAktionenSetzen(null);
+		}
 	});
 });
 

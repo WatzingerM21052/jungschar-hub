@@ -52,7 +52,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 - Impressum, Datenschutzinformation, Nutzungsbedingungen (#39): Die Seiten stehen, die Texte werden vor dem Go-live mit Pfarre und Datenschutzreferat abgestimmt.
 - PWA: Grundgerüst steht (P9e2); offen sind Push und der Speicher für Server-Daten (#40, #38).
 - Später, nach DSFA-Freigabe (Phase 2): Anmeldung mit Notfalldaten, Lager-Modus offline, Galerie mit echten Fotos.
-- Mögliche Erweiterungen aus dem Leitungsbereich: Warteliste, Anmeldung durch Familien (Phase 2), PDF-Export der Anmeldelisten.
+- Mögliche Erweiterungen aus dem Leitungsbereich: PDF-Export der Anmeldelisten.
 
 ## Für später gesammelt
 
@@ -69,7 +69,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
     - https://spiele.wien.jungschar.at/
     - https://www.dioezese-linz.at/institution/8059/jungschar/material/weiteresmaterial/article/22717.html
     - Dokumentvorlagen: https://www.dioezese-linz.at/institution/8059/jungschar/material/dokumentvorlagen
-    - lokal `E:\Matthias Watzinger\Jungschar-Minileiterschulung August 2026` und `code/main/Spielideen/` (beides privat, nie einchecken)
+    - private Schulungsunterlagen und der lokale Ordner `Spielideen/` (nie einchecken)
   - **Anleitungen gut strukturiert und verständlich,** damit sich alle auskennen, mit einem festen Aufbau für jedes Spiel: Worum geht's, Vorbereitung, Ablauf in Schritten, Regeln/Sonderfälle, Varianten, Material, Alter/Gruppe/Dauer. Heute: `ablauf` wird auf der Detailseite in Schritte zerlegt, dazu optional `regeln`, `varianten` (seit 8.12.) und `quelle`.
   - **Detailseite je Spiel** (`/spiele/[id]`, **seit #156 da**): Dort ist Platz für die volle Anleitung mit Schritten, Regeln, Varianten, Material, Anhängen und ggf. Illustration (Bildwelt aus dem Rework). Die Übersicht bleibt kompakt mit Karte bzw. Zeile und Link zur Detailseite statt Aufklappen.
   - **Anhänge:** Anleitungen zusätzlich als PDF oder andere Datei anhängen, auch offizielle Anleitungen. Das braucht das Backend (R2), Upload-Grenzen, Dateitypen und eine Sicherheitsprüfung (offen wie bei den Termin-Anhängen, Rework-Brief §18). Fremde Dokumente möglichst als Link anhängen, Dateien nur mit Erlaubnis bzw. eigene.

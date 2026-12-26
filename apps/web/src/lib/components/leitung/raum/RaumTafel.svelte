@@ -79,7 +79,11 @@
 				icon: 'clipboard-list',
 				ton: 'gruen',
 				zeilen: offen.length
-					? offen.slice(0, 2).map((a) => `${zahlKurz(a.angemeldet)} · ${a.titel}`)
+					? offen
+							.slice(0, 2)
+							.map((a) =>
+								a.angemeldet === null ? a.titel : `${zahlKurz(a.angemeldet)} · ${a.titel}`
+							)
 					: ['Gerade keine offen'],
 				offen: 0
 			});
