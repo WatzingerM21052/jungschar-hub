@@ -106,6 +106,16 @@ describe('Brief-Editor im echten Konto', () => {
 		await expect.element(page.getByText('Familie Fertig')).not.toBeInTheDocument();
 	});
 
+	it('keine Vorlage bringt die Foto-Zustimmung mit, die der Server noch nicht speichert', () => {
+		const arten = () => {
+			briefAnlegen('jahr', { art: 'keiner' }, ['g-1']);
+			return demo.elternbriefe[0].bausteine.map((b) => b.art);
+		};
+		expect(arten()).not.toContain('foto');
+		geraet.echt = false;
+		expect(arten()).toContain('foto');
+	});
+
 	it('klappt das Verschicken nicht, bleibt der Entwurf', async () => {
 		ablehnen = true;
 		const id = entwurf();
