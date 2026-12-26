@@ -1,5 +1,6 @@
 import { gruppenNamenMerken } from '../demo/gruppenNamen.svelte';
 import type { BriefInhalt } from '../elternbriefe/einfrieren';
+import { geraet } from '../testraum/art';
 import type { Antwort } from '../testraum/konto';
 import {
 	briefHolen,
@@ -41,6 +42,8 @@ export async function postLaden(): Promise<boolean> {
 
 /** `null`: noch nie geladen. Das ist nicht dasselbe wie „nichts da“. */
 export const serverPost = (): readonly ServerPost[] | null => stand.post;
+/** Weiß die App, was schon verschickt ist? Vorher darf sie daraus nichts schließen. */
+export const postBekannt = (): boolean => !geraet.echt || stand.post !== null;
 /** Klappte das letzte Laden? Sonst kann die Liste veraltet sein. */
 export const postErreichbar = (): boolean => stand.erreichbar;
 

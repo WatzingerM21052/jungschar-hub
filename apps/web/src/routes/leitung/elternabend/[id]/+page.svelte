@@ -18,6 +18,7 @@
 		abendDarfSchreiben,
 		abendEingeladen,
 		abendEinladung,
+		abendLoeschbar,
 		abendLoeschen,
 		abendPerId,
 		abendSchluessel,
@@ -44,7 +45,8 @@
 	import { geraet } from '#lib/testraum/art.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { rueckmeldungen } from '#lib/post/abend.svelte.ts';
-	import { briefStand } from '#lib/post/briefe.svelte.ts';
+	import { postBekannt, postLaden } from '#lib/echt/post.svelte.ts';
+	import { briefStand, verschickteAufraeumen } from '#lib/post/briefe.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { ZIEH_DAUER, zieher } from '#lib/ziehen.svelte.ts';
 
@@ -73,6 +75,8 @@
 		// Namen und Antworten gibt es erst, wenn die Einladung draußen ist.
 		if (eingeladen) void antworten.laden();
 	});
+	// Kommt die Post erst später an, stimmt danach auch der Termin im Kalender wieder.
+	$effect(verschickteAufraeumen);
 	const stand = $derived(
 		zusagenStand(
 			familien.map((k) => k.id),
@@ -199,9 +203,7 @@
 
 	let bearbeitenOffen = $state(false);
 	let loeschenOffen = $state(false);
-	const loeschbar = $derived(
-		!!sichtbar && darf && !abendBriefe(sichtbar.id).some((b) => b.verschickt)
-	);
+	const loeschbar = $derived(!!sichtbar && abendLoeschbar(sichtbar));
 	async function loeschen() {
 		if (!sichtbar) return;
 		const titel = sichtbar.titel;
@@ -400,7 +402,10 @@
 		<div class="seite">
 			<section class="block" aria-labelledby="einl-titel">
 				<h2 id="einl-titel" class="block-titel">Einladung</h2>
-				{#if einladung?.verschickt}
+				{#if !postBekannt()}
+					<p class="leise" role="status">Gerade nicht abrufbar, ob schon eingeladen ist.</p>
+					<Knopf variante="neben" onclick={() => void postLaden()}>Noch einmal versuchen</Knopf>
+				{:else if einladung?.verschickt}
 					<p class="zeile">
 						<span class="marke gut"><Icon name="send" groesse={14} /> Verschickt</span>
 						am {kurz.format(new Date(einladung.verschickt.zeit))}
@@ -411,7 +416,7 @@
 					</p>
 					<p class="leise">
 						{geraet.echt
-							? 'Die Familien sehen Termin und Ort im Brief und sagen dort zu oder ab.'
+							? 'Die Familien sehen Termin und Ort im Brief, wie er verschickt wurde. Ändert sich etwas, zieht ihn zurück und schickt eine neue Einladung.'
 							: 'Der Termin steht im Kalender der eingeladenen Familien.'}
 					</p>
 					<Knopf variante="neben" onclick={() => zumBrief(einladung.id)}
@@ -440,7 +445,14 @@
 
 			<section class="block" aria-labelledby="rm-titel">
 				<h2 id="rm-titel" class="block-titel">Rückmeldungen</h2>
-				{#if familien.length}
+				{#if eingeladen && antworten.stand === 'laedt'}
+					<p class="leise" role="status">Wird geladen …</p>
+				{:else if eingeladen && antworten.stand === 'netz'}
+					<p class="leise" role="status">Die Rückmeldungen sind gerade nicht erreichbar.</p>
+					<Knopf variante="neben" onclick={() => void antworten.laden()}
+						>Noch einmal versuchen</Knopf
+					>
+				{:else if familien.length}
 					<ZusagenRing {stand} />
 					{#if !eingeladen && !stand.ja && !stand.nein}
 						<p class="leise">Antworten kommen, sobald die Einladung verschickt ist.</p>

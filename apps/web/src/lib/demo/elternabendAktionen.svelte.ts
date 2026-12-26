@@ -34,6 +34,7 @@ import {
 	type Zusage,
 	type ZusageAntwort
 } from '../elternbriefe/elternabend';
+import { postBekannt } from '../echt/post.svelte';
 import type { Elternbrief } from '../elternbriefe/modell';
 import { briefAusVorlage } from '../elternbriefe/vorlagen';
 import type { Konto } from '../verwaltung/modell';
@@ -161,6 +162,10 @@ export function abendWiederherstellen(stand: Elternabend): boolean {
 export const abendBriefe = (abendId: string): Elternbrief[] =>
 	alleBriefe().filter((b) => b.bezug.art === 'elternabend' && b.bezug.id === abendId);
 
+/** Nicht, solange ein Brief dazu verschickt ist oder die App das gerade nicht weiß. */
+export const abendLoeschbar = (a: Elternabend): boolean =>
+	postBekannt() && abendDarfSchreiben(a) && !abendBriefe(a.id).some((b) => b.verschickt);
+
 export type GeloeschterAbend = {
 	abend: Elternabend;
 	zusagen: Record<string, Zusage>;
@@ -174,7 +179,7 @@ export type GeloeschterAbend = {
  */
 export function abendLoeschen(id: string): GeloeschterAbend | null {
 	const a = abendPerId(id);
-	if (!a || !abendDarfSchreiben(a) || abendBriefe(id).some((b) => b.verschickt)) return null;
+	if (!a || !abendLoeschbar(a)) return null;
 	const entwuerfe = kopie(abendBriefe(id));
 	const stand: GeloeschterAbend = {
 		abend: kopie(a),
@@ -215,7 +220,7 @@ export const abendEingeladen = (abendId: string) => !!verschickteEinladung(alleB
 /** Einladung als Brief: besteht schon eine, wird sie geöffnet (ihre ID zurück). */
 export function einladungAnlegen(abendId: string): string | null {
 	const a = abendPerId(abendId);
-	if (!a) return null;
+	if (!a || !postBekannt()) return null;
 	const da = abendEinladung(abendId);
 	if (da) return da.id;
 	return briefAnlegen('elternabend', { art: 'elternabend', id: abendId }, a.gruppen);

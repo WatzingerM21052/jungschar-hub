@@ -21,7 +21,7 @@ export async function zusagenLaden(): Promise<boolean> {
 /** `null`: noch nicht geladen. Dann weiß die App nicht, ob es schon eine Antwort gibt. */
 export const serverZusagen = (): Readonly<Record<string, ServerZusage>> | null => stand.je;
 
-/** Für die Leitung: wie viele kommen? `undefined`: noch keine Einladung verschickt. */
+/** Für die Leitung: wie viele kommen? `undefined`: nicht geladen oder keine Einladung verschickt. */
 export const serverAbendStand = (abend: string): AbendStand | undefined =>
 	stand.abende.find((a) => a.abend === abend);
 

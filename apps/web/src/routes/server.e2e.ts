@@ -1248,6 +1248,9 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/leitung',
 		'/leitung/aktionen',
 		'/leitung/aufgaben',
+		'/leitung/elternabend/[id]',
+		'/leitung/elternbriefe',
+		'/leitung/elternbriefe/[id]',
 		'/leitung/gruppe',
 		'/leitung/rezepte',
 		'/leitung/rezepte/[id]',
@@ -1257,6 +1260,8 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/mehr',
 		'/mehr/pass',
 		'/neues-passwort',
+		'/neuigkeiten',
+		'/neuigkeiten/brief/[id]',
 		'/nutzungsbedingungen',
 		'/organisation',
 		'/profil',
@@ -1785,6 +1790,8 @@ test('Echter Betrieb: Elternabend, Einladung und Info gehen nur an die Familien 
 	await expect(f.getByText('Probe-Elternabend')).toHaveCount(0);
 
 	// Die Leitung sieht die Zusage mit Namen und trägt vom Papier um.
+	await a.goto('/leitung/elternbriefe?ansicht=elternabende');
+	await expect(a.getByText('1 kommt · 0 offen')).toBeVisible({ timeout: 20_000 });
 	await a.goto(abendAdresse);
 	await a.getByRole('button', { name: '1 Familie eingeladen' }).click({ timeout: 20_000 });
 	const zeile = a.getByRole('listitem').filter({ hasText: 'Eva' });

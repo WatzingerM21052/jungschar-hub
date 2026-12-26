@@ -28,10 +28,12 @@ export type Rueckmeldung = {
 	herkunft: 'app' | 'papier' | null;
 };
 
-/** Zahlen für die Liste der Elternabende. */
-export function abendStand(a: Elternabend): ZusagenStand {
+/** Zahlen für die Liste der Elternabende. `null`: Die App kennt sie gerade nicht. */
+export function abendStand(a: Elternabend): ZusagenStand | null {
 	if (geraet.echt) {
-		const { ja, nein, gesamt } = serverAbendStand(a.id) ?? { ja: 0, nein: 0, gesamt: 0 };
+		const stand = serverAbendStand(a.id);
+		if (!stand) return null;
+		const { ja, nein, gesamt } = stand;
 		return { ja, nein, gesamt, offen: gesamt - ja - nein };
 	}
 	return zusagenStand(
@@ -42,6 +44,7 @@ export function abendStand(a: Elternabend): ZusagenStand {
 
 export function rueckmeldungen(abendId: () => string) {
 	let vomServer = $state.raw<{ abend: string; familien: EingeladeneFamilie[] } | null>(null);
+	let fehler = $state(false);
 	const liste = $derived.by((): Rueckmeldung[] => {
 		if (geraet.echt) return vomServer?.abend === abendId() ? vomServer.familien : [];
 		const a = abendPerId(abendId());
@@ -60,10 +63,10 @@ export function rueckmeldungen(abendId: () => string) {
 		const abend = abendId();
 		const [e] = await Promise.all([zusagenStandHolen(abend), zusagenLaden()]);
 		if (abend !== abendId()) return;
+		fehler = !['ok', 'nicht-gefunden'].includes(e.art);
 		if (e.art === 'ok') vomServer = { abend, familien: e.daten.familien };
 		// Ohne gültige Einladung gibt es noch keine Rückmeldungen.
 		else if (e.art === 'nicht-gefunden') vomServer = { abend, familien: [] };
-		else melden(fehlerText(e));
 	}
 	async function amServer(familie: string, antwort: ZusageAntwort | null): Promise<boolean> {
 		const e = await zusageVomPapier(abendId(), familie, antwort);
@@ -74,6 +77,11 @@ export function rueckmeldungen(abendId: () => string) {
 	return {
 		get liste() {
 			return liste;
+		},
+		/** „netz“ und „laedt“ heißen nicht, dass niemand eingeladen ist. */
+		get stand(): 'da' | 'laedt' | 'netz' {
+			if (!geraet.echt || vomServer?.abend === abendId()) return 'da';
+			return fehler ? 'netz' : 'laedt';
 		},
 		laden,
 		/** Antwort vom Papier eintragen, mit Rückgängig. */

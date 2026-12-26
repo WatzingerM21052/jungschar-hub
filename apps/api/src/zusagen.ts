@@ -5,7 +5,8 @@ import { daten, eingeloggt, kennung, ungueltig, weg } from './mitKonto';
 /*
  * Wer kommt zum Elternabend (Entscheidung 0019)? Eine Antwort je Elternkonto.
  * Eingeladen ist, wer den Brief mit der Einladung bekommen hat. Eine
- * zurückgezogene Einladung gilt nicht mehr, die Antworten bleiben gespeichert.
+ * zurückgezogene Einladung gilt nicht mehr. Kommt eine neue, vielleicht mit
+ * anderem Termin, beginnen die Antworten von vorn.
  */
 /** `p` ist eine gültige Einladung. */
 const IST_EINLADUNG = `p.art = 'brief' AND p.zurueck_am IS NULL
@@ -14,6 +15,8 @@ const IST_EINLADUNG = `p.art = 'brief' AND p.zurueck_am IS NULL
 const ABEND = "p.inhalt ->> '$.brief.bezug.id'";
 /** `p` ist die Einladung zum Abend ?5. */
 const EINLADUNG = `${IST_EINLADUNG} AND ${ABEND} = ?5`;
+/** Die Antwort `a` gehört zur Einladung `p`, nicht zu einer früheren. */
+const GILT = 'a.am >= p.am';
 const istAntwort = (x: unknown): x is 'ja' | 'nein' | null =>
 	x === null || x === 'ja' || x === 'nein';
 
@@ -27,14 +30,18 @@ zusagen.get('/', async (c) => {
 		`count(DISTINCT CASE WHEN a.antwort = '${antwort}' THEN z.id END) AS ${antwort}`;
 	const [eigene, stand] = await db.batch([
 		db
-			.prepare('SELECT abend, antwort, herkunft, am FROM zusagen WHERE raum = ?1 AND zugang = ?2')
-			.bind(ich.raum, ich.id),
+			.prepare(
+				`SELECT a.abend, a.antwort, a.herkunft, a.am FROM zusagen a
+				WHERE a.raum = ?1 AND a.zugang = ?2 AND EXISTS (SELECT 1 FROM post p
+					WHERE ${IST_EINLADUNG} AND ${ABEND} = a.abend AND ${BEKOMMT} AND ${GILT})`
+			)
+			.bind(...wer(ich)),
 		db
 			.prepare(
 				`SELECT ${ABEND} AS abend, count(DISTINCT z.id) AS gesamt, ${zahl('ja')}, ${zahl('nein')}
 				FROM ${familienIn(GRUPPEN_DER_POST)}
 				JOIN post p ON p.id = pg.post AND ${IST_EINLADUNG} AND ${LIEST_MIT}
-				LEFT JOIN zusagen a ON a.raum = ?1 AND a.abend = ${ABEND} AND a.zugang = z.id
+				LEFT JOIN zusagen a ON a.raum = ?1 AND a.abend = ${ABEND} AND a.zugang = z.id AND ${GILT}
 				GROUP BY 1`
 			)
 			.bind(...wer(ich))
@@ -85,7 +92,7 @@ zusagen.post('/stand', async (c) => {
 			.prepare(
 				`SELECT z.id, z.name, json_group_array(DISTINCT k.vorname) AS kinder, a.antwort, a.herkunft, a.am
 				FROM ${EINGELADEN}
-				LEFT JOIN zusagen a ON a.raum = ?1 AND a.abend = ?5 AND a.zugang = z.id
+				LEFT JOIN zusagen a ON a.raum = ?1 AND a.abend = ?5 AND a.zugang = z.id AND ${GILT}
 				GROUP BY z.id ORDER BY z.name, z.id`
 			)
 			.bind(...werte)

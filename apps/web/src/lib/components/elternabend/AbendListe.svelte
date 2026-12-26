@@ -4,6 +4,7 @@
 	Gruppen, den Stand der Einladung und die Rückmeldungen.
 -->
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import GruppenPunkt from '../GruppenPunkt.svelte';
 	import Icon from '../Icon.svelte';
@@ -13,8 +14,15 @@
 	import { briefEmpfaengerText } from '../../demo/neuigkeitenJetzt.svelte';
 	import { demoJetzt } from '../../demo/zustand.svelte';
 	import { abendVorbei, type Elternabend } from '../../elternbriefe/elternabend';
+	import { postBekannt } from '../../echt/post.svelte';
+	import { zusagenLaden } from '../../echt/zusagen.svelte';
+	import { geraet } from '../../testraum/art';
 	import { abendStand } from '../../post/abend.svelte';
 	import { tagSchluessel } from '../../kalender';
+
+	onMount(() => {
+		if (geraet.echt) void zusagenLaden();
+	});
 
 	let { darfPlanen, onplanen }: { darfPlanen: boolean; onplanen: () => void } = $props();
 
@@ -30,8 +38,14 @@
 	function stand(a: Elternabend) {
 		const e = abendEinladung(a.id);
 		return {
-			einladung: e?.verschickt ? 'verschickt' : e ? 'entwurf' : 'keine',
-			...abendStand(a)
+			einladung: e?.verschickt
+				? 'verschickt'
+				: !postBekannt()
+					? 'unbekannt'
+					: e
+						? 'entwurf'
+						: 'keine',
+			zusagen: abendStand(a)
 		} as const;
 	}
 </script>
@@ -65,13 +79,17 @@
 		<div class="stand">
 			{#if s.einladung === 'verschickt'}
 				<span class="marke gut"><Icon name="send" groesse={14} /> Eingeladen</span>
-				<span class="zusagen">
-					<b>{s.ja}</b>
-					{s.ja === 1 ? 'kommt' : 'kommen'} · {s.offen} offen
-				</span>
+				{#if s.zusagen}
+					<span class="zusagen">
+						<b>{s.zusagen.ja}</b>
+						{s.zusagen.ja === 1 ? 'kommt' : 'kommen'} · {s.zusagen.offen} offen
+					</span>
+				{/if}
 			{:else if s.einladung === 'entwurf'}
 				<span class="marke entwurf"><Icon name="pen-line" groesse={14} /> Einladung im Entwurf</span
 				>
+			{:else if s.einladung === 'unbekannt'}
+				<span class="marke leise">Einladung gerade nicht abrufbar</span>
 			{:else if !alt}
 				<span class="marke leise"><Icon name="mail" groesse={14} /> Noch keine Einladung</span>
 			{:else if a.protokollBriefId}

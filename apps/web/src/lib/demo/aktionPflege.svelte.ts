@@ -9,6 +9,7 @@ import { mehrzahl } from '../format';
 import { tagSchluessel } from '../kalender';
 import { neueKennung } from '../kennung';
 import { serverAktionen } from '../echt/aktionen.svelte';
+import { postBekannt } from '../echt/post.svelte';
 import { geraet } from '../testraum/art';
 import { angemeldetZahl } from './aktionAnmeldungen.svelte';
 import type { AktionDetail } from './aktionen';
@@ -99,6 +100,8 @@ export function loeschHindernis(a: AktionDetail): string | null {
 	const zahl = angemeldetZahl(a);
 	if (zahl > 0)
 		return `Es ${zahl === 1 ? 'ist' : 'sind'} schon ${mehrzahl(zahl, 'Kind', 'Kinder')} angemeldet.`;
+	if (!postBekannt())
+		return 'Die Elternbriefe sind gerade nicht erreichbar. Versuche es später noch einmal.';
 	if (alleBriefe().some((b) => b.bezug.art === 'aktion' && b.bezug.id === a.id))
 		return 'Es gibt einen Elternbrief dazu.';
 	return null;

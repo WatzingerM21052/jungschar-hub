@@ -87,3 +87,18 @@ it('vom Papier trägt nur die Leitung der Gruppe ein, nur für eingeladene Famil
 	expect(await papier(gl, mutter, null)).toBe(200);
 	expect(await zahl('zusagen')).toBe(0);
 });
+
+it('nach einer neuen Einladung zählen alte Antworten nicht mehr', async () => {
+	const mutter = await person('mutter');
+	const gl = await person('gl', [['gl', 'eins']]);
+	await kind('lena', 'eins', [[mutter]]);
+	await einladung();
+	expect(await antworten(mutter, 'ja')).toBe(200);
+	await w.db
+		.prepare('UPDATE post SET am = ?1')
+		.bind(Date.now() + 60_000)
+		.run();
+	expect((await mutter.ruf('')).d.zusagen).toEqual([]);
+	expect((await gl.ruf('')).d.stand).toMatchObject([{ gesamt: 1, ja: 0, nein: 0 }]);
+	expect((await gl.ruf('/stand', { abend: 'ea' })).d.familien).toMatchObject([{ antwort: null }]);
+});

@@ -6,10 +6,13 @@
  * importieren.
  */
 import { elternabendTermine } from '../elternbriefe/abendKalender';
+import { postBekannt } from '../echt/post.svelte';
 import type { Elternbrief } from '../elternbriefe/modell';
 import { demo } from './zustand.svelte';
 
 export function elternabendKalenderAbgleichen(briefe: readonly Elternbrief[]): void {
+	// Ohne die Post sähe jeder Abend uneingeladen aus, und sein Termin ginge verloren.
+	if (!postBekannt()) return;
 	const neu = elternabendTermine(demo.elternabende, briefe, demo.kinder);
 	const alt = demo.termine.filter((t) => t.elternabendId);
 	if (JSON.stringify(alt) === JSON.stringify(neu)) return;
