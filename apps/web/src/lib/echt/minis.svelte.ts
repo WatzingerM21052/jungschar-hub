@@ -46,12 +46,17 @@ export const minisKinder = (): readonly MiniQuelle[] => (geraet.echt ? minis : d
 
 /** So steht es am Server. Alles, was davon abweicht, ist noch zu speichern. */
 let basis: Zeilen | null = null;
-const offen = () => (basis && stand.da?.fuehrt ? unterschied(basis, zeilenAus(demo)) : null);
+/** Der Tag eines Termins. Er bestimmt, wann der Server die Zeile wieder löscht. */
+const tagVon = (termin: string): string =>
+	[...demo.termine, ...minisTermine()].find((t) => t.id === termin)?.start.slice(0, 10) ?? '';
+const jetzigeZeilen = () => zeilenAus(demo, tagVon);
+const kopie = () => structuredClone($state.snapshot(untrack(jetzigeZeilen)) as Zeilen);
+const offen = () => (basis && stand.da?.fuehrt ? unterschied(basis, jetzigeZeilen()) : null);
 
 function einsetzen({ saetze, zeilen, vertretungen, ...da }: ServerMinis): void {
 	stand.da = da;
 	Object.assign(demo, zustandAus({ saetze, zeilen, vertretungen }));
-	basis = structuredClone($state.snapshot(zeilenAus(demo)) as Zeilen);
+	basis = kopie();
 }
 
 /** Nur die jüngste Anfrage zählt, und nie über eine eigene offene Änderung hinweg. */
@@ -80,9 +85,10 @@ let abgelehnt = '';
 
 /** Bis wann eine Vertretung gebraucht wird: der Tag ihres Gottesdienstes. */
 function tagFuer(v: { gottesdienstId: string; dienstwocheId: string }): string {
-	const termin = [...demo.termine, ...minisTermine()].find((t) => t.id === v.gottesdienstId);
 	const woche = demo.dienstwochen.find((w) => w.id === v.dienstwocheId);
-	return termin?.start.slice(0, 10) ?? wochenEnde(woche?.beginn ?? new Date().toISOString());
+	return (
+		tagVon(v.gottesdienstId) || wochenEnde(woche?.beginn ?? new Date().toISOString().slice(0, 10))
+	);
 }
 
 async function speichern(): Promise<void> {
@@ -94,7 +100,7 @@ async function speichern(): Promise<void> {
 			return;
 		}
 		stand.status = 'speichert';
-		const geschickt = structuredClone($state.snapshot(untrack(() => zeilenAus(demo))) as Zeilen);
+		const geschickt = kopie();
 		const vertretungen = a.vertretungen.map((v) => ({ ...v, tag: tagFuer(v) }));
 		anfrage++;
 		const e = await minisSpeichern({ ...a, vertretungen, stand: stand.da!.stand });

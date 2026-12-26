@@ -99,7 +99,11 @@ it('bloßes Öffnen speichert nichts, eine Änderung nur sich selbst', async () 
 	await warten();
 	expect(geschickt).toHaveLength(1);
 	expect(geschickt[0].daten).toMatchObject({ stand: 3, saetze: [], zeilenWeg: [] });
-	expect(geschickt[0].daten.zeilen).toMatchObject([{ sammlung: 'merkmale', kind: 'emil' }]);
+	// Das Merkmal selbst und sein Eintrag im Verlauf, sonst nichts.
+	expect(geschickt[0].daten.zeilen).toMatchObject([
+		{ sammlung: 'merkmale', kind: 'emil' },
+		{ sammlung: 'merkmalVerlauf', kind: 'emil' }
+	]);
 	expect(minisStatus()).toBe('gespeichert');
 	merkmalSetzen('emil', 'obermini', false);
 	await warten();

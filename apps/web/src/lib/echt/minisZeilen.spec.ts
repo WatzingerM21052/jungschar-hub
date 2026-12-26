@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BETRIEB_SAMMLUNGEN } from '../testraum/sammlungen';
-import { unterschied, zeilenAus, zustandAus, type MinisZustand } from './minisZeilen';
+import { unterschied, zeilenAus as zerlegen, zustandAus, type MinisZustand } from './minisZeilen';
+
+const zeilenAus = (z: MinisZustand) => zerlegen(z, (t) => (t === 't1' ? '2027-01-03' : ''));
 
 const leer = (): MinisZustand => zustandAus({ saetze: [], zeilen: [], vertretungen: [] });
 const plan = (): MinisZustand => ({
@@ -20,7 +22,53 @@ const plan = (): MinisZustand => ({
 		...{ wochen: [], teamJeWoche: {}, angepasst: [] }
 	},
 	minisEntwurfText: { titel: 'Fasching' },
-	minisGeaendert: ['w1']
+	minisGeaendert: ['w1'],
+	minisExtras: [
+		{
+			...{ terminId: 'x1', art: 'hochzeit', gesucht: 2, notiz: 'Weißes Gewand' },
+			meldungen: [
+				{ miniId: 'lena', bestaetigt: true, eingeteilt: true },
+				{ miniId: 'emil', bestaetigt: false, abgelehnt: true }
+			],
+			abgesprungen: ['ben']
+		}
+	],
+	minisProbenAntworten: [{ terminId: 'p1', miniId: 'lena', kommt: false }],
+	minisAnwesenheit: [
+		{
+			...{ gottesdienstId: 't1', dienstwocheId: 'w1', erfasstVon: 'obermini', erfasstAm: 'x' },
+			da: ['emil', 'lena']
+		}
+	],
+	minisFerien: [{ id: 'f1', name: 'Semesterferien', von: '2027-02-15', bis: '2027-02-21' }],
+	minisFerienAbfragen: [
+		{
+			...{ id: 'q1', wochen: ['2027-02-14'], frist: '2027-01-20', gestartet: '2027-01-02' },
+			antworten: [{ familie: 'f', miniId: 'lena', wochen: ['2027-02-14'], am: '2027-01-03' }]
+		}
+	],
+	minisGewandMeldungen: [{ id: 'g1', miniId: 'lena', am: '2027-01-02', groesse: '140' }],
+	minisGewandVerlauf: [{ id: 'gv1', miniId: 'lena', am: '2026-12-01', groesse: '140' }],
+	minisMerkmalVerlauf: [
+		{ id: 'mv1', miniId: 'lena', am: '2026-12-01', art: 'obermini', wert: true }
+	],
+	minisGewaender: [
+		{ id: 'k1', nummer: 4, groesse: '140', zustand: 'gut', miniId: 'lena' },
+		{ id: 'k2', nummer: 7, groesse: '150', zustand: 'reparieren' }
+	],
+	minisVorDienstText: 'Bitte 15 Minuten vorher da sein.',
+	minisAbschiede: [
+		{
+			...{ id: 'b1', miniId: 'emil', ab: '2027-06-01', von: 'familie', stand: 'offen' },
+			gemeldetAm: '2027-01-02'
+		}
+	],
+	minisVertretungenZurueck: [
+		{
+			...{ id: 'r1', dienstwocheId: 'w1', gottesdienstId: 't1', von: 'emil', uebernimmt: 'lena' },
+			...{ bestaetigt: true, zurueckgenommen: '2027-01-02', betrifft: 'uebernimmt' }
+		}
+	]
 });
 /** Einmal über den Server: So kommt der Stand wieder an. */
 const hinUndHer = (z: MinisZustand) => zustandAus(JSON.parse(JSON.stringify(zeilenAus(z))));
@@ -59,7 +107,18 @@ describe('Minis-Plan als Zeilen', () => {
 
 	it('Kinder stehen nur in eigenen Zeilen, außer im Entwurf', () => {
 		const ohneEntwurf = zeilenAus(plan()).saetze.filter((s) => s.sammlung !== 'entwurf');
-		expect(JSON.stringify(ohneEntwurf)).not.toMatch(/lena|emil/);
+		expect(JSON.stringify(ohneEntwurf)).not.toMatch(/\b(lena|emil|ben)\b/);
+	});
+
+	it('ein Kind bleibt mit Meldung und Absprung zugleich erhalten', () => {
+		const z = plan();
+		z.minisExtras[0].abgesprungen = ['lena'];
+		expect(hinUndHer(z).minisExtras).toEqual(z.minisExtras);
+	});
+
+	it('ein verschobener Termin allein ist keine Änderung am Plan', () => {
+		const spaeter = zerlegen(plan(), () => '2027-05-05');
+		expect(unterschied(zeilenAus(plan()), spaeter)).toBeNull();
 	});
 
 	it('nichts davon läuft über den allgemeinen Abgleich', () => {
