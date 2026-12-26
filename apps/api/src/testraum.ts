@@ -168,9 +168,13 @@ export async function schreiben(
 export async function leeren(db: D1Database, raum: string): Promise<Kopf> {
 	await db.batch([
 		db.prepare('DELETE FROM saetze WHERE raum = ?1').bind(raum),
-		...['aktion_anmeldungen', 'anwesenheit', 'anwesenheit_listen', 'abzeichen_vergaben'].map((t) =>
-			db.prepare(`DELETE FROM ${t} WHERE raum = ?1`).bind(raum)
-		),
+		...[
+			'aktion_anmeldungen',
+			'anwesenheit',
+			'anwesenheit_listen',
+			'abzeichen_vergaben',
+			'post'
+		].map((t) => db.prepare(`DELETE FROM ${t} WHERE raum = ?1`).bind(raum)),
 		db
 			.prepare(
 				`INSERT INTO raeume (raum, stand, epoche) VALUES (?1, 1, 2)

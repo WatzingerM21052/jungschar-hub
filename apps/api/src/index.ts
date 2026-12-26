@@ -11,6 +11,7 @@ import { anwesenheit } from './anwesenheit';
 import { kinder } from './kinder';
 import { kueche } from './kueche';
 import { neuesPasswort } from './neues-passwort';
+import { post } from './post';
 import { BETRIEB, istVerwaltung, rollenVon } from './rollen';
 import {
 	formFehler,
@@ -99,6 +100,9 @@ app.use('/api/anwesenheit/*', bremse);
 app.route('/api/anwesenheit', anwesenheit);
 app.use('/api/abzeichen/*', bremse);
 app.route('/api/abzeichen', abzeichen);
+
+app.use('/api/post/*', bremse);
+app.route('/api/post', post);
 
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);
