@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { startAktionen } from '#lib/demo/aktionen.ts';
+import { druck } from '#lib/drucken.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { serverAktionenSetzen } from '#lib/echt/aktionen.svelte.ts';
 import { geraet } from '#lib/testraum/art.ts';
@@ -143,5 +144,13 @@ describe('Anmeldung am Server', () => {
 		await expect.element(page.getByText('Lea Test', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Dazu 2 Kinder aus anderen Gruppen.')).toBeVisible();
 		expect(document.body.textContent).not.toMatch(/Keine Allergien|isst alles/i);
+		// Das Infoblatt für Familien druckt nie die Namen mit.
+		await expect
+			.element(page.getByRole('button', { name: 'Liste drucken' }))
+			.not.toBeInTheDocument();
+		druck.an = true;
+		await expect.poll(() => document.querySelectorAll('.druckblatt').length).toBe(1);
+		expect(document.querySelector('.druckblatt')?.textContent).not.toContain('Lea');
+		druck.an = false;
 	});
 });

@@ -379,6 +379,7 @@
 			{#key aktionId}<div class="spalten">
 					{#if form !== 'leitstand' || reiter === 'liste'}<AnmeldeListe
 							{aktion}
+							druckbar
 							ongeaendert={() => kuecheStand++}
 						/>{/if}
 					{#if form !== 'leitstand' || reiter === 'kueche'}{#key kuecheStand}<KuecheServer

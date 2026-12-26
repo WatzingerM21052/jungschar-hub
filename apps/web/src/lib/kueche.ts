@@ -83,6 +83,11 @@ export function namenGruppen(kinder: readonly KuechenKind[]): NamenGruppe[] {
 		{ id: 'vegetarisch', titel: 'Vegetarisch', namen: da((k) => k.ernaehrung === 'vegetarisch') },
 		{ id: 'vegan', titel: 'Vegan', namen: da((k) => k.ernaehrung === 'vegan') },
 		{
+			id: 'offen',
+			titel: 'Ernährung nicht angegeben',
+			namen: da((k) => k.ernaehrung === 'offen')
+		},
+		{
 			id: 'hinweis',
 			titel: 'Hinweis oder Medikament auf der Notfallkarte',
 			namen: da((k) => k.hinweis)

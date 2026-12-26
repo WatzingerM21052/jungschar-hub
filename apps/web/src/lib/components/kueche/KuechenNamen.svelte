@@ -14,13 +14,16 @@
 		offen = $bindable(false),
 		aktion,
 		kinder,
-		andere = 0
+		andere = 0,
+		geleitet = kinder.length
 	}: {
 		offen?: boolean;
 		aktion: string;
 		kinder: readonly KuechenKind[];
 		/** Kinder anderer Gruppen, deren Namen man nicht sieht. */
 		andere?: number;
+		/** So viele der Angemeldeten leitet man selbst. */
+		geleitet?: number;
 	} = $props();
 	const JE_SEITE = 60;
 	let suche = $state('');
@@ -72,7 +75,9 @@
 				Dazu {kinderText(andere)} aus anderen Gruppen: Frag deren Leitung nach Allergien.
 			</p>
 		{/if}
-		{#if gruppen.length === 0}
+		{#if geleitet === 0}
+			<p class="leise">Aus deinen Gruppen hat niemand einen fixen Platz.</p>
+		{:else if gruppen.length === 0}
 			<p class="leise">Auf den Notfallkarten steht nichts Besonderes.</p>
 		{:else}
 			<div class="filter">

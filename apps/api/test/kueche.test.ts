@@ -159,6 +159,23 @@ describe('Zahlen', () => {
 		]);
 	});
 
+	it('unbekannte oder fehlende Ernährung heißt nie „isst alles“, die Namen stehen dabei', async () => {
+		const admin = await person('admin', ['admin']);
+		await kind('lena', { ernaehrung: 'etwas Neues' });
+		await kind('ben', {});
+		await kind('ida', { ernaehrung: 'isst alles' });
+		expect((await admin('')).d.ernaehrung).toEqual({
+			alles: 1,
+			vegetarisch: 0,
+			vegan: 0,
+			offen: 2
+		});
+		expect((await admin('/namen')).d.kinder.map((k: { kind: string }) => k.kind)).toEqual([
+			'ben',
+			'lena'
+		]);
+	});
+
 	it('Warteliste und Kinder, die nicht mehr dabei sind, zählen nicht mit', async () => {
 		const admin = await person('admin', ['admin']);
 		await aktion(1);

@@ -14,6 +14,13 @@ import { daten, eingeloggt, ungueltig, weg, type C } from './mitKonto';
 /** So viele Karten je Seite. Ein kleiner Rest hängt an der letzten, höchstens das Doppelte. */
 export const KARTEN_SEITE = 10;
 
+/** Alles andere, auch leer oder unbekannt, heißt „nicht angegeben“. */
+const ERNAEHRUNG: Record<string, 'alles' | 'vegetarisch' | 'vegan'> = {
+	'isst alles': 'alles',
+	vegetarisch: 'vegetarisch',
+	vegan: 'vegan'
+};
+
 type Kopf = { zahl: number; plaetze: number; geleitet: number };
 type Zeile = { kind: string; vorname: string; nachname: string; inhalt: string | null };
 type Angabe = Pick<Karte, 'allergene' | 'ernaehrung'> & { hinweis: boolean };
@@ -101,8 +108,7 @@ kueche.post('/', async (c) => {
 			ohneAngabe++;
 			continue;
 		}
-		if (x.ernaehrung === 'vegetarisch' || x.ernaehrung === 'vegan') ernaehrung[x.ernaehrung]++;
-		else ernaehrung[x.ernaehrung ? 'alles' : 'offen']++;
+		ernaehrung[ERNAEHRUNG[x.ernaehrung] ?? 'offen']++;
 		for (const id of x.allergene) allergene[id] = (allergene[id] ?? 0) + 1;
 		if (x.allergene.length) mitAllergie++;
 		if (x.hinweis) hinweise++;
@@ -146,7 +152,7 @@ kueche.post('/namen', async (c) => {
 		const person = { kind: z.kind, vorname: z.vorname, nachname: z.nachname };
 		if (!x) kinder.push({ ...person, karte: false, allergene: [], ernaehrung: '', hinweis: false });
 		// Wer nichts Besonderes braucht, wird nicht genannt.
-		else if (x.allergene.length || x.hinweis || /^veg/.test(x.ernaehrung))
+		else if (x.allergene.length || x.hinweis || ERNAEHRUNG[x.ernaehrung] !== 'alles')
 			kinder.push({ ...person, karte: true, ...x });
 	}
 	const gesamt = Math.max(0, Math.min(k.zahl, k.plaetze));

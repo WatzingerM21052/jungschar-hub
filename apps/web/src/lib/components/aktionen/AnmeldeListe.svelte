@@ -24,7 +24,16 @@
 	 * Wer ist angemeldet (echte Konten, Entscheidung 0016)? Der Server schickt nur
 	 * Kinder, die man leitet. Allergien stehen nur in der Küchenübersicht.
 	 */
-	let { aktion, ongeaendert }: { aktion: AktionDetail; ongeaendert?: () => void } = $props();
+	let {
+		aktion,
+		druckbar = false,
+		ongeaendert
+	}: {
+		aktion: AktionDetail;
+		/** Nur wo sonst nichts gedruckt wird: Auf der Aktionsseite kämen die Namen mit aufs Infoblatt. */
+		druckbar?: boolean;
+		ongeaendert?: () => void;
+	} = $props();
 	const PRO_SEITE = 20;
 	let liste = $state<AnmeldeListe>();
 	let absage = $state('');
@@ -115,7 +124,7 @@
 		{#if andere > 0}
 			<p class="leise">Dazu {mehrzahl(andere, 'Kind', 'Kinder')} aus anderen Gruppen.</p>
 		{/if}
-		{#if liste.kinder.length}
+		{#if druckbar && liste.kinder.length}
 			<div>
 				<Knopf onclick={() => (druckenOffen = true)}
 					><Icon name="printer" groesse={18} />Liste drucken</Knopf
@@ -139,8 +148,9 @@
 	}}
 />
 
-<DruckDialog bind:offen={druckenOffen} />
-{#if liste}<ListeDruck
+{#if druckbar && liste}
+	<DruckDialog bind:offen={druckenOffen} />
+	<ListeDruck
 		{aktion}
 		liste={liste.kinder.map((k) => ({
 			id: k.kind,

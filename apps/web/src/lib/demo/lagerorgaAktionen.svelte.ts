@@ -34,7 +34,8 @@ import { lagerMaterial, tagKurz, type Lagerplan } from './lagerplan';
 import { darfLagerPlanen, darfLagerSehen, lagerSammlung } from './lagerplanAktionen.svelte';
 import { aktuelleKiste } from './materialkiste.svelte';
 import { materialStatus } from './materialkiste';
-import { anmeldelisteMitApp } from './aktionAnmeldungen.svelte';
+import { geraet } from '../testraum/art';
+import { anmeldelisteMitApp, angemeldetZahl } from './aktionAnmeldungen.svelte';
 import { demo, type Umkehr } from './zustand.svelte';
 
 export { darfLagerPlanen as darfOrgaAendern, darfLagerSehen as darfOrgaSehen };
@@ -91,6 +92,7 @@ export function kuecheZahlen(aktionId: string): KuecheZahlen {
 export function kinderZahl(aktionId: string): number {
 	const aktion = aktionVon(aktionId);
 	if (!aktion) return 0;
+	if (geraet.echt) return Math.min(angemeldetZahl(aktion), aktion.plaetze);
 	return anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []).filter(
 		(a) => a.status !== 'warteliste'
 	).length;

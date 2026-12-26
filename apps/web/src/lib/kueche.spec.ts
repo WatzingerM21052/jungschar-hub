@@ -37,6 +37,7 @@ describe('Anmeldungen und Küche', () => {
 		kind('Cem', { ernaehrung: 'vegetarisch' }),
 		kind('Dora', { ohneAngabe: true })
 	];
+	const ohneErnaehrung = kind('Finn', { ernaehrung: 'offen' });
 
 	it('zählt feste Plätze; ohne Angabe und Warteliste stehen eigens', () => {
 		const z = kuechenZahlen([
@@ -60,6 +61,9 @@ describe('Anmeldungen und Küche', () => {
 	});
 
 	it('Namen: wer keine Angaben hat, steht zuoberst und nirgends sonst', () => {
+		expect(namenGruppen([ohneErnaehrung]).map((g) => [g.id, g.namen])).toEqual([
+			['offen', ['Finn']]
+		]);
 		expect(namenGruppen(kinder).map((g) => [g.id, g.namen])).toEqual([
 			['ohne', ['Dora']],
 			['A', ['Ben']],

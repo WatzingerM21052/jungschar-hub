@@ -50,7 +50,8 @@ async function alleSeiten<T extends { seiten: number }>(
 			else fehler ??= r;
 		}
 		if (!fehler && vollstaendig(seiten)) return { art: 'ok', daten: seiten };
-		if (fehler && versuch) return fehler;
+		// Gebremst: nicht gleich noch einmal alles holen.
+		if (fehler && (versuch || fehler.art === 'warten')) return fehler;
 	}
 	return { art: 'netz' };
 }
@@ -82,7 +83,8 @@ const ERNAEHRUNG: Record<string, Ernaehrung> = {
 	vegetarisch: 'vegetarisch',
 	vegan: 'vegan'
 };
-export type KuechenNamen = { kinder: KuechenKind[]; andere: number };
+/** `geleitet`: so viele der Angemeldeten leitet man selbst. */
+export type KuechenNamen = { kinder: KuechenKind[]; andere: number; geleitet: number };
 /** Jeder Aufruf steht am Server im Protokoll. */
 export async function kuechenNamenHolen(aktion: string): Promise<Antwort<KuechenNamen>> {
 	const r = await alleSeiten<NamenSeite>(
@@ -96,6 +98,7 @@ export async function kuechenNamenHolen(aktion: string): Promise<Antwort<Kuechen
 		art: 'ok',
 		daten: {
 			andere: r.daten[0].andere,
+			geleitet: r.daten[0].geleitet,
 			kinder: r.daten
 				.flatMap((s) => s.kinder)
 				.map((k) => ({

@@ -63,4 +63,5 @@
 	aktion={aktion.titel}
 	kinder={namen?.kinder ?? []}
 	andere={namen?.andere}
+	geleitet={namen?.geleitet}
 />
