@@ -866,6 +866,26 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	expect(await welt.db.prepare('SELECT count(*) AS n FROM zugaenge').first('n')).toBe(2);
 });
 
+const ohneVerstoss = async (p: Page, wo: string) => {
+	const { violations } = await new AxeBuilder({ page: p })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.exclude('.profilbild')
+		.analyze();
+	expect(
+		violations.flatMap((v) => v.nodes.map((n) => `${wo} ${v.id}: ${n.target.join(' ')}`))
+	).toEqual([]);
+};
+/** Ohne Bewegung: Sonst misst die Prüfung mitten im Aufklappen des Menüs. */
+const hellUndDunkel = async (p: Page, pruefen: (modus: string) => Promise<void>) => {
+	await p.emulateMedia({ reducedMotion: 'reduce' });
+	for (const modus of ['dunkel', 'hell']) {
+		await p.evaluate((m) => localStorage.setItem('jh.modus', m), modus);
+		await p.reload();
+		await pruefen(modus);
+	}
+	await p.emulateMedia({ reducedMotion: null });
+};
+
 test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligung widerrufen', async ({
 	welt
 }) => {
@@ -882,20 +902,11 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 		await p.getByRole('dialog').getByRole('button', { name: knopf, exact: true }).click();
 		await expect(p.getByRole('dialog')).toHaveCount(0);
 	};
-	const ohneBefund = async (p: Page) => {
-		for (const modus of ['dunkel', 'hell']) {
-			await p.evaluate((m) => localStorage.setItem('jh.modus', m), modus);
-			await p.reload();
+	const ohneBefund = (p: Page) =>
+		hellUndDunkel(p, async (modus) => {
 			await expect(p.getByRole('main').getByText('Ida').first()).toBeVisible();
-			const { violations } = await new AxeBuilder({ page: p })
-				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-				.exclude('.profilbild')
-				.analyze();
-			expect(
-				violations.flatMap((v) => v.nodes.map((n) => `${modus} ${v.id}: ${n.target.join(' ')}`))
-			).toEqual([]);
-		}
-	};
+			await ohneVerstoss(p, modus);
+		});
 
 	// Gruppe anlegen und umbenennen, Kind anlegen.
 	await a.goto('/konto/gruppen');
@@ -1510,16 +1521,6 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 	await expect(stand).toContainText(/Max\s+angemeldet/, { timeout: 20_000 });
 });
 
-const ohneVerstoss = async (p: Page, wo: string) => {
-	const { violations } = await new AxeBuilder({ page: p })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-		.exclude('.profilbild')
-		.analyze();
-	expect(
-		violations.flatMap((v) => v.nodes.map((n) => `${wo} ${v.id}: ${n.target.join(' ')}`))
-	).toEqual([]);
-};
-
 test('Echter Betrieb: Anwesenheit und Abzeichen eintragen, die Familie sieht den Pass', async ({
 	welt
 }) => {
@@ -1590,8 +1591,6 @@ test('Echter Betrieb: Anwesenheit und Abzeichen eintragen, die Familie sieht den
 	await expect.poll(() => anzahl('abzeichen_vergaben')).toBe(1);
 	await a.getByRole('dialog').getByRole('button', { name: 'Fertig' }).click();
 	const haupt = a.getByRole('main');
-	// Sonst misst die Prüfung mitten im Aufklappen des Menüs.
-	await a.emulateMedia({ reducedMotion: 'reduce' });
 	const teile = {
 		Überblick: haupt.getByRole('heading', { level: 2 }),
 		Anwesenheit: haupt.getByRole('button', { name: /Ida/ }),
@@ -1599,13 +1598,11 @@ test('Echter Betrieb: Anwesenheit und Abzeichen eintragen, die Familie sieht den
 		Abzeichen: haupt.getByRole('button', { name: 'Lager', exact: true })
 	};
 	for (const [t, da] of Object.entries(teile))
-		for (const modus of ['dunkel', 'hell']) {
-			await a.evaluate((m) => localStorage.setItem('jh.modus', m), modus);
-			await a.reload();
+		await hellUndDunkel(a, async (modus) => {
 			await teil(t);
 			await expect(da.first()).toBeVisible({ timeout: 20_000 });
 			await ohneVerstoss(a, `${t} ${modus}`);
-		}
+		});
 	// Namen und Haken der Kinder stehen nie bei den Inhalten.
 	expect(await zahl(db, 'Ida')).toBe(0);
 
