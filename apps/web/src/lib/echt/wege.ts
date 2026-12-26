@@ -41,6 +41,8 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 ]);
 /** Dazu für Admin und Verantwortliche: Nur sie laden Termine und Rezepte vom Server. */
 const FUER_VERWALTUNG: ReadonlySet<string> = new Set([
+	'/aktionen/[id]/organisation',
+	'/aktionen/[id]/programm',
 	'/kalender',
 	'/aktivitaeten',
 	'/organisation',

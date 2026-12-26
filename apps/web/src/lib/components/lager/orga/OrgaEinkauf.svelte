@@ -14,6 +14,7 @@
 	import { tagKurz, type Lagerplan } from '#lib/demo/lagerplan.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import OrgaKarte from './OrgaKarte.svelte';
+	import ZahlenFehlen from './ZahlenFehlen.svelte';
 
 	/*
 	 * Einkaufsliste (Block E2): aus dem Essensplan hochgerechnet (alle, die
@@ -32,7 +33,8 @@
 	let von = $state(0);
 	let bis = $state(Number.MAX_SAFE_INTEGER);
 	const bisEcht = $derived(Math.min(bis, Math.max(0, tage.length - 1)));
-	const personen = $derived(kinderZahl(aktionId) + orga.leitung);
+	const kinder = $derived(kinderZahl(aktionId));
+	const personen = $derived(kinder === null ? null : kinder + orga.leitung);
 
 	const zeilen = $derived(einkaufPosten(aktionId, orga, plan, von, bisEcht));
 	const gruppen = $derived(einkaufGruppen(zeilen));
@@ -60,7 +62,9 @@
 <OrgaKarte
 	titel="Einkaufsliste"
 	icon="clipboard-list"
-	info="Für {personen} Portionen je Mahlzeit, aufgerundet. Abgehakt: {erledigt} von {zeilen.length}."
+	info="{personen === null
+		? ''
+		: `Für ${personen} Portionen je Mahlzeit, aufgerundet. `}Abgehakt: {erledigt} von {zeilen.length}."
 >
 	{#snippet aktion()}
 		{#if darf && orga.eingekauft.length}
@@ -103,7 +107,9 @@
 		<span style:width="{zeilen.length ? (erledigt / zeilen.length) * 100 : 0}%"></span>
 	</div>
 
-	{#if gruppen.length === 0}
+	{#if personen === null}
+		<ZahlenFehlen {aktionId} was="Darum fehlen hier die Zutaten aus dem Essensplan." />
+	{:else if gruppen.length === 0}
 		<p class="leise">Noch nichts zu kaufen: Zuerst im Reiter „Essen“ Gerichte planen.</p>
 	{/if}
 	{#each gruppen as g (g.a)}

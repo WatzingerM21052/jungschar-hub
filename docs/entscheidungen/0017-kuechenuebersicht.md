@@ -15,5 +15,5 @@ Stand: 26.12.2026. Baut auf 0011 (Notfallkarten) und 0016 (Anmeldungen) auf.
 
 - Testversion und echte Konten zeigen dieselbe Karte und denselben Dialog (`lib/components/kueche`), gerechnet wird in `lib/kueche.ts`. Auch die Testversion zählt die Warteliste nicht mehr mit.
 - Gesundheitsdaten echter Kinder kommen nie in den Demo-Zustand. Die Namen verwirft die Seite beim Schließen des Dialogs.
-- Der Essensplan im Lager arbeitet bis zum Anschluss der Lagerplanung nur mit den Testdaten.
+- Der Essensplan im Lager rechnet mit denselben Zahlen (0022).
 - Offen für die Pfarre: ob ein Haken für beide Zwecke genügt (Prüfliste in [datenschutz.md](../datenschutz.md)).

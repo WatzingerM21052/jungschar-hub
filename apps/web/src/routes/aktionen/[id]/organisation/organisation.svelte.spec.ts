@@ -1,3 +1,5 @@
+import { lagerServerSetzen } from '#lib/echt/lager.svelte.ts';
+import { leereZahlen } from '#lib/kueche.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -38,14 +40,21 @@ describe('Block E2: Lager-Organisation', () => {
 		expect(document.querySelector('.bereich')).toBeNull();
 	});
 
-	it('Echtes Konto: keine Aussage zu Allergien, sondern der Weg zur Küchenübersicht', async () => {
+	it('Echtes Konto: ohne Zahlen eine Warnung, nie „keine Allergie“ oder 0 Kinder', async () => {
 		anmelden('leitung');
 		geraet.echt = true;
 		try {
+			lagerServerSetzen(lager.id, { stand: 'fehler', text: 'Keine Verbindung.' }, null);
 			await render(OrgaEssen, { aktionId: lager.id, orga: o(), plan: null, darf: true });
-			await expect.element(page.getByText('Allergien fehlen hier noch')).toBeVisible();
-			await expect.element(page.getByRole('link', { name: 'Küchenübersicht' })).toBeVisible();
-			expect(document.body.textContent).not.toMatch(/keine Allergie|\d vegetarisch/);
+			await expect.element(page.getByText('Zahlen aus den Anmeldungen fehlen')).toBeVisible();
+			expect(document.body.textContent).not.toMatch(/keine Allergie|\d vegetarisch|\d Kinder/);
+
+			const daten = { ...leereZahlen(), gesamt: 12, ohneAngabe: 3, hinweise: 2 };
+			lagerServerSetzen(lager.id, { stand: 'ok', daten }, null);
+			await expect.element(page.getByText(/^12 Kinder aus den Anmeldungen/)).toBeVisible();
+			await expect.element(page.getByText('3 ohne Angaben, nachfragen')).toBeVisible();
+			await expect.element(page.getByText(/^2 mit Hinweis/)).toBeVisible();
+			expect(document.body.textContent).not.toContain('keine Allergie');
 		} finally {
 			geraet.echt = false;
 		}

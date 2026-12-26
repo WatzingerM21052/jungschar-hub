@@ -23,6 +23,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 | Anwesenheit, Abzeichen, Abenteuer-Pass | ja | ja, mit Rechten je Kind ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)) |
 | Elternbriefe, Infos, Elternabende | ja | ja, an ganze Gruppen, mit Lesestand und Zusagen ([0019](entscheidungen/0019-elternbriefe-und-infos.md)) |
 | Minis-Dienstplan | ja | ja, Familien nur fürs eigene Kind, Anhänge noch nicht ([0020](entscheidungen/0020-minis-dienstplan.md)) |
+| Lagerplanung (Programm, Organisation) | ja | ja, für Admin und Verantwortliche ([0022](entscheidungen/0022-lagerplanung.md)) |
 | Verwaltung: Gruppen, Leitung, Anfragen, Konten, Ursprungs-Admin | ja | ja, ohne Papierkorb, Übergabe-Antrag und Protokoll-Ansicht ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md)) |
 | Alles Übrige (Marke „Speichert noch nicht“, Liste in `lib/echt/wege.ts`)       | ja        | noch nicht                                                                                                                     |
 
@@ -30,6 +31,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 - **26.12. (Verwaltung):** Gruppen, Leitung, Anfragen und Konten stehen auch im echten Betrieb unter „Verwaltung“. Ein Ursprungs-Admin ist vor anderen Admins geschützt ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md)).
 - **26.12. (Minis):** Der Minis-Dienstplan läuft im echten Betrieb: Plan, Vertretungen, Extra-Dienste, Proben, Ferien, Gewand, Abschied und „Wer war da?“. Reine Minis-Verantwortliche haben einen eigenen Zugang ([0020](entscheidungen/0020-minis-dienstplan.md)).
+- **26.12. (Lager):** Lagerprogramm und Lager-Organisation speichern auch im echten Betrieb. Zwei Leute können gleichzeitig planen und buchen ([0022](entscheidungen/0022-lagerplanung.md)).
 - **26.12. (Post):** Elternbriefe, Infos und Elternabende gehen auch im echten Betrieb: verschicken, zurückziehen, Lesestand und Zusagen. Kinder ohne Elternkonto stehen eigens da ([0019](entscheidungen/0019-elternbriefe-und-infos.md)).
 - **26.12. (Gruppe):** Anwesenheit und Abzeichen speichert der Server auch für echte Konten, auf derselben Gruppenseite wie in der Testversion. Familien sehen den Abenteuer-Pass ihrer Kinder ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)).
 - **26.12. (Küche):** Die Küchenübersicht zeigt auch echten Konten Ernährung und Allergien als Zahlen, Namen nur auf Knopfdruck und nur von eigenen Kindern. Fehlende Notfallkarten stehen als „ohne Angaben“ da ([0017](entscheidungen/0017-kuechenuebersicht.md)).
@@ -41,7 +43,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Als Nächstes
 
-1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: Lagerplanung, Fundbüro, Galerie, Archiv, Feedback und Protokoll, dazu der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
+1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: Fundbüro, Galerie, Archiv, Feedback und Protokoll, dazu der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
 2. **Eigene Bilder und Dateien** (R2): hochladen, hineinziehen oder mit der Kamera aufnehmen, immer mit Vorlage als Alternative.
 3. **Suche für alle** und kleinere Verbesserungen der Bedienung.
 4. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).

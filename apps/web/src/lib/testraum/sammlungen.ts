@@ -58,7 +58,7 @@ export const BETRIEB_SAMMLUNGEN: readonly string[] = [
 
 /**
  * Große Datensätze, an denen mehrere gleichzeitig arbeiten: Änderungen werden
- * Stelle für Stelle zusammengeführt (Entscheidung 0021).
+ * Stelle für Stelle zusammengeführt (Entscheidung 0022).
  */
 export const VERSCHMELZEN: ReadonlySet<string> = new Set(['lagerorga', 'lagerplaene']);
 

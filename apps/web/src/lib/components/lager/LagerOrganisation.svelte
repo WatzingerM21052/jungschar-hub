@@ -10,6 +10,7 @@
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
+	import LagerAnlegen from '#lib/components/lager/LagerAnlegen.svelte';
 	import OrgaDienste from '#lib/components/lager/orga/OrgaDienste.svelte';
 	import OrgaDruck from '#lib/components/lager/orga/OrgaDruck.svelte';
 	import OrgaEinkauf from '#lib/components/lager/orga/OrgaEinkauf.svelte';
@@ -19,6 +20,8 @@
 	import OrgaTodos from '#lib/components/lager/orga/OrgaTodos.svelte';
 	import { darfOrgaAendern, darfOrgaSehen } from '#lib/demo/lagerorgaAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { lagerKuecheLaden, lagerTeamLaden } from '#lib/echt/lager.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import type { AktionDetail } from '#lib/demo/aktionen.ts';
 
 	// Reiterwechsel blendet weich über; bei „weniger Bewegung“ sofort.
@@ -33,10 +36,17 @@
 	 */
 	let { aktion }: { aktion: AktionDetail } = $props();
 
+	const aktionsId = $derived(aktion.id);
 	const sehen = $derived(darfOrgaSehen());
 	const darf = $derived(darfOrgaAendern());
 	const orga = $derived(demo.lagerorga[aktion.id]);
 	const plan = $derived(demo.lagerplaene[aktion.id] ?? null);
+
+	onMount(() => {
+		if (!geraet.echt) return;
+		void lagerTeamLaden();
+		void lagerKuecheLaden(aktion.id);
+	});
 
 	type Reiter = 'essen' | 'einkauf' | 'packliste' | 'todos' | 'dienste' | 'kassa';
 	let reiter = $state<Reiter>('essen');
@@ -96,7 +106,9 @@
 		text="Die Lager-Organisation macht die Jungschar-Leitung. Was die Kinder erwartet, steht auf der Seite der Aktion."
 	/>
 {:else if !orga}
-	<Leer titel="Noch keine Lager-Organisation" text="Für dieses Lager gibt es noch nichts." />
+	<Leer titel="Noch keine Lager-Organisation" text="Für dieses Lager gibt es noch nichts.">
+		{#snippet aktion()}{#if darf}<LagerAnlegen aktionId={aktionsId} />{/if}{/snippet}
+	</Leer>
 {:else}
 	<div class="kopfzeile">
 		<div class="reiter">

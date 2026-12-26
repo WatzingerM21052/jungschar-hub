@@ -9,7 +9,11 @@
 		kinderdienstPlan,
 		type Lagerorga
 	} from '#lib/demo/lagerorga.ts';
-	import { einkaufGruppen, einkaufPosten } from '#lib/demo/lagerorgaAktionen.svelte.ts';
+	import {
+		einkaufGruppen,
+		einkaufPosten,
+		mengenBekannt
+	} from '#lib/demo/lagerorgaAktionen.svelte.ts';
 	import type { Lagerplan } from '#lib/demo/lagerplan.ts';
 	import { formatTag } from '#lib/format.ts';
 
@@ -43,6 +47,12 @@
 {#if was === 'einkauf'}
 	<div class="druck bogen" data-was="einkauf">
 		<h1>{titel}: Einkaufsliste</h1>
+		{#if !mengenBekannt(aktionId)}
+			<p>
+				<b>Unvollständig:</b> Die Zutaten aus dem Essensplan fehlen, weil die Anmeldungen nicht geladen
+				sind.
+			</p>
+		{/if}
 		{#each einkaufGruppen(einkaufPosten(aktionId, orga, plan)) as g (g.a)}
 			<h2>{g.a}</h2>
 			<ul class="haken">

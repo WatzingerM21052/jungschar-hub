@@ -43,12 +43,15 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 		])
 			expect(seiteFertig(ja, false), ja).toBe(true);
 		expect(seiteFertig('/leitung/aktionen', true)).toBe(true);
+		expect(seiteFertig('/aktionen/[id]/organisation', true)).toBe(true);
 		for (const nein of [
 			'/kalender',
 			'/leitung',
 			'/leitung/elternbriefe',
 			'/leitung/rezepte',
-			'/organisation'
+			'/organisation',
+			'/aktionen/[id]/programm',
+			'/aktionen/[id]/organisation'
 		])
 			expect(seiteOffen(nein, false), nein).toBe(false);
 	});

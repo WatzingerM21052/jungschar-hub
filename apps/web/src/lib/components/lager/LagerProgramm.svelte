@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { zeitraumText } from '#lib/aktionDatum.ts';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -11,6 +11,7 @@
 	import AblaufBearbeiten from '#lib/components/lager/AblaufBearbeiten.svelte';
 	import DruckStil from '#lib/components/DruckStil.svelte';
 	import BlockBearbeiten from '#lib/components/lager/BlockBearbeiten.svelte';
+	import LagerAnlegen from '#lib/components/lager/LagerAnlegen.svelte';
 	import LagerDruck from '#lib/components/lager/LagerDruck.svelte';
 	import LagerMaterial from '#lib/components/lager/LagerMaterial.svelte';
 	import LagerRaster from '#lib/components/lager/LagerRaster.svelte';
@@ -30,6 +31,8 @@
 		lagerSammlung
 	} from '#lib/demo/lagerplanAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { lagerTeamLaden } from '#lib/echt/lager.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import type { AktionDetail } from '#lib/demo/aktionen.ts';
 
 	/*
@@ -40,6 +43,7 @@
 	let { aktion }: { aktion: AktionDetail } = $props();
 	const uid = $props.id();
 
+	const aktionsId = $derived(aktion.id);
 	const sehen = $derived(darfLagerSehen());
 	const planen = $derived(darfLagerPlanen());
 	const plan = $derived(demo.lagerplaene[aktion.id]);
@@ -52,6 +56,11 @@
 	const orgaLink = $derived(
 		demo.lagerorga[aktion.id] ? resolve('/aktionen/[id]/organisation', { id: aktion.id }) : null
 	);
+
+	onMount(() => {
+		if (!geraet.echt) return;
+		void lagerTeamLaden();
+	});
 
 	let regentag = $state(false);
 	let tag = $state(0);
@@ -111,7 +120,9 @@
 		text="Das Lagerprogramm plant die Jungschar-Leitung. Was die Kinder erwartet, steht auf der Seite der Aktion."
 	/>
 {:else if !plan}
-	<Leer titel="Noch kein Lagerprogramm" text="Für dieses Lager gibt es noch keinen Plan." />
+	<Leer titel="Noch kein Lagerprogramm" text="Für dieses Lager gibt es noch keinen Plan.">
+		{#snippet aktion()}{#if planen}<LagerAnlegen aktionId={aktionsId} />{/if}{/snippet}
+	</Leer>
 {:else}
 	<div class="ueberblick">
 		<OrgaKarte titel="Überblick" icon="calendar-check">

@@ -24,6 +24,8 @@ import {
 	type Sammlung
 } from './lagerplan';
 import { startRituale } from './rituale';
+import { lagerTeam } from '../echt/lager.svelte';
+import { geraet } from '../testraum/art';
 import { zuruecknehmen } from '../testraum/verschmelzen';
 import { istJungscharLeitung } from '../verwaltung/rechte';
 import { demo, glRechtFehlt, type Umkehr } from './zustand.svelte';
@@ -62,15 +64,19 @@ export function lagerSammlung(): Sammlung {
 
 /** Jungschar-Leitende zur Wahl bei „Wer übernimmt?“. */
 export function lagerLeitung(): { id: string; name: string }[] {
-	return demo.personen
-		.filter((p) => istJungscharLeitung(p))
+	const alle = geraet.echt
+		? (lagerTeam() ?? [])
+		: demo.personen.filter((p) => istJungscharLeitung(p));
+	return alle
 		.map((p) => ({ id: p.id, name: p.name }))
 		.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
 
 /** Name zu einer Personen-ID; veraltete IDs (Person entfernt) bekommen einen Platzhalter. */
 export function werName(id: string): string {
-	return demo.personen.find((p) => p.id === id)?.name ?? 'nicht mehr im Team';
+	const alle = geraet.echt ? lagerTeam() : demo.personen;
+	if (!alle) return 'Name lädt nicht';
+	return alle.find((p) => p.id === id)?.name ?? 'nicht mehr im Team';
 }
 
 /** Tiefe Kopie, die mit und ohne Svelte-Proxy (Server-Tests) gleich wirkt. */

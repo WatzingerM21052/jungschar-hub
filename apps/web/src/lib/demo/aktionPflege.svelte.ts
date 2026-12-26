@@ -59,8 +59,7 @@ function terminAngleichen(a: AktionDetail, termin: KalenderTermin | undefined): 
 
 /** Lagerprogramm und Organisation passend zu den Tagen der Aktion. */
 function lagerAngleichen(a: AktionDetail): void {
-	// Echte Konten speichern beides noch nicht: lieber nichts zeigen als Verlorenes.
-	if (geraet.echt || a.art !== 'lager') return;
+	if (a.art !== 'lager') return;
 	const alt = demo.lagerplaene[a.id]?.tage ?? [];
 	const tage = tageAnpassen(alt, a.beginn.slice(0, 10), a.ende.slice(0, 10));
 	if (!tage) return;
@@ -72,6 +71,14 @@ function lagerAngleichen(a: AktionDetail): void {
 		tage
 	});
 	plan.tage = tage;
+}
+
+/** Programm und Organisation für ein Lager, das es schon vorher gab. */
+export function lagerplanungAnlegen(id: string): boolean {
+	const a = aktionVon(id);
+	if (!darfAktionenPflegen() || !a || (demo.lagerplaene[id] && demo.lagerorga[id])) return false;
+	lagerAngleichen(a);
+	return id in demo.lagerplaene;
 }
 
 /** Legt an oder ändert (mit `id`). Ergebnis: Kennung, `null` ohne Recht oder bei Fehlern. */
