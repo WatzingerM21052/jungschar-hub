@@ -546,9 +546,12 @@
 						<h3 id="lange-{uid}">Länger nicht da – vielleicht kurz nachfragen?</h3>
 						<ul>
 							{#each langeGezeigt as l (l.kindId)}
+								{@const href = quelle.stammblatt(l.kindId)}
 								<li>
 									<span><strong>{name(kindVon(l.kindId))}</strong> · {l.mal} Gruppenstunden</span>
-									{#if quelle.stammblatt(l.kindId)}<a href={quelle.stammblatt(l.kindId)}
+									{#if href}
+										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href kommt fertig aufgelöst -->
+										<a {href}
 											>Stammblatt<span class="unsichtbar"> von {name(kindVon(l.kindId))}</span></a
 										>{/if}
 								</li>

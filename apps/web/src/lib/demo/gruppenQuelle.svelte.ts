@@ -24,6 +24,7 @@ export type AktionsKinder = { termin: KalenderTermin; kinder: Kind[] };
 /** Testversion: Alles steht im Demo-Speicher, dort gelten auch die Rechte. */
 export function demoQuelle(
 	woher: { gruppe: Verwaltungsgruppe } | { aktion: AktionsKinder },
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- einmal gelesen, kein Zustand
 	heute = demoStichtag(tagSchluessel(new Date()))
 ): GruppenQuelle {
 	const aktion = 'aktion' in woher ? woher.aktion : undefined;
