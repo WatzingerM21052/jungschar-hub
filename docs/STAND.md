@@ -20,10 +20,12 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 | Termine, Ideenkiste, Rezepte, Materialkiste, Aktionen                          | ja        | ja, Admin und Verantwortliche ([0015](entscheidungen/0015-echtes-konto-gleiche-app.md))                                        |
 | Gruppen, Kinder, Notfallkarten                                                 | ja        | ja, mit Rechten je Kind ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md))                                             |
 | Anmeldungen zu Aktionen                                                        | ja        | ja, Familien melden an, die Leitung sieht ihre Kinder ([0016](entscheidungen/0016-anmeldungen.md)), dazu die Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md)) |
+| Anwesenheit, Abzeichen, Abenteuer-Pass | ja | ja, mit Rechten je Kind ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)) |
 | Alles Übrige (Marke „Speichert noch nicht“, Liste in `lib/echt/wege.ts`)       | ja        | noch nicht                                                                                                                     |
 
 ## Zuletzt erledigt
 
+- **26.12. (Gruppe):** Anwesenheit und Abzeichen speichert der Server auch für echte Konten, auf derselben Gruppenseite wie in der Testversion. Familien sehen den Abenteuer-Pass ihrer Kinder ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)).
 - **26.12. (Küche):** Die Küchenübersicht zeigt auch echten Konten Ernährung und Allergien als Zahlen, Namen nur auf Knopfdruck und nur von eigenen Kindern. Fehlende Notfallkarten stehen als „ohne Angaben“ da ([0017](entscheidungen/0017-kuechenuebersicht.md)).
 - **26.12. (Anmeldungen):** Familien melden Kinder zu Aktionen an und ab, mit Warteliste und Nachrücken. Die Leitung sieht die Kinder, die sie leitet ([0016](entscheidungen/0016-anmeldungen.md)).
 - **26.12. (Aktionen):** Anlegen, bearbeiten und löschen, der Kalendertermin geht mit. Titelbild über den Knopf „Bild auswählen“, der Baustein kommt später überall hin.
@@ -33,7 +35,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Als Nächstes
 
-1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: Anwesenheit und Abzeichen, Elternbriefe und Infos, Minis-Dienstplan, dann Lagerplanung, Fundbüro, Galerie, Archiv, Feedback und Protokoll. Dabei wird der Code des Bereichs gleich aufgeräumt.
+1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: Elternbriefe und Infos, Minis-Dienstplan, dann Lagerplanung, Fundbüro, Galerie, Archiv, Feedback und Protokoll. Dabei wird der Code des Bereichs gleich aufgeräumt.
 2. **Suche für alle** und kleinere Verbesserungen der Bedienung.
 3. **Eigene Bilder und Dateien** (R2): hochladen, hineinziehen oder mit der Kamera aufnehmen, immer mit Vorlage als Alternative.
 4. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).

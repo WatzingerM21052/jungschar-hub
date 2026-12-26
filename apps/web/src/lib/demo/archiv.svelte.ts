@@ -4,6 +4,7 @@
  * Eigenes. Neueste zuerst. Die Listen liefern fertige Zeilen für
  * `ArchivAbschnitt`.
  */
+import { anwesendZahl } from './listenJetzt.svelte';
 import type { KalenderTermin } from './termine';
 import { angemeldeteKinder, type AktionDetail } from './aktionen';
 import { alleAktionen } from './aktionenJetzt.svelte';
@@ -74,7 +75,7 @@ export function terminArchiv(quelle?: readonly KalenderTermin[]): TerminArchivZe
 		.map((t) => ({
 			termin: t,
 			art: demo.abgesagt.includes(t.id) ? 'abgesagt' : 'vergangen',
-			...(leitung() && demo.anwesenheit[t.id] ? { anwesend: demo.anwesenheit[t.id].length } : {})
+			...(leitung() && anwesendZahl(t.id) !== null ? { anwesend: anwesendZahl(t.id)! } : {})
 		}));
 	const geloescht: TerminArchivZeile[] = leitung()
 		? demo.termineGeloescht

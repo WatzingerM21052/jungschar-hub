@@ -64,3 +64,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0015](0015-echtes-konto-gleiche-app.md) | Das echte Konto ist dieselbe App | angenommen |
 | [0016](0016-anmeldungen.md) | Anmeldungen zu Aktionen | angenommen |
 | [0017](0017-kuechenuebersicht.md) | Küchenübersicht mit Allergien | angenommen |
+| [0018](0018-anwesenheit-und-abzeichen.md) | Anwesenheit, Abzeichen und Abenteuer-Pass | angenommen |

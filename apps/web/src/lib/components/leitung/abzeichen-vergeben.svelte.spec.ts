@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.svelte.ts';
+import { demoQuelle } from '#lib/demo/gruppenQuelle.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { meldungen } from '#lib/meldung.svelte.ts';
@@ -24,7 +25,7 @@ const dialogText = () => page.getByRole('dialog', { name: 'Abzeichen vergeben?' 
 // Zeilenumbrüche im Markup zu einem Leerzeichen (toHaveTextContent hängt hier grundlos).
 const text = (l: ReturnType<typeof dialogText>) =>
 	(l.element().textContent ?? '').replace(/\s+/g, ' ');
-const zeigen = () => render(AbzeichenVergeben, { gruppe: fuechse() });
+const zeigen = () => render(AbzeichenVergeben, { quelle: demoQuelle({ gruppe: fuechse() }) });
 
 function abzeichenDazu(anzahl: number) {
 	for (let i = 0; i < anzahl; i++)

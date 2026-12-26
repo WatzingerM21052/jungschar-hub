@@ -1,111 +1,10 @@
-import type { D1Database } from '@cloudflare/workers-types';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPlatformProxy } from 'wrangler';
-import app, { type Env } from '../src/index';
+import { describe, expect, it } from 'vitest';
 import { tagVor } from '../src/kindrechte';
-import { abdruck, alsBase64 } from '../src/krypto';
 import { schreiben } from '../src/testraum';
-import { tabellenAnlegen } from './datenbank';
+import { RAUM, testWelt, type Person } from './welt';
 
 /* Anmeldungen zu Aktionen (Entscheidung 0016): wer darf was, und wer erfährt was. */
-const B = 'https://app.example';
-const RAUM = 'betrieb';
-let db: D1Database;
-let env: Env;
-let schliessen: () => Promise<void>;
-
-beforeAll(async () => {
-	const p = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
-	db = p.env.DB;
-	schliessen = p.dispose;
-	env = { ALLOWED_ORIGIN: '', DB: db, PFEFFER: btoa('p'.repeat(32)) };
-	await tabellenAnlegen(db);
-	await db.batch(
-		['eins', 'zwei'].map((g) =>
-			db.prepare('INSERT INTO gruppen (id, raum, name) VALUES (?1, ?2, ?1)').bind(g, RAUM)
-		)
-	);
-}, 60_000);
-afterAll(() => schliessen());
-beforeEach(async () => {
-	await db.batch(
-		['kinder', 'zugaenge', 'zugriffe', 'saetze', 'aktion_anmeldungen'].map((t) =>
-			db.prepare(`DELETE FROM ${t}`)
-		)
-	);
-});
-
-type Antwort = { status: number; d: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
-type Person = { id: string; ruf: (pfad: string, daten?: unknown) => Promise<Antwort> };
-async function person(
-	name: string,
-	rollen: [string, string?][] = [],
-	{ stark = true, raum = RAUM } = {}
-): Promise<Person> {
-	const id = `z-${name}`;
-	await db.batch([
-		db
-			.prepare(
-				`INSERT INTO zugaenge (id, email, name, raum, salz, verfahren, pruefwert, pfeffer, erstellt)
-				VALUES (?1, ?1 || '@example.org', ?2, ?3, '', '{}', '', 1, 0)`
-			)
-			.bind(id, name, raum),
-		db
-			.prepare(
-				'INSERT INTO sitzungen (abdruck, zugang, erstellt, gesehen, stark) VALUES (?1, ?2, ?3, ?3, ?4)'
-			)
-			.bind(alsBase64(await abdruck(name)), id, Date.now(), stark ? 1 : 0),
-		...rollen.map(([art, gruppe = '']) =>
-			db
-				.prepare('INSERT INTO rollen (zugang, art, gruppe, erstellt) VALUES (?1, ?2, ?3, 0)')
-				.bind(id, art, gruppe)
-		)
-	]);
-	const ruf = async (pfad: string, daten?: unknown): Promise<Antwort> => {
-		const r = await app.request(
-			`${B}/api/aktionen${pfad}`,
-			{
-				method: daten === undefined ? 'GET' : 'POST',
-				headers: {
-					Origin: B,
-					'Content-Type': 'application/json',
-					Cookie: `__Host-sitzung=${name}`
-				},
-				body: daten === undefined ? undefined : JSON.stringify(daten)
-			},
-			env
-		);
-		return { status: r.status, d: (await r.json()) as Antwort['d'] };
-	};
-	return { id, ruf };
-}
-async function kind(
-	id: string,
-	gruppe: string,
-	familie: [Person, string?][] = [],
-	{ geboren = null as string | null, raum = RAUM } = {}
-) {
-	await db.batch([
-		db
-			.prepare(
-				"INSERT INTO kinder (id, raum, vorname, nachname, geburtsdatum, erstellt) VALUES (?1, ?2, ?1, 'Muster', ?3, 0)"
-			)
-			.bind(id, raum, geboren),
-		db.prepare('INSERT INTO kind_gruppen (kind, gruppe) VALUES (?1, ?2)').bind(id, gruppe),
-		...familie.map(([p, art = 'eltern']) =>
-			db
-				.prepare('INSERT INTO kind_konten (kind, zugang, art, erstellt) VALUES (?1, ?2, ?3, 0)')
-				.bind(id, p.id, art)
-		)
-	]);
-}
-const satz = (sammlung: string, id: string, inhalt: object, raum = RAUM) =>
-	db
-		.prepare(
-			'INSERT OR REPLACE INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES (?1, ?2, ?3, ?4, 0, 1, 0)'
-		)
-		.bind(raum, sammlung, id, JSON.stringify({ id, ...inhalt }))
-		.run();
+const { w, person, kind, satz, zahl, ohneLogin } = testWelt('aktionen', ['aktion_anmeldungen']);
 const aktion = (mehr: object = {}, id = 'lager') =>
 	satz('aktionen', id, {
 		titel: 'Lager',
@@ -114,7 +13,6 @@ const aktion = (mehr: object = {}, id = 'lager') =>
 		anmeldeschluss: tagVor(-1),
 		...mehr
 	});
-const zahl = (sql: string) => db.prepare(`SELECT count(*) AS n FROM ${sql}`).first<number>('n');
 const L = (k: string, a = 'lager') => ({ aktion: a, kind: k });
 
 describe('Anmelden', () => {
@@ -136,7 +34,7 @@ describe('Anmelden', () => {
 		expect(a.d.aktionen[0].angemeldet).toBe(1);
 		expect(JSON.stringify(a.d)).not.toContain('lena');
 		expect(
-			await db.prepare('SELECT aktion, kind, aktion_id, zugang FROM zugriffe').first()
+			await w.db.prepare('SELECT aktion, kind, aktion_id, zugang FROM zugriffe').first()
 		).toEqual({
 			aktion: 'aktion-angemeldet',
 			kind: 'lena',
@@ -159,7 +57,7 @@ describe('Anmelden', () => {
 		expect((await fremd.ruf('/anmelden', L('alt'))).status).toBe(404);
 		// Die Leitung sieht das Kind, meldet aber nicht für die Familie an.
 		expect((await admin.ruf('/anmelden', L('ben'))).status).toBe(409);
-		await db.prepare("UPDATE kinder SET status = 'gesperrt' WHERE id = 'lena'").run();
+		await w.db.prepare("UPDATE kinder SET status = 'gesperrt' WHERE id = 'lena'").run();
 		expect((await mutter.ruf('/anmelden', L('lena'))).status).toBe(409);
 		expect((await mutter.ruf('/anmelden', { aktion: 'lager' })).status).toBe(400);
 		expect(await zahl('aktion_anmeldungen')).toBe(0);
@@ -185,7 +83,7 @@ describe('Anmelden', () => {
 		const mutter = await person('mutter');
 		await kind('lena', 'eins', [[mutter]]);
 		await aktion();
-		await db.prepare('UPDATE saetze SET geloescht = 1').run();
+		await w.db.prepare('UPDATE saetze SET geloescht = 1').run();
 		expect((await mutter.ruf('/anmelden', L('lena'))).status).toBe(404);
 		expect((await mutter.ruf('')).d.aktionen).toEqual([]);
 	});
@@ -207,7 +105,7 @@ describe('Warteliste und Abmelden', () => {
 		const wartet = [];
 		for (const k of ['c', 'a', 'b']) {
 			wartet.push((await mutter.ruf('/anmelden', L(k))).d.wartet);
-			await db
+			await w.db
 				.prepare('UPDATE aktion_anmeldungen SET am = ?2 WHERE kind = ?1')
 				.bind(k, wartet.length)
 				.run();
@@ -250,7 +148,7 @@ describe('Wer sieht was?', () => {
 		await aktion();
 		const neu = await person('neu');
 		expect((await neu.ruf('')).d).toEqual({ aktionen: [], meine: [], kinder: [] });
-		expect((await app.request(`${B}/api/aktionen`, {}, env)).status).toBe(401);
+		expect(await ohneLogin()).toBe(401);
 	});
 
 	it('Liste: GL nur die eigene Gruppe und die Zahl aller, Familien nie', async () => {
@@ -276,14 +174,14 @@ describe('Wer sieht was?', () => {
 
 describe('Löschen', () => {
 	const loeschen = (s: string, id: string) =>
-		schreiben(db, RAUM, 1, [{ s, id, j: null, pos: 0, basis: 1 }] as never);
+		schreiben(w.db, RAUM, 1, [{ s, id, j: null, pos: 0, basis: 1 }] as never);
 	it('Aktion und Termin bleiben, solange jemand angemeldet ist', async () => {
 		const mutter = await person('mutter');
 		await kind('lena', 'eins', [[mutter]]);
 		await aktion();
 		await satz('termine', 't1', { aktionId: 'lager' });
 		await satz('termine', 't2', {});
-		await db
+		await w.db
 			.prepare('INSERT OR REPLACE INTO raeume (raum, stand, epoche) VALUES (?1, 1, 1)')
 			.bind(RAUM)
 			.run();
@@ -305,7 +203,7 @@ describe('Löschen', () => {
 		await kind('lena', 'eins', [[mutter]]);
 		await aktion();
 		await mutter.ruf('/anmelden', L('lena'));
-		await db.prepare("DELETE FROM kinder WHERE id = 'lena'").run();
+		await w.db.prepare("DELETE FROM kinder WHERE id = 'lena'").run();
 		expect(await zahl('aktion_anmeldungen')).toBe(0);
 	});
 });

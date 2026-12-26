@@ -5,7 +5,6 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import TerminDetail from '#lib/components/kalender/TerminDetail.svelte';
-	import { kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatUhrzeit, mehrzahl } from '#lib/format.ts';
@@ -18,7 +17,7 @@
 		zeitstreifen
 	} from '#lib/gruppe/ueberblick.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
-	import type { Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
+	import type { GruppenQuelle } from '#lib/gruppe/quelle.ts';
 
 	/*
 	 * Überblick der Gruppe als Lagebild (Entwurf 5.12., User: „Überblick
@@ -35,12 +34,12 @@
 	 */
 	type Teil = 'anwesenheit' | 'kinder' | 'abzeichen' | 'aufnehmen';
 	let {
-		gruppe,
+		quelle,
 		heute,
 		aufnehmen,
 		onteil
 	}: {
-		gruppe: Verwaltungsgruppe;
+		quelle: GruppenQuelle;
 		heute: string;
 		/** Offene Anfragen, nur wenn man die Gruppe verwalten darf (sonst keine Kachel). */
 		aufnehmen?: { neu: number; wechsel: number };
@@ -48,16 +47,16 @@
 	} = $props();
 
 	const uid = $props.id();
-	const kinder = $derived(kinderDerGruppe(gruppe.id));
+	const kinder = $derived(quelle.kinder);
 	const namen = $derived(anzeigeNamen(kinder));
-	const tage = $derived(zeitstreifen(demo.termine, gruppe.id, heute));
-	const naechste = $derived(naechsteStunde(demo.termine, gruppe.id, heute));
-	const naechsteAbgesagt = $derived(!!naechste && demo.abgesagt.includes(naechste.id));
-	const stunden = $derived(letzteStunden(demo.termine, demo.anwesenheit, gruppe.id, heute));
+	const tage = $derived(zeitstreifen(quelle.termine, quelle.id, heute));
+	const naechste = $derived(naechsteStunde(quelle.termine, quelle.id, heute));
+	const naechsteAbgesagt = $derived(!!naechste && quelle.abgesagt.includes(naechste.id));
+	const stunden = $derived(letzteStunden(quelle.termine, quelle.anwesenheit, quelle.id, heute));
 	const ohneAnwesenheit = $derived(
-		glRechtFehlt('anwesenheit')
+		!quelle.darf.abhaken
 			? undefined
-			: stundeOhneAnwesenheit(demo.termine, demo.anwesenheit, gruppe.id, heute)
+			: stundeOhneAnwesenheit(quelle.termine, quelle.anwesenheit, quelle.id, heute)
 	);
 	const geburtstage = $derived(geburtstageBald(kinder, heute));
 	const geburtstagsTage = $derived(new Set(geburtstage.map((g) => g.tag)));
@@ -87,7 +86,7 @@
 		return `in ${t} Tagen`;
 	}
 	const ohneGruppe = (titel: string) =>
-		titel.endsWith(` ${gruppe.name}`) ? titel.slice(0, -gruppe.name.length - 1) : titel;
+		titel.endsWith(` ${quelle.name}`) ? titel.slice(0, -quelle.name.length - 1) : titel;
 	const isoTag = (zeit: number) => {
 		const d = new Date(zeit);
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -102,7 +101,7 @@
 	/* Kachel Anwesenheit: Kinder je Stunde der letzten (bis zu vier) Stunden. */
 	const kinderIds = $derived(new Set(kinder.map((k) => k.id)));
 	const proStunde = $derived(
-		stunden.map((s) => (demo.anwesenheit[s.id] ?? []).filter((id) => kinderIds.has(id)).length)
+		stunden.map((s) => (quelle.anwesenheit[s.id] ?? []).filter((id) => kinderIds.has(id)).length)
 	);
 	const schnitt = $derived(
 		proStunde.length ? Math.round(proStunde.reduce((a, b) => a + b, 0) / proStunde.length) : 0
@@ -116,7 +115,7 @@
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur für die Rechnung, kein Zustand
 		const je = new Map<string, Vergabe>();
 		for (const k of kinder)
-			for (const a of demo.abzeichen[k.id] ?? []) {
+			for (const a of quelle.abzeichen[k.id] ?? []) {
 				if (a.datum < jahrBeginn) continue;
 				const schluessel = `${a.id}|${a.datum}`;
 				const v = je.get(schluessel) ?? { id: a.id, datum: a.datum, n: 0 };
@@ -126,7 +125,7 @@
 		return [...je.values()].sort((a, b) => b.datum.localeCompare(a.datum));
 	});
 	const abzeichenSumme = $derived(vergaben.reduce((a, v) => a + v.n, 0));
-	const artVon = (id: string) => demo.abzeichenKatalog.find((x) => x.id === id);
+	const artVon = (id: string) => quelle.katalog.find((x) => x.id === id);
 	const letzteArt = $derived(vergaben[0] ? artVon(vergaben[0].id) : undefined);
 
 	/* Zuletzt in der Gruppe: nur Ereignisse mit vorhandenen Daten. */
@@ -157,8 +156,8 @@
 			});
 		}
 		for (const e of demo.protokoll) {
-			const neu = e.aktion === 'anmeldung-bestaetigt' && (e.gruppeIds ?? []).includes(gruppe.id);
-			const wechsel = e.aktion === 'wechsel-angenommen' && e.gruppeId === gruppe.id;
+			const neu = e.aktion === 'anmeldung-bestaetigt' && (e.gruppeIds ?? []).includes(quelle.id);
+			const wechsel = e.aktion === 'wechsel-angenommen' && e.gruppeId === quelle.id;
 			if (!neu && !wechsel) continue;
 			liste.push({
 				id: `p-${e.id}`,
@@ -182,7 +181,7 @@
 		detailOffen = true;
 	}
 	const detailAktuell = $derived(
-		detail ? (demo.termine.find((t) => t.id === detail!.id) ?? null) : null
+		detail ? (quelle.termine.find((t) => t.id === detail!.id) ?? null) : null
 	);
 </script>
 
@@ -280,12 +279,16 @@
 								? 'Heute Gruppenstunde'
 								: `Nächste Gruppenstunde\u00a0· ${wannText(naechste.start)}`}
 						</h2>
-						<button
-							type="button"
-							class="held-titel"
-							aria-haspopup="dialog"
-							onclick={() => oeffnen(naechste)}>{naechste.titel}</button
-						>
+						{#if quelle.darf.termine}
+							<button
+								type="button"
+								class="held-titel"
+								aria-haspopup="dialog"
+								onclick={() => oeffnen(naechste)}>{naechste.titel}</button
+							>
+						{:else}
+							<p class="held-titel">{naechste.titel}</p>
+						{/if}
 						<p class="held-info">
 							<span class="unsichtbar">{langDatum.format(alsDatum(naechste.start))}, </span>
 							{formatUhrzeit(naechste.start)}{naechste.ende
@@ -303,12 +306,12 @@
 				{/if}
 			</div>
 			<div class="held-knoepfe">
-				{#if naechste}
+				{#if naechste && quelle.darf.termine}
 					<button type="button" class="held-knopf haupt" onclick={() => oeffnen(naechste)}
 						>Termin öffnen</button
 					>
 				{/if}
-				{#if !glRechtFehlt('planen')}
+				{#if quelle.darf.termine && !glRechtFehlt('planen')}
 					<a class="held-knopf" href="{resolve('/kalender')}?neu">Termin anlegen</a>
 				{/if}
 			</div>
@@ -346,7 +349,8 @@
 								type="button"
 								class="zahl mit"
 								class:naechste={erster.id === naechste?.id}
-								class:abgesagt={demo.abgesagt.includes(erster.id)}
+								class:abgesagt={quelle.abgesagt.includes(erster.id)}
+								disabled={!quelle.darf.termine}
 								aria-haspopup="dialog"
 								aria-label="{ohneGruppe(erster.titel)} um {formatUhrzeit(
 									erster.start

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
-	import { resolve } from '$app/paths';
 	import FilterChips from '#lib/components/FilterChips.svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -10,16 +9,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MarkenKreis from '#lib/components/MarkenKreis.svelte';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
-	import type { Kind, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
-	import { ich, kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import { demoStichtag, type KalenderTermin } from '#lib/demo/termine.ts';
-	import {
-		alleAbwesend,
-		alleAnwesend,
-		anwesenheitUmschalten,
-		demo,
-		glRechtFehlt
-	} from '#lib/demo/zustand.svelte.ts';
 	import { formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { arbeitsjahrName, jahresVerlauf, laengerNichtDa } from '#lib/gruppe/anwesenheitJahr.ts';
 	import { geburtstageBald } from '#lib/gruppe/ueberblick.ts';
@@ -27,7 +17,7 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
-	import { erkennungsFoto, type FotoBetrachter } from '#lib/verwaltung/erkennungsfoto.ts';
+	import type { GruppenKind, GruppenQuelle } from '#lib/gruppe/quelle.ts';
 
 	/*
 	 * Anwesenheit abhaken (Spez. §4.1/§4.3): Jeder Tipp speichert sofort, ein
@@ -46,16 +36,11 @@
 	 * Bezug („seit 1. Sept. · N Gruppenstunden“). Gezählt werden nur Stunden
 	 * mit Eintrag; abgesagte und offene stehen im Verlauf eigens.
 	 *
-	 * Paket 5c: Mit `aktion` statt `gruppe` für genau einen Aktionstermin und
-	 * die Kinder einer Einteilung. Dann ohne Stundenwahl und ohne Jahreszahlen.
+	 * Paket 5c: Mit `aktion` für genau einen Aktionstermin und die Kinder einer
+	 * Einteilung. Dann ohne Stundenwahl und ohne Jahreszahlen.
 	 */
-	let {
-		gruppe,
-		aktion
-	}:
-		| { gruppe: Verwaltungsgruppe; aktion?: undefined }
-		| { gruppe?: undefined; aktion: { termin: KalenderTermin; kinder: Kind[] } } = $props();
-	const roh = $derived(aktion ? aktion.kinder : kinderDerGruppe(gruppe!.id));
+	let { quelle, aktion }: { quelle: GruppenQuelle; aktion?: KalenderTermin } = $props();
+	const roh = $derived(quelle.kinder);
 	/*
 	 * Designs (User 6.12., alle Runden wählbar): „kreis“ Sitzkreis (Standard),
 	 * „garderobe“ Namensschilder an Haken (auch bei großen Gruppen), „feuer“
@@ -64,45 +49,38 @@
 	 */
 	const form = $derived(design('anwesenheit'));
 	// Ohne Recht „Anwesenheit“ (Paket 5b Task 6) nur lesen: keine Schalter, kein „Alle da“.
-	const gesperrt = $derived(glRechtFehlt('anwesenheit'));
+	const gesperrt = $derived(!quelle.darf.abhaken);
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 	const namen = $derived(anzeigeNamen(roh));
-	const name = (k: Kind) => namen.get(k.id) ?? k.vorname;
+	const name = (k: GruppenKind) => namen.get(k.id) ?? k.vorname;
 	const kinder = $derived([...roh].sort((a, b) => name(a).localeCompare(name(b), 'de')));
 	const kinderIds = $derived(kinder.map((k) => k.id));
-
-	// Foto nur über die zentrale Regel: Gruppenleitung der Gruppe des Kindes (Prüfliste F5).
-	const betrachter = $derived<FotoBetrachter>(
-		demo.rolle === 'leitung'
-			? { art: 'leitung', person: ich(), gruppen: demo.gruppen }
-			: { art: 'sonst' }
-	);
 
 	// Gruppenstunden bis heute ohne abgesagte, die jüngste zuerst.
 	const stunden = $derived(
 		aktion
-			? [aktion.termin]
-			: demo.termine
+			? [aktion]
+			: quelle.termine
 					.filter(
 						(t) =>
-							t.gruppe === gruppe!.id &&
+							t.gruppe === quelle.id &&
 							!t.feiertag &&
 							t.start.slice(0, 10) <= heute &&
-							!demo.abgesagt.includes(t.id)
+							!quelle.abgesagt.includes(t.id)
 					)
 					.sort((a, b) => b.start.localeCompare(a.start))
 	);
 	// Vorauswahl einmal beim Öffnen: jüngste Stunde ohne Eintrag, sonst die jüngste.
 	// Nicht nach jedem Haken neu berechnen, sonst springt die Ansicht weg.
 	let terminId = $state(
-		untrack(() => (stunden.find((t) => !(t.id in demo.anwesenheit)) ?? stunden[0])?.id ?? '')
+		untrack(() => (stunden.find((t) => !(t.id in quelle.anwesenheit)) ?? stunden[0])?.id ?? '')
 	);
 	const termin = $derived(stunden.find((t) => t.id === terminId));
-	const anwesend = $derived(demo.anwesenheit[terminId] ?? []);
+	const anwesend = $derived(quelle.anwesenheit[terminId] ?? []);
 	// Als Menge: Bei sehr großen Gruppen wäre `includes` je Kind quadratisch langsam.
 	const daMenge = $derived(new Set(anwesend));
-	const istDa = (k: Kind) => daMenge.has(k.id);
+	const istDa = (k: GruppenKind) => daMenge.has(k.id);
 	const anzahlDa = $derived(kinder.filter(istDa).length);
 	const alleDa = $derived(kinder.length > 0 && anzahlDa === kinder.length);
 	const fehlen = $derived(kinder.filter((k) => !istDa(k)));
@@ -113,7 +91,7 @@
 	const pillen = $derived(
 		stunden.slice(0, PILLEN).map((t) => ({
 			id: t.id,
-			label: `${kurzTag(t)}${t.id in demo.anwesenheit ? '' : ' · offen'}`
+			label: `${kurzTag(t)}${t.id in quelle.anwesenheit ? '' : ' · offen'}`
 		}))
 	);
 	const aeltere = $derived(stunden.slice(PILLEN));
@@ -157,7 +135,8 @@
 
 	// A–Z ab 40 Kindern: erster Buchstabe des Anzeigenamens, Umlaute beim Grundbuchstaben.
 	const ALPHABET = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
-	const buchstabe = (k: Kind) => (name(k).normalize('NFD').charAt(0) || '').toLocaleUpperCase('de');
+	const buchstabe = (k: GruppenKind) =>
+		(name(k).normalize('NFD').charAt(0) || '').toLocaleUpperCase('de');
 	const mitBuchstaben = $derived(!imKreis && kinder.length >= BUCHSTABEN_AB);
 	const gross = $derived(kinder.length > SEITE);
 	const vorhanden = $derived(new Set(kinder.map(buchstabe)));
@@ -189,7 +168,7 @@
 	const seiten = $derived(Math.max(1, Math.ceil(sichtbar.length / SEITE)));
 	const seiteJetzt = $derived(Math.min(seite, seiten - 1));
 	const gezeigt = $derived(sichtbar.slice(seiteJetzt * SEITE, (seiteJetzt + 1) * SEITE));
-	const kachelId = (k: Kind) => `anw-${uid}-${k.id}`;
+	const kachelId = (k: GruppenKind) => `anw-${uid}-${k.id}`;
 
 	const geburtstag = $derived(new Map(geburtstageBald(kinder, heute).map((g) => [g.kindId, g])));
 
@@ -197,9 +176,16 @@
 	const verlauf = $derived(
 		aktion
 			? undefined
-			: jahresVerlauf(demo.termine, demo.anwesenheit, demo.abgesagt, gruppe!.id, heute, kinderIds)
+			: jahresVerlauf(
+					quelle.termine,
+					quelle.anwesenheit,
+					quelle.abgesagt,
+					quelle.id,
+					heute,
+					kinderIds
+				)
 	);
-	const lange = $derived(verlauf ? laengerNichtDa(verlauf, demo.anwesenheit, kinderIds) : []);
+	const lange = $derived(verlauf ? laengerNichtDa(verlauf, quelle.anwesenheit, kinderIds) : []);
 	const LANGE_ZEIGEN = 3;
 	const LANGE_SEITE = 10;
 	let langeAlle = $state(false);
@@ -220,43 +206,48 @@
 	const UMFANG = 2 * Math.PI * 42;
 	const anteil = $derived(kinder.length ? anzahlDa / kinder.length : 0);
 
-	function tippen(k: Kind) {
-		anwesenheitUmschalten(terminId, k.id, heute);
+	function tippen(k: GruppenKind) {
+		quelle.umschalten(terminId, k.id);
 	}
 
 	function wofuer(t: KalenderTermin) {
 		return `${aktion ? `${t.titel}, ` : ''}${formatTag(t.start)}`;
 	}
-	function alleAuswaehlen() {
+	async function alleAuswaehlen() {
 		if (!termin) return;
+		const fuer = wofuer(termin);
+		const wo = terminId;
 		const ids = sichtbar.map((k) => k.id);
-		const umkehr = alleAnwesend(terminId, ids, heute);
+		const wer = auswahl ? trefferText : `Alle ${ids.length} Kinder`;
+		const umkehr = await quelle.setzen(wo, ids, true);
 		if (!umkehr) return;
 		// Fix M-5: die tatsächlich eingetragenen Kinder zählen, nicht die Liste.
-		const da = demo.anwesenheit[terminId] ?? [];
+		const da = quelle.anwesenheit[wo] ?? [];
 		const n = ids.filter((id) => da.includes(id)).length;
-		const wer = auswahl ? trefferText : `Alle ${n} Kinder`;
 		melden(
 			n === ids.length
-				? `${wer} für ${wofuer(termin)} eingetragen.`
-				: `${n} von ${ids.length} Kindern für ${wofuer(termin)} eingetragen.`,
+				? `${wer} für ${fuer} eingetragen.`
+				: `${n} von ${ids.length} Kindern für ${fuer} eingetragen.`,
 			{ rueckgaengig: umkehr }
 		);
 	}
-	function alleAbwaehlen() {
+	async function alleAbwaehlen() {
 		if (!termin) return;
+		const fuer = wofuer(termin);
+		const wo = terminId;
+		const [suchbegriff, zeichen, zusatz] = [begriff, aktiverBuchstabe, mit];
 		const ids = sichtbar.map((k) => k.id);
 		const vorher = new Set(anwesend);
-		const umkehr = alleAbwesend(terminId, ids, heute);
+		const umkehr = await quelle.setzen(wo, ids, false);
 		if (!umkehr) return;
-		const da = demo.anwesenheit[terminId] ?? [];
+		const da = quelle.anwesenheit[wo] ?? [];
 		const n = ids.filter((id) => vorher.has(id) && !da.includes(id)).length;
-		const wer = begriff
+		const wer = suchbegriff
 			? mehrzahl(n, 'Treffer', 'Treffer')
-			: aktiverBuchstabe
-				? `${n} ${mit}`
+			: zeichen
+				? `${n} ${zusatz}`
 				: mehrzahl(n, 'Kind', 'Kinder');
-		melden(`${wer} für ${wofuer(termin)} ausgetragen.`, {
+		melden(`${wer} für ${fuer} ausgetragen.`, {
 			rueckgaengig: umkehr
 		});
 	}
@@ -267,9 +258,9 @@
 	const zahl = (n: number) => n.toLocaleString('de-AT');
 </script>
 
-{#snippet kissen(kind: Kind, stil: string)}
+{#snippet kissen(kind: GruppenKind, stil: string)}
 	{@const da = istDa(kind)}
-	{@const foto = erkennungsFoto(kind, betrachter, heute)}
+	{@const foto = quelle.foto(kind.id)}
 	{@const feier = geburtstag.get(kind.id)}
 	<li class="platz" style={stil}>
 		{#if gesperrt}
@@ -347,7 +338,7 @@
 							platzhalter="Ältere …"
 							optionen={aeltere.map((t) => ({
 								wert: t.id,
-								text: `${formatTag(t.start)}, ${formatUhrzeit(t.start)}${t.id in demo.anwesenheit ? '' : ' (offen)'}`
+								text: `${formatTag(t.start)}, ${formatUhrzeit(t.start)}${t.id in quelle.anwesenheit ? '' : ' (offen)'}`
 							}))}
 							onwahl={stundeWaehlen}
 						/>
@@ -360,7 +351,7 @@
 			<fieldset class="kreis-bereich">
 				<legend class="unsichtbar">
 					{aktion
-						? `Wer war bei ${aktion.termin.titel} da?`
+						? `Wer war bei ${aktion.titel} da?`
 						: `Wer war am ${termin ? formatTag(termin.start) : ''} da?`}
 				</legend>
 
@@ -555,11 +546,14 @@
 						<h3 id="lange-{uid}">Länger nicht da – vielleicht kurz nachfragen?</h3>
 						<ul>
 							{#each langeGezeigt as l (l.kindId)}
+								{@const href = quelle.stammblatt(l.kindId)}
 								<li>
 									<span><strong>{name(kindVon(l.kindId))}</strong> · {l.mal} Gruppenstunden</span>
-									<a href={resolve('/leitung/gruppe/[kind]', { kind: l.kindId })}
-										>Stammblatt<span class="unsichtbar"> von {name(kindVon(l.kindId))}</span></a
-									>
+									{#if href}
+										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- href kommt fertig aufgelöst -->
+										<a {href}
+											>Stammblatt<span class="unsichtbar"> von {name(kindVon(l.kindId))}</span></a
+										>{/if}
 								</li>
 							{/each}
 						</ul>
@@ -639,8 +633,10 @@
 			<span class="summe">{anzahlDa} da · {kinder.length - anzahlDa} nicht da</span>
 			{#if !gesperrt}
 				<span class="gespeichert">
-					{#if terminId in demo.anwesenheit}<Icon name="check" groesse={16} /> Gespeichert{:else}Antippen
-						speichert sofort{/if}
+					{#if quelle.speichert}Speichert …{:else if terminId in quelle.anwesenheit}<Icon
+							name="check"
+							groesse={16}
+						/> Gespeichert{:else}Antippen speichert sofort{/if}
 				</span>
 			{/if}
 		</div>

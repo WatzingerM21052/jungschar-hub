@@ -3,7 +3,6 @@ import { startAktionen } from './demo/aktionen';
 import type { Vertretung } from './minis/dienstwochen';
 import { termine } from './demo/termine';
 import {
-	anwesenheitOffen,
 	aufgaben,
 	nachTag,
 	offeneVertretungen,
@@ -65,12 +64,6 @@ describe('Leitung: Kennzahlen', () => {
 	it('summiert Anmeldungen nur bei offenem Anmeldeschluss', () => {
 		expect(offeneAnmeldungen(startAktionen, '2026-10-14')).toBe(18 + 14 + 23);
 		expect(offeneAnmeldungen(startAktionen, '2026-11-15')).toBe(14 + 23);
-	});
-
-	it('findet Gruppenstunden der eigenen Gruppen ohne Anwesenheit', () => {
-		const offen = anwesenheitOffen(termine, {}, ['fuechse'], '2026-10-14');
-		expect(offen.map((t) => t.id)).toEqual(['f-1009']);
-		expect(anwesenheitOffen(termine, { 'f-1009': [] }, ['fuechse'], '2026-10-14')).toEqual([]);
 	});
 
 	it('baut die Aufgabenliste mit Einzahl und Mehrzahl', () => {

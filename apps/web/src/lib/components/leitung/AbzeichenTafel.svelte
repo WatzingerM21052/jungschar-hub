@@ -3,14 +3,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import MarkenKreis from '#lib/components/MarkenKreis.svelte';
 	import type { AbzeichenArt } from '#lib/demo/gruppen.ts';
-	import {
-		abzeichenEntfernen,
-		abzeichenVergeben,
-		demo,
-		hatAbzeichenAm
-	} from '#lib/demo/zustand.svelte.ts';
+	import { hatAm, type GruppenKind, type GruppenQuelle } from '#lib/gruppe/quelle.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import type { Kind } from '#lib/verwaltung/modell.ts';
 	import { MediaQuery } from 'svelte/reactivity';
 
 	/*
@@ -23,32 +17,33 @@
 	 * und 60 Kinder auf einmal, der Rest wird geblättert.
 	 */
 	let {
-		kinder,
+		quelle,
 		name,
 		katalog,
 		heute,
 		bild
 	}: {
-		kinder: Kind[];
-		name: (k: Kind) => string;
+		quelle: GruppenQuelle;
+		name: (k: GruppenKind) => string;
 		katalog: AbzeichenArt[];
 		heute: string;
 		bild: (a: AbzeichenArt) => string;
 	} = $props();
 
+	const kinder = $derived(quelle.kinder);
 	const SEITE = 60;
 	const breit = new MediaQuery('min-width: 600px');
 	const spaltenProSeite = $derived(breit.current ? 8 : 3);
 	const ohneTrennung = (t: string) => t.replaceAll('­', '');
 
-	const oft = (k: Kind, a: AbzeichenArt) =>
-		(demo.abzeichen[k.id] ?? []).filter((v) => v.id === a.id).length;
+	const oft = (k: GruppenKind, a: AbzeichenArt) =>
+		(quelle.abzeichen[k.id] ?? []).filter((v) => v.id === a.id).length;
 
 	// Zuletzt vergeben (in diesen Kindern) zuerst, sonst A–Z wie im Katalog.
 	const spaltenAlle = $derived.by(() => {
 		const zuletzt: Record<string, string> = {};
 		for (const k of kinder)
-			for (const v of demo.abzeichen[k.id] ?? [])
+			for (const v of quelle.abzeichen[k.id] ?? [])
 				if (v.datum > (zuletzt[v.id] ?? '')) zuletzt[v.id] = v.datum;
 		return katalog
 			.map((a, i) => ({ a, i, d: zuletzt[a.id] ?? '' }))
@@ -68,25 +63,23 @@
 	const zeilen = $derived(kinder.slice(kindJetzt * SEITE, (kindJetzt + 1) * SEITE));
 
 	const anzahl = (a: AbzeichenArt) => kinder.filter((k) => oft(k, a) > 0).length;
-	const summe = (k: Kind) => (demo.abzeichen[k.id] ?? []).length;
+	const summe = (k: GruppenKind) => (quelle.abzeichen[k.id] ?? []).length;
 
-	function umschalten(k: Kind, a: AbzeichenArt) {
+	async function umschalten(k: GruppenKind, a: AbzeichenArt) {
 		const titel = ohneTrennung(a.titel);
-		if (hatAbzeichenAm(k.id, a.id, heute)) {
-			if (!abzeichenEntfernen(k.id, a.id, heute)) {
-				melden(
-					`„${titel}“ hat jemand anderes vergeben. Zurücknehmen kann es die Gruppenleitung von ${name(k)}.`
-				);
-				return;
-			}
-			melden(`„${titel}“ bei ${name(k)} zurückgenommen.`, {
-				rueckgaengig: () => abzeichenVergeben(a.id, [k.id], heute)
-			});
-		} else if (abzeichenVergeben(a.id, [k.id], heute) > 0) {
-			melden(`„${titel}“ an ${name(k)} vergeben.`, {
-				rueckgaengig: () => abzeichenEntfernen(k.id, a.id, heute)
-			});
-		}
+		const nehmen = hatAm(quelle, k.id, a.id, heute);
+		const tun = nehmen ? quelle.abnehmen : quelle.vergeben;
+		const zurueck = nehmen ? quelle.vergeben : quelle.abnehmen;
+		const geaendert = await tun(a.id, [k.id], heute);
+		if (geaendert?.length)
+			melden(
+				nehmen ? `„${titel}“ bei ${name(k)} zurückgenommen.` : `„${titel}“ an ${name(k)} vergeben.`,
+				{ rueckgaengig: () => void zurueck(a.id, [k.id], heute) }
+			);
+		else if (geaendert && nehmen)
+			melden(
+				`„${titel}“ hat jemand anderes vergeben. Zurücknehmen kann es die Gruppenleitung von ${name(k)}.`
+			);
 	}
 </script>
 
@@ -124,7 +117,7 @@
 						</th>
 						{#each spalten as a (a.id)}
 							{@const n = oft(k, a)}
-							{@const heuteSchon = hatAbzeichenAm(k.id, a.id, heute)}
+							{@const heuteSchon = hatAm(quelle, k.id, a.id, heute)}
 							<td>
 								<button
 									type="button"

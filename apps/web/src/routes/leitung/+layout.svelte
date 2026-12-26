@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import { untrack, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -12,15 +12,27 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { uebergabenPruefen } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { listenLaden } from '#lib/echt/listen.svelte.ts';
+	import { kontoVerwaltet } from '#lib/echt/offen.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import { nurMinisErlaubt, ohneBasis } from '#lib/navigation.ts';
 
 	let { children }: { children: Snippet } = $props();
 
-	// Im Leitungsbereich wirkt die Leitungsrolle (GL zugleich Elternteil), vor
-	// dem ersten Rendern. Testversion: Wer den Leitungsbereich direkt aufruft,
-	// sieht ihn als Leitung (`bereichBetreten` setzt dann die Hauptrolle).
-	untrack(() => bereichBetreten('leitung'));
+	/*
+	 * Im Leitungsbereich wirkt die Leitungsrolle (GL zugleich Elternteil), vor
+	 * dem ersten Rendern. Testversion: Wer den Leitungsbereich direkt aufruft,
+	 * sieht ihn als Leitung (`bereichBetreten` setzt dann die Hauptrolle).
+	 * Echte Gruppenleitung ohne Verwaltung bleibt im Familienbereich: Für sie gibt
+	 * es hier vorerst nur ihre Gruppen (Entscheidung 0018).
+	 */
+	const nurGruppen = $derived(geraet.echt && !kontoVerwaltet());
+	untrack(() => nurGruppen || bereichBetreten('leitung'));
+	onMount(() => {
+		// Vielleicht hat inzwischen jemand anderes eine Anwesenheit eingetragen.
+		if (kontoVerwaltet()) void listenLaden();
+	});
 	/*
 	 * Paket 7: Fristen der Admin-Übergabe prüfen (verfallene Entwürfe,
 	 * fällige Vollzüge). Das ist der Ersatz für einen zeitgesteuerten
@@ -38,7 +50,7 @@
 	// Hauptrolle, nicht der wirkenden: Eine GL mit Eltern-Konto wechselt
 	// zwischen Leitungsraum und „Meine Kinder“, ohne umgeleitet zu werden.
 	$effect(() => {
-		if (demo.hauptrolle !== 'leitung') goto(resolve('/'));
+		if (!nurGruppen && demo.hauptrolle !== 'leitung') goto(resolve('/'));
 	});
 
 	// Keine zweite Navigationsleiste: Der Leitungsraum führt zu den Bereichen,
@@ -79,7 +91,11 @@
 	const minisErlaubt = $derived(imRaum || nurMinisErlaubt(page.route.id));
 </script>
 
-{#if hatLeitungsrolle}
+{#if nurGruppen}
+	<RueckLink href={resolve('/')} text="Startseite" />
+	{@render children()}
+	<Kulisse />
+{:else if hatLeitungsrolle}
 	{#if imProtokoll}
 		<RueckLink
 			href={resolve('/leitung/verwaltung')}

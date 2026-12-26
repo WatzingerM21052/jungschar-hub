@@ -18,8 +18,9 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	'/einstellungen',
 	'/konto',
 	'/konto/kinder',
-	'/konto/gruppen',
 	'/konto/einladen',
+	'/leitung/gruppe',
+	'/mehr/pass',
 	'/spiele',
 	'/spiele/[id]',
 	'/gruppenstunden',
@@ -54,7 +55,7 @@ const NUR_TEST: ReadonlySet<string> = new Set([
 
 /** Was am Server schon eine eigene Seite hat, führt dorthin. */
 export const UMWEG = {
-	'/leitung/gruppe': '/konto/gruppen',
+	'/konto/gruppen': '/leitung/gruppe',
 	'/leitung/verwaltung': '/konto/einladen',
 	'/mehr/kinder': '/konto/kinder'
 } as const;
@@ -63,7 +64,7 @@ export const hatUmweg = (seite: string | null): seite is keyof typeof UMWEG =>
 
 /** Was auf der Seite eines Umwegs wirklich zu finden ist (Menü und Übersichten). */
 const UMWEG_HINWEIS: Record<keyof typeof UMWEG, string> = {
-	'/leitung/gruppe': 'Gruppen, Kinder, Notfallkarten',
+	'/konto/gruppen': 'Gruppen, Kinder, Notfallkarten',
 	'/leitung/verwaltung': 'Einladen, Rollen, Anfragen',
 	'/mehr/kinder': 'Daten und Notfallkarte'
 };
@@ -82,6 +83,8 @@ export const seiteOffen = (routeId: string | null, verwaltet: boolean): boolean 
 
 /** Wohin ein Menüpunkt oder Werkzeug führt. `null`: gibt es für dieses Konto noch nicht. */
 export function wegFuer(pfad: string, verwaltet: boolean): string | null {
+	// „Aufnehmen“ heißt am Server: einladen und Anfragen bestätigen.
+	if (pfad === '/leitung/gruppe#aufnehmen') return '/konto/einladen';
 	const seite = pfad.split(/[?#]/)[0];
 	if (hatUmweg(seite)) return UMWEG[seite];
 	return seiteOffen(seite, verwaltet) ? pfad : null;

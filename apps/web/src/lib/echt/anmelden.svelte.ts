@@ -15,14 +15,19 @@ const alsGruppe = (g: Gruppe): Verwaltungsgruppe => ({
 	leitung: []
 });
 
-/** Nur die Anzahl: Namen und Daten der Kinder bleiben auf ihren Seiten. */
-const gezaehlt = $state({ kinder: 0 });
+/** Nur Zahlen: Namen und Daten der Kinder bleiben auf ihren Seiten. */
+const gezaehlt = $state<{ kinder: number; je: Record<string, number> }>({ kinder: 0, je: {} });
 export const kinderAmServer = (): number => gezaehlt.kinder;
+export const kinderInGruppe = (gruppe: string): number => gezaehlt.je[gruppe] ?? 0;
 
 /** Merkt sich Gruppen (z. B. für neue Termine) und die Zahl der aktiven Kinder. */
 export function bestandMerken({ gruppen, kinder }: Bestand): void {
 	demo.gruppen = gruppen.map(alsGruppe);
-	gezaehlt.kinder = kinder.filter((k) => k.leitung && k.status === 'aktiv').length;
+	const aktiv = kinder.filter((k) => k.leitung && k.status === 'aktiv');
+	gezaehlt.kinder = aktiv.length;
+	gezaehlt.je = Object.fromEntries(
+		gruppen.map((g) => [g.id, aktiv.filter((k) => k.gruppen.includes(g.id)).length])
+	);
 }
 
 /** `false`: Der Server ist gerade nicht erreichbar. */

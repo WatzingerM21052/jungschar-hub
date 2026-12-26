@@ -1,0 +1,111 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { geraet } from '#lib/testraum/art.ts';
+import { server } from '#lib/testraum/abgleich.svelte.ts';
+import GruppeEcht from './GruppeEcht.svelte';
+
+vi.mock('$app/state', () => ({
+	page: { url: new URL('http://localhost/leitung/gruppe#abzeichen'), route: { id: null } }
+}));
+
+/* „Gruppe“ für echte Konten (Entscheidung 0018): Kinder, Anwesenheit und Abzeichen vom Server. */
+const kind = (id: string, mehr = {}) => ({
+	id,
+	vorname: id,
+	nachname: 'Test',
+	rufname: '',
+	geburtsdatum: null,
+	status: 'aktiv',
+	stand: 1,
+	gruppen: ['g'],
+	karte: false,
+	familie: false,
+	leitung: true,
+	eltern: 0,
+	...mehr
+});
+let rufe: string[];
+let gruppen: object[];
+let kinder: object[];
+beforeEach(() => {
+	demoZuruecksetzen();
+	geraet.echt = true;
+	rufe = [];
+	gruppen = [
+		{ id: 'g', name: 'Bären', symbol: '', stand: 1, leitung: true },
+		{ id: 'fremd', name: 'Fremde', symbol: '', stand: 1, leitung: false }
+	];
+	kinder = [kind('Ida'), kind('Max')];
+	const antwort: Record<string, () => object> = {
+		'/api/kinder': () => ({ gruppen, kinder, weiter: null }),
+		'/api/konto': () => ({ stark: true, rollen: [{ art: 'gl' }], kinder: [], anfragen: [] }),
+		'/api/anwesenheit/stunden': () => ({ stunden: [] }),
+		'/api/abzeichen/liste': () => ({
+			katalog: [{ id: 'lager', titel: 'Lager', wofuer: 'Auf Lager dabei' }],
+			vergaben: [{ kind: 'Max', id: 'lager', datum: '2026-08-01' }]
+		})
+	};
+	vi.stubGlobal('fetch', async (url: string) => {
+		const pfad = new URL(url, location.href).pathname;
+		rufe.push(pfad);
+		return Response.json(antwort[pfad]?.() ?? {});
+	});
+});
+afterEach(() => {
+	vi.unstubAllGlobals();
+	geraet.echt = false;
+	server.status = 'aus';
+	demoZuruecksetzen();
+});
+const stunden = () => rufe.filter((r) => r === '/api/anwesenheit/stunden').length;
+
+it('lädt die Gruppe einmal, auch wenn der Abgleich nebenher speichert', async () => {
+	await render(GruppeEcht);
+	await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Gruppe Bären');
+	await page.getByRole('button', { name: 'Lager', exact: true }).first().click();
+	await page.getByRole('button', { name: 'Alle, die es noch nicht haben' }).click();
+	await expect.element(page.getByRole('button', { name: 'An 1 Kind vergeben' })).toBeEnabled();
+	server.status = 'speichert';
+	server.status = 'gespeichert';
+	await new Promise((r) => setTimeout(r, 150));
+	await expect.element(page.getByRole('button', { name: 'An 1 Kind vergeben' })).toBeEnabled();
+	expect(stunden()).toBe(1);
+});
+
+it('eine Gruppenleitung sieht nur eigene Gruppen und nichts zum Verwalten', async () => {
+	await render(GruppeEcht);
+	await expect.element(page.getByRole('button', { name: 'Kind anlegen' })).toBeVisible();
+	expect(page.getByText('Fremde').elements()).toHaveLength(0);
+	for (const name of ['Neue Gruppe', 'Neues Abzeichen'])
+		expect(page.getByRole('button', { name }).elements()).toHaveLength(0);
+	// Aus jedem Teil: Der Dialog ist wirklich zu sehen.
+	await page.getByRole('button', { name: 'Kind anlegen' }).click();
+	await expect.element(page.getByRole('dialog').getByLabelText('Vorname')).toBeVisible();
+	await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
+	await page.getByRole('button', { name: '1 Abzeichen: Max' }).click();
+	await expect.element(page.getByRole('button', { name: /^Abnehmen: Lager/ })).toBeVisible();
+	expect(page.getByRole('button', { name: /Abzeichen: Ida/ }).elements()).toHaveLength(0);
+});
+
+it('ohne Gruppe steht da, woran es liegt', async () => {
+	gruppen = [];
+	kinder = [];
+	await render(GruppeEcht);
+	await expect.element(page.getByText(/Hier siehst du die Gruppen, die du leitest/)).toBeVisible();
+	expect(stunden()).toBe(0);
+});
+
+it('eine Gruppe ohne Kinder: jeder Teil geht auf und rechnet nichts Falsches', async () => {
+	kinder = [];
+	await render(GruppeEcht);
+	const teile = page.getByRole('radiogroup', { name: 'Teil der Gruppe' });
+	for (const name of ['Überblick', 'Anwesenheit', 'Kinder (0)', 'Abzeichen']) {
+		await teile.getByText(name).click();
+		await expect.element(teile.getByRole('radio', { name })).toBeChecked();
+		await new Promise((r) => setTimeout(r, 60));
+		const text = document.body.innerText;
+		expect(text, name).not.toMatch(/NaN|undefined|Infinity|0 von 0/);
+	}
+});

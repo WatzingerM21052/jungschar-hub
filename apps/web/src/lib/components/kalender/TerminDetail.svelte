@@ -19,6 +19,11 @@
 		terminLoeschen
 	} from '#lib/demo/zustand.svelte.ts';
 	import { formatUhrzeit } from '#lib/format.ts';
+	import { anwesendZahl } from '#lib/demo/listenJetzt.svelte.ts';
+	import { listeMerken } from '#lib/echt/listen.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
+	import { amServerLeeren } from '#lib/testraum/gruppe.ts';
+	import { absageText } from '#lib/testraum/kinder.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import type { RueckArt } from '#lib/rueckmeldung.ts';
 	import { darfMinisFuehren, istVerwaltung } from '#lib/verwaltung/rechte.ts';
@@ -128,6 +133,16 @@
 			text: 'Der Termin verschwindet aus dem Kalender der Familien. Im Archiv bleibt er erhalten.'
 		}
 	};
+	/** Echte Konten: Zum Termin gehört eine Anwesenheitsliste am Server (Entscheidung 0018). */
+	const mitListe = $derived(geraet.echt && anwesendZahl(termin.id) !== null);
+	async function loeschen() {
+		if (mitListe) {
+			const text = absageText(await amServerLeeren(termin.id, false));
+			if (text) return void melden(`Der Termin ist noch da. ${text}`);
+			listeMerken(termin.id, null);
+		}
+		if (terminLoeschen(termin.id)) melden(`„${termin.titel}“ ist gelöscht.`);
+	}
 	function ausfuehren() {
 		if (frage === 'absagen') {
 			terminAbsagen(termin.id);
@@ -135,9 +150,7 @@
 		} else if (frage === 'zuruecknehmen') {
 			absageZuruecknehmen(termin.id);
 			melden(`„${termin.titel}“ findet wieder statt. Die Familien werden benachrichtigt.`);
-		} else if (frage === 'loeschen' && terminLoeschen(termin.id)) {
-			melden(`„${termin.titel}“ ist gelöscht.`);
-		}
+		} else if (frage === 'loeschen') void loeschen();
 	}
 </script>
 
@@ -270,6 +283,7 @@
 		onbestaetigen={ausfuehren}
 	>
 		<strong>{termin.titel}</strong>, {datumText}. {f.text}
+		{#if frage === 'loeschen' && mitListe}Die Anwesenheitsliste dazu wird mit gelöscht.{/if}
 	</Bestaetigung>
 {/if}
 

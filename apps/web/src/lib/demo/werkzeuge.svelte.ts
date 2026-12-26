@@ -66,9 +66,7 @@ export function werkzeuge(): Werkzeug[] {
 			pfad: '/leitung/gruppe',
 			auch: 'Kinder Stammblatt Telefonnummer Notfall Allergie Mitglieder Liste'
 		},
-		// Echte Konten: Anwesenheit und Abzeichen speichert der Server noch nicht.
 		gruppen &&
-			!geraet.echt &&
 			hatGlRecht(person, 'anwesenheit') && {
 				id: 'anwesenheit',
 				gruppe: 'gruppe',
@@ -78,7 +76,6 @@ export function werkzeuge(): Werkzeug[] {
 				auch: 'Wer war da Teilnahme abhaken fehlt'
 			},
 		gruppen &&
-			!geraet.echt &&
 			hatGlRecht(person, 'abzeichen') && {
 				id: 'abzeichen',
 				gruppe: 'gruppe',

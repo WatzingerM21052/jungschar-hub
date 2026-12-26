@@ -7,7 +7,7 @@
 import { briefIstGelesen, briefTitel, familienBriefe } from './elternbriefeAktionen.svelte';
 import { infoAufgaben, kindAufgaben, type Aufgabe as StartAufgabe } from '../aufgaben';
 import { formatTag, formatUhrzeit, mehrzahl } from '../format';
-import { anwesenheitOffen, aufgaben, tagPlus, type Aufgabe as LeitungsAufgabe } from '../leitung';
+import { aufgaben, tagPlus, type Aufgabe as LeitungsAufgabe } from '../leitung';
 import { erledigenSchluessel, type Erledigen } from '../minis/leitung';
 import {
 	istJahreswechselZeit,
@@ -37,6 +37,7 @@ import {
 	laufendeUebergabeFuerAdmin,
 	offeneUebergabe
 } from './uebergabeAktionen.svelte';
+import { offeneStunden } from './listenJetzt.svelte';
 import { istGruppenstunde } from './wochenplan.svelte';
 import { demo, gelesenInfos } from './zustand.svelte';
 
@@ -139,12 +140,7 @@ export function leitungsEinzelAufgaben(heute: string): EinzelAufgabe[] {
 		});
 
 	if (darf('anwesenheit'))
-		for (const t of anwesenheitOffen(
-			demo.termine.filter(istGruppenstunde),
-			demo.anwesenheit,
-			eigeneIds,
-			heute
-		))
+		for (const t of offeneStunden(eigeneIds, heute))
 			liste.push({
 				id: `anwesenheit:${t.id}`,
 				art: 'anwesenheit',
