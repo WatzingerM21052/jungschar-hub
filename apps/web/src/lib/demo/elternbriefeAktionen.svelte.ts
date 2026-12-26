@@ -122,6 +122,9 @@ export function briefKontext(b: Pick<Elternbrief, 'gruppen' | 'bezug'>): BriefKo
 	const leitung = gruppen
 		.flatMap((g) => g.leitung.map((id) => demo.personen.find((p) => p.id === id)?.name))
 		.filter((n, i, alle): n is string => !!n && alle.indexOf(n) === i);
+	// Echte Gruppen kennen ihre Leitung hier nicht: Dann unterschreibt, wer den Brief schreibt.
+	const ichName = ichPerson()?.name;
+	if (geraet.echt && !leitung.length && ichName) leitung.push(ichName);
 	const aktion = briefAktion(b);
 	const abend =
 		b.bezug.art === 'elternabend'

@@ -5,6 +5,7 @@ import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { briefAnlegen } from '#lib/demo/elternbriefeAktionen.svelte.ts';
 import { postLaden, serverPostSetzen } from '#lib/echt/post.svelte.ts';
 import { geraet } from '#lib/testraum/art.ts';
+import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 import Seite from './+page.svelte';
 
 vi.mock('$app/navigation', () => ({
@@ -28,11 +29,11 @@ let gesendet: Gesendet[];
 beforeEach(() => {
 	demoZuruecksetzen();
 	geraet.echt = true;
-	const person = { ...demo.personen[0], id: 'ich', name: 'Hanna', rolle: 'admin' };
+	const person = { ...demo.personen.find(istVerwaltung)!, id: 'ich', name: 'Hanna' };
 	Object.assign(demo, {
 		...{ rolle: 'leitung', hauptrolle: 'admin', ichId: 'ich', personen: [person] },
 		...{ konten: [], kinder: [], elternbriefe: [], elternabende: [], termine: [] },
-		gruppen: [{ ...demo.gruppen[0], id: 'g-1', name: 'Adler', leitung: ['ich'] }]
+		gruppen: [{ ...demo.gruppen[0], id: 'g-1', name: 'Adler', leitung: [] }]
 	});
 	[post, inhalte, gesendet, ablehnen] = [[], {}, [], false];
 	vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -78,7 +79,7 @@ function entwurf(): string {
 	const id = briefAnlegen('jahr', { art: 'keiner' }, ['g-1'])!;
 	const b = demo.elternbriefe[0];
 	b.titel = 'Liebe {Gruppe}';
-	b.bausteine = [{ k: 'x', art: 'text', text: 'Bitte Turnschuhe mitgeben.' }] as never;
+	b.bausteine = [{ k: 'x', art: 'text', text: 'Bitte Turnschuhe mitgeben. {Leitung}' }] as never;
 	return id;
 }
 async function verschicken() {
@@ -96,6 +97,8 @@ describe('Brief-Editor im echten Konto', () => {
 		await verschicken();
 		await expect.element(page.getByText('1 noch nicht gelesen · 1 ohne Elternkonto')).toBeVisible();
 		expect(gesendet).toMatchObject([{ id, titel: 'Liebe Adler', gruppen: ['g-1'] }]);
+		// Ohne zugeordnete Leitung steht der eigene Name im Gruß.
+		expect(gesendet[0].inhalt).toMatchObject({ kontext: { leitung: ['Hanna'] } });
 		expect(demo.elternbriefe).toEqual([]);
 		await page.getByRole('button', { name: /noch nicht gelesen/ }).click();
 		await expect.element(page.getByText('Familie Offen')).toBeVisible();

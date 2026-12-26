@@ -206,8 +206,9 @@
 						<li class="karte info">
 							<div class="info-kopf">
 								<span class="meta"
-									>{zeit.format(new Date(info.zeit))} · von {info.von}{#if stand?.gesamt}
-										· {stand.gelesen} von {stand.gesamt} gelesen{/if}</span
+									>{zeit.format(new Date(info.zeit))} · von {info.von}{stand?.gesamt
+										? ` · ${stand.gelesen} von ${stand.gesamt} gelesen`
+										: ''}</span
 								>
 								{#if !gesperrt}
 									<MehrMenue

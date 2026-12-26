@@ -210,8 +210,7 @@ export function abendEinladung(abendId: string): Elternbrief | undefined {
 }
 
 /** Sind die Familien eingeladen (Einladung verschickt)? */
-export const abendEingeladen = (abendId: string) =>
-	!!verschickteEinladung(alleBriefe(), abendId);
+export const abendEingeladen = (abendId: string) => !!verschickteEinladung(alleBriefe(), abendId);
 
 /** Einladung als Brief: besteht schon eine, wird sie geöffnet (ihre ID zurück). */
 export function einladungAnlegen(abendId: string): string | null {
