@@ -10,7 +10,7 @@ export type Fundstueck = {
 	beschreibung: string;
 	wo: string;
 	gefunden: string; // ISO-Datum
-	farbe: string; // für das Platzhalter-Bild
+	farbe?: string; // nur in alten Testdaten, kein Bild nutzt sie mehr
 	/** Illustration aus der Bildwelt (`lib/bilder.ts`), ohne Angabe die Fundkiste. */
 	bild?: FundBild;
 };

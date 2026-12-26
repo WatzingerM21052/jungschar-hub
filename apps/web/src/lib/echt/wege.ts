@@ -12,6 +12,8 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	'/',
 	'/mehr',
 	'/entdecken',
+	// Wer eintragen darf und wer Namen sieht, entscheidet der Server (Entscheidung 0023).
+	'/fundbuero',
 	'/aktionen',
 	'/aktionen/[id]',
 	'/profil',

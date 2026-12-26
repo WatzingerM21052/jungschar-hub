@@ -69,3 +69,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0020](0020-minis-dienstplan.md) | Minis-Dienstplan | angenommen |
 | [0021](0021-ursprungs-admin-und-verwaltung.md) | Ursprungs-Admin und Verwaltung | angenommen |
 | [0022](0022-lagerplanung.md) | Lagerplanung für echte Konten | angenommen |
+| [0023](0023-fundbuero.md) | Fundbüro für echte Konten | angenommen |

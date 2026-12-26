@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { asset } from '$app/paths';
 	import { fundBild, fundBilder, type FundBild } from '#lib/bilder.ts';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
@@ -7,21 +8,28 @@
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { wortschatz } from '#lib/wortschatz.ts';
-	import { liegtSeit, type Fundstueck } from '#lib/demo/fundbuero.ts';
+	import { liegtSeit } from '#lib/demo/fundbuero.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import {
-		demo,
-		fundAustragen,
-		fundLoeschen,
-		fundMelden,
-		fundMeldungZurueckziehen,
-		fundSpeichern
-	} from '#lib/demo/zustand.svelte.ts';
+		austragen,
+		funde,
+		fundLeitung,
+		gehoertUns,
+		loeschen,
+		meldungZuruecknehmen,
+		speichern,
+		type Erledigt,
+		type Fund
+	} from '#lib/fundbuero.svelte.ts';
+	import { fundErreichbar, fundLaden } from '#lib/echt/fund.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import FundZettel from '#lib/components/fundbuero/FundZettel.svelte';
@@ -38,7 +46,18 @@
 	 * Austragen und Löschen für die Leitung. Die Leitung trägt Fundstücke
 	 * hier auch ein.
 	 */
-	const leitung = $derived(demo.rolle === 'leitung');
+	const leitung = $derived(fundLeitung());
+	const liste = $derived(funde());
+	const stuecke = $derived(liste ?? []);
+	let geladen = $state(!geraet.echt);
+	async function laden() {
+		geladen = false;
+		await fundLaden();
+		geladen = true;
+	}
+	onMount(() => {
+		if (geraet.echt) void laden();
+	});
 	/*
 	 * Ansichten (Design-Runde 13.12.): „Fundzettel“ (Standard, Korkwand),
 	 * „Fundregal“, „Schaufenster“ und die Wäscheleine von 30.11. Alle teilen
@@ -57,10 +76,10 @@
 	const FUND_PRO_SEITE = 24;
 	let seite = $state(0);
 	const seiteJetzt = $derived(
-		Math.min(seite, Math.max(0, Math.ceil(demo.fundstuecke.length / FUND_PRO_SEITE) - 1))
+		Math.min(seite, Math.max(0, Math.ceil(stuecke.length / FUND_PRO_SEITE) - 1))
 	);
 	const sichtbar = $derived(
-		demo.fundstuecke.slice(seiteJetzt * FUND_PRO_SEITE, (seiteJetzt + 1) * FUND_PRO_SEITE)
+		stuecke.slice(seiteJetzt * FUND_PRO_SEITE, (seiteJetzt + 1) * FUND_PRO_SEITE)
 	);
 	const datum = new Intl.DateTimeFormat('de-AT', {
 		day: 'numeric',
@@ -68,7 +87,13 @@
 		year: 'numeric'
 	});
 	const datumText = (iso: string) => datum.format(new Date(iso + 'T12:00'));
-	const gemeldet = (f: Fundstueck) => demo.fundGemeldet.includes(f.id);
+	const gemeldet = (f: { id: string }) => !!stuecke.find((x) => x.id === f.id)?.gemeldet;
+	const wann = new Intl.DateTimeFormat('de-AT', {
+		day: 'numeric',
+		month: 'long',
+		hour: '2-digit',
+		minute: '2-digit'
+	});
 
 	/* Bilder zur Auswahl; „Anderes“ ist der Turnbeutel (ohne eigenes Bild). */
 	const BILD_NAME: Record<FundBild, string> = {
@@ -79,42 +104,45 @@
 		federpennal: 'Pennal'
 	};
 
-	// Detailansicht
-	let detail = $state<Fundstueck | null>(null);
+	// Detailansicht: immer der neueste Stand, auch wenn sich gerade jemand meldet.
+	let gewaehlt = $state<Fund | null>(null);
+	const detail = $derived(stuecke.find((x) => x.id === gewaehlt?.id) ?? gewaehlt);
 	let detailOffen = $state(false);
-	function oeffnen(f: Fundstueck) {
-		detail = f;
-		detailOffen = true;
+	function oeffnen(f: { id: string }) {
+		gewaehlt = stuecke.find((x) => x.id === f.id) ?? null;
+		detailOffen = !!gewaehlt;
 	}
 
-	// Familie: betrifft nur die eigene Familie: sofort, mit Rückgängig (Spez. §4.1).
-	function melde(f: Fundstueck) {
-		const umkehr = fundMelden(f.id);
-		if (umkehr)
-			melden(`Gemeldet: ${f.was}. Die Leitung meldet sich wegen der Übergabe.`, {
-				rueckgaengig: umkehr
-			});
+	/** Sofort, mit Rückgängig (Spez. §4.1). Klappt es nicht, bleibt der Dialog mit dem Grund offen. */
+	async function tun(e: Promise<Erledigt>, text: string): Promise<string | undefined> {
+		const ergebnis = await e;
+		if (ergebnis.fehler !== undefined) return ergebnis.fehler;
+		melden(text, ergebnis.umkehr ? { rueckgaengig: ergebnis.umkehr } : {});
 	}
-	function austragen(f: Fundstueck) {
-		const umkehr = fundAustragen(f.id);
-		if (umkehr) melden(`${f.was} ist ausgetragen.`, { rueckgaengig: umkehr });
-	}
+	// Was der Knopf tut, steht beim Öffnen fest: Der Stand ändert sich schon, während der Dialog zugeht.
+	const nimmtZurueck = $derived(!!gewaehlt?.vonMir);
+	const familieTut = (f: Fund) =>
+		nimmtZurueck
+			? tun(meldungZuruecknehmen(f.id), 'Meldung zurückgenommen.')
+			: tun(gehoertUns(f.id), `Gemeldet: ${f.was}. Die Leitung meldet sich wegen der Übergabe.`);
 
 	// Leitung: eintragen und bearbeiten
 	let formOffen = $state(false);
 	let formId = $state<string | undefined>();
+	let neueId = '';
 	let form = $state({ was: '', beschreibung: '', wo: '', gefunden: heute, bild: '' });
 	let formFehler = $state('');
 	const woVorschlaege = $derived([
-		...new Set([...demo.fundstuecke.map((f) => f.wo), 'Pfarrheim', 'Gruppenstunde'])
+		...new Set([...stuecke.map((f) => f.wo), 'Pfarrheim', 'Gruppenstunde'])
 	]);
 	function eintragen() {
 		formId = undefined;
+		neueId = crypto.randomUUID();
 		form = { was: '', beschreibung: '', wo: '', gefunden: heute, bild: '' };
 		formFehler = '';
 		formOffen = true;
 	}
-	function bearbeiten(f: Fundstueck) {
+	function bearbeiten(f: Fund) {
 		detailOffen = false;
 		formId = f.id;
 		form = {
@@ -131,25 +159,20 @@
 		formFehler = form.was.trim() ? '' : 'Was wurde gefunden?';
 		return !formFehler;
 	}
-	function formSpeichern() {
-		const id = fundSpeichern(
-			{ ...form, bild: (form.bild || undefined) as FundBild | undefined },
-			formId
+	const formSpeichern = () =>
+		tun(
+			speichern(
+				{ ...form, bild: (form.bild || undefined) as FundBild | undefined },
+				{ id: formId, neueId }
+			),
+			formId ? 'Fundstück geändert.' : `${form.was.trim()} hängt jetzt im Fundbüro.`
 		);
-		if (id) melden(formId ? 'Fundstück geändert.' : `${form.was.trim()} hängt jetzt im Fundbüro.`);
-	}
 
 	// Leitung: löschen (nur für Versehen; Abgeholtes wird ausgetragen)
 	let loeschenOffen = $state(false);
 	function loeschenFragen() {
 		detailOffen = false;
 		loeschenOffen = true;
-	}
-	function loeschen() {
-		if (!detail) return;
-		const was = detail.was;
-		const umkehr = fundLoeschen(detail.id);
-		if (umkehr) melden(`${was} gelöscht.`, { rueckgaengig: umkehr });
 	}
 </script>
 
@@ -164,7 +187,7 @@
 	{#snippet info()}
 		<Erklaerung
 			begriff="fundbuero"
-			text="{wortschatz.fundbuero.erklaerung}{leitung
+			text="{wortschatz.fundbuero.erklaerung}{leitung && !geraet.echt
 				? ' Beim Austragen wird das Foto gelöscht.'
 				: ''}"
 		/>
@@ -178,18 +201,28 @@
 	{/snippet}
 </SeitenKopf>
 
-{#if demo.fundstuecke.length === 0}
+{#if !fundErreichbar() && geladen}
+	<div class="abstand">
+		<InfoBox art="fehlt" titel="Der Server antwortet gerade nicht">
+			{liste ? 'Vielleicht fehlt hier das Neueste.' : 'Darum fehlen hier die Fundstücke.'}
+			<Knopf onclick={() => void laden()}>Noch einmal versuchen</Knopf>
+		</InfoBox>
+	</div>
+{/if}
+{#if liste === null}
+	{#if !geladen}<div class="abstand"><Ladegeruest /></div>{/if}
+{:else if stuecke.length === 0}
 	<div class="abstand">
 		<Leer titel="Das Fundbüro ist leer" text="Alles ist wieder bei seinen Besitzer*innen." />
 	</div>
 {:else}
 	<Ansicht stuecke={sichtbar} {heute} {leitung} {gemeldet} onoeffnen={oeffnen} />
-	{#if demo.fundstuecke.length > FUND_PRO_SEITE}
+	{#if stuecke.length > FUND_PRO_SEITE}
 		<div class="blaettern">
 			<Blaettern
 				seite={seiteJetzt}
 				proSeite={FUND_PRO_SEITE}
-				gesamt={demo.fundstuecke.length}
+				gesamt={stuecke.length}
 				was="Fundstücke"
 				onseite={(s) => {
 					seite = s;
@@ -210,7 +243,7 @@
 			titel={f.was}
 			bestaetigenText="Abgeholt, austragen"
 			abbrechenText="Schließen"
-			onbestaetigen={() => austragen(f)}
+			absenden={() => tun(austragen(f.id), `${f.was} ist ausgetragen.`)}
 		>
 			{@render inhalt(f)}
 			<div class="werkzeug">
@@ -220,41 +253,21 @@
 				>
 			</div>
 		</Bestaetigung>
-	{:else if gemeldet(f)}
-		<Bestaetigung
-			bind:offen={detailOffen}
-			groesse="mittel"
-			titel={f.was}
-			bestaetigenText="Schließen"
-			abbrechen={false}
-			onbestaetigen={() => {}}
-		>
-			{@render inhalt(f)}
-			<div class="werkzeug">
-				<Knopf
-					variante="leise"
-					onclick={() => {
-						fundMeldungZurueckziehen(f.id);
-						melden('Meldung zurückgenommen.');
-					}}>Meldung zurücknehmen</Knopf
-				>
-			</div>
-		</Bestaetigung>
 	{:else}
 		<Bestaetigung
 			bind:offen={detailOffen}
 			groesse="mittel"
 			titel={f.was}
-			bestaetigenText="Das gehört uns!"
+			bestaetigenText={nimmtZurueck ? 'Meldung zurücknehmen' : 'Das gehört uns!'}
 			abbrechenText="Schließen"
-			onbestaetigen={() => melde(f)}
+			absenden={() => familieTut(f)}
 		>
 			{@render inhalt(f)}
 		</Bestaetigung>
 	{/if}
 {/if}
 
-{#snippet inhalt(f: Fundstueck)}
+{#snippet inhalt(f: Fund)}
 	<div class="detail">
 		<div class="detail-bild">
 			<img src={asset(fundBild(f.bild))} alt="" width="200" height="200" />
@@ -267,11 +280,27 @@
 				<dt>Liegt</dt>
 				<dd>{liegtSeit(f.gefunden, heute)}</dd>
 			</dl>
-			{#if gemeldet(f)}
+			{#if leitung && f.gemeldet}
+				<div class="hinweis">
+					{#if f.meldungen.length > 1}
+						<p>Mehrere haben sich gemeldet. Bitte klären, wem es gehört:</p>
+					{:else}
+						<p>Eine Familie hat sich gemeldet. Bitte die Übergabe vereinbaren.</p>
+					{/if}
+					{#if f.meldungen.length}
+						<ul>
+							{#each f.meldungen as m, i (i)}
+								<li><b>{m.name}</b>{m.am === null ? '' : `, ${wann.format(m.am)}`}</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+			{:else if f.vonMir}
+				<p class="hinweis">Danke! Die Leitung meldet sich wegen der Übergabe.</p>
+			{:else if f.gemeldet}
 				<p class="hinweis">
-					{leitung
-						? 'Eine Familie hat sich gemeldet. Bitte die Übergabe vereinbaren.'
-						: 'Danke! Die Leitung meldet sich wegen der Übergabe.'}
+					Eine Familie hat sich gemeldet. Gehört es dir, dann melde dich auch, und die Leitung klärt
+					es.
 				</p>
 			{:else if !leitung}
 				<p class="leise">
@@ -289,7 +318,7 @@
 	bestaetigenText={formId ? 'Speichern' : 'Eintragen'}
 	rueckmeldung="speichern"
 	pruefen={formPruefen}
-	onbestaetigen={formSpeichern}
+	absenden={formSpeichern}
 >
 	<div class="formular">
 		<Feld id="fund-was" label="Was wurde gefunden?" pflicht fehler={formFehler || undefined}>
@@ -341,7 +370,7 @@
 	bestaetigenText="Ja, löschen"
 	gefaehrlich
 	rueckmeldung="loeschen"
-	onbestaetigen={loeschen}
+	absenden={async () => (detail ? tun(loeschen(detail.id), `${detail.was} gelöscht.`) : undefined)}
 >
 	„{detail?.was}“ verschwindet ohne Eintrag im Archiv. Wurde es abgeholt, trag es lieber aus.
 </Bestaetigung>
@@ -411,6 +440,10 @@
 		border-radius: var(--radius-mittel);
 		padding: var(--abstand-2) var(--abstand-3);
 		font-size: var(--text-mittel);
+	}
+	.hinweis ul {
+		margin: var(--abstand-1) 0 0;
+		padding-left: var(--abstand-4);
 	}
 	.leise {
 		font-size: var(--text-klein);

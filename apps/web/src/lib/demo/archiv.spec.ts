@@ -11,6 +11,8 @@ import {
 	demoZuruecksetzen,
 	fundAustragen,
 	fundMelden,
+	fundMelder,
+	fundMeldungZurueckziehen,
 	infoSenden,
 	infoZurueckziehen,
 	terminAnlegen,
@@ -144,6 +146,23 @@ describe('Fundbüro', () => {
 		anmelden('eltern');
 		expect(fundArchiv().map((z) => z.stueck.id)).toEqual(['fs-1']);
 		expect(fundArchiv()[0].eigenes).toBe(true);
+	});
+
+	it('mehrere Familien können sich melden, jede nimmt nur ihre Meldung zurück', () => {
+		anmelden('eltern');
+		const [ich, andere] = [demo.kontoId!, demo.konten.find((k) => k.id !== demo.kontoId)!.id];
+		// So sah es bis 27.12. im Speicher aus: nur ein Konto, ohne Liste.
+		demo.fundGemeldet.push('fs-1');
+		demo.fundGemeldetVon['fs-1'] = andere;
+		expect(fundMelden('fs-1')).not.toBeNull();
+		expect(fundMelden('fs-1')).toBeNull();
+		expect(fundMelder('fs-1')).toEqual([andere, ich]);
+		fundMeldungZurueckziehen('fs-1');
+		expect(fundMelder('fs-1')).toEqual([andere]);
+		expect(demo.fundGemeldet).toEqual(['fs-1']);
+		// Nicht die eigene: bleibt.
+		fundMeldungZurueckziehen('fs-1');
+		expect(demo.fundGemeldet).toEqual(['fs-1']);
 	});
 });
 

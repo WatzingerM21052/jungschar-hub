@@ -1270,6 +1270,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/einrichten',
 		'/einstellungen',
 		'/entdecken',
+		'/fundbuero',
 		'/gruppenstunden',
 		'/gruppenstunden/[id]',
 		'/hilfe',
@@ -1672,6 +1673,81 @@ test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweite
 			.all()
 			.then((x) => x.results)
 	).toEqual([{ raum: 'betrieb' }]);
+});
+
+test('Echter Betrieb: Fundbüro, Familie meldet sich, nur die Leitung sieht den Namen', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-see', 'betrieb', 'Seesterne', '', 1)"
+		),
+		db.prepare(
+			"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES ('Ida', 'betrieb', 'Ida', 'Echt', 0)"
+		),
+		db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES ('Ida', 'g-see')")
+	]);
+
+	await a.goto('/fundbuero');
+	await expect(a.getByText('Das Fundbüro ist leer')).toBeVisible();
+	await a.getByRole('button', { name: 'Fundstück eintragen' }).click();
+	const dialog = a.getByRole('dialog');
+	await dialog.getByLabel('Was wurde gefunden?').fill('Haube');
+	await dialog.getByRole('button', { name: 'Eintragen' }).click();
+	await expect(a.getByRole('button', { name: /^Haube/ })).toBeVisible();
+
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await c.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await c.getByLabel('Dein Name').fill('Eva');
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await c.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await c.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+
+	// Schon jemand anderer hat sich gemeldet: Eva sieht das, aber keinen Namen.
+	await db.batch([
+		db.prepare(
+			"INSERT INTO zugaenge (id, email, raum, salz, verfahren, pruefwert, pfeffer, erstellt, name) VALUES ('karl', 'karl@example.org', 'betrieb', '', '{}', '', 1, 0, 'Karl')"
+		),
+		db.prepare(
+			"INSERT INTO fund_meldungen (fund, zugang, am) SELECT id, 'karl', 1 FROM fundstuecke"
+		)
+	]);
+	await c.goto('/fundbuero');
+	await expect(c.getByRole('button', { name: 'Fundstück eintragen' })).toHaveCount(0);
+	await c.getByRole('button', { name: /^Haube/ }).click();
+	const cd = c.getByRole('dialog');
+	await expect(cd.getByText(/^Eine Familie hat sich gemeldet/)).toBeVisible();
+	await expect(cd.getByText('Karl')).toHaveCount(0);
+	await cd.getByRole('button', { name: 'Das gehört uns!' }).click();
+	await expect(cd).toHaveCount(0);
+	await expect(c.getByRole('status')).toContainText('Die Leitung meldet sich');
+	await c.reload();
+	await c.getByRole('button', { name: /^Haube/ }).click();
+	await expect(cd.getByRole('button', { name: 'Meldung zurücknehmen' })).toBeVisible();
+
+	await a.goto('/fundbuero');
+	await a.getByRole('button', { name: /^Haube/ }).click();
+	await expect(dialog.getByText('Mehrere haben sich gemeldet')).toBeVisible();
+	await expect(dialog.getByRole('listitem')).toHaveText([/^Karl/, /^Eva/]);
+	await dialog.getByRole('button', { name: 'Abgeholt, austragen' }).click();
+	await expect(a.getByText('Das Fundbüro ist leer')).toBeVisible();
+	await a.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await a.getByRole('button', { name: /^Haube/ }).click();
+	await expect(dialog.getByRole('listitem')).toHaveCount(2);
 });
 
 test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', async ({ welt }) => {

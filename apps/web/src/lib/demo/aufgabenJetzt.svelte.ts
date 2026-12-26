@@ -8,6 +8,7 @@ import { familienInfos, familienPostBriefe, gelesenVon, istGelesen } from '../po
 import { geraet } from '../testraum/art';
 import { infoAufgaben, kindAufgaben, type Aufgabe as StartAufgabe } from '../aufgaben';
 import { formatTag, formatUhrzeit, mehrzahl } from '../format';
+import { funde } from '../fundbuero.svelte';
 import { aufgaben, tagPlus, type Aufgabe as LeitungsAufgabe } from '../leitung';
 import { erledigenSchluessel, type Erledigen } from '../minis/leitung';
 import {
@@ -217,14 +218,13 @@ export function leitungsEinzelAufgaben(heute: string): EinzelAufgabe[] {
 	 */
 	if (darfMinisFuehren(person)) for (const e of minisErledigen()) liste.push(minisAufgabe(e));
 
-	for (const id of demo.fundGemeldet) {
-		const f = demo.fundstuecke.find((x) => x.id === id);
+	for (const f of funde()?.filter((x) => x.gemeldet) ?? []) {
 		liste.push({
-			id: `fund:${id}`,
+			id: `fund:${f.id}`,
 			art: 'fund',
 			bereich: 'fundbuero',
 			titel: 'Fundstück übergeben',
-			unter: f?.was ?? 'Fundbüro',
+			unter: f.was,
 			pfad: '/fundbuero'
 		});
 	}
