@@ -181,18 +181,18 @@ export function briefAnlegen(
 	if (bezug.art === 'aktion' && !aktion) return null;
 	if (bezug.art === 'elternabend' && !demo.elternabende.some((a) => a.id === bezug.id)) return null;
 	const id = neueKennung('b');
-	demo.elternbriefe.unshift(
-		briefAusVorlage(vorlage, bezug, {
-			id,
-			heute: heute(),
-			zeit: jetzt(),
-			von: p.name,
-			vonId: p.id,
-			gruppen,
-			aktion,
-			schluessel: neuerSchluessel
-		})
-	);
+	const brief = briefAusVorlage(vorlage, bezug, {
+		id,
+		heute: heute(),
+		zeit: jetzt(),
+		von: p.name,
+		vonId: p.id,
+		gruppen,
+		aktion,
+		schluessel: neuerSchluessel
+	});
+	brief.bausteine = brief.bausteine.filter((b) => passtHier(b.art));
+	demo.elternbriefe.unshift(brief);
 	return id;
 }
 

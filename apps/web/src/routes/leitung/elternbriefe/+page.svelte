@@ -144,9 +144,10 @@
 				icon: 'trash',
 				gefahr: true,
 				aktion: () => {
+					const name = titel[b.id];
 					const stand = briefLoeschen(b.id);
 					if (stand)
-						melden(`Entwurf „${titel[b.id]}“ gelöscht.`, {
+						melden(`Entwurf „${name}“ gelöscht.`, {
 							rueckgaengig: () => void briefWiederherstellen(stand)
 						});
 				}
