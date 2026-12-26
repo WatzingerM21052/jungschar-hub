@@ -90,7 +90,9 @@ it('0016 macht je Raum den ältesten Admin zum Ursprungs-Admin und behält das P
 				)
 				.bind(id, raum);
 		const rolle = (id: string, art: string, am: number) =>
-			db.prepare('INSERT INTO rollen (zugang, art, erstellt) VALUES (?1, ?2, ?3)').bind(id, art, am);
+			db
+				.prepare('INSERT INTO rollen (zugang, art, erstellt) VALUES (?1, ?2, ?3)')
+				.bind(id, art, am);
 		await db.batch([
 			konto('spaet', 'betrieb'),
 			konto('zuerst', 'betrieb'),
@@ -100,8 +102,12 @@ it('0016 macht je Raum den ältesten Admin zum Ursprungs-Admin und behält das P
 			rolle('zuerst', 'admin', 10),
 			rolle('verantwortlich', 'verantwortlich', 1),
 			rolle('test', 'admin', 5),
-			db.prepare("INSERT INTO konto_protokoll VALUES ('x', 'betrieb', 'spaet', 'zuerst', 'admin-gegeben', 7)"),
-			db.prepare("INSERT INTO passwort_links VALUES ('zuerst', 'w1', 'spaet', 99), ('spaet', 'w2', 'zuerst', 99)")
+			db.prepare(
+				"INSERT INTO konto_protokoll VALUES ('x', 'betrieb', 'spaet', 'zuerst', 'admin-gegeben', 7)"
+			),
+			db.prepare(
+				"INSERT INTO passwort_links VALUES ('zuerst', 'w1', 'spaet', 99), ('spaet', 'w2', 'zuerst', 99)"
+			)
 		]);
 		await tabellenAnlegen(db, (d) => d >= '0016');
 		const alle = async (sql: string) => (await db.prepare(sql).all()).results;

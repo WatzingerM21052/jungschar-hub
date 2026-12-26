@@ -51,6 +51,7 @@ const FUER_VERWALTUNG: ReadonlySet<string> = new Set([
 	'/leitung/elternbriefe',
 	'/leitung/elternbriefe/[id]',
 	'/leitung/werkzeuge',
+	'/leitung/verwaltung',
 	'/leitung/rezepte',
 	'/leitung/rezepte/[id]',
 	'/leitung/rezepte/sammlungen',
@@ -68,20 +69,20 @@ const NUR_TEST: ReadonlySet<string> = new Set([
 /** Was am Server schon eine eigene Seite hat, führt dorthin. */
 export const UMWEG = {
 	'/konto/gruppen': '/leitung/gruppe',
-	'/leitung/verwaltung': '/konto/einladen',
 	'/mehr/kinder': '/konto/kinder'
 } as const;
 export const hatUmweg = (seite: string | null): seite is keyof typeof UMWEG =>
 	seite !== null && Object.hasOwn(UMWEG, seite);
 
-/** Was auf der Seite eines Umwegs wirklich zu finden ist (Menü und Übersichten). */
-const UMWEG_HINWEIS: Record<keyof typeof UMWEG, string> = {
+/** Was dort wirklich zu finden ist, wenn es vom Text der Testversion abweicht (Menü und Übersichten). */
+const EIGENER_HINWEIS: Readonly<Record<string, string>> = {
 	'/konto/gruppen': 'Gruppen, Kinder, Notfallkarten',
-	'/leitung/verwaltung': 'Einladen, Rollen, Anfragen',
-	'/mehr/kinder': 'Daten und Notfallkarte'
+	'/mehr/kinder': 'Daten und Notfallkarte',
+	// Einen Papierkorb gibt es am Server noch nicht.
+	'/leitung/verwaltung': 'Gruppen, Leitung und Anfragen'
 };
 export const hinweisFuer = (pfad: string): string | undefined =>
-	hatUmweg(pfad) ? UMWEG_HINWEIS[pfad] : undefined;
+	Object.hasOwn(EIGENER_HINWEIS, pfad) ? EIGENER_HINWEIS[pfad] : undefined;
 
 /** Speichert der Server alles, was man auf dieser Seite ändern kann? `null` ist die Fehlerseite. */
 export const seiteFertig = (routeId: string | null, verwaltet: boolean): boolean =>

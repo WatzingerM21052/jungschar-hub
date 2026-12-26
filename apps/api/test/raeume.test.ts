@@ -74,12 +74,7 @@ async function konto(raum: string, name: string, rolle: string | null) {
 	if (rolle)
 		await db
 			.prepare('INSERT INTO rollen (zugang, art, erstellt, ursprung) VALUES (?1, ?2, ?3, ?4)')
-			.bind(
-				id,
-				rolle === 'ursprung' ? 'admin' : rolle,
-				Date.now(),
-				rolle === 'ursprung' ? 1 : 0
-			)
+			.bind(id, rolle === 'ursprung' ? 'admin' : rolle, Date.now(), rolle === 'ursprung' ? 1 : 0)
 			.run();
 	const ruf = geraet();
 	expect((await ruf('/api/konto/einloggen', { email, schluessel: b64(1) })).status).toBe(200);
@@ -381,7 +376,9 @@ describe('Ursprungs-Admin', () => {
 					(await a.ruf(`/api/leitung/${pfad}`, { ...d, schluessel })).status,
 					pfad
 				).toBeGreaterThanOrEqual(400);
-		expect((await a.ruf('/api/leitung/admin', { id: v.id, an: true, schluessel })).status).toBe(403);
+		expect((await a.ruf('/api/leitung/admin', { id: v.id, an: true, schluessel })).status).toBe(
+			403
+		);
 		expect((await abgeben(a)).status).toBe(403);
 		// Auch ein zweiter Ursprungs-Admin nimmt dem ersten nichts.
 		for (const [pfad, d] of wege(chef.id))
@@ -396,10 +393,12 @@ describe('Ursprungs-Admin', () => {
 	it('nimmt einem Admin die Rechte: Er bleibt verantwortlich, offene Links gelten nicht mehr', async () => {
 		const chef = await konto('betrieb', 'chef', 'ursprung');
 		const a = await konto('betrieb', 'anna', 'admin');
-		expect((await chef.ruf('/api/leitung/passwort-link', { id: a.id, schluessel })).status).toBe(200);
-		expect(
-			(await chef.ruf('/api/leitung/admin', { id: a.id, an: false, schluessel })).status
-		).toBe(200);
+		expect((await chef.ruf('/api/leitung/passwort-link', { id: a.id, schluessel })).status).toBe(
+			200
+		);
+		expect((await chef.ruf('/api/leitung/admin', { id: a.id, an: false, schluessel })).status).toBe(
+			200
+		);
 		expect(await arten(a.id)).toEqual(['verantwortlich']);
 		expect(await db.prepare('SELECT count(*) AS n FROM passwort_links').first('n')).toBe(0);
 	});

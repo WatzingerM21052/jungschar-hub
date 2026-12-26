@@ -56,7 +56,8 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 		expect(wegFuer('/leitung/gruppe#aufnehmen', true)).toBe('/konto/einladen');
 		expect(wegFuer('/leitung/gruppe#abzeichen', true)).toBe('/leitung/gruppe#abzeichen');
 		expect(wegFuer('/konto/gruppen', true)).toBe('/leitung/gruppe');
-		expect(wegFuer('/leitung/verwaltung', true)).toBe('/konto/einladen');
+		expect(wegFuer('/leitung/verwaltung#anfragen', true)).toBe('/leitung/verwaltung#anfragen');
+		expect(wegFuer('/leitung/verwaltung', false)).toBeNull();
 		expect(wegFuer('/mehr/kinder', false)).toBe('/konto/kinder');
 		expect(wegFuer('/kalender?neu', true)).toBe('/kalender?neu');
 		expect(wegFuer('/galerie', true)).toBe('/galerie');

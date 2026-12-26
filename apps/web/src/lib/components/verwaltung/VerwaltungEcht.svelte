@@ -1,0 +1,140 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import Icon from '#lib/components/Icon.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
+	import Leer from '#lib/components/Leer.svelte';
+	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import Umschalter from '#lib/components/Umschalter.svelte';
+	import { gruppenBestand } from '#lib/echt/gruppenBestand.svelte.ts';
+	import { randVerlauf } from '#lib/randVerlauf.ts';
+	import { ANFRAGE_TAGE } from '#lib/testraum/anfragen.ts';
+	import { uebersichtHolen, type Uebersicht } from '#lib/testraum/einladungen.ts';
+	import { fehlerText } from '#lib/testraum/konto.ts';
+	import AnfragenAmServer from './AnfragenAmServer.svelte';
+	import GruppenAmServer from './GruppenAmServer.svelte';
+	import KontenAmServer from './KontenAmServer.svelte';
+
+	/*
+	 * „Verwaltung“ für echte Konten (Entscheidung 0021): derselbe Aufbau wie in der
+	 * Testversion, Gruppen, Leitung und Anfragen kommen vom Server. „Konten“ mit
+	 * den Familien sieht nur der Admin. Papierkorb und Protokoll folgen.
+	 */
+	type Teil = 'gruppen' | 'leitung' | 'anfragen' | 'konten';
+	const TEILE: Teil[] = ['gruppen', 'leitung', 'anfragen', 'konten'];
+	const ausHash = page.url.hash.slice(1) as Teil;
+	let gewaehlt = $state<Teil>(TEILE.includes(ausHash) ? ausHash : 'gruppen');
+
+	const b = gruppenBestand();
+	let daten = $state.raw<Uebersicht>();
+	let absage = $state('');
+	async function laden() {
+		const [e] = await Promise.all([uebersichtHolen(), b.laden()]);
+		if (e.art === 'ok') daten = e.daten;
+		absage = e.art === 'ok' ? b.absage : fehlerText(e);
+	}
+	onMount(laden);
+
+	const teil = $derived(gewaehlt === 'konten' && !daten?.admin ? 'gruppen' : gewaehlt);
+	const kinder = $derived(b.daten?.kinder.filter((k) => k.leitung && k.status === 'aktiv') ?? []);
+	let gruppen = $state<GruppenAmServer>();
+</script>
+
+<svelte:head><title>Verwaltung · Leitungsraum · Jungschar-Hub</title></svelte:head>
+
+<SeitenKopf titel="Verwaltung" untertitel="Gruppen, Leitung und Anfragen für die ganze Jungschar.">
+	{#snippet aktionen()}
+		{#if daten?.verwaltet && b.daten}
+			{#if teil === 'gruppen'}
+				<Knopf variante="haupt" onclick={() => gruppen?.neuOeffnen()}
+					><Icon name="plus" groesse={18} /> Gruppe anlegen</Knopf
+				>
+			{:else if teil === 'leitung' && daten.admin}
+				<Knopf
+					variante="haupt"
+					onclick={() => void goto(resolve('/konto/einladen?rolle=gl' as '/konto/einladen'))}
+					><Icon name="plus" groesse={18} /> Person hinzufügen</Knopf
+				>
+			{:else if teil !== 'leitung'}
+				<Knopf variante="haupt" onclick={() => void goto(resolve('/konto/einladen'))}
+					><Icon name="plus" groesse={18} /> Einladen</Knopf
+				>
+			{/if}
+		{/if}
+	{/snippet}
+</SeitenKopf>
+
+{#if absage}
+	<Leer titel="Gerade nicht erreichbar" text={absage}>
+		{#snippet aktion()}
+			<Knopf onclick={() => void laden()}>Noch einmal versuchen</Knopf>
+		{/snippet}
+	</Leer>
+{:else if !daten || !b.daten}
+	<Ladegeruest karten={2} />
+{:else if !daten.verwaltet}
+	<Leer
+		bild="wegweiser"
+		titel="Kein Zugriff"
+		text="Diesen Bereich sehen nur Jungschar-Verantwortliche und Admin."
+	/>
+{:else}
+	<div {@attach randVerlauf} class="werkzeug">
+		<Umschalter
+			bezeichnung="Teil der Verwaltung"
+			optionen={[
+				{ id: 'gruppen', label: 'Gruppen' },
+				{ id: 'leitung', label: 'Leitung' },
+				{ id: 'anfragen', label: `Anfragen (${daten.anfragen.length})` },
+				...(daten.admin ? [{ id: 'konten' as const, label: 'Konten' }] : [])
+			]}
+			bind:wert={() => teil, (w) => (gewaehlt = w)}
+		/>
+	</div>
+
+	{#if teil === 'gruppen'}
+		<GruppenAmServer bind:this={gruppen} bestand={b.daten} konten={daten.konten} {laden} />
+	{:else if teil === 'leitung'}
+		<KontenAmServer {daten} {laden} nurLeitung />
+	{:else if teil === 'anfragen'}
+		{#if daten.anfragen.length}
+			<section class="karte" aria-label="Anfragen">
+				<p>Ohne Antwort werden sie nach {ANFRAGE_TAGE} Tagen gelöscht.</p>
+				<AnfragenAmServer {daten} {kinder} {laden} />
+			</section>
+		{:else}
+			<Leer
+				titel="Keine offenen Anfragen"
+				text="Wer einen Gruppen-Code verwendet, erscheint hier."
+			/>
+		{/if}
+	{:else}
+		<KontenAmServer {daten} {laden} />
+	{/if}
+{/if}
+
+<style>
+	.werkzeug {
+		padding-bottom: var(--abstand-4);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.karte {
+		display: grid;
+		gap: var(--abstand-2);
+		max-width: 760px;
+		padding: var(--abstand-4) var(--abstand-5);
+		border-radius: var(--radius-gross);
+		background: var(--papier);
+		color: var(--papier-text);
+		box-shadow: 0 0 0 1px var(--farbe-linie);
+	}
+	.karte p {
+		margin: 0;
+		color: var(--text-leise);
+		font-size: var(--text-mittel);
+	}
+</style>
