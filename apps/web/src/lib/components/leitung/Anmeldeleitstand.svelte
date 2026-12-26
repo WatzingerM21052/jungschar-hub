@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { platzStand, platzText } from '#lib/demo/daten.ts';
+	import { platzStand, belegungText } from '#lib/demo/daten.ts';
 	import { schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import AnmeldeListe from '#lib/components/aktionen/AnmeldeListe.svelte';
@@ -367,7 +367,7 @@
 				<span
 					class="balken kopf-balken"
 					role="img"
-					aria-label={platzText({ ...aktion, angemeldet: angemeldetZahl(aktion) })}
+					aria-label={belegungText({ ...aktion, angemeldet: angemeldetZahl(aktion) })}
 					><i style="width: {Math.min(100, (angemeldetZahl(aktion) / aktion.plaetze) * 100)}%"
 					></i></span
 				>

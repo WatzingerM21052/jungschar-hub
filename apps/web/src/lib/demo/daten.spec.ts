@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { belegung, platzText } from './daten';
+import { belegung, belegungText } from './daten';
 
 describe('belegung', () => {
 	it('rechnet den Anteil in Prozent', () => {
@@ -15,10 +15,10 @@ describe('belegung', () => {
 	});
 });
 
-describe('platzText', () => {
+describe('belegungText', () => {
 	it('zählt die Warteliste extra', () => {
-		expect(platzText({ plaetze: 40, angemeldet: 24 })).toBe('24 von 40 Plätzen vergeben');
-		expect(platzText({ plaetze: 40, angemeldet: 43 })).toBe(
+		expect(belegungText({ plaetze: 40, angemeldet: 24 })).toBe('24 von 40 Plätzen vergeben');
+		expect(belegungText({ plaetze: 40, angemeldet: 43 })).toBe(
 			'40 von 40 Plätzen vergeben · 3 auf der Warteliste'
 		);
 	});

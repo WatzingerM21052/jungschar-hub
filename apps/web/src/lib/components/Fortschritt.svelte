@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { belegung, platzStand, platzText } from '#lib/demo/daten.ts';
+	import { belegung, platzStand, belegungText } from '#lib/demo/daten.ts';
 
 	let { angemeldet, plaetze }: { angemeldet: number; plaetze: number } = $props();
 	const prozent = $derived(belegung({ angemeldet, plaetze }));
@@ -16,7 +16,7 @@
 	>
 		<div class="fuellung" style="width: {prozent}%"></div>
 	</div>
-	<span class="text">{platzText({ angemeldet, plaetze })}</span>
+	<span class="text">{belegungText({ angemeldet, plaetze })}</span>
 </div>
 
 <style>

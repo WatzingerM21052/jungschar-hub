@@ -34,7 +34,7 @@ export function platzStand(aktion: Pick<Aktion, 'plaetze' | 'angemeldet'>): {
 }
 
 /** „24 von 40 Plätzen vergeben“, dahinter bei Bedarf „ · 3 auf der Warteliste“. */
-export function platzText(aktion: Pick<Aktion, 'plaetze' | 'angemeldet'>): string {
+export function belegungText(aktion: Pick<Aktion, 'plaetze' | 'angemeldet'>): string {
 	const { fix, warteliste } = platzStand(aktion);
 	const basis = `${fix} von ${aktion.plaetze} Plätzen vergeben`;
 	return warteliste > 0 ? `${basis} · ${warteliste} auf der Warteliste` : basis;
