@@ -1316,13 +1316,7 @@ test('Echter Betrieb: Aktion anlegen, ändern und löschen, der Kalender geht mi
 	await menue('Probe-Seetag', 'Aktion löschen');
 	await dialog.getByRole('button', { name: 'Ja, löschen' }).click();
 	await expect(page.getByText('Gerade keine Aktionen')).toBeVisible();
-	const uebrig = () =>
-		welt.db
-			.prepare(
-				"SELECT count(*) AS n FROM saetze WHERE geloescht = 0 AND json LIKE '%Probe-Seetag%'"
-			)
-			.first<number>('n');
-	await expect.poll(uebrig).toBe(0);
+	await expect.poll(() => zahl(welt.db, 'Probe-Seetag')).toBe(0);
 	await page.reload();
 	await expect(page.getByText('Gerade keine Aktionen')).toBeVisible({ timeout: 20_000 });
 });
