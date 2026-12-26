@@ -7,15 +7,15 @@
 	import { resolve } from '$app/paths';
 	import { tick, untrack } from 'svelte';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
-	import Erklaerung from '#lib/components/Erklaerung.svelte';
+	import KuecheServer from '#lib/components/kueche/KuecheServer.svelte';
+	import KuechenNamen from '#lib/components/kueche/KuechenNamen.svelte';
+	import KuechenZettel from '#lib/components/kueche/KuechenZettel.svelte';
 	import GesperrtKnopf from '#lib/components/GesperrtKnopf.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PersonenDetails from '#lib/components/leitung/PersonenDetails.svelte';
-	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
-	import { allergene } from '#lib/allergene.ts';
 	import { statusText, type AnmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
@@ -32,7 +32,7 @@
 	} from '#lib/demo/aktionAnmeldungen.svelte.ts';
 	import { kuecheNamenAnsehen } from '#lib/demo/zustand.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import { allergenUebersicht, ernaehrungUebersicht, ohneAllergene } from '#lib/kueche.ts';
+	import { kuechenZahlen } from '#lib/kueche.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
 	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
 
@@ -93,49 +93,22 @@
 	const liste = $derived(anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []));
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
 	const namen = $derived(anzeigeNamen(liste));
-	// Namen in der Küchenübersicht ebenso eindeutig wie in der Liste.
-	const allergieZeilen = $derived(
-		allergenUebersicht(liste.map((k) => ({ ...k, vorname: namen.get(k.id) ?? k.vorname })))
+	const kueche = $derived(kuechenZahlen(liste));
+	/** Namen ebenso eindeutig wie in der Liste, ohne Warteliste. */
+	const kuechenKinder = $derived(
+		liste
+			.filter((k) => k.status === 'angemeldet')
+			.map((k) => ({ ...k, name: namen.get(k.id) ?? k.vorname }))
 	);
-	const ernaehrung = $derived(ernaehrungUebersicht(liste));
-	const ohne = $derived(ohneAllergene(liste));
-
-	// Namen zu den Allergien nur auf Nachfrage, der Blick wird protokolliert.
-	/*
-	 * Namen für die Küche (User 5.12.): nicht mehr als Spalte in der Tabelle,
-	 * sondern in einem Dialog mit Suche, Allergen-Filter und Blättern, damit
-	 * es auch bei 100 Kindern übersichtlich bleibt. Das Öffnen wird wie
-	 * bisher festgehalten.
-	 */
+	/** Namen nur auf Nachfrage, der Blick wird protokolliert. */
 	let namenDialog = $state(false);
 	let druckenOffen = $state(false);
-	let namenSuche = $state('');
-	let namenAllergen = $state('');
-	let namenSeite = $state(0);
-	const NAMEN_JE_SEITE = 60;
 	function namenZeigen() {
 		kuecheNamenAnsehen(aktionId);
-		namenSuche = '';
-		namenAllergen = '';
-		namenSeite = 0;
 		namenDialog = true;
 	}
-	const namenPaare = $derived(
-		allergieZeilen
-			.filter((z) => !namenAllergen || z.id === namenAllergen)
-			.flatMap((z) => z.kinder.map((n) => ({ z, n })))
-			.filter(({ n }) => klein(n).includes(klein(namenSuche)))
-	);
-	const namenGruppen = $derived.by(() => {
-		const seite = namenPaare.slice(namenSeite * NAMEN_JE_SEITE, (namenSeite + 1) * NAMEN_JE_SEITE);
-		const gruppen: { z: (typeof allergieZeilen)[number]; namen: string[] }[] = [];
-		for (const { z, n } of seite) {
-			const g = gruppen.at(-1);
-			if (g && g.z.id === z.id) g.namen.push(n);
-			else gruppen.push({ z, namen: [n] });
-		}
-		return gruppen;
-	});
+	/** Echte Konten: Nach einer Abmeldung stimmen die Zahlen der Küche nicht mehr. */
+	let kuecheStand = $state(0);
 
 	const gruppenMarke = (gruppe: string) => (gruppe === 'Minis' ? 'Minis' : `Gruppe ${gruppe}`);
 
@@ -388,21 +361,33 @@
 			</div>
 		</section>
 
-		{#if geraet.echt}
-			<!-- Nur die Liste vom Server: Küche und Druck rechnen noch mit erfundenen Angaben. -->
-			{#key aktionId}<AnmeldeListe {aktion} />{/key}
-		{:else if form === 'leitstand'}<div class="reiter">
+		{#if form === 'leitstand'}<div class="reiter">
 				<Umschalter
 					bezeichnung="Ansicht"
 					optionen={[
-						{ id: 'liste', label: `Anmeldeliste · ${liste.length}` },
+						{
+							id: 'liste',
+							label: `Anmeldeliste · ${geraet.echt ? angemeldetZahl(aktion) : liste.length}`
+						},
 						{ id: 'kueche', label: 'Küche' }
 					]}
 					bind:wert={reiter}
 				/>
 			</div>{/if}
 
-		{#if !geraet.echt}<div class="spalten">
+		{#if geraet.echt}
+			{#key aktionId}<div class="spalten">
+					{#if form !== 'leitstand' || reiter === 'liste'}<AnmeldeListe
+							{aktion}
+							druckbar
+							ongeaendert={() => kuecheStand++}
+						/>{/if}
+					{#if form !== 'leitstand' || reiter === 'kueche'}{#key kuecheStand}<KuecheServer
+								{aktion}
+								{form}
+							/>{/key}{/if}
+				</div>{/key}
+		{:else}<div class="spalten">
 				{#if form !== 'leitstand' || reiter === 'liste'}
 					<section class="feld-karte" aria-labelledby="liste-titel">
 						<h2 class="abschnitt" id="liste-titel">Anmeldeliste ({liste.length})</h2>
@@ -522,156 +507,18 @@
 					</section>
 				{/if}
 				{#if form !== 'leitstand' || reiter === 'kueche'}
-					<section class="feld-karte kueche" aria-labelledby="kueche-titel">
-						{#if form === 'tagesblatt'}<span class="klebe" aria-hidden="true"></span>{/if}
-						<h2 class="abschnitt" id="kueche-titel">
-							{form === 'leitstand'
-								? 'Küchenübersicht'
-								: form === 'buehne'
-									? 'Küchenzettel'
-									: `Für ${liste.length} ${liste.length === 1 ? 'Kind' : 'Kinder'} kochen`}
-						</h2>
-						<h3>Ernährung</h3>
-						<ul class="kacheln">
-							<li><strong>{ernaehrung.alles}</strong>isst alles</li>
-							<li class="gruen"><strong>{ernaehrung.vegetarisch}</strong>vegetarisch</li>
-							<li class="gruen"><strong>{ernaehrung.vegan}</strong>vegan</li>
-						</ul>
-
-						<div class="titelzeile">
-							<h3>Allergien und Unverträglichkeiten</h3>
-							<!-- Design-Runde B2 (L-35): statt Infokasten am Ende, ohne „LMIV“. -->
-							<Erklaerung begriff="allergenCodes" label="Allergen-Codes">
-								<dl class="codes">
-									{#each allergene as a (a.id)}
-										<div>
-											<dt>{a.id}</dt>
-											<dd>{a.name}</dd>
-										</div>
-									{/each}
-								</dl>
-							</Erklaerung>
-						</div>
-						{#if allergieZeilen.length === 0}
-							<p class="leise">Keine Allergien angegeben.</p>
-						{:else if form === 'buehne'}
-							<ul class="allergen-kacheln">
-								{#each allergieZeilen as z (z.id)}
-									<li>
-										<span class="code">{z.id}</span><span>{z.name}</span><strong>{z.anzahl}</strong>
-									</li>
-								{/each}
-							</ul>
-						{:else if form === 'tagesblatt'}
-							<p class="achtung">
-								<strong class="etikett">Achtung bei</strong>
-								{#each allergieZeilen as z, i (z.id)}{i ? ' · ' : ''}{z.name}
-									<b>{z.anzahl}</b>{/each}
-							</p>
-						{:else}
-							<table>
-								<caption class="unsichtbar">Allergene mit Anzahl der Kinder</caption>
-								<thead>
-									<tr>
-										<th scope="col">Allergen</th>
-										<th scope="col" class="zahl">Kinder</th>
-									</tr>
-								</thead>
-								<tbody>
-									{#each allergieZeilen as z (z.id)}
-										<tr>
-											<td><span class="code">{z.id}</span> {z.name}</td>
-											<td class="zahl">{z.anzahl}</td>
-										</tr>
-									{/each}
-								</tbody>
-							</table>
-						{/if}
-						<p class="leise">{ohne} Kinder ohne Allergien.</p>
-
-						{#if allergieZeilen.length > 0}
-							<div class="fuss">
-								<button type="button" class="zweit" aria-haspopup="dialog" onclick={namenZeigen}
-									><Icon name="lock" groesse={16} />Namen für die Küche zeigen</button
-								>
-								<p class="leise klein">
-									Nur bei Bedarf, z. B. beim Ausgeben des Essens. Wird festgehalten.
-								</p>
-							</div>
-						{/if}
-					</section>
+					<KuechenZettel zahlen={kueche} {form} onnamen={namenZeigen} />
 				{/if}
 			</div>{/if}
 	</div>
 </div>
 
-<Bestaetigung
-	bind:offen={namenDialog}
-	groesse="mittel"
-	titel="Namen für die Küche"
-	erklaerung="{aktion.titel} · Nur bei Bedarf. Das Ansehen wird festgehalten."
-	bestaetigenText="Fertig"
-	abbrechen={false}
-	onbestaetigen={() => {}}
->
-	<div class="namen-dialog">
-		<div class="filter">
-			<div class="suche liste-suche">
-				<label class="unsichtbar" for="k-namen-suche">Namen durchsuchen</label>
-				<Icon name="search" groesse={18} />
-				<input
-					id="k-namen-suche"
-					type="search"
-					placeholder="Name suchen"
-					autocomplete="off"
-					bind:value={namenSuche}
-					oninput={() => (namenSeite = 0)}
-				/>
-			</div>
-			<div class="gruppe-wahl">
-				<Klappwahl
-					aria-label="Allergen"
-					wert={namenAllergen}
-					an={namenAllergen !== ''}
-					optionen={[
-						{ wert: '', text: 'Alle Allergene' },
-						...allergieZeilen.map((z) => ({ wert: z.id, text: `${z.id} · ${z.name}` }))
-					]}
-					onwahl={(w) => {
-						namenAllergen = w;
-						namenSeite = 0;
-					}}
-				/>
-			</div>
-		</div>
-		{#if namenGruppen.length === 0}
-			<p class="leise keine">Niemand passt.</p>
-		{:else}
-			<ul class="namen-gruppen">
-				{#each namenGruppen as g (g.z.id)}
-					<li>
-						<h3>
-							<span class="code">{g.z.id}</span>
-							{g.z.name} <span class="leise">· {g.z.anzahl}</span>
-						</h3>
-						<p class="namen-liste">{g.namen.join(', ')}</p>
-					</li>
-				{/each}
-			</ul>
-			{#if namenPaare.length > NAMEN_JE_SEITE}
-				<Blaettern
-					seite={namenSeite}
-					proSeite={NAMEN_JE_SEITE}
-					gesamt={namenPaare.length}
-					was="Namen"
-					onseite={(n) => (namenSeite = n)}
-				/>
-			{/if}
-		{/if}
-	</div>
-</Bestaetigung>
-
-{#if !geraet.echt}<PersonenDetails
+{#if !geraet.echt}<KuechenNamen
+		bind:offen={namenDialog}
+		aktion={aktion.titel}
+		kinder={kuechenKinder}
+	/>
+	<PersonenDetails
 		{person}
 		aktion={aktion.titel}
 		ernaehrung={ernaehrungDerPerson}
@@ -683,9 +530,12 @@
 	<DruckDialog bind:offen={druckenOffen} />
 	<ListeDruck
 		{aktion}
-		{liste}
-		{namen}
-		gruppe={gruppenMarke}
+		liste={liste.map((k) => ({
+			id: k.id,
+			name: namen.get(k.id) ?? k.vorname,
+			gruppe: gruppenMarke(k.gruppe),
+			wartet: k.status === 'warteliste'
+		}))}
 		bunt={druckWahl.farbe === 'bunt'}
 	/>{/if}
 
@@ -1055,10 +905,6 @@
 		font-weight: 400;
 		font-size: var(--text-h2);
 	}
-	h3 {
-		margin: var(--abstand-1) 0 0;
-		font-size: var(--text-h3);
-	}
 	.leise {
 		margin: 0;
 		color: var(--text-leise);
@@ -1077,42 +923,6 @@
 		gap: var(--abstand-2) var(--abstand-3);
 		padding-top: var(--abstand-3);
 		border-top: 1px solid var(--farbe-linie);
-	}
-	/* Küche: große Zahlen wie ein Küchenzettel, grün für fleischlos. */
-	.kacheln {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: var(--abstand-2);
-	}
-	.kacheln li {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 2px;
-		padding: var(--abstand-3) var(--abstand-2);
-		border-radius: var(--radius-mittel);
-		background: var(--hintergrund);
-		color: var(--text-leise);
-		font-size: var(--text-klein);
-		font-weight: 700;
-		text-align: center;
-	}
-	.kacheln strong {
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: 2.2rem; /* Kennzahl, keine Überschrift */
-		line-height: 1;
-		color: var(--text);
-	}
-	.kacheln .gruen {
-		background: var(--erfolg-flaeche);
-		color: var(--erfolg);
-	}
-	.kacheln .gruen strong {
-		color: var(--erfolg);
 	}
 	.liste {
 		list-style: none;
@@ -1172,44 +982,6 @@
 		background: var(--hintergrund);
 		color: var(--text-leise);
 	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: var(--text-lesen);
-	}
-	th {
-		text-align: left;
-		font-size: var(--text-etikett);
-		color: var(--text-leise);
-		padding: 0 0 var(--abstand-1);
-	}
-	td {
-		padding: var(--abstand-2) 0;
-		border-top: 1px solid var(--farbe-linie);
-		vertical-align: top;
-	}
-	td + td,
-	th + th {
-		padding-left: var(--abstand-3);
-	}
-	.zahl {
-		text-align: right;
-		font-variant-numeric: tabular-nums;
-		font-weight: 700;
-	}
-	.code {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 22px;
-		height: 22px;
-		border-radius: var(--radius-klein);
-		background: var(--zweit-flaeche);
-		color: var(--zweit-text);
-		font-size: var(--text-etikett);
-		font-weight: 700;
-		margin-right: var(--abstand-1);
-	}
 	.unsichtbar {
 		position: absolute;
 		width: 1px;
@@ -1232,55 +1004,6 @@
 	.alle {
 		display: block;
 		margin-bottom: var(--abstand-3);
-	}
-	.titelzeile {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0 var(--abstand-2);
-	}
-	.codes {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--abstand-1) var(--abstand-3);
-		margin: 0;
-	}
-	.codes div {
-		display: flex;
-		gap: var(--abstand-2);
-	}
-	.codes dt {
-		min-width: 1.2em;
-		font-weight: 700;
-		color: var(--text);
-	}
-	.codes dd {
-		margin: 0;
-	}
-	.namen-dialog {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-3);
-	}
-	.namen-gruppen {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-3);
-	}
-	.namen-gruppen h3 {
-		margin: 0;
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-1);
-		font-size: var(--text-klein);
-	}
-	.namen-liste {
-		margin: var(--abstand-1) 0 0;
-		line-height: 1.6;
 	}
 	.zweit {
 		display: inline-flex;
@@ -1394,44 +1117,6 @@
 		justify-self: start;
 		color: #fff;
 	}
-	.form-buehne .kueche {
-		background: #fffdf8;
-		border-color: #e3d6bd;
-	}
-	.form-buehne .kacheln li {
-		padding-block: var(--abstand-3);
-	}
-	.form-buehne .kacheln strong {
-		font-size: 2.1rem;
-	}
-	.allergen-kacheln {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-		gap: var(--abstand-2);
-	}
-	.allergen-kacheln li {
-		display: grid;
-		grid-template-columns: 28px minmax(0, 1fr) auto;
-		align-items: center;
-		gap: var(--abstand-2);
-		padding: var(--abstand-2) var(--abstand-3);
-		border: 1px solid #efe6d3;
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche);
-		font-size: var(--text-mittel);
-	}
-	.allergen-kacheln .code {
-		width: 26px;
-		height: 26px;
-		display: grid;
-		place-items: center;
-		border-radius: 8px;
-		background: #f1e7d2;
-		color: #6e5226;
-	}
 	@media (max-width: 759px) {
 		.form-buehne .kopf {
 			grid-template-columns: minmax(0, 1fr);
@@ -1444,8 +1129,8 @@
 
 	/* C: ruhig wie ein ausgedrucktes Blatt. */
 	.form-tagesblatt .kopf {
-		background: #fffdf8;
-		border-color: #e3d6bd;
+		background: var(--papier);
+		border-color: var(--papier-rand);
 		border-radius: 6px;
 	}
 	.form-tagesblatt .banner {
@@ -1482,38 +1167,10 @@
 		gap: var(--abstand-2);
 	}
 	.form-tagesblatt .feld-karte {
-		background: #fffdf8;
-		border-color: #e3d6bd;
+		background: var(--papier);
+		border-color: var(--papier-rand);
 		border-radius: 6px;
 		box-shadow: 0 18px 40px rgba(21, 40, 42, 0.1);
-	}
-	.form-tagesblatt .kueche {
-		position: relative;
-		rotate: 0.6deg;
-	}
-	.form-tagesblatt .kacheln {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0;
-	}
-	.form-tagesblatt .kacheln li {
-		flex-direction: row;
-		align-items: baseline;
-		justify-content: flex-start;
-		gap: var(--abstand-3);
-		padding: var(--abstand-2) 0;
-		border-radius: 0;
-		background: none;
-		border-bottom: 1px solid #efe6d3;
-	}
-	.klebe {
-		position: absolute;
-		top: -12px;
-		left: 50%;
-		width: 110px;
-		height: 24px;
-		margin-left: -55px;
-		background: rgba(161, 125, 73, 0.28);
-		rotate: -2deg;
 	}
 	.kopfzeile,
 	.form-tagesblatt .zeile {
@@ -1531,7 +1188,7 @@
 		color: var(--text-leise);
 	}
 	.form-tagesblatt .liste li {
-		border-top: 1px dotted #e3d6bd;
+		border-top: 1px dotted var(--papier-rand);
 	}
 	.form-tagesblatt .zeile .platz {
 		display: none;
@@ -1553,15 +1210,6 @@
 	.platz-text.warteliste {
 		color: var(--warnung);
 	}
-	.achtung {
-		margin: 0;
-		font-size: var(--text-lesen);
-		line-height: 1.7;
-	}
-	.achtung .etikett {
-		display: block;
-		color: var(--zweit-text);
-	}
 	@media (max-width: 599px) {
 		.kopfzeile,
 		.form-tagesblatt .zeile {
@@ -1569,9 +1217,6 @@
 		}
 		.form-tagesblatt .kopf-zahlen {
 			grid-template-columns: minmax(0, 1fr);
-		}
-		.form-tagesblatt .kueche {
-			rotate: none;
 		}
 		.kopfzeile {
 			display: none;

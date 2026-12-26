@@ -1,24 +1,24 @@
-import { FAMILIE, LEITET, tagVor, wer } from './kindrechte';
+import { FAMILIE, IST_LEITUNG, LEITET, tagVor, wer } from './kindrechte';
 import { daten, eingeloggt, protokoll, ungueltig, weg, type C } from './mitKonto';
 
 /*
  * Aktionen für Familien und Leitung, samt Anmeldungen (Entscheidung 0016).
  * Gepflegt werden Aktionen über `/api/inhalte`. Hier kann man sie nur lesen
  * und Kinder an- und abmelden. Familien erfahren, wie viele dabei sind, aber
- * nie wer. Gesundheitsdaten gibt es hier nicht.
+ * nie wer. Allergien und Ernährung stehen nur in der Küchenübersicht (`kueche.ts`).
  */
 const HOECHSTENS_AKTIONEN = 500;
 const ID_MAX = 300;
 
 /** `s` ist die Aktion. ?1 ist der Raum. */
-const AKTION = `s.raum = ?1 AND s.sammlung = 'aktionen' AND s.geloescht = 0`;
+export const AKTION = `s.raum = ?1 AND s.sammlung = 'aktionen' AND s.geloescht = 0`;
 /** Anmeldungen einer Aktion, die zählen. Wer nicht mehr dabei ist, belegt keinen Platz. */
 const anzahl = (bedingung: string) =>
 	`(SELECT count(*) FROM aktion_anmeldungen n JOIN kinder x ON x.id = n.kind AND x.status = 'aktiv'
 		WHERE n.raum = s.raum AND n.aktion = s.id AND ${bedingung})`;
-const ZAHL = anzahl('1');
+export const ZAHL = anzahl('1');
 /** Wer zuerst kommt, hat den Platz. Wird einer frei, rückt von selbst jemand nach. */
-const WARTET = `${anzahl('(n.am, n.kind) <= (a.am, a.kind)')} > coalesce(s.json ->> '$.plaetze', 0)`;
+export const WARTET = `${anzahl('(n.am, n.kind) <= (a.am, a.kind)')} > coalesce(s.json ->> '$.plaetze', 0)`;
 /** Bis einschließlich Anmeldeschluss. Ohne gültiges Datum ist die Anmeldung zu. */
 const offenAm = (heute: string) =>
 	`(s.json ->> '$.anmeldeschluss' GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND s.json ->> '$.anmeldeschluss' >= ${heute})`;
@@ -44,7 +44,8 @@ aktionen.get('/', async (c) => {
 		).bind(...werte),
 		c.env.DB.prepare(
 			`SELECT k.id, k.vorname, EXISTS (SELECT 1 FROM kind_konten x
-				WHERE x.kind = k.id AND x.zugang = ?2 AND x.art = 'selbst') AS selbst
+				WHERE x.kind = k.id AND x.zugang = ?2 AND x.art = 'selbst') AS selbst,
+				EXISTS (SELECT 1 FROM notfallkarten n WHERE n.kind = k.id) AS karte
 			FROM kinder k WHERE k.status = 'aktiv' AND ${FAMILIE} ORDER BY k.vorname, k.id`
 		).bind(...werte)
 	]);
@@ -54,7 +55,7 @@ aktionen.get('/', async (c) => {
 			angemeldet: a.zahl
 		})),
 		meine: meine.results.map((m) => ({ ...m, wartet: !!m.wartet })),
-		kinder: kinder.results.map((k) => ({ ...k, selbst: !!k.selbst }))
+		kinder: kinder.results.map((k) => ({ ...k, selbst: !!k.selbst, karte: !!k.karte }))
 	});
 });
 
@@ -65,8 +66,7 @@ aktionen.post('/liste', async (c) => {
 	const werte = [...wer(c.get('ich')), id.aktion] as const;
 	const [zahl, liste] = await c.env.DB.batch<Record<string, unknown>>([
 		c.env.DB.prepare(
-			`SELECT ${ZAHL} AS zahl FROM saetze s WHERE ${AKTION} AND s.id = ?5 AND ?3 = 1 AND EXISTS (
-				SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art IN ('admin', 'verantwortlich', 'gl'))`
+			`SELECT ${ZAHL} AS zahl FROM saetze s WHERE ${AKTION} AND s.id = ?5 AND ${IST_LEITUNG}`
 		).bind(...werte),
 		c.env.DB.prepare(
 			`SELECT k.id AS kind, k.vorname, k.nachname, a.am, ${WARTET} AS wartet,

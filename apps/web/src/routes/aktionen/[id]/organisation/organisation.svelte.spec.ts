@@ -5,6 +5,8 @@ import { startAktionen } from '#lib/demo/aktionen.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
+import OrgaEssen from '#lib/components/lager/orga/OrgaEssen.svelte';
+import { geraet } from '#lib/testraum/art.ts';
 import Organisation from './+page.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(() => Promise.resolve()) }));
@@ -34,6 +36,19 @@ describe('Block E2: Lager-Organisation', () => {
 		await zeigen();
 		await expect.element(page.getByText('Nur für die Leitung')).toBeVisible();
 		expect(document.querySelector('.bereich')).toBeNull();
+	});
+
+	it('Echtes Konto: keine Aussage zu Allergien, sondern der Weg zur Küchenübersicht', async () => {
+		anmelden('leitung');
+		geraet.echt = true;
+		try {
+			await render(OrgaEssen, { aktionId: lager.id, orga: o(), plan: null, darf: true });
+			await expect.element(page.getByText('Allergien fehlen hier noch')).toBeVisible();
+			await expect.element(page.getByRole('link', { name: 'Küchenübersicht' })).toBeVisible();
+			expect(document.body.textContent).not.toMatch(/keine Allergie|\d vegetarisch/);
+		} finally {
+			geraet.echt = false;
+		}
 	});
 
 	it('Essen: Portionen, Küchenzahlen, Hinweise; Mahlzeit planen mit Rückgängig', async () => {

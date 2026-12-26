@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
+	import ListeDruck from '#lib/components/druck/ListeDruck.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -8,6 +10,7 @@
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { serverAbmelden } from '#lib/echt/aktionen.svelte.ts';
 	import type { AktionDetail } from '#lib/demo/aktionen.ts';
+	import { druckWahl } from '#lib/druckwahl.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import {
 		anmeldeAbsage,
@@ -19,10 +22,18 @@
 
 	/*
 	 * Wer ist angemeldet (echte Konten, Entscheidung 0016)? Der Server schickt nur
-	 * Kinder, die man leitet. Gesundheitsdaten fehlen hier bewusst, und das steht
-	 * auch da: Eine Lücke darf nie wie „keine Allergien“ aussehen.
+	 * Kinder, die man leitet. Allergien stehen nur in der Küchenübersicht.
 	 */
-	let { aktion }: { aktion: AktionDetail } = $props();
+	let {
+		aktion,
+		druckbar = false,
+		ongeaendert
+	}: {
+		aktion: AktionDetail;
+		/** Nur wo sonst nichts gedruckt wird: Auf der Aktionsseite kämen die Namen mit aufs Infoblatt. */
+		druckbar?: boolean;
+		ongeaendert?: () => void;
+	} = $props();
 	const PRO_SEITE = 20;
 	let liste = $state<AnmeldeListe>();
 	let absage = $state('');
@@ -30,6 +41,7 @@
 	let seite = $state(0);
 	let ziel = $state<Angemeldet>();
 	let abmeldenOffen = $state(false);
+	let druckenOffen = $state(false);
 
 	async function laden() {
 		const e = await listeHolen(aktion.id);
@@ -58,9 +70,6 @@
 	{:else if !liste}
 		<div role="status"><Ladegeruest /></div>
 	{:else}
-		<InfoBox titel="Allergien stehen hier noch nicht"
-			>Schau dafür bitte auf die Notfallkarten der Kinder.</InfoBox
-		>
 		{#if liste.kinder.length > 10}
 			<label class="suche">
 				<Icon name="search" groesse={18} />
@@ -115,6 +124,13 @@
 		{#if andere > 0}
 			<p class="leise">Dazu {mehrzahl(andere, 'Kind', 'Kinder')} aus anderen Gruppen.</p>
 		{/if}
+		{#if druckbar && liste.kinder.length}
+			<div>
+				<Knopf onclick={() => (druckenOffen = true)}
+					><Icon name="printer" groesse={18} />Liste drucken</Knopf
+				>
+			</div>
+		{/if}
 	{/if}
 </section>
 
@@ -126,8 +142,25 @@
 	bestaetigenText="Abmelden"
 	rueckmeldung="absagen"
 	absenden={async () => ziel && serverAbmelden(aktion.id, ziel.kind)}
-	onbestaetigen={() => void laden()}
+	onbestaetigen={() => {
+		void laden();
+		ongeaendert?.();
+	}}
 />
+
+{#if druckbar && liste}
+	<DruckDialog bind:offen={druckenOffen} />
+	<ListeDruck
+		{aktion}
+		liste={liste.kinder.map((k) => ({
+			id: k.kind,
+			name: name(k),
+			gruppe: k.gruppen.join(', '),
+			wartet: k.wartet
+		}))}
+		{andere}
+		bunt={druckWahl.farbe === 'bunt'}
+	/>{/if}
 
 <style>
 	.karte {

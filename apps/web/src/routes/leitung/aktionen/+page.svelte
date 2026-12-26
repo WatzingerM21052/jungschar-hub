@@ -21,9 +21,7 @@
 
 <SeitenKopf
 	titel={wortschatz.anmeldungenKueche.name}
-	untertitel={geraet.echt
-		? 'Wer kommt mit, und wer steht auf der Warteliste?'
-		: 'Wer kommt mit, und was muss die Küche wissen?'}
+	untertitel="Wer kommt mit, und was muss die Küche wissen?"
 />
 <KuecheReiter aktuell="anmeldungen" />
 {#if geraet.echt && !serverAktionen()}

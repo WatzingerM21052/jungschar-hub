@@ -6,7 +6,7 @@
  * darum kein Protokoll; die Kassa bleibt nachvollziehbar, weil Buchungen
  * nie gelöscht, sondern storniert werden.
  */
-import { allergenUebersicht, ernaehrungUebersicht } from '../kueche';
+import { kuechenZahlen } from '../kueche';
 import { aktionVon } from './aktionenJetzt.svelte';
 import { anmeldungen } from './anmeldungen';
 import {
@@ -34,7 +34,8 @@ import { lagerMaterial, tagKurz, type Lagerplan } from './lagerplan';
 import { darfLagerPlanen, darfLagerSehen, lagerSammlung } from './lagerplanAktionen.svelte';
 import { aktuelleKiste } from './materialkiste.svelte';
 import { materialStatus } from './materialkiste';
-import { anmeldelisteMitApp } from './aktionAnmeldungen.svelte';
+import { geraet } from '../testraum/art';
+import { anmeldelisteMitApp, angemeldetZahl } from './aktionAnmeldungen.svelte';
 import { demo, type Umkehr } from './zustand.svelte';
 
 export { darfLagerPlanen as darfOrgaAendern, darfLagerSehen as darfOrgaSehen };
@@ -78,14 +79,12 @@ function aendern(aktionId: string, fn: (o: Lagerorga) => boolean | void): Umkehr
 export function kuecheZahlen(aktionId: string): KuecheZahlen {
 	const aktion = aktionVon(aktionId);
 	if (!aktion) return { allergene: {}, vegetarisch: 0, vegan: 0 };
-	const liste = anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []).filter(
-		(a) => a.status !== 'warteliste'
-	);
-	const e = ernaehrungUebersicht(liste);
+	const z = kuechenZahlen(anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []));
 	return {
-		allergene: Object.fromEntries(allergenUebersicht(liste).map((z) => [z.id, z.anzahl])),
-		vegetarisch: e.vegetarisch,
-		vegan: e.vegan
+		allergene: z.allergene,
+		vegetarisch: z.ernaehrung.vegetarisch,
+		vegan: z.ernaehrung.vegan,
+		ohneAngabe: z.ohneAngabe
 	};
 }
 
@@ -93,6 +92,7 @@ export function kuecheZahlen(aktionId: string): KuecheZahlen {
 export function kinderZahl(aktionId: string): number {
 	const aktion = aktionVon(aktionId);
 	if (!aktion) return 0;
+	if (geraet.echt) return Math.min(angemeldetZahl(aktion), aktion.plaetze);
 	return anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []).filter(
 		(a) => a.status !== 'warteliste'
 	).length;

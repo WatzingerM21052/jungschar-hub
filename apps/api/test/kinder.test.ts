@@ -165,7 +165,7 @@ beforeEach(async () => {
 	const r = await w.mutter.ruf('/api/kinder/karte/speichern', {
 		id: 'anna',
 		stand: 0,
-		einwilligung: true,
+		einwilligung: 'notfall-und-essen',
 		karte: KARTE
 	});
 	expect(r).toMatchObject({ status: 200, d: { stand: 1 } });
@@ -247,7 +247,7 @@ const MATRIX: Record<string, { daten: () => unknown; darf: (keyof Wer)[] }[]> = 
 			daten: () => ({
 				id: 'anna',
 				stand: 1,
-				einwilligung: true,
+				einwilligung: 'notfall-und-essen',
 				karte: KARTE
 			}),
 			darf: ['mutter']
@@ -515,7 +515,7 @@ describe('Notfallkarte', () => {
 		});
 	});
 	it('zwei gleichzeitige Änderungen: nur eine gilt', async () => {
-		const d = { id: 'anna', stand: 1, einwilligung: true, karte: KARTE };
+		const d = { id: 'anna', stand: 1, einwilligung: 'notfall-und-essen', karte: KARTE };
 		const r = await Promise.all(
 			[1, 2, 3].map(() => w.mutter.ruf('/api/kinder/karte/speichern', d))
 		);
@@ -532,7 +532,7 @@ describe('Notfallkarte', () => {
 			{ kontakte: Array(3).fill(KARTE.kontakte[0]) }
 		]) {
 			const karte = { ...KARTE, ...mehr };
-			const d = { id: 'anna', stand: 1, einwilligung: true, karte };
+			const d = { id: 'anna', stand: 1, einwilligung: 'notfall-und-essen', karte };
 			expect((await w.mutter.ruf('/api/kinder/karte/speichern', d)).status).toBe(400);
 		}
 	});

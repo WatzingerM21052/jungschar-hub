@@ -296,12 +296,15 @@ kinder.post('/karte', async (c) => {
 	});
 });
 
+/** Wofür die Familie zustimmt. Ändert sich der Zweck, braucht es einen neuen Wert und eine neue Zustimmung. */
+export const EINWILLIGUNG = 'notfall-und-essen';
+
 /** Nur die Familie, und nur mit Einwilligung zu Gesundheitsdaten. */
 kinder.post('/karte/speichern', async (c) => {
 	const d = await daten(c);
 	const karte = karteForm(d.karte);
 	if (!karte) return ungueltig(c);
-	if (d.einwilligung !== true) return c.json({ fehler: 'einwilligung-fehlt' }, 400);
+	if (d.einwilligung !== EINWILLIGUNG) return c.json({ fehler: 'einwilligung-fehlt' }, 400);
 	const id = String(d.id);
 	const inhalt = await verschluesseln(
 		c.get('pfeffer'),

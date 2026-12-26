@@ -61,6 +61,23 @@ export function ernaehrungFuerAnmeldung(
 	return e === 'vegetarisch' ? 'vegetarisch' : e === 'vegan' ? 'vegan' : 'alles';
 }
 
+/** Alles, was eine Anmeldung von der Notfallkarte übernimmt. */
+export function gesundheitFuerAnmeldung(
+	kind: Kind | undefined,
+	muster: { allergene: AllergenId[]; ernaehrung: Ernaehrung } = {
+		allergene: [],
+		ernaehrung: 'alles'
+	}
+): Pick<Anmeldung, 'allergene' | 'ernaehrung' | 'ohneAngabe' | 'hinweis'> {
+	const da = !kind || gesundheitGueltig(kind.einwilligung, STICHTAG);
+	return {
+		allergene: allergeneFuerAnmeldung(kind, muster.allergene),
+		ernaehrung: ernaehrungFuerAnmeldung(kind, muster.ernaehrung),
+		ohneAngabe: !da,
+		hinweis: da && !!(kind?.notfall.hinweis || kind?.notfall.medikamente)
+	};
+}
+
 export type Anmeldung = {
 	id: string;
 	vorname: string;
@@ -73,6 +90,10 @@ export type Anmeldung = {
 	status: PlatzStatus;
 	allergene: AllergenId[];
 	ernaehrung: Ernaehrung;
+	/** Keine gültige Einwilligung: Allergien und Ernährung sind unbekannt, nicht „keine“. */
+	ohneAngabe: boolean;
+	/** Auf der Notfallkarte steht ein Hinweis oder Medikament. */
+	hinweis: boolean;
 };
 
 export type PlatzStatus = 'angemeldet' | 'warteliste';
@@ -179,11 +200,10 @@ function liste(
 			gruppe:
 				bekannt?.gruppe ??
 				(!nurJungschar && minisVornamen.includes(vorname) ? 'Minis' : n % 2 ? 'Füchse' : 'Wichtel'),
-			allergene: allergeneFuerAnmeldung(bekannt?.kind, allergenMuster[n % allergenMuster.length]),
-			ernaehrung: ernaehrungFuerAnmeldung(
-				bekannt?.kind,
-				ernaehrungMuster[(i + versatz) % ernaehrungMuster.length]
-			)
+			...gesundheitFuerAnmeldung(bekannt?.kind, {
+				allergene: allergenMuster[n % allergenMuster.length],
+				ernaehrung: ernaehrungMuster[(i + versatz) % ernaehrungMuster.length]
+			})
 		};
 	});
 }

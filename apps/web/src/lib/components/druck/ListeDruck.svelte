@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { zeitraumText } from '#lib/aktionDatum.ts';
 	import type { AktionDetail } from '#lib/demo/aktionen.ts';
-	import type { Anmeldung } from '#lib/demo/anmeldungen.ts';
+	import { mehrzahl } from '#lib/format.ts';
 	import DruckBlatt from './DruckBlatt.svelte';
 
 	/*
@@ -12,29 +12,29 @@
 	let {
 		aktion: a,
 		liste,
-		namen,
-		gruppe,
+		andere = 0,
 		bunt
 	}: {
 		aktion: AktionDetail;
-		liste: readonly Anmeldung[];
-		namen: ReadonlyMap<string, string>;
-		gruppe: (g: string) => string;
+		liste: readonly { id: string; name: string; gruppe: string; wartet: boolean }[];
+		/** Angemeldete anderer Gruppen, deren Namen man nicht sieht. */
+		andere?: number;
 		bunt: boolean;
 	} = $props();
-	const name = (k: Anmeldung) => namen.get(k.id) ?? k.vorname;
 	const fix = $derived(
-		liste
-			.filter((k) => k.status === 'angemeldet')
-			.sort((x, y) => name(x).localeCompare(name(y), 'de'))
+		liste.filter((k) => !k.wartet).sort((x, y) => x.name.localeCompare(y.name, 'de'))
 	);
 	// Die Warteliste bleibt in der Reihenfolge der Anmeldung: So rückt man nach.
-	const wartend = $derived(liste.filter((k) => k.status === 'warteliste'));
+	const wartend = $derived(liste.filter((k) => k.wartet));
 </script>
 
 <DruckBlatt art="Teilnehmerliste" {bunt}>
 	<h1>{a.titel}</h1>
-	<p class="unter">{zeitraumText(a)} · {fix.length} von {a.plaetze} Plätzen</p>
+	<p class="unter">
+		{zeitraumText(a)} · {andere
+			? `${mehrzahl(fix.length, 'Kind', 'Kinder')} deiner Gruppen`
+			: `${fix.length} von ${a.plaetze} Plätzen`}
+	</p>
 	<table>
 		<thead>
 			<tr>
@@ -45,16 +45,20 @@
 		<tbody>
 			{#each fix as k, i (k.id)}
 				<tr>
-					<td class="nr">{i + 1}</td><td class="n">{name(k)}</td><td>{gruppe(k.gruppe)}</td>
+					<td class="nr">{i + 1}</td><td class="n">{k.name}</td><td>{k.gruppe}</td>
 					<td><i></i></td><td><i></i></td><td><i></i></td><td></td>
 				</tr>
 			{/each}
 		</tbody>
 	</table>
 	{#if !fix.length}<p class="unter">Noch niemand angemeldet.</p>{/if}
+	{#if andere}<p class="warten">
+			<b>Nicht auf dieser Liste:</b>
+			{mehrzahl(andere, 'Kind', 'Kinder')} aus anderen Gruppen.
+		</p>{/if}
 	{#if wartend.length}<p class="warten">
 			<b>Warteliste, der Reihe nach:</b>
-			{wartend.map(name).join(', ')}
+			{wartend.map((k) => k.name).join(', ')}
 		</p>{/if}
 	<div class="wer">
 		<span>Verantwortlich:</span><span>Telefon unterwegs:</span>

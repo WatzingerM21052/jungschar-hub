@@ -19,11 +19,12 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 | Einloggen, zweiter Faktor, Passkeys, Einladungen, Rollen                       | ja        | ja ([0007](entscheidungen/0007-einloggen.md) bis [0013](entscheidungen/0013-kein-test-code.md))                                |
 | Termine, Ideenkiste, Rezepte, Materialkiste, Aktionen                          | ja        | ja, Admin und Verantwortliche ([0015](entscheidungen/0015-echtes-konto-gleiche-app.md))                                        |
 | Gruppen, Kinder, Notfallkarten                                                 | ja        | ja, mit Rechten je Kind ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md))                                             |
-| Anmeldungen zu Aktionen                                                        | ja        | ja, Familien melden an, die Leitung sieht ihre Kinder ([0016](entscheidungen/0016-anmeldungen.md)); noch ohne Küchenübersicht |
+| Anmeldungen zu Aktionen                                                        | ja        | ja, Familien melden an, die Leitung sieht ihre Kinder ([0016](entscheidungen/0016-anmeldungen.md)), dazu die Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md)) |
 | Alles Übrige (Marke „Speichert noch nicht“, Liste in `lib/echt/wege.ts`)       | ja        | noch nicht                                                                                                                     |
 
 ## Zuletzt erledigt
 
+- **26.12. (Küche):** Die Küchenübersicht zeigt auch echten Konten Ernährung und Allergien als Zahlen, Namen nur auf Knopfdruck und nur von eigenen Kindern. Fehlende Notfallkarten stehen als „ohne Angaben“ da ([0017](entscheidungen/0017-kuechenuebersicht.md)).
 - **26.12. (Anmeldungen):** Familien melden Kinder zu Aktionen an und ab, mit Warteliste und Nachrücken. Die Leitung sieht die Kinder, die sie leitet ([0016](entscheidungen/0016-anmeldungen.md)).
 - **26.12. (Aktionen):** Anlegen, bearbeiten und löschen, der Kalendertermin geht mit. Titelbild über den Knopf „Bild auswählen“, der Baustein kommt später überall hin.
 - **25.12. (Echter Betrieb):** Eigener, leerer Bereich neben den Testdaten, dieselbe App für echte Konten, kein Test-Code mehr ([0013](entscheidungen/0013-kein-test-code.md) bis [0015](entscheidungen/0015-echtes-konto-gleiche-app.md)).
@@ -32,7 +33,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Als Nächstes
 
-1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: Küchenübersicht mit Allergien, Anwesenheit und Abzeichen, Elternbriefe und Infos, Minis-Dienstplan, dann Lagerplanung, Fundbüro, Galerie, Archiv, Feedback und Protokoll. Dabei wird der Code des Bereichs gleich aufgeräumt.
+1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: Anwesenheit und Abzeichen, Elternbriefe und Infos, Minis-Dienstplan, dann Lagerplanung, Fundbüro, Galerie, Archiv, Feedback und Protokoll. Dabei wird der Code des Bereichs gleich aufgeräumt.
 2. **Suche für alle** und kleinere Verbesserungen der Bedienung.
 3. **Eigene Bilder und Dateien** (R2): hochladen, hineinziehen oder mit der Kamera aufnehmen, immer mit Vorlage als Alternative.
 4. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).

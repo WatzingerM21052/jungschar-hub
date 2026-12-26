@@ -7,6 +7,7 @@ import { einladung, leitung } from './einladungen';
 import { einrichtung } from './einrichtung';
 import { aktionen } from './aktionen';
 import { kinder } from './kinder';
+import { kueche } from './kueche';
 import { neuesPasswort } from './neues-passwort';
 import { BETRIEB, istVerwaltung, rollenVon } from './rollen';
 import {
@@ -90,6 +91,8 @@ app.use('/api/kinder/*', bremse);
 app.route('/api/kinder', kinder);
 app.use('/api/aktionen/*', bremse);
 app.route('/api/aktionen', aktionen);
+app.use('/api/kueche/*', bremse);
+app.route('/api/kueche', kueche);
 
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);

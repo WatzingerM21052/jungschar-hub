@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { startAktionen } from './demo/aktionen';
 import { anmeldungen } from './demo/anmeldungen';
-import { allergenUebersicht, ernaehrungUebersicht, ohneAllergene } from './kueche';
+import { allergenZeilen, kuechenZahlen, namenGruppen, type KuechenKind } from './kueche';
 
 describe('Anmeldungen und Küche', () => {
 	it('hat genau so viele Anmeldungen wie bei der Aktion angezeigt', () => {
@@ -22,30 +22,63 @@ describe('Anmeldungen und Küche', () => {
 		expect(ben?.allergene).toEqual(['A', 'G']);
 	});
 
-	it('fasst Allergene in LMIV-Reihenfolge zusammen und lässt leere weg', () => {
-		const liste = [
-			{
-				id: '1',
-				vorname: 'A',
-				gruppe: 'x',
-				allergene: ['G' as const],
-				ernaehrung: 'alles' as const
-			},
-			{
-				id: '2',
-				vorname: 'B',
-				gruppe: 'x',
-				allergene: ['A' as const, 'G' as const],
-				ernaehrung: 'vegan' as const
-			},
-			{ id: '3', vorname: 'C', gruppe: 'x', allergene: [], ernaehrung: 'vegetarisch' as const }
-		];
-		expect(allergenUebersicht(liste).map((z) => [z.id, z.anzahl])).toEqual([
+	const kind = (name: string, mehr: Partial<KuechenKind> = {}): KuechenKind => ({
+		id: name,
+		name,
+		ohneAngabe: false,
+		allergene: [],
+		ernaehrung: 'alles',
+		hinweis: false,
+		...mehr
+	});
+	const kinder = [
+		kind('Ada', { allergene: ['G'] }),
+		kind('Ben', { allergene: ['A', 'G'], ernaehrung: 'vegan', hinweis: true }),
+		kind('Cem', { ernaehrung: 'vegetarisch' }),
+		kind('Dora', { ohneAngabe: true })
+	];
+	const ohneErnaehrung = kind('Finn', { ernaehrung: 'offen' });
+
+	it('zählt feste Plätze; ohne Angabe und Warteliste stehen eigens', () => {
+		const z = kuechenZahlen([
+			...kinder.map((k) => ({ ...k, status: 'angemeldet' as const })),
+			{ ...kind('Emil', { allergene: ['E'] }), status: 'warteliste' as const }
+		]);
+		expect(z).toEqual({
+			gesamt: 4,
+			wartend: 1,
+			ohneAngabe: 1,
+			mitAllergie: 2,
+			ernaehrung: { alles: 1, vegetarisch: 1, vegan: 1, offen: 0 },
+			allergene: { G: 2, A: 1 },
+			hinweise: 1
+		});
+		// Reihenfolge der gesetzlichen Liste, leere fehlen.
+		expect(allergenZeilen(z).map((a) => [a.id, a.anzahl])).toEqual([
 			['A', 1],
 			['G', 2]
 		]);
-		expect(allergenUebersicht(liste)[1].kinder).toEqual(['A', 'B']);
-		expect(ernaehrungUebersicht(liste)).toEqual({ alles: 1, vegetarisch: 1, vegan: 1 });
-		expect(ohneAllergene(liste)).toBe(1);
+	});
+
+	it('Namen: wer keine Angaben hat, steht zuoberst und nirgends sonst', () => {
+		expect(namenGruppen([ohneErnaehrung]).map((g) => [g.id, g.namen])).toEqual([
+			['offen', ['Finn']]
+		]);
+		expect(namenGruppen(kinder).map((g) => [g.id, g.namen])).toEqual([
+			['ohne', ['Dora']],
+			['A', ['Ben']],
+			['G', ['Ada', 'Ben']],
+			['vegetarisch', ['Cem']],
+			['vegan', ['Ben']],
+			['hinweis', ['Ben']]
+		]);
+	});
+
+	it('Testversion: Kinder ohne gültige Einwilligung haben „keine Angabe“', () => {
+		const jonas = Object.values(anmeldungen)
+			.flat()
+			.filter((a) => a.vorname === 'Jonas' && a.ohneAngabe);
+		expect(jonas.length).toBeGreaterThan(0);
+		for (const a of jonas) expect(a.allergene).toEqual([]);
 	});
 });

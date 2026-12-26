@@ -25,6 +25,8 @@
 	import type { Lagerplan } from '#lib/demo/lagerplan.ts';
 	import { formatDatumLang } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import InfoBox from '#lib/components/InfoBox.svelte';
+	import { geraet } from '#lib/testraum/art.ts';
 	import OrgaKarte from './OrgaKarte.svelte';
 
 	/*
@@ -113,12 +115,21 @@
 				}
 			/>
 		</div>
-		<div class="kueche" aria-label="Küche: nur Zahlen, keine Namen">
-			<span class="chip akzent">{kueche.vegetarisch} vegetarisch</span>
-			<span class="chip akzent">{kueche.vegan} vegan</span>
-			{#each allergieChips as c (c)}<span class="chip">{c}</span>{/each}
-			{#if allergieChips.length === 0}<span class="chip gut">keine Allergien gemeldet</span>{/if}
-		</div>
+		{#if geraet.echt}
+			<!-- Der Essensplan kennt die Notfallkarten echter Kinder noch nicht (0017). -->
+			<InfoBox art="fehlt" titel="Allergien fehlen hier noch"
+				>Der Essensplan warnt noch nicht davor. Schau bitte in die
+				<a href={resolve('/leitung/aktionen')}>Küchenübersicht</a>.</InfoBox
+			>
+		{:else}<div class="kueche" aria-label="Küche: nur Zahlen, keine Namen">
+				<span class="chip akzent">{kueche.vegetarisch} vegetarisch</span>
+				<span class="chip akzent">{kueche.vegan} vegan</span>
+				{#each allergieChips as c (c)}<span class="chip">{c}</span>{/each}
+				{#if kueche.ohneAngabe}<span class="chip">{kueche.ohneAngabe} ohne Angaben, nachfragen</span
+					>{:else if kinder && allergieChips.length === 0}<span class="chip gut"
+						>keine Allergie angekreuzt</span
+					>{/if}
+			</div>{/if}
 	</div>
 </OrgaKarte>
 

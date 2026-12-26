@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { startAktionen } from '#lib/demo/aktionen.ts';
+import { druck } from '#lib/drucken.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { serverAktionenSetzen } from '#lib/echt/aktionen.svelte.ts';
 import { geraet } from '#lib/testraum/art.ts';
@@ -47,8 +48,8 @@ beforeEach(() => {
 		aktionen: [structuredClone(lager)],
 		meine: [],
 		kinder: [
-			{ id: 'k1', vorname: 'Ida', selbst: false },
-			{ id: 'k2', vorname: 'Max', selbst: false }
+			{ id: 'k1', vorname: 'Ida', selbst: false, karte: true },
+			{ id: 'k2', vorname: 'Max', selbst: false, karte: false }
 		]
 	};
 	vi.stubGlobal('fetch', async (adresse: string, init?: RequestInit) => {
@@ -89,7 +90,8 @@ describe('Anmeldung am Server', () => {
 		const termine = JSON.stringify(demo.termine);
 		await zeigen();
 		await page.getByRole('button', { name: 'Ida anmelden' }).click();
-		await expect.element(page.getByText(/Allergien gehen .* nicht automatisch/)).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Notfallkarte öffnen' })).toBeVisible();
+		expect(document.body.textContent).not.toContain('Ohne Notfallkarte');
 		await page.getByRole('button', { name: 'Verbindlich anmelden' }).click();
 		await expect.element(anzeige().getByText('Ida angemeldet')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Max anmelden' })).toBeVisible();
@@ -99,6 +101,14 @@ describe('Anmeldung am Server', () => {
 		expect(demo.aktionAnmeldungen).toEqual([]);
 		expect(JSON.stringify(demo.termine)).toBe(termine);
 		expect(listenRufe).toBe(0);
+	});
+
+	it('Ohne Notfallkarte steht das vor dem Anmelden da', async () => {
+		await zeigen();
+		await page.getByRole('combobox', { name: 'Wen anmelden?' }).click();
+		await page.getByRole('option', { name: 'Max' }).click();
+		await page.getByRole('button', { name: 'Max anmelden' }).click();
+		await expect.element(page.getByText(/Ohne Notfallkarte weiß das Küchenteam/)).toBeVisible();
 	});
 
 	it('Sagt der Server Nein, bleibt der Dialog mit dem Grund offen', async () => {
@@ -128,12 +138,19 @@ describe('Anmeldung am Server', () => {
 		await expect.element(page.getByRole('heading', { name: 'Seelager' })).toBeVisible();
 	});
 
-	it('Gruppenleitung sieht ihre Kinder, die Zahl der übrigen und den Hinweis zu Allergien', async () => {
+	it('Gruppenleitung sieht ihre Kinder, und die Zahl der übrigen, ohne Aussage zu Allergien', async () => {
 		kontoStand.wert = konto([{ art: 'gl', gruppe: 'g', gruppenname: 'Füchse' }], true);
 		await zeigen();
 		await expect.element(page.getByText('Lea Test', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Dazu 2 Kinder aus anderen Gruppen.')).toBeVisible();
-		await expect.element(page.getByText('Allergien stehen hier noch nicht')).toBeVisible();
 		expect(document.body.textContent).not.toMatch(/Keine Allergien|isst alles/i);
+		// Das Infoblatt für Familien druckt nie die Namen mit.
+		await expect
+			.element(page.getByRole('button', { name: 'Liste drucken' }))
+			.not.toBeInTheDocument();
+		druck.an = true;
+		await expect.poll(() => document.querySelectorAll('.druckblatt').length).toBe(1);
+		expect(document.querySelector('.druckblatt')?.textContent).not.toContain('Lea');
+		druck.an = false;
 	});
 });

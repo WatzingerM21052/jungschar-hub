@@ -297,8 +297,11 @@
 					bind:checked={einwilligung}
 				/>
 				<span
-					>Ich willige ein, dass diese Gesundheitsdaten für den Notfall gespeichert werden. Das kann
-					ich jederzeit widerrufen. <a href={resolve('/datenschutz')} target="_blank">Datenschutz</a
+					>Ich willige ein, dass diese Gesundheitsdaten für den Notfall gespeichert werden und dass
+					die Leitung Allergien, Ernährung und Hinweise fürs Essen bei Aktionen verwendet, zu denen
+					ich anmelde. Das kann ich jederzeit widerrufen. <a
+						href={resolve('/datenschutz')}
+						target="_blank">Datenschutz</a
 					></span
 				>
 			</label>

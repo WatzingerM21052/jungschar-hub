@@ -30,6 +30,8 @@ export type KuecheZahlen = {
 	allergene: Partial<Record<AllergenId, number>>;
 	vegetarisch: number;
 	vegan: number;
+	/** Kinder ohne Notfallkarte: Ihre Allergien sind unbekannt. */
+	ohneAngabe?: number;
 };
 
 export const MAHLZEIT_ICONS: readonly IconName[] = ['utensils', 'chef-hat'];
