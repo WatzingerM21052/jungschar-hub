@@ -93,6 +93,10 @@
 		flex-wrap: wrap;
 		gap: var(--abstand-2);
 	}
+	/* Kein Knopf für diese Rolle: keine leere Zeile am Handy. */
+	.aktionen:empty {
+		display: none;
+	}
 	/* Das ⋯ liegt direkt auf dem Himmel: eigene Fläche, sonst geht es auf Mond und Wolken unter. */
 	.aktionen :global(.ausloeser:not(.mit-text, .eigen)) {
 		background: var(--flaeche);
