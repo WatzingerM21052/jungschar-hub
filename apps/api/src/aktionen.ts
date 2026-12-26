@@ -1,0 +1,141 @@
+import { FAMILIE, LEITET, tagVor, wer } from './kindrechte';
+import { daten, eingeloggt, protokoll, ungueltig, weg, type C } from './mitKonto';
+
+/*
+ * Aktionen für Familien und Leitung, samt Anmeldungen (Entscheidung 0016).
+ * Gepflegt werden Aktionen über `/api/inhalte`. Hier kann man sie nur lesen
+ * und Kinder an- und abmelden. Familien erfahren, wie viele dabei sind, aber
+ * nie wer. Gesundheitsdaten gibt es hier nicht.
+ */
+const HOECHSTENS_AKTIONEN = 500;
+const ID_MAX = 300;
+
+/** `s` ist die Aktion. ?1 ist der Raum. */
+const AKTION = `s.raum = ?1 AND s.sammlung = 'aktionen' AND s.geloescht = 0`;
+/** Anmeldungen einer Aktion, die zählen. Wer nicht mehr dabei ist, belegt keinen Platz. */
+const anzahl = (bedingung: string) =>
+	`(SELECT count(*) FROM aktion_anmeldungen n JOIN kinder x ON x.id = n.kind AND x.status = 'aktiv'
+		WHERE n.raum = s.raum AND n.aktion = s.id AND ${bedingung})`;
+const ZAHL = anzahl('1');
+/** Wer zuerst kommt, hat den Platz. Wird einer frei, rückt von selbst jemand nach. */
+const WARTET = `${anzahl('(n.am, n.kind) <= (a.am, a.kind)')} > coalesce(s.json ->> '$.plaetze', 0)`;
+/** Bis einschließlich Anmeldeschluss. Ohne gültiges Datum ist die Anmeldung zu. */
+const offenAm = (heute: string) =>
+	`(s.json ->> '$.anmeldeschluss' GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND s.json ->> '$.anmeldeschluss' >= ${heute})`;
+/** Bestätigte Konten: mit Rolle oder verbundenem Kind. Wer noch wartet, sieht nichts. */
+const DABEI = `(EXISTS (SELECT 1 FROM rollen r WHERE r.zugang = ?2)
+	OR EXISTS (SELECT 1 FROM kinder k WHERE ${FAMILIE}))`;
+
+export const aktionen = eingeloggt();
+
+/** Alle Aktionen mit der Zahl der Angemeldeten und dem Stand der eigenen Kinder. */
+aktionen.get('/', async (c) => {
+	const werte = wer(c.get('ich'));
+	const [liste, meine] = await c.env.DB.batch<Record<string, unknown>>([
+		c.env.DB.prepare(
+			`SELECT s.json, ${ZAHL} AS zahl FROM saetze s WHERE ${AKTION} AND ${DABEI}
+			ORDER BY s.json ->> '$.beginn' DESC, s.id LIMIT ${HOECHSTENS_AKTIONEN}`
+		).bind(...werte),
+		c.env.DB.prepare(
+			`SELECT a.aktion, a.kind, ${WARTET} AS wartet FROM aktion_anmeldungen a
+			JOIN kinder k ON k.id = a.kind AND k.status = 'aktiv'
+			JOIN saetze s ON ${AKTION} AND s.id = a.aktion
+			WHERE a.raum = ?1 AND ${FAMILIE}`
+		).bind(...werte)
+	]);
+	return c.json({
+		aktionen: liste.results.map((a) => ({
+			...(JSON.parse(a.json as string) as object),
+			angemeldet: a.zahl
+		})),
+		meine: meine.results.map((m) => ({ ...m, wartet: !!m.wartet }))
+	});
+});
+
+/** Wer ist angemeldet? Nur Kinder, die man leitet, dazu die Zahl aller. */
+aktionen.post('/liste', async (c) => {
+	const id = await aktionId(c);
+	if (!id) return ungueltig(c);
+	const werte = [...wer(c.get('ich')), id.aktion] as const;
+	const [zahl, liste] = await c.env.DB.batch<Record<string, unknown>>([
+		c.env.DB.prepare(
+			`SELECT ${ZAHL} AS zahl FROM saetze s WHERE ${AKTION} AND s.id = ?5 AND ?3 = 1 AND EXISTS (
+				SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art IN ('admin', 'verantwortlich', 'gl'))`
+		).bind(...werte),
+		c.env.DB.prepare(
+			`SELECT k.id AS kind, k.vorname, k.nachname, a.am, ${WARTET} AS wartet,
+				(SELECT json_group_array(gruppe) FROM kind_gruppen WHERE kind = k.id) AS gruppen
+			FROM aktion_anmeldungen a
+			JOIN kinder k ON k.id = a.kind AND k.status = 'aktiv'
+			JOIN saetze s ON ${AKTION} AND s.id = a.aktion
+			WHERE a.raum = ?1 AND a.aktion = ?5 AND ${LEITET}
+			ORDER BY a.am, a.kind`
+		).bind(...werte)
+	]);
+	if (!zahl.results[0]) return weg(c);
+	return c.json({
+		zahl: zahl.results[0].zahl,
+		kinder: liste.results.map((k) => ({
+			...k,
+			wartet: !!k.wartet,
+			gruppen: JSON.parse(k.gruppen as string) as string[]
+		}))
+	});
+});
+
+/** Anmelden kann nur die Familie, und nur bis zum Anmeldeschluss. */
+aktionen.post('/anmelden', async (c) => {
+	const id = await aktionId(c, true);
+	if (!id) return ungueltig(c);
+	const ich = wer(c.get('ich'));
+	await c.env.DB.batch([
+		// Schon angemeldet: Der Platz in der Reihe bleibt.
+		c.env.DB.prepare(
+			`INSERT INTO aktion_anmeldungen (raum, aktion, kind, zugang, am)
+			SELECT ?1, s.id, k.id, ?2, ?7 FROM kinder k JOIN saetze s ON ${AKTION} AND s.id = ?6
+			WHERE k.id = ?5 AND k.status = 'aktiv' AND ${FAMILIE} AND ${offenAm('?8')}
+			ON CONFLICT (raum, aktion, kind) DO NOTHING`
+		).bind(...ich, id.kind, id.aktion, Date.now(), tagVor(0)),
+		protokoll(c, 'aktion-angemeldet', id.kind, { aktionId: id.aktion })
+	]);
+	return standNach(c, id, true);
+});
+
+/** Abmelden: die Familie bis zum Anmeldeschluss, die Leitung immer (z. B. wenn eine Aktion ausfällt). */
+aktionen.post('/abmelden', async (c) => {
+	const id = await aktionId(c, true);
+	if (!id) return ungueltig(c);
+	await c.env.DB.batch([
+		c.env.DB.prepare(
+			`DELETE FROM aktion_anmeldungen WHERE raum = ?1 AND aktion = ?6 AND kind = ?5 AND EXISTS (
+				SELECT 1 FROM kinder k JOIN saetze s ON ${AKTION} AND s.id = ?6
+				WHERE k.id = ?5 AND (${LEITET} OR (${FAMILIE} AND ${offenAm('?7')})))`
+		).bind(...wer(c.get('ich')), id.kind, id.aktion, tagVor(0)),
+		protokoll(c, 'aktion-abgemeldet', id.kind, { aktionId: id.aktion })
+	]);
+	return standNach(c, id, false);
+});
+
+type Welche = { aktion: string; kind: string };
+async function aktionId(c: C, mitKind = false): Promise<Welche | null> {
+	const { aktion, kind } = await daten(c);
+	const text = (x: unknown): x is string => typeof x === 'string' && !!x && x.length <= ID_MAX;
+	if (!text(aktion) || (mitKind && !text(kind))) return null;
+	return { aktion, kind: mitKind ? (kind as string) : '' };
+}
+
+/** Der Stand danach. Ist er nicht wie gewünscht, war die Anmeldung schon zu. */
+async function standNach(c: C, id: Welche, dabei: boolean) {
+	const r = await c.env.DB.prepare(
+		`SELECT ${ZAHL} AS zahl, a.kind IS NOT NULL AS dabei,
+			CASE WHEN a.kind IS NULL THEN 0 ELSE ${WARTET} END AS wartet
+		FROM kinder k JOIN saetze s ON ${AKTION} AND s.id = ?6
+		LEFT JOIN aktion_anmeldungen a ON a.raum = ?1 AND a.aktion = s.id AND a.kind = k.id
+		WHERE k.id = ?5 AND (${LEITET} OR ${FAMILIE})`
+	)
+		.bind(...wer(c.get('ich')), id.kind, id.aktion)
+		.first<{ zahl: number; dabei: number; wartet: number }>();
+	if (!r) return weg(c);
+	const stand = { zahl: r.zahl, dabei: !!r.dabei, wartet: !!r.wartet };
+	return stand.dabei === dabei ? c.json(stand) : c.json({ fehler: 'geschlossen', ...stand }, 409);
+}

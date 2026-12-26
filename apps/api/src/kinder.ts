@@ -1,16 +1,7 @@
-import { Hono, type Context } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
-import type { App } from './index';
-import {
-	daten as datenAus,
-	mitPfeffer,
-	PFEFFER_FASSUNG,
-	zugangAus,
-	type MitPfeffer,
-	type Zugang
-} from './konto';
+import { PFEFFER_FASSUNG } from './konto';
 import { FAMILIE, LEITET, leitetGruppe, tagVor, VERWALTUNG, wer } from './kindrechte';
 import { entschluesseln, verschluesseln } from './krypto';
+import { daten, eingeloggt, protokoll, ungueltig, weg, type C } from './mitKonto';
 
 /*
  * Gruppen und Kinder (Entscheidung 0011). Jede Aktion nimmt nur die Felder an,
@@ -81,35 +72,6 @@ function karteForm(x: unknown): Karte | null {
 	};
 }
 
-type MitIch = MitPfeffer & { Variables: { ich: Zugang } };
-type C = Context<MitIch>;
-const daten = (c: C) => datenAus(c as unknown as Context<App>);
-const weg = (c: C) => c.json({ fehler: 'nicht-gefunden' }, 404);
-const ungueltig = (c: C) => c.json({ fehler: 'ungültig' }, 400);
-
-const eingeloggt = new Hono<MitIch>();
-eingeloggt.use(
-	'*',
-	bodyLimit({
-		maxSize: 8_000,
-		onError: (c) => c.json({ fehler: 'ungültig' }, 413)
-	}),
-	mitPfeffer,
-	async (c, next) => {
-		const ich = await zugangAus(c as unknown as Context<App>);
-		if (!ich) return c.json({ fehler: 'ausgeloggt' }, 401);
-		c.set('ich', ich);
-		return next();
-	}
-);
-
-/** Eintrag ins Protokoll, sofern der Schritt davor im selben Zug etwas geändert hat. */
-const protokoll = (c: C, aktion: string, kind: string, nurNachAenderung = true) =>
-	c.env.DB.prepare(
-		`INSERT INTO zugriffe (id, raum, zugang, aktion, kind, am)
-		SELECT ?1, ?2, ?3, ?4, ?5, ?6 ${nurNachAenderung ? 'WHERE changes() > 0' : ''}`
-	).bind(crypto.randomUUID(), c.get('ich').raum, c.get('ich').id, aktion, kind, Date.now());
-
 /** Nichts geändert: Hat jemand anderes den Datensatz geändert, oder geht er einen nichts an? */
 async function warumNicht(c: C, id: string, recht: string) {
 	const da = await c.env.DB.prepare(`SELECT 1 FROM kinder k WHERE k.id = ?5 AND ${recht}`)
@@ -122,7 +84,7 @@ async function warumNicht(c: C, id: string, recht: string) {
 const DARF_DATUM = `(EXISTS (SELECT 1 FROM kind_konten x WHERE x.kind = k.id AND x.zugang = ?2 AND x.art = 'eltern')
 	OR NOT EXISTS (SELECT 1 FROM kind_konten x WHERE x.kind = k.id AND x.art = 'eltern'))`;
 
-export const kinder = eingeloggt;
+export const kinder = eingeloggt();
 
 /** Alle Kinder, die dieses Konto sehen darf. Ohne Gesundheitsdaten, nur ob es eine Notfallkarte gibt. */
 kinder.get('/', async (c) => {
@@ -324,7 +286,8 @@ kinder.post('/karte', async (c) => {
 		}>();
 	if (!k) return weg(c);
 	if (!k.inhalt) return c.json({ karte: null, stand: 0 });
-	if (!k.familie) await protokoll(c, 'notfallkarte-geoeffnet', id, false).run();
+	if (!k.familie)
+		await protokoll(c, 'notfallkarte-geoeffnet', id, { nurNachAenderung: false }).run();
 	const klar = await entschluesseln(c.get('pfeffer'), 'notfallkarte', id, k.inhalt);
 	return c.json({
 		karte: JSON.parse(new TextDecoder().decode(klar)) as Karte,

@@ -5,6 +5,7 @@ import { cors } from 'hono/cors';
 import konto, { bremse, zugangAus } from './konto';
 import { einladung, leitung } from './einladungen';
 import { einrichtung } from './einrichtung';
+import { aktionen } from './aktionen';
 import { kinder } from './kinder';
 import { neuesPasswort } from './neues-passwort';
 import { BETRIEB, istVerwaltung, rollenVon } from './rollen';
@@ -87,6 +88,8 @@ app.use('/api/leitung/*', bremse);
 app.route('/api/leitung', leitung);
 app.use('/api/kinder/*', bremse);
 app.route('/api/kinder', kinder);
+app.use('/api/aktionen/*', bremse);
+app.route('/api/aktionen', aktionen);
 
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);
