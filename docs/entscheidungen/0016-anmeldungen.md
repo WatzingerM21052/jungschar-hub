@@ -16,4 +16,4 @@ Stand: 26.12.2026. Baut auf 0011 (Rechte je Kind) und 0015 (Aktionen im echten B
 ## Folgen
 
 - Echte Kinder und Anmeldungen kommen in der App nie in den Demo-Zustand (`lib/echt/aktionen.svelte.ts`). Ob Testversion oder echtes Konto, unterscheidet für die Familie nur `lib/anmeldung.svelte.ts`.
-- `/leitung/aktionen` behält die Marke „Speichert noch nicht“, bis Küche und Druck angeschlossen sind.
+- `/leitung/aktionen` zeigt echten Konten nur, was der Server schon kann: die Anmeldeliste mit Abmelden. Küche und Druck kommen mit dem nächsten Schritt dazu, darum trägt die Seite keine Marke „Speichert noch nicht“.

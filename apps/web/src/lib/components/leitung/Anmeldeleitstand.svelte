@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { platzStand, platzText } from '#lib/demo/daten.ts';
 	import { schlussText, zeitraumText } from '#lib/aktionDatum.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import AnmeldeListe from '#lib/components/aktionen/AnmeldeListe.svelte';
@@ -236,6 +237,9 @@
 		await tick();
 		if (id) document.getElementById(`anmeldung-${id}`)?.focus();
 	}
+	/** Fixe Plätze und Warteliste einer Aktion, mit den Anmeldungen aus der App. */
+	const standVon = (a: { id: string; angemeldet: number; plaetze: number }) =>
+		platzStand({ ...a, angemeldet: angemeldetZahl(a) });
 </script>
 
 <div class="leitstand form-{form}">
@@ -299,7 +303,7 @@
 									<strong>{a.titel}</strong>
 									<span class="wahl-zeit">{zeitraumText(a)}</span>
 									<span class={['wahl-status', st]}
-										><Icon name={STATUS_ICON[st]} groesse={14} />{angemeldetZahl(a)} von {a.plaetze}
+										><Icon name={STATUS_ICON[st]} groesse={14} />{standVon(a).fix} von {a.plaetze}
 										· {statusText[st]}</span
 									>
 									<span class="balken" aria-hidden="true"
@@ -354,14 +358,16 @@
 					</svg>
 				{/if}
 				<div class="plaetze">
-					<span class="gross">{angemeldetZahl(aktion)}</span><span class="leise">
-						von {aktion.plaetze} Plätzen</span
+					<span class="gross">{standVon(aktion).fix}</span><span class="leise">
+						von {aktion.plaetze} Plätzen{standVon(aktion).warteliste
+							? ` · ${standVon(aktion).warteliste} auf der Warteliste`
+							: ''}</span
 					>
 				</div>
 				<span
 					class="balken kopf-balken"
 					role="img"
-					aria-label="{angemeldetZahl(aktion)} von {aktion.plaetze} Plätzen vergeben"
+					aria-label={platzText({ ...aktion, angemeldet: angemeldetZahl(aktion) })}
 					><i style="width: {Math.min(100, (angemeldetZahl(aktion) / aktion.plaetze) * 100)}%"
 					></i></span
 				>

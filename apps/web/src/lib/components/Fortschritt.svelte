@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { belegung } from '#lib/demo/daten.ts';
+	import { belegung, platzStand, platzText } from '#lib/demo/daten.ts';
 
 	let { angemeldet, plaetze }: { angemeldet: number; plaetze: number } = $props();
 	const prozent = $derived(belegung({ angemeldet, plaetze }));
@@ -11,12 +11,12 @@
 		role="progressbar"
 		aria-valuemin={0}
 		aria-valuemax={plaetze}
-		aria-valuenow={angemeldet}
+		aria-valuenow={platzStand({ angemeldet, plaetze }).fix}
 		aria-label="Belegte Plätze"
 	>
 		<div class="fuellung" style="width: {prozent}%"></div>
 	</div>
-	<span class="text">{angemeldet} von {plaetze} Plätzen vergeben</span>
+	<span class="text">{platzText({ angemeldet, plaetze })}</span>
 </div>
 
 <style>

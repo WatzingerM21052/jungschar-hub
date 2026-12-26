@@ -1464,6 +1464,7 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 	await c.getByRole('button', { name: 'Max auf die Warteliste' }).click();
 	await dialog.getByRole('button', { name: 'Auf die Warteliste' }).click();
 	await expect(stand).toContainText(/Max\s+–\s+auf der Warteliste/);
+	await expect(c.getByText('1 von 1 Plätzen vergeben · 1 auf der Warteliste')).toBeVisible();
 	await c.reload();
 	await expect(stand).toContainText(/Ida\s+angemeldet/, { timeout: 20_000 });
 	await expect(c.getByText(/^Speichert noch nicht/)).toHaveCount(0);

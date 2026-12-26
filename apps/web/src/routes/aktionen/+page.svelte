@@ -106,7 +106,7 @@
 		const frei = Math.max(0, aktion.plaetze - angemeldetZahl(aktion));
 		if (status === 'geschlossen')
 			return frei === 0
-				? `Ausgebucht · ${angemeldetZahl(aktion)} von ${aktion.plaetze}`
+				? `Ausgebucht · ${aktion.plaetze} von ${aktion.plaetze}`
 				: `${angemeldetZahl(aktion)} von ${aktion.plaetze} dabei`;
 		if (frei === 0) return 'Ausgebucht';
 		if (frei <= 5) return `Nur noch ${frei} ${frei === 1 ? 'Platz' : 'Plätze'} frei`;
