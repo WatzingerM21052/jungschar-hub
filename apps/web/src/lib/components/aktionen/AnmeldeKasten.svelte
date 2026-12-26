@@ -53,8 +53,9 @@
 	}
 	const wen = $derived(ziel?.selbst ? 'Dich' : (ziel?.vorname ?? ''));
 
-	// Testversion: Gesundheitsdaten fürs Küchenteam nur mit gültiger Einwilligung (Spez. §4.5).
+	// Gesundheitsdaten fürs Küchenteam nur mit gültiger Einwilligung (Spez. §4.5).
 	const gesundheitDa = $derived.by(() => {
+		if (geraet.echt) return !!serverAktionen()?.kinder.find((k) => k.id === ziel?.id)?.karte;
 		const kind = demo.kinder.find((k) => k.id === ziel?.id);
 		return !!kind && gesundheitGueltig(kind.einwilligung, demoStichtag(tagSchluessel(demoJetzt())));
 	});
@@ -156,29 +157,25 @@
 			</div>
 		{/if}
 	</dl>
-	{#if geraet.echt}
-		<!-- Die Küche bekommt hier noch keine Gesundheitsdaten (Entscheidung 0016). -->
-		<p class="gesundheit">
-			<Icon name="info" groesse={18} />
-			Allergien gehen mit der Anmeldung nicht automatisch an die Küche. Sag sie bitte auch der Leitung.
-		</p>
-	{:else}
-		<p class="gesundheit">
-			<Icon name={gesundheitDa ? 'check' : 'info'} groesse={18} />
-			{#if gesundheitDa}
-				Allergien und Ernährung nimmt das Küchenteam von der Notfallkarte{ziel?.selbst
-					? ''
-					: ` von ${ziel?.vorname}`}.
-			{:else}
-				Ohne Einwilligung in Gesundheitsdaten sieht das Küchenteam keine Allergien. Du kannst sie
-				jederzeit auf der Notfallkarte nachtragen.
-			{/if}
-		</p>
-		{#if ziel && !ziel.selbst}
-			<a class="notfall" href={resolve('/mehr/kinder/[kind]', { kind: ziel.id })}
-				>Notfallkarte ansehen <Icon name="chevron-right" groesse="1em" /></a
-			>
+	<p class="gesundheit">
+		<Icon name={gesundheitDa ? 'check' : 'info'} groesse={18} />
+		{#if gesundheitDa}
+			Allergien und Ernährung nimmt das Küchenteam von der Notfallkarte{ziel?.selbst
+				? ''
+				: ` von ${ziel?.vorname}`}.
+		{:else}
+			Ohne Notfallkarte weiß das Küchenteam nichts von Allergien. Füll sie bitte aus oder sag es der
+			Leitung.
 		{/if}
+	</p>
+	{#if geraet.echt}
+		<a class="notfall" href={resolve('/konto/kinder')}
+			>Notfallkarte öffnen <Icon name="chevron-right" groesse="1em" /></a
+		>
+	{:else if ziel && !ziel.selbst}
+		<a class="notfall" href={resolve('/mehr/kinder/[kind]', { kind: ziel.id })}
+			>Notfallkarte ansehen <Icon name="chevron-right" groesse="1em" /></a
+		>
 	{/if}
 </Bestaetigung>
 

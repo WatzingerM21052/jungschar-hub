@@ -135,6 +135,7 @@ describe('Zahlen', () => {
 			gesamt: 4,
 			wartend: 0,
 			ohneAngabe: 1,
+			mitAllergie: 2,
 			ernaehrung: { alles: 1, vegetarisch: 1, vegan: 0, offen: 1 },
 			allergene: { A: 1, G: 2 },
 			hinweise: 2

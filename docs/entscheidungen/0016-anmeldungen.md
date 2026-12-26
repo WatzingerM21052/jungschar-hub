@@ -11,9 +11,9 @@ Stand: 26.12.2026. Baut auf 0011 (Rechte je Kind) und 0015 (Aktionen im echten B
 - **Lesen:** Bestätigte Konten sehen über `/api/aktionen` alle Aktionen, die Zahl der Angemeldeten und den Stand der eigenen Kinder. Namen bekommt nur die Leitung: die Gruppenleitung für ihre Gruppen, die Verwaltung für alle, beide nur in einer starken Sitzung.
 - **Löschen:** Eine Aktion mit Anmeldungen und ihr Termin lassen sich nicht löschen. Das prüft auch der Server.
 - An- und Abmelden steht im Protokoll, mit Kind und Aktion.
-- **Keine Gesundheitsdaten.** Die Anmeldeliste zeigt ausdrücklich, dass Allergien fehlen. Eine Lücke darf nie wie „keine Allergien“ aussehen. Die Küchenübersicht für echte Konten wird ein eigener Schritt.
+- **Keine Gesundheitsdaten** in der Anmeldung und in der Liste. Was die Küche wissen muss, regelt [0017](0017-kuechenuebersicht.md).
 
 ## Folgen
 
 - Echte Kinder und Anmeldungen kommen in der App nie in den Demo-Zustand (`lib/echt/aktionen.svelte.ts`). Ob Testversion oder echtes Konto, unterscheidet für die Familie nur `lib/anmeldung.svelte.ts`.
-- `/leitung/aktionen` zeigt echten Konten nur, was der Server schon kann: die Anmeldeliste mit Abmelden. Küche und Druck kommen mit dem nächsten Schritt dazu, darum trägt die Seite keine Marke „Speichert noch nicht“.
+- `/leitung/aktionen` zeigt echten Konten die Anmeldeliste mit Abmelden und Druck und die Küchenübersicht.

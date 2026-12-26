@@ -11,7 +11,7 @@ import { serverZahl } from '../echt/aktionen.svelte';
 import { geraet } from '../testraum/art';
 import { anmeldeStatus, type AnmeldeStatus } from './aktionen';
 import { aktionVon } from './aktionenJetzt.svelte';
-import { allergeneFuerAnmeldung, ernaehrungFuerAnmeldung, type Anmeldung } from './anmeldungen';
+import { gesundheitFuerAnmeldung, type Anmeldung } from './anmeldungen';
 import { demo, demoJetzt, gruppenNameAufloesen, protokollieren } from './zustand.svelte';
 
 /** Teilnehmende einer Aktion: vom Server, in der Testversion mit den Änderungen aus der App. */
@@ -97,8 +97,7 @@ export function anmeldelisteMitApp(
 			kindId: kind.id,
 			gruppe: kind.gruppen.map(gruppenNameAufloesen).join(' · '),
 			status: liste.length >= aktion.plaetze ? 'warteliste' : 'angemeldet',
-			allergene: allergeneFuerAnmeldung(kind, []),
-			ernaehrung: ernaehrungFuerAnmeldung(kind, 'alles')
+			...gesundheitFuerAnmeldung(kind)
 		});
 	}
 	return liste;

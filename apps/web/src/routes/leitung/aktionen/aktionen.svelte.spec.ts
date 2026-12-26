@@ -201,7 +201,7 @@ describe('Leitstand: Aktionen wählen, filtern, Küche (5.12.)', () => {
 		const d = page.getByRole('dialog', { name: 'Namen für die Küche' });
 		await expect.element(d).toBeVisible();
 		expect(demo.protokoll.length).toBe(protokollVorher + 1);
-		await waehle(d.getByRole('combobox', { name: 'Allergen' }), /^A · /);
+		await waehle(d.getByRole('combobox', { name: 'Allergie oder Ernährung' }), /^A · /);
 		expect(document.querySelectorAll('dialog[open] .namen-gruppen > li')).toHaveLength(1);
 		await d.getByLabelText('Namen durchsuchen').fill('gibt es nicht');
 		await expect.element(d.getByText('Niemand passt.')).toBeVisible();

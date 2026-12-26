@@ -6,7 +6,7 @@
  * darum kein Protokoll; die Kassa bleibt nachvollziehbar, weil Buchungen
  * nie gelöscht, sondern storniert werden.
  */
-import { allergenUebersicht, ernaehrungUebersicht } from '../kueche';
+import { kuechenZahlen } from '../kueche';
 import { aktionVon } from './aktionenJetzt.svelte';
 import { anmeldungen } from './anmeldungen';
 import {
@@ -78,14 +78,12 @@ function aendern(aktionId: string, fn: (o: Lagerorga) => boolean | void): Umkehr
 export function kuecheZahlen(aktionId: string): KuecheZahlen {
 	const aktion = aktionVon(aktionId);
 	if (!aktion) return { allergene: {}, vegetarisch: 0, vegan: 0 };
-	const liste = anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []).filter(
-		(a) => a.status !== 'warteliste'
-	);
-	const e = ernaehrungUebersicht(liste);
+	const z = kuechenZahlen(anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []));
 	return {
-		allergene: Object.fromEntries(allergenUebersicht(liste).map((z) => [z.id, z.anzahl])),
-		vegetarisch: e.vegetarisch,
-		vegan: e.vegan
+		allergene: z.allergene,
+		vegetarisch: z.ernaehrung.vegetarisch,
+		vegan: z.ernaehrung.vegan,
+		ohneAngabe: z.ohneAngabe
 	};
 }
 

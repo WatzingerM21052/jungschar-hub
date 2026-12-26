@@ -91,7 +91,7 @@ export const sperren = (d: { id: string; stand: number; gesperrt: boolean }) =>
 export const karteOeffnen = (id: string) =>
 	kinder<Stand & { karte: Karte | null }>('/karte', { id });
 export const karteSpeichern = (d: { id: string; stand: number; karte: Karte }) =>
-	kinder<Stand>('/karte/speichern', { ...d, einwilligung: true });
+	kinder<Stand>('/karte/speichern', { ...d, einwilligung: 'notfall-und-essen' });
 export const karteWiderrufen = (id: string) => kinder<{ ok: true }>('/karte/widerrufen', { id });
 
 /** Fehlertext oder nichts, wenn es geklappt hat (für `absenden` am Dialog). */

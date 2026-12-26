@@ -285,7 +285,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					},
 					{
 						titel: 'Küche bei Aktionen',
-						text: 'Ernährung und Allergene zuerst nur als Zahlen, Namen erst auf Klick.'
+						text: 'Ernährung und Allergene zuerst nur als Zahlen, Namen erst auf Klick und nur von Kindern der eigenen Gruppen. Das Ansehen der Namen wird protokolliert. Grundlage ist die Einwilligung auf der Notfallkarte.'
 					},
 					{
 						titel: '„Gelesen“ bei Infos der Leitung',

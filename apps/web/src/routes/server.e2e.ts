@@ -1486,7 +1486,17 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 	const zeile = (wer: string) => a.getByRole('listitem').filter({ hasText: `${wer} Echt` });
 	await expect(zeile('Ida')).toContainText('Fixer Platz', { timeout: 20_000 });
 	await expect(zeile('Max')).toContainText('Warteliste');
-	await expect(a.getByText('Allergien stehen hier noch nicht')).toBeVisible();
+	// Küche (Entscheidung 0017): Eine fehlende Karte ist „ohne Angaben“, nie „keine Allergien“.
+	await a.getByRole('radio', { name: 'Küche', exact: true }).check();
+	await expect(a.getByText('1 Kind ohne Angaben')).toBeVisible({ timeout: 20_000 });
+	await expect(a.getByText('Die Warteliste (1) zählt nicht mit.')).toBeVisible();
+	await a.getByRole('button', { name: 'Namen für die Küche zeigen' }).click();
+	const namen = a.getByRole('dialog', { name: 'Namen für die Küche' });
+	await expect(namen.getByRole('listitem').filter({ hasText: 'Keine Angaben' })).toContainText(
+		'Ida Echt'
+	);
+	await namen.getByRole('button', { name: 'Fertig' }).click();
+	await a.getByRole('radio', { name: /^Anmeldeliste/ }).check();
 	await a.getByRole('button', { name: 'Ida Echt abmelden' }).click();
 	await a.getByRole('dialog').getByRole('button', { name: 'Abmelden' }).click();
 	await expect(zeile('Ida')).toHaveCount(0);

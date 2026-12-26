@@ -117,7 +117,9 @@
 			<span class="chip akzent">{kueche.vegetarisch} vegetarisch</span>
 			<span class="chip akzent">{kueche.vegan} vegan</span>
 			{#each allergieChips as c (c)}<span class="chip">{c}</span>{/each}
-			{#if allergieChips.length === 0}<span class="chip gut">keine Allergien gemeldet</span>{/if}
+			{#if kueche.ohneAngabe}<span class="chip">{kueche.ohneAngabe} ohne Angaben, nachfragen</span
+				>{:else if allergieChips.length === 0}<span class="chip gut">keine Allergie angekreuzt</span
+				>{/if}
 		</div>
 	</div>
 </OrgaKarte>

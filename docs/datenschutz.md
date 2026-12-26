@@ -52,6 +52,8 @@ Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwi
 
 **Anmeldungen am Server** ([0016](entscheidungen/0016-anmeldungen.md)): welches Kind bei welcher Aktion angemeldet ist, seit wann und von welchem Konto. Familien sehen nur die eigenen Kinder und die Zahl der Angemeldeten, die Leitung nur Kinder, die sie leitet. An- und Abmelden steht mit Konto, Zeitpunkt und Aktion im Protokoll. Allergien werden dabei nicht mitgeschickt. Eine Löschfrist nach dem Ende der Aktion ist noch nicht festgelegt (E7, siehe L6).
 
+**Küchenübersicht am Server** ([0017](entscheidungen/0017-kuechenuebersicht.md)): Ernährung und Allergene der fix Angemeldeten als Zahlen für jede Leitung mit starker Sitzung, Namen erst auf Klick und nur von Kindern, die man leitet. Jede dafür geöffnete Notfallkarte steht mit Konto, Zeitpunkt, Kind und Aktion im Protokoll. Freitext (Hinweis, Medikamente) sieht die Küche nicht, nur dass es ihn gibt. Grundlage ist die Einwilligung auf der Notfallkarte, die seit 26.12.2026 Notfall **und** Essen bei Aktionen nennt. **Zu prüfen:** ob ein Haken für beide Zwecke genügt oder die Familie getrennt zustimmen können muss, und ob Zahlen bei sehr wenigen Angemeldeten ausreichend unpersönlich sind.
+
 ## 3. Aufbau der Datenschutzinformation
 
 Für die Seite `/datenschutz` (#39), angelehnt an bewährte Datenschutzerklärungen kleiner österreichischer Web-Apps. Die Texte stimmt die Projektleitung vor dem Go-live mit Pfarre und Datenschutzreferat ab.

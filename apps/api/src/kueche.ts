@@ -93,6 +93,7 @@ kueche.post('/', async (c) => {
 	const ernaehrung = { alles: 0, vegetarisch: 0, vegan: 0, offen: 0 };
 	const allergene: Record<string, number> = {};
 	let ohneAngabe = 0;
+	let mitAllergie = 0;
 	let hinweise = 0;
 	for (const z of results) {
 		const x = await angabe(c, z);
@@ -103,6 +104,7 @@ kueche.post('/', async (c) => {
 		if (x.ernaehrung === 'vegetarisch' || x.ernaehrung === 'vegan') ernaehrung[x.ernaehrung]++;
 		else ernaehrung[x.ernaehrung ? 'alles' : 'offen']++;
 		for (const id of x.allergene) allergene[id] = (allergene[id] ?? 0) + 1;
+		if (x.allergene.length) mitAllergie++;
 		if (x.hinweis) hinweise++;
 	}
 	return c.json({
@@ -110,6 +112,7 @@ kueche.post('/', async (c) => {
 		gesamt,
 		wartend: k.zahl - gesamt,
 		ohneAngabe,
+		mitAllergie,
 		ernaehrung,
 		allergene,
 		hinweise

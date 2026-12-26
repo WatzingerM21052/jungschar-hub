@@ -7,7 +7,13 @@ import { fehlerText, ruf, type Antwort } from './konto';
 import { API } from './verbindung';
 
 /** Eigenes Kind (oder man selbst), das man anmelden darf. */
-export type MeinKind = { id: string; vorname: string; selbst: boolean };
+export type MeinKind = {
+	id: string;
+	vorname: string;
+	selbst: boolean;
+	/** Hat eine Notfallkarte, also weiß die Küche Bescheid. */
+	karte: boolean;
+};
 export type AktionenStand = {
 	aktionen: AktionDetail[];
 	meine: { aktion: string; kind: string; wartet: boolean }[];
