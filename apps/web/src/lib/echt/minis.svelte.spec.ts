@@ -152,12 +152,11 @@ it('Familien: erst der Server, dann die Anzeige', async () => {
 	const v = { id: 'v1', dienstwocheId: 'w1', gottesdienstId: 't1', von: 'lena', bestaetigt: false };
 	const befehl = ['kann-nicht', { woche: 'w1', termin: 't1', kind: 'lena' }] as const;
 	server.post = () => [404, { fehler: 'nicht-gefunden' }];
-	expect(await minisBefehlen([...befehl])).toBe(false);
+	expect(await minisBefehlen([...befehl])).toContain('Das geht nicht mehr');
 	expect(demo.vertretungen).toEqual([]);
-	expect(texte()).toContain('Das geht nicht mehr');
 	server.post = () => [200, { stand: 4 }];
 	server.holen = () => antwort({ fuehrt: false, stand: 4, vertretungen: [v] });
-	expect(await minisBefehlen([...befehl])).toBe(true);
+	expect(await minisBefehlen([...befehl])).toBeUndefined();
 	expect(demo.vertretungen).toEqual([v]);
 	expect(geschickt.every((g) => g.pfad === '/kann-nicht')).toBe(true);
 	// Familien schicken nie den Plan selbst.

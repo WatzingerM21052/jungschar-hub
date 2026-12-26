@@ -1,9 +1,10 @@
 import { untrack } from 'svelte';
-import { demo } from '../demo/zustand.svelte';
+import { demo, type Umkehr } from '../demo/zustand.svelte';
 import type { MiniQuelle, PlanGottesdienst } from '../demo/minis';
 import { alleMeldungenSchliessen, melden } from '../meldung.svelte';
 import { wochenEnde } from '../minis/dienstwochen';
 import { geraet } from '../testraum/art';
+import type { Nein } from '../testraum/konto';
 import {
 	minisBefehl,
 	minisHolen,
@@ -158,23 +159,43 @@ export function minisBeobachten(): () => void {
 
 /* ---------- Familien: einzelne Befehle ---------- */
 
-/** Erst der Server, dann die Anzeige: Eine Abmeldung gilt nur, wenn sie wirklich angekommen ist. */
-export async function minisBefehlen(b: MinisBefehl): Promise<boolean> {
+const ABSAGE: Partial<Record<Nein['art'], string>> = {
+	'nicht-gefunden': 'Das geht nicht mehr, der Plan hat sich inzwischen geändert.',
+	'inzwischen-geaendert': 'Der Plan ändert sich gerade. Bitte versuch es noch einmal.',
+	ausgeloggt: 'Du bist nicht mehr eingeloggt. Es wurde nichts gespeichert.'
+};
+/**
+ * Erst der Server, dann die Anzeige: Eine Abmeldung gilt nur, wenn sie wirklich
+ * angekommen ist. Ergebnis: Fehlertext, oder nichts, wenn es geklappt hat.
+ */
+export async function minisBefehlen(b: MinisBefehl): Promise<string | undefined> {
 	// Offene Änderungen der Leitung zuerst, sonst wären sie danach veraltet.
 	if (untrack(offen)) await minisJetztSpeichern();
 	const e = await minisBefehl(b);
-	const geladen = await minisLaden();
-	if (e.art === 'ok') return true;
-	melden(
-		e.art === 'nicht-gefunden' || e.art === 'inzwischen-geaendert'
-			? 'Das geht nicht mehr, der Plan hat sich inzwischen geändert.' +
-					(geladen ? ' Du siehst jetzt die neueste Fassung.' : '')
-			: e.art === 'ausgeloggt'
-				? 'Du bist nicht mehr eingeloggt. Es wurde nichts gespeichert.'
-				: 'Nicht gespeichert: Der Server ist gerade nicht erreichbar. Bitte versuch es noch einmal.'
+	await minisLaden();
+	if (e.art === 'ok') return undefined;
+	return (
+		ABSAGE[e.art] ??
+		'Nicht gespeichert: Der Server ist gerade nicht erreichbar. Bitte versuch es noch einmal.'
 	);
-	return false;
 }
+
+/** Für `Bestaetigung` und `ErfolgKnopf`: Mit `absenden` warten beide auf den Server. */
+export type Handlung = { absenden?: () => Promise<string | undefined>; onaktion: () => void };
+/**
+ * Was ein Knopf der Familie tut. Testversion: sofort, mit „Rückgängig“. Echtes
+ * Konto: über den Server, zurück geht es dort mit „Zurückziehen“.
+ */
+export const handlung = (b: MinisBefehl, lokal: () => Umkehr | null, text: string): Handlung =>
+	geraet.echt
+		? { absenden: () => minisBefehlen(b), onaktion: () => void melden(text) }
+		: {
+				onaktion: () => {
+					const umkehr = lokal();
+					if (umkehr) melden(text, { rueckgaengig: umkehr });
+					else melden('Das war nicht möglich.');
+				}
+			};
 
 /** Nur für Tests. */
 export function serverMinisSetzen(neu: ServerMinis | null): void {

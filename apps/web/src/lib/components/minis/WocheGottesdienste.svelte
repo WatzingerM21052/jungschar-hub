@@ -6,10 +6,10 @@
 	import Zeile from '#lib/components/Zeile.svelte';
 	import VertretungStatus from '#lib/components/minis/VertretungStatus.svelte';
 	import { gottesdienstKommend, type PlanGottesdienst } from '#lib/demo/minis.ts';
+	import { handlung } from '#lib/echt/minis.svelte.ts';
 	import { meldungZurueckziehen } from '#lib/demo/minisAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { formatTag } from '#lib/format.ts';
-	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		gottesdiensteDerWoche,
 		type Dienstwoche,
@@ -55,10 +55,12 @@
 		);
 	const kannNichtText = (mini: string) =>
 		fuerKind ? `${name(mini)} kann nicht` : 'Ich kann nicht';
-	function meldungZurueck(v: Vertretung) {
-		const umkehr = meldungZurueckziehen(v.id);
-		if (umkehr) melden('Abmeldung zurückgezogen.', { rueckgaengig: umkehr });
-	}
+	const meldungZurueck = (v: Vertretung) =>
+		handlung(
+			['zurueckziehen', { id: v.id }],
+			() => meldungZurueckziehen(v.id),
+			'Abmeldung zurückgezogen.'
+		);
 </script>
 
 <ul class="gottesdienste theme-karte">
@@ -92,7 +94,7 @@
 										aria-label="Abmeldung {fuerKind ? `von ${name(mini)} ` : ''}für {formatTag(
 											g.start
 										)} zurückziehen"
-										onaktion={() => meldungZurueck(meldung)}>Zurückziehen</ErfolgKnopf
+										{...meldungZurueck(meldung)}>Zurückziehen</ErfolgKnopf
 									>
 								{/if}
 							{:else}

@@ -42,6 +42,7 @@
 	import { kontextZeile } from '#lib/tageszeit.ts';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
+	import { handlung, type Handlung } from '#lib/echt/minis.svelte.ts';
 	import { istElternKonto, meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import {
 		gottesdienstKommend,
@@ -570,7 +571,7 @@
 			knopf: 'Absagen',
 			art: 'absagen',
 			gefaehrlich: true,
-			aktion: () => {
+			onaktion: () => {
 				const ziel = nachAntwort();
 				const umkehr = extraGehtNicht(terminId, mini);
 				setTimeout(() => {
@@ -597,7 +598,9 @@
 		/** Rückmeldung am Bestätigen-Knopf, passend zur Handlung. */
 		art: RueckArt;
 		gefaehrlich?: boolean;
-		aktion: () => void;
+		/** Im echten Konto wartet der Dialog damit auf den Server. */
+		absenden?: () => Promise<string | undefined>;
+		onaktion: () => void;
 		/** #145: Fokus danach, wenn der auslösende Knopf ersetzt wurde. */
 		fokus?: () => HTMLElement | null | undefined;
 	};
@@ -629,14 +632,11 @@
 				knopfMitNamen(
 					`Abmeldung ${fuerKind ? `von ${name(mini)} ` : ''}für ${formatTag(g.start)} zurückziehen`
 				),
-			aktion: () => {
-				const umkehr = kannNichtMelden(w.id, g.id, mini);
-				if (umkehr)
-					melden(
-						`${fuerKind ? `${name(mini)} ist abgemeldet` : 'Abgemeldet'}. Die Abmeldung steht jetzt im Reiter „Gesucht“.`,
-						{ rueckgaengig: umkehr }
-					);
-			}
+			...handlung(
+				['kann-nicht', { woche: w.id, termin: g.id, kind: mini }],
+				() => kannNichtMelden(w.id, g.id, mini),
+				`${fuerKind ? `${name(mini)} ist abgemeldet` : 'Abgemeldet'}. Die Abmeldung steht jetzt im Reiter „Gesucht“.`
+			)
 		});
 	}
 
@@ -648,13 +648,11 @@
 			art: 'tauschen',
 			fokus: () =>
 				knopfMitNamen(`Übernahme am ${formatTag(g.start)} für ${name(v.von)} zurückziehen`),
-			aktion: () => {
-				const umkehr = vertretungUebernehmen(v.id, wer);
-				if (umkehr)
-					melden('Danke! Die Minis-Verantwortlichen bestätigen die Vertretung.', {
-						rueckgaengig: umkehr
-					});
-			}
+			...handlung(
+				['uebernehmen', { id: v.id, kind: wer }],
+				() => vertretungUebernehmen(v.id, wer),
+				'Danke! Die Minis-Verantwortlichen bestätigen die Vertretung.'
+			)
 		});
 	}
 
@@ -826,10 +824,7 @@
 			knopf: 'Löschen',
 			art: 'loeschen',
 			gefaehrlich: true,
-			aktion: () => {
-				const umkehr = zeitraumLoeschen(id);
-				if (umkehr) melden('Abwesenheit gelöscht.', { rueckgaengig: umkehr });
-			}
+			...handlung(['zeitraum-weg', { id }], () => zeitraumLoeschen(id), 'Abwesenheit gelöscht.')
 		});
 	}
 
@@ -844,30 +839,38 @@
 	 * Tagen schon bei einem Extra-Dienst eingeteilt, fragt ein Dialog nach,
 	 * bevor der Platz frei wird. Ohne betroffenen Dienst wie bisher sofort.
 	 */
-	function zeitraumSpeichern(kind: string, von: string, bis: string, konflikte: ExtraSicht[]) {
-		if (konflikte.length === 0) return zeitraumWirklichSpeichern(kind, von, bis);
+	function zeitraumSpeichern(
+		kind: string,
+		von: string,
+		bis: string,
+		konflikte: ExtraSicht[]
+	): Handlung {
+		const eintragen = zeitraumHandlung(kind, von, bis);
+		if (konflikte.length === 0) return eintragen;
+		return { onaktion: () => zeitraumNachfragen(kind, konflikte, eintragen) };
+	}
+	function zeitraumNachfragen(kind: string, konflikte: ExtraSicht[], eintragen: Handlung) {
 		fragen({
 			titel: fuerKind ? `${name(kind)} ist eingeteilt` : 'Du bist eingeteilt',
 			liste: konflikte.map(dienstZeile),
 			text: `Trägst du trotzdem ein, ${konflikte.length === 1 ? 'wird der Platz' : 'werden die Plätze'} wieder frei und die Minis-Verantwortlichen bekommen Bescheid.`,
 			knopf: 'Trotzdem eintragen',
 			art: 'speichern',
-			aktion: () => zeitraumWirklichSpeichern(kind, von, bis)
+			...eintragen
 		});
 	}
-	function zeitraumWirklichSpeichern(kind: string, von: string, bis: string) {
+	function zeitraumHandlung(kind: string, von: string, bis: string): Handlung {
 		const ersatz = ersatzVorschau(kind, von, bis).length;
 		const frei = bestaetigteExtrasIm(kind, von, bis).length;
-		const umkehr = zeitraumMitExtras(kind, von, bis);
-		if (umkehr)
-			melden(
-				`${
-					ersatz
-						? `Eingetragen. Für ${ersatz === 1 ? '1 Gottesdienst' : `${ersatz} Gottesdienste`} wird Ersatz gesucht.`
-						: 'Eingetragen.'
-				}${frei ? ' Die Minis-Verantwortlichen bekommen Bescheid.' : ''}`,
-				{ rueckgaengig: umkehr }
-			);
+		return handlung(
+			['zeitraum', { kind, von, bis }],
+			() => zeitraumMitExtras(kind, von, bis),
+			`${
+				ersatz
+					? `Eingetragen. Für ${ersatz === 1 ? '1 Gottesdienst' : `${ersatz} Gottesdienste`} wird Ersatz gesucht.`
+					: 'Eingetragen.'
+			}${frei ? ' Die Minis-Verantwortlichen bekommen Bescheid.' : ''}`
+		);
 	}
 </script>
 
@@ -1275,7 +1278,8 @@
 		groesse="klein"
 		bestaetigenText={frage.knopf}
 		gefaehrlich={frage.gefaehrlich}
-		onbestaetigen={frage.aktion}
+		absenden={frage.absenden}
+		onbestaetigen={frage.onaktion}
 		fokusZiel={frage.fokus}
 	>
 		{#if frage.liste?.length}
@@ -1411,7 +1415,7 @@
 	{name}
 	{heute}
 	{gottesdienste}
-	onspeichern={zeitraumSpeichern}
+	speichern={zeitraumSpeichern}
 />
 
 <style>

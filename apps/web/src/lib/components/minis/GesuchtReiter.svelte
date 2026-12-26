@@ -13,6 +13,7 @@
 	import ExtraKarte from '#lib/components/minis/extras/ExtraKarte.svelte';
 	import VertretungStatus from '#lib/components/minis/VertretungStatus.svelte';
 	import { gottesdienstKommend, type PlanGottesdienst } from '#lib/demo/minis.ts';
+	import { handlung } from '#lib/echt/minis.svelte.ts';
 	import { planZeitraeume, uebernahmeZurueckziehen } from '#lib/demo/minisAktionen.svelte.ts';
 	import {
 		darfIchMelden,
@@ -142,10 +143,12 @@
 		if (umkehr) melden('Zurückgezogen.', { rueckgaengig: umkehr });
 		else melden('Das war nicht möglich.');
 	}
-	function uebernahmeZurueck(v: Vertretung) {
-		const umkehr = uebernahmeZurueckziehen(v.id);
-		if (umkehr) melden('Übernahme zurückgezogen.', { rueckgaengig: umkehr });
-	}
+	const uebernahmeZurueck = (v: Vertretung) =>
+		handlung(
+			['uebernahme-zurueck', { id: v.id }],
+			() => uebernahmeZurueckziehen(v.id),
+			'Übernahme zurückgezogen.'
+		);
 </script>
 
 <div class="vertretung stapel-abschnitte">
@@ -284,7 +287,7 @@
 										ansage="Zurückgezogen"
 										variante="leise"
 										aria-label="Übernahme am {formatTag(g.start)} für {name(v.von)} zurückziehen"
-										onaktion={() => uebernahmeZurueck(v)}>Zurückziehen</ErfolgKnopf
+										{...uebernahmeZurueck(v)}>Zurückziehen</ErfolgKnopf
 									>
 								{/if}
 							</div>
