@@ -8,7 +8,7 @@ import {
 	type ZurueckgenommeneVertretung
 } from '../minis/dienstwochen';
 import type { ExtraDienst, ExtraMeldung, ProbenAntwort } from '../minis/extras';
-import type { Ferien, FerienAbfrage, FerienAntwort } from '../minis/ferien';
+import { ooeFerien, type Ferien, type FerienAbfrage, type FerienAntwort } from '../minis/ferien';
 import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import type { GewandAenderung, GewandMeldung } from '../minis/gewand';
 import type { Gewand } from '../minis/sakristei';
@@ -72,6 +72,9 @@ export type Aenderung = {
 /** Ein Kind bei einem Extra-Dienst: gemeldet, abgesprungen oder beides nacheinander. */
 export type ExtraKind = { meldung?: Omit<ExtraMeldung, 'miniId'>; abgesprungen?: true };
 
+/** Ohne eigenen Satz gelten die OÖ-Ferien. So gehen sie jedes Jahr von selbst weiter. */
+const ferienStandard = (): Ferien[] => ooeFerien(new Date().toISOString().slice(0, 10));
+
 const hat = (x: object) => Object.values(x).some((v) => v !== undefined);
 
 /** `tagVon`: der Tag eines Termins, leer wenn unbekannt. */
@@ -120,7 +123,8 @@ export function zeilenAus(z: MinisZustand, tagVon: (termin: string) => string): 
 	}
 
 	// Ferien
-	if (z.minisFerien.length) satz('ferien', '', z.minisFerien);
+	if (JSON.stringify(z.minisFerien) !== JSON.stringify(ferienStandard()))
+		satz('ferien', '', z.minisFerien);
 	for (const { id, antworten, ...rest } of z.minisFerienAbfragen) {
 		satz('abfragen', id, rest, rest.frist);
 		for (const { miniId, ...a } of antworten) zeile('ferienAntworten', id, miniId, a, rest.frist);
@@ -223,7 +227,7 @@ export function zustandAus({ saetze, zeilen, vertretungen }: Zeilen): MinisZusta
 			({ id, ...a }) => ({ gottesdienstId: id, ...a, da: da(id).map((d) => d.kind) })
 		),
 
-		minisFerien: eins<Ferien[]>('ferien') ?? [],
+		minisFerien: eins<Ferien[]>('ferien') ?? ferienStandard(),
 		minisFerienAbfragen: alle<Omit<FerienAbfrage, 'id' | 'antworten'>>('abfragen')
 			.map((a) => ({
 				...a,

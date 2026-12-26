@@ -13,7 +13,7 @@
 	import ExtraKarte from '#lib/components/minis/extras/ExtraKarte.svelte';
 	import VertretungStatus from '#lib/components/minis/VertretungStatus.svelte';
 	import { gottesdienstKommend, type PlanGottesdienst } from '#lib/demo/minis.ts';
-	import { handlung } from '#lib/echt/minis.svelte.ts';
+	import { handlung, type Handlung } from '#lib/echt/minis.svelte.ts';
 	import { planZeitraeume, uebernahmeZurueckziehen } from '#lib/demo/minisAktionen.svelte.ts';
 	import {
 		darfIchMelden,
@@ -50,7 +50,7 @@
 		fuerKind,
 		name,
 		onuebernehmen,
-		onpasst,
+		passt,
 		ongehtnicht,
 		uebernehmerWahl = $bindable('')
 	}: {
@@ -64,7 +64,7 @@
 		fuerKind: boolean;
 		name: (id: string | undefined) => string;
 		onuebernehmen: (v: Vertretung, g: PlanGottesdienst, wer: string) => void;
-		onpasst: (terminId: string, mini: string) => void;
+		passt: (terminId: string, mini: string) => Handlung;
 		ongehtnicht: (terminId: string, mini: string) => void;
 		/** Auswahl „Wer übernimmt?“; liegt in der Seite, damit sie den Reiterwechsel übersteht. */
 		uebernehmerWahl?: string;
@@ -132,17 +132,18 @@
 			...extrasGesucht.map((s): GesuchtEintrag => ({ art: 'extra', start: s.termin.start, s }))
 		].sort((a, b) => a.start.localeCompare(b.start))
 	);
-	function extraMeldenFuer(terminId: string, mini: string) {
-		const umkehr = extraMelden(terminId, mini);
-		if (umkehr)
-			melden('Gemeldet. Die Minis-Verantwortlichen bestätigen.', { rueckgaengig: umkehr });
-		else melden('Das war nicht möglich.');
-	}
-	function extraZurueck(terminId: string, mini: string) {
-		const umkehr = extraZurueckziehen(terminId, mini);
-		if (umkehr) melden('Zurückgezogen.', { rueckgaengig: umkehr });
-		else melden('Das war nicht möglich.');
-	}
+	const extraMeldenFuer = (termin: string, kind: string) =>
+		handlung(
+			['extra-melden', { termin, kind }],
+			() => extraMelden(termin, kind),
+			'Gemeldet. Die Minis-Verantwortlichen bestätigen.'
+		);
+	const extraZurueck = (termin: string, kind: string) =>
+		handlung(
+			['extra-zurueck', { termin, kind }],
+			() => extraZurueckziehen(termin, kind),
+			'Zurückgezogen.'
+		);
 	const uebernahmeZurueck = (v: Vertretung) =>
 		handlung(
 			['uebernahme-zurueck', { id: v.id }],
@@ -191,9 +192,9 @@
 							{fuerKind}
 							darf={(mini) => darfIchMelden(s.termin.id, mini)}
 							verhindert={(mini) => verhindertAm(planZeitraeume(), mini, tag)}
-							onmelden={(mini) => extraMeldenFuer(s.termin.id, mini)}
-							onzurueckziehen={(mini) => extraZurueck(s.termin.id, mini)}
-							onpasst={(mini) => onpasst(s.termin.id, mini)}
+							melden={(mini) => extraMeldenFuer(s.termin.id, mini)}
+							zurueckziehen={(mini) => extraZurueck(s.termin.id, mini)}
+							passt={(mini) => passt(s.termin.id, mini)}
 							ongehtnicht={(mini) => ongehtnicht(s.termin.id, mini)}
 						/>
 					</li>

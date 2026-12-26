@@ -9,10 +9,14 @@ import {
 	minisBefehl,
 	minisHolen,
 	minisSpeichern,
+	minisTermineSpeichern,
 	type MinisBefehl,
-	type ServerMinis
+	type ServerMinis,
+	type TerminEingabe
 } from '../testraum/minis';
-import { unterschied, zeilenAus, zustandAus, type Zeilen } from './minisZeilen';
+import { kontoStand } from '../testraum/kontoStand.svelte';
+import { verwaltet } from './identitaet';
+import { unterschied, zeilenAus, zustandAus, type Aenderung, type Zeilen } from './minisZeilen';
 
 /*
  * Minis-Dienstplan im echten Konto (Entscheidung 0020). Der Plan liegt wie in
@@ -51,10 +55,51 @@ const tagVon = (termin: string): string =>
 	[...demo.termine, ...minisTermine()].find((t) => t.id === termin)?.start.slice(0, 10) ?? '';
 const jetzigeZeilen = () => zeilenAus(demo, tagVon);
 const kopie = () => structuredClone($state.snapshot(untrack(jetzigeZeilen)) as Zeilen);
-const offen = () => (basis && stand.da?.fuehrt ? unterschied(basis, jetzigeZeilen()) : null);
+
+/*
+ * Extra-Dienste und Proben stehen im Kalender. Die Verwaltung hat ihn ganz und
+ * speichert ihn über den allgemeinen Abgleich. Alle anderen Konten bekommen
+ * hier nur diese Termine, Minis-Verantwortliche speichern sie auch hier.
+ */
+const hatKalender = () => !!kontoStand.wert && verwaltet(kontoStand.wert);
+const vonMinis = (t: { extra?: true; probe?: unknown }) => !!(t.extra || t.probe);
+const jetzigeTermine = (): TerminEingabe[] =>
+	demo.termine.filter(vonMinis).map(({ id, start, ende, titel, ort, probe }) => ({
+		...{ id, start, ende: ende ?? null, titel, ort, probe: probe ?? null },
+		abgesagt: demo.abgesagt.includes(id)
+	}));
+let termineBasis: TerminEingabe[] = [];
+function termineOffen() {
+	if (hatKalender()) return null;
+	const jetzt = jetzigeTermine();
+	const vorher = new Map(termineBasis.map((t) => [t.id, JSON.stringify(t)]));
+	const termine = jetzt.filter((t) => vorher.get(t.id) !== JSON.stringify(t));
+	const weg = [...vorher.keys()].filter((id) => !jetzt.some((t) => t.id === id));
+	return termine.length || weg.length ? { termine, weg } : null;
+}
+function termineEinsetzen(neu: ServerMinis['minisTermine']): void {
+	if (hatKalender()) return;
+	const alte = new Set([...demo.termine.filter(vonMinis), ...neu].map((t) => t.id));
+	demo.termine = [
+		...demo.termine.filter((t) => !alte.has(t.id)),
+		...neu.map(({ abgesagt: _, ...t }) => ({ ...t, gruppe: 'minis' as const }))
+	];
+	demo.abgesagt = [
+		...demo.abgesagt.filter((id) => !alte.has(id)),
+		...neu.filter((t) => t.abgesagt).map((t) => t.id)
+	];
+	termineBasis = jetzigeTermine();
+}
+
+function offen() {
+	if (!basis || !stand.da?.fuehrt) return null;
+	const [termine, plan] = [termineOffen(), unterschied(basis, jetzigeZeilen())];
+	return termine || plan ? { termine, plan } : null;
+}
 
 function einsetzen({ saetze, zeilen, vertretungen, ...da }: ServerMinis): void {
 	stand.da = da;
+	termineEinsetzen(da.minisTermine);
 	Object.assign(demo, zustandAus({ saetze, zeilen, vertretungen }));
 	basis = kopie();
 }
@@ -91,6 +136,24 @@ function tagFuer(v: { gottesdienstId: string; dienstwocheId: string }): string {
 	);
 }
 
+/** Beide geben bei Erfolg zurück, was danach als gespeichert gilt. */
+async function termineSchicken(daten: NonNullable<ReturnType<typeof termineOffen>>) {
+	const geschickt = untrack(jetzigeTermine);
+	const e = await minisTermineSpeichern(daten);
+	return e.art === 'ok' ? { ...e, daten: () => void (termineBasis = geschickt) } : e;
+}
+async function planSchicken(a: Aenderung) {
+	const geschickt = kopie();
+	const vertretungen = a.vertretungen.map((v) => ({ ...v, tag: tagFuer(v) }));
+	const e = await minisSpeichern({ ...a, vertretungen, stand: stand.da!.stand });
+	if (e.art !== 'ok') return e;
+	const merken = () => {
+		basis = geschickt;
+		stand.da!.stand = e.daten.stand;
+	};
+	return { ...e, daten: merken };
+}
+
 async function speichern(): Promise<void> {
 	for (;;) {
 		const a = untrack(offen);
@@ -100,16 +163,14 @@ async function speichern(): Promise<void> {
 			return;
 		}
 		stand.status = 'speichert';
-		const geschickt = kopie();
-		const vertretungen = a.vertretungen.map((v) => ({ ...v, tag: tagFuer(v) }));
 		anfrage++;
-		const e = await minisSpeichern({ ...a, vertretungen, stand: stand.da!.stand });
+		// Zuerst die Termine: Der Plan verweist auf sie.
+		const e = await (a.termine ? termineSchicken(a.termine) : planSchicken(a.plan!));
 		// Inzwischen ausgeloggt: Es gibt nichts mehr, wozu die Antwort gehört.
 		if (!stand.da) return;
 		if (e.art === 'ok') {
 			fehlversuche = 0;
-			basis = geschickt;
-			stand.da.stand = e.daten.stand;
+			e.daten();
 		} else if (e.art === 'inzwischen-geaendert' || e.art === 'nicht-gefunden') {
 			if (!(await holen(true))) return spaeter();
 			melden(
@@ -186,15 +247,30 @@ export async function minisBefehlen(b: MinisBefehl): Promise<string | undefined>
 	);
 }
 
+/** Mehrere Kinder nacheinander. Beim ersten Nein ist Schluss, die Anzeige zeigt, was schon gilt. */
+export async function alleBefehlen(befehle: readonly MinisBefehl[]): Promise<string | undefined> {
+	for (const b of befehle) {
+		const fehler = await minisBefehlen(b);
+		if (fehler) return fehler;
+	}
+}
+
 /** Für `Bestaetigung` und `ErfolgKnopf`: Mit `absenden` warten beide auf den Server. */
 export type Handlung = { absenden?: () => Promise<string | undefined>; onaktion: () => void };
 /**
  * Was ein Knopf der Familie tut. Testversion: sofort, mit „Rückgängig“. Echtes
  * Konto: über den Server, zurück geht es dort mit „Zurückziehen“.
  */
-export const handlung = (b: MinisBefehl, lokal: () => Umkehr | null, text: string): Handlung =>
+export const handlung = (
+	b: MinisBefehl | (() => readonly MinisBefehl[]),
+	lokal: () => Umkehr | null,
+	text: string
+): Handlung =>
 	geraet.echt
-		? { absenden: () => minisBefehlen(b), onaktion: () => void melden(text) }
+		? {
+				absenden: () => alleBefehlen(typeof b === 'function' ? b() : [b]),
+				onaktion: () => void melden(text)
+			}
 		: {
 				onaktion: () => {
 					const umkehr = lokal();
@@ -213,4 +289,5 @@ export function serverMinisSetzen(neu: ServerMinis | null): void {
 	if (neu) return einsetzen(neu);
 	stand.da = null;
 	basis = null;
+	termineBasis = [];
 }

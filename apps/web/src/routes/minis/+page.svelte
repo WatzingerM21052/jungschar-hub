@@ -42,7 +42,9 @@
 	import { kontextZeile } from '#lib/tageszeit.ts';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import Zeile from '#lib/components/Zeile.svelte';
-	import { handlung, type Handlung } from '#lib/echt/minis.svelte.ts';
+	import { alleBefehlen, handlung, minisBefehlen, type Handlung } from '#lib/echt/minis.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
+	import type { MinisBefehl } from '#lib/testraum/minis.ts';
 	import { istElternKonto, meineMiniIds } from '#lib/demo/familie.svelte.ts';
 	import {
 		gottesdienstKommend,
@@ -66,6 +68,7 @@
 		anwesenheitSpeichern,
 		meineAbhakbaren,
 		meineMiniZahlen,
+		meineOberminis,
 		teamDerWoche,
 		type Abhaken
 	} from '#lib/demo/minisAnwesenheit.svelte.ts';
@@ -308,14 +311,22 @@
 		abhakenNr += 1;
 		abhakenOffen = true;
 	}
+	/** Am Server hakt der Obermini ab, der bei diesem Gottesdienst dient. */
+	const abhakenSenden = async (da: string[]) => {
+		const kind = meineOberminis().find((id) => abhaken?.eingeteilt.includes(id));
+		if (!abhaken || !kind) return 'Das war nicht möglich.';
+		return minisBefehlen(['abhaken', { termin: abhaken.gottesdienst.id, kind, da }]);
+	};
 	function abhakenSpeichern(da: string[], gesamt: number) {
 		const a = abhaken;
 		if (!a) return;
 		const g = a.gottesdienst;
-		const umkehr = anwesenheitSpeichern(g.id, da);
-		if (!umkehr) return;
+		const text = `Eingetragen: ${da.length} von ${gesamt} da.`;
+		const umkehr = geraet.echt ? undefined : anwesenheitSpeichern(g.id, da);
+		if (umkehr === null) return;
 		eingetragen = [...eingetragen.filter((x) => x.id !== g.id), g];
-		melden(`Eingetragen: ${da.length} von ${gesamt} da.`, {
+		if (!umkehr) return void melden(text);
+		melden(text, {
 			rueckgaengig: () => {
 				umkehr();
 				eingetragen = eingetragen.filter((x) => x.id !== g.id);
@@ -334,11 +345,12 @@
 		extrasKommend().filter((s) => minis.some((mini) => istDabei(s, mini)))
 	);
 	const proben = $derived(minis.length ? probenKommend() : []);
-	function probeAntworten(terminId: string, mini: string, kommt: boolean) {
-		const umkehr = probeBeantworten(terminId, mini, kommt);
-		if (umkehr) melden('Danke für die Antwort.', { rueckgaengig: umkehr });
-		else melden('Das war nicht möglich.');
-	}
+	const probeAntworten = (termin: string, kind: string, kommt: boolean) =>
+		handlung(
+			['probe', { termin, kind, kommt }],
+			() => probeBeantworten(termin, kind, kommt),
+			'Danke für die Antwort.'
+		);
 	/*
 	 * Kalender-Export (P9e, Spez. §3): alle kommenden eigenen Dienste, ohne
 	 * Namen; seit P9f2a dazu die bestätigten eigenen Extra-Dienste und die
@@ -466,18 +478,28 @@
 			: []
 	);
 	let ferienOffen = $state(false);
-	function ferienSpeichern(miniId: string, wochen: string[], sonntage: string[]) {
-		const u = ferienAntworten(miniId, wochen, sonntage);
-		melden(
-			u ? 'Gespeichert. Danke!' : 'Das war nicht möglich.',
-			u ? { rueckgaengig: u } : undefined
+	const ferienSpeichern = (kind: string, wochen: string[], sonntage: string[]) =>
+		handlung(
+			() => ferienBefehle([{ miniId: kind, wochen, sonntage }]),
+			() => ferienAntworten(kind, wochen, sonntage),
+			'Gespeichert. Danke!'
 		);
-	}
+	type FerienAenderung = { miniId: string; wochen: string[]; sonntage: string[] };
+	const ferienBefehle = (aenderungen: FerienAenderung[]) =>
+		aenderungen.map(({ miniId, ...tage }): MinisBefehl => [
+			'ferien',
+			{ abfrage: ferienAbfrage?.abfrage.id ?? '', kind: miniId, ...tage }
+		]);
 	/*
 	 * Review W4: Beim Zugehen (Fertig, Kreuz, Escape) die offenen Häkchen
 	 * speichern, mit einer Meldung und einem gemeinsamen Rückgängig.
 	 */
-	function ferienFertig(aenderungen: { miniId: string; wochen: string[]; sonntage: string[] }[]) {
+	async function ferienFertig(aenderungen: FerienAenderung[]) {
+		if (geraet.echt) {
+			if (aenderungen.length)
+				melden((await alleBefehlen(ferienBefehle(aenderungen))) ?? 'Gespeichert. Danke!');
+			return fokusNachFerien();
+		}
 		const umkehren: Umkehr[] = [];
 		let fehler = false;
 		for (const x of aenderungen) {
@@ -494,13 +516,14 @@
 			});
 		fokusNachFerien();
 	}
-	function ferienNirgends() {
-		const u = nirgendsWeg();
-		melden(
-			u ? 'Danke für die Antwort.' : 'Das war nicht möglich.',
-			u ? { rueckgaengig: u } : undefined
-		);
-	}
+	const ferienNirgends = handlung(
+		() =>
+			ferienBefehle(
+				(ferienAbfrage?.kinder ?? []).map(({ miniId }) => ({ miniId, wochen: [], sonntage: [] }))
+			),
+		nirgendsWeg,
+		'Danke für die Antwort.'
+	);
 	/** Nach „Fertig“: Ist die Zeile weg, kommt der Fokus auf „Bitte antworten“ bzw. „Danach“. */
 	function fokusNachFerien() {
 		setTimeout(() => {
@@ -549,14 +572,12 @@
 	});
 
 	// Nachtrag F7: Antwort auf die Einteilung durch die Minis-Verantwortlichen.
-	function extraPasstFuer(terminId: string, mini: string) {
-		const umkehr = extraPasst(terminId, mini);
-		if (umkehr)
-			melden(fuerKind ? `Danke! ${name(mini)} ist dabei.` : 'Danke! Du bist dabei.', {
-				rueckgaengig: umkehr
-			});
-		else melden('Das war nicht möglich.');
-	}
+	const extraPasstFuer = (termin: string, kind: string) =>
+		handlung(
+			['extra-passt', { termin, kind }],
+			() => extraPasst(termin, kind),
+			fuerKind ? `Danke! ${name(kind)} ist dabei.` : 'Danke! Du bist dabei.'
+		);
 	/*
 	 * „Geht nicht“ gibt einen schon vergebenen Platz frei: darum mit Rückfrage
 	 * (User-Wunsch 20.11.), danach zusätzlich Rückgängig. „Passt“ ohne Dialog.
@@ -564,6 +585,12 @@
 	function extraGehtNichtFuer(terminId: string, mini: string) {
 		const s = extrasGesucht.find((x) => x.termin.id === terminId);
 		if (!s) return;
+		const ziel = nachAntwort();
+		const absagen = handlung(
+			['extra-geht-nicht', { termin: terminId, kind: mini }],
+			() => extraGehtNicht(terminId, mini),
+			'Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.'
+		);
 		fragen({
 			titel: fuerKind ? `${name(mini)} kann doch nicht?` : 'Du kannst doch nicht?',
 			liste: [dienstZeile(s)],
@@ -571,18 +598,13 @@
 			knopf: 'Absagen',
 			art: 'absagen',
 			gefaehrlich: true,
+			// Review W2: Ist die Einteilung inzwischen anders, nicht still bleiben.
+			...absagen,
 			onaktion: () => {
-				const ziel = nachAntwort();
-				const umkehr = extraGehtNicht(terminId, mini);
+				absagen.onaktion();
 				setTimeout(() => {
 					if (document.activeElement === document.body && ziel?.isConnected) ziel.focus();
 				});
-				// Review W2: Ist die Einteilung inzwischen anders, nicht still bleiben.
-				if (umkehr)
-					melden('Abgesagt. Die Minis-Verantwortlichen bekommen Bescheid.', {
-						rueckgaengig: umkehr
-					});
-				else melden('Das war nicht möglich.');
 			}
 		});
 	}
@@ -702,19 +724,14 @@
 			}
 		};
 	}
-	function gewandMeldenFuer(kind: string) {
-		const umkehr = gewandMelden(kind);
-		if (umkehr)
-			melden('Gemeldet. Die Minis-Verantwortlichen schauen sich das an.', {
-				rueckgaengig: umkehr
-			});
-		else melden('Das war nicht möglich.');
-	}
-	function gewandZurueckFuer(kind: string) {
-		const umkehr = gewandZurueckziehen(kind);
-		if (umkehr) melden('Zurückgezogen.', { rueckgaengig: umkehr });
-		else melden('Das war nicht möglich.');
-	}
+	const gewandMeldenFuer = (kind: string) =>
+		handlung(
+			['gewand', { kind }],
+			() => gewandMelden(kind),
+			'Gemeldet. Die Minis-Verantwortlichen schauen sich das an.'
+		);
+	const gewandZurueckFuer = (kind: string) =>
+		handlung(['gewand-zurueck', { kind }], () => gewandZurueckziehen(kind), 'Zurückgezogen.');
 	/*
 	 * Karte „Vor dem Dienst“ (P9f2b §1.2): ab dem Sonntag vor der eigenen
 	 * Dienstwoche bis zu ihrem Samstag, in der „Nächsten Dienstwoche“ unter den
@@ -797,15 +814,16 @@
 		abschiedOffen = true;
 	}
 	function abschiedSpeichern(kind: string, e: { ab: string; grund?: string }): boolean {
+		if (geraet.echt) {
+			melden('Abschied gemeldet.');
+			return true;
+		}
 		const umkehr = abschiedMelden(kind, e);
 		if (umkehr) melden('Abschied gemeldet.', { rueckgaengig: umkehr });
 		return !!umkehr;
 	}
-	function abschiedZurueck(kind: string) {
-		const umkehr = abschiedZurueckziehen(kind);
-		if (umkehr) melden('Zurückgezogen.', { rueckgaengig: umkehr });
-		else melden('Das war nicht möglich.');
-	}
+	const abschiedZurueck = (kind: string) =>
+		handlung(['abschied-zurueck', { kind }], () => abschiedZurueckziehen(kind), 'Zurückgezogen.');
 	/** Stand des Abschieds beim Kind: offen/nachfragen, bestätigt mit Tag, ehemalig. */
 	function abschiedStand(kind: string): { ton: 'wartet' | 'gut'; text: string } | undefined {
 		if (istEhemalig(kind)) return { ton: 'gut', text: 'Ehemalige*r Mini · danke!' };
@@ -925,7 +943,7 @@
 				ansage="Zurückgezogen"
 				aria-label={fuerKind ? `Abschied von ${m.name} zurückziehen` : 'Abschied zurückziehen'}
 				pruefen={() => darfAbschiedZurueckziehen(m.id)}
-				onaktion={() => abschiedZurueck(m.id)}>Zurückziehen</ErfolgKnopf
+				{...abschiedZurueck(m.id)}>Zurückziehen</ErfolgKnopf
 			>
 		{/if}
 	{/if}
@@ -1029,7 +1047,7 @@
 				gesperrt={laeuftAntwort === s.id}
 				onlaeuft={laeuftIn(s.id)}
 				fokusZiel={nachAntwort}
-				onaktion={() => probeAntworten(s.terminId, s.miniId, true)}>Kommt</ErfolgKnopf
+				{...probeAntworten(s.terminId, s.miniId, true)}>Kommt</ErfolgKnopf
 			>
 			<ErfolgKnopf
 				art="daheim"
@@ -1040,7 +1058,7 @@
 				gesperrt={laeuftAntwort === s.id}
 				onlaeuft={laeuftIn(s.id)}
 				fokusZiel={nachAntwort}
-				onaktion={() => probeAntworten(s.terminId, s.miniId, false)}>Kommt nicht</ErfolgKnopf
+				{...probeAntworten(s.terminId, s.miniId, false)}>Kommt nicht</ErfolgKnopf
 			>
 		</div>
 	{:else}
@@ -1053,7 +1071,7 @@
 			gesperrt={laeuftAntwort === s.id}
 			onlaeuft={laeuftIn(s.id)}
 			fokusZiel={nachAntwort}
-			onaktion={() => extraPasstFuer(s.terminId, s.miniId)}>Passt</ErfolgKnopf
+			{...extraPasstFuer(s.terminId, s.miniId)}>Passt</ErfolgKnopf
 		>
 		<Knopf
 			variante="leise"
@@ -1251,7 +1269,7 @@
 		{fuerKind}
 		{name}
 		onuebernehmen={uebernehmenFragen}
-		onpasst={extraPasstFuer}
+		passt={extraPasstFuer}
 		ongehtnicht={extraGehtNichtFuer}
 		bind:uebernehmerWahl
 	/>
@@ -1265,6 +1283,7 @@
 			untertitel="{formatUhrzeit(abhaken.gottesdienst.start)} · {abhaken.gottesdienst.titel}"
 			eingeteilt={sortiert(abhaken.eingeteilt)}
 			{namen}
+			absenden={geraet.echt ? abhakenSenden : undefined}
 			onspeichern={abhakenSpeichern}
 		/>
 	{/key}
@@ -1327,9 +1346,8 @@
 						aria-pressed={jetzt === true}
 						ansage="Geändert"
 						pruefen={() => jetzt !== true}
-						onaktion={() => {
-							if (probeAntwort(t.id, mini) !== true) probeAntworten(t.id, mini, true);
-						}}>Kommt</ErfolgKnopf
+						{...jetzt === true ? { onaktion: () => {} } : probeAntworten(t.id, mini, true)}
+						>Kommt</ErfolgKnopf
 					>
 					<ErfolgKnopf
 						art="daheim"
@@ -1338,9 +1356,8 @@
 						aria-pressed={jetzt === false}
 						ansage="Geändert"
 						pruefen={() => jetzt !== false}
-						onaktion={() => {
-							if (probeAntwort(t.id, mini) !== false) probeAntworten(t.id, mini, false);
-						}}>Kommt nicht</ErfolgKnopf
+						{...jetzt === false ? { onaktion: () => {} } : probeAntworten(t.id, mini, false)}
+						>Kommt nicht</ErfolgKnopf
 					>
 				</div>
 			{/each}
@@ -1357,8 +1374,8 @@
 		{fuerKind}
 		darf={darfFerienAntworten}
 		darfNirgends={darfNirgendsWeg()}
-		onspeichern={ferienSpeichern}
-		onnirgends={ferienNirgends}
+		speichern={ferienSpeichern}
+		nirgends={ferienNirgends}
 		onfertig={ferienFertig}
 	/>
 {/if}
@@ -1373,6 +1390,7 @@
 			fuer="familie"
 			eigenesKonto={!fuerKind}
 			{heute}
+			absenden={geraet.echt ? (e) => minisBefehlen(['abschied', { kind, ...e }]) : undefined}
 			onmelden={(e) => abschiedSpeichern(kind, e)}
 		/>
 	{/key}
@@ -1388,8 +1406,8 @@
 		gemeldet={!!offeneGewandMeldung(kind)}
 		darfMelden={darfGewandMelden(kind)}
 		darfZurueckziehen={darfGewandZurueckziehen(kind)}
-		onmelden={() => gewandMeldenFuer(kind)}
-		onzurueck={() => gewandZurueckFuer(kind)}
+		melden={gewandMeldenFuer(kind)}
+		zurueck={gewandZurueckFuer(kind)}
 	/>
 {/if}
 <!-- P9f2b §0b.3: „Abwesenheiten“ aus „Meine Minis“ (Verlauf ist eine Unterseite, §4.2). -->

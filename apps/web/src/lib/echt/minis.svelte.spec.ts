@@ -19,7 +19,15 @@ import {
 /* Minis-Dienstplan im echten Konto (Entscheidung 0020), der Server ist nachgebaut. */
 const WOCHE = { sammlung: 'wochen', id: 'w1', tag: '2027-01-09', json: '{"beginn":"2027-01-03"}' };
 const antwort = (mehr: Partial<ServerMinis> = {}): ServerMinis => ({
-	...{ fuehrt: true, gruppe: 'g1', stand: 3, eigene: ['lena'], termine: [], saetze: [WOCHE] },
+	...{
+		fuehrt: true,
+		gruppe: 'g1',
+		stand: 3,
+		eigene: ['lena'],
+		termine: [],
+		minisTermine: [],
+		saetze: [WOCHE]
+	},
 	kinder: [
 		{ id: 'lena', name: 'Lena', familie: 'f1' },
 		{ id: 'emil', name: 'Emil', familie: 'f1' }

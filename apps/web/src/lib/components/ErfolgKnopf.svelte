@@ -144,7 +144,9 @@
 		if (erfolgt || gesperrt || wartet) return;
 		const ausfuehren = vorbereiten(el);
 		const geht = !pruefen || pruefen();
-		if (geht && absenden && !(await angenommen(absenden))) return;
+		// `onaktion` meldet hier schon den Erfolg, ohne den Server läuft sie nie.
+		if (absenden && !geht) return void melden('Das war nicht möglich.');
+		if (absenden && !(await angenommen(absenden))) return;
 		// Mit der Antwort kann die Zeile schon den neuen Stand zeigen, ohne diesen Knopf.
 		if (ms <= 0 || !geht || abgebaut) {
 			void ausfuehren();

@@ -32,6 +32,7 @@
 		weitere = [],
 		bestehend,
 		namen,
+		absenden,
 		onspeichern
 	}: {
 		offen?: boolean;
@@ -46,6 +47,8 @@
 		/** Eine bestehende Erfassung (nur Leitung, zum Korrigieren). */
 		bestehend?: readonly string[];
 		namen: ReadonlyMap<string, string>;
+		/** Im echten Konto wartet der Dialog damit auf den Server. */
+		absenden?: (da: string[]) => Promise<string | undefined>;
 		/** `da` in Kachel-Reihenfolge, `gesamt` = Zahl der Kacheln. */
 		onspeichern: (da: string[], gesamt: number) => void;
 	} = $props();
@@ -99,10 +102,7 @@
 		}
 		return true;
 	}
-	function speichern() {
-		const da = kacheln.filter((id) => gewaehlt.includes(id));
-		onspeichern(da, kacheln.length);
-	}
+	const auswahl = () => kacheln.filter((id) => gewaehlt.includes(id));
 	// Svelte kürzt Leerraum am Rand von Elementen: Texte mit Leerzeichen als Ausdruck.
 	const ZAEHLER_TRENNER = ' von ';
 	const KOMMA = ', ';
@@ -116,7 +116,8 @@
 	icon="list-checks"
 	bestaetigenText={nachfrage ? 'Ja, niemand da' : 'Speichern'}
 	{pruefen}
-	onbestaetigen={speichern}
+	absenden={absenden && (() => absenden(auswahl()))}
+	onbestaetigen={() => onspeichern(auswahl(), kacheln.length)}
 >
 	<div class="werwarda">
 		{#if untertitel}<p class="leise">{untertitel}</p>{/if}

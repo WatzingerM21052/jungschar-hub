@@ -20,6 +20,7 @@
 		heute,
 		eigenesKonto = false,
 		folgen,
+		absenden,
 		onmelden,
 		onabbrechen
 	}: {
@@ -31,6 +32,8 @@
 		eigenesKonto?: boolean;
 		/** Leitung: der Folgen-Text zum gewählten Tag. */
 		folgen?: (ab: string) => string | null;
+		/** Im echten Konto wartet der Dialog damit auf den Server. */
+		absenden?: (e: { ab: string; grund?: string }) => Promise<string | undefined>;
 		onmelden: (e: { ab: string; grund?: string }) => boolean;
 		onabbrechen?: () => void;
 	} = $props();
@@ -62,8 +65,11 @@
 		abgelehnt = false;
 		fehler = abschiedFehler({ ab, grund }, heute) ?? '';
 		if (fehler) return false;
-		const e = familie && grund.trim() ? { ab, grund: grund.trim() } : { ab };
-		if (!onmelden(e)) {
+		return absenden ? true : melden();
+	}
+	const eingabe = () => (familie && grund.trim() ? { ab, grund: grund.trim() } : { ab });
+	function melden(): boolean {
+		if (!onmelden(eingabe())) {
 			abgelehnt = true;
 			return false;
 		}
@@ -81,7 +87,8 @@
 	{erklaerung}
 	bestaetigenText={familie ? 'Melden' : 'Verabschieden'}
 	{pruefen}
-	onbestaetigen={() => {}}
+	absenden={absenden && (() => absenden(eingabe()))}
+	onbestaetigen={() => absenden && melden()}
 	onschliessen={() => {
 		if (!gemeldet) onabbrechen?.();
 	}}
