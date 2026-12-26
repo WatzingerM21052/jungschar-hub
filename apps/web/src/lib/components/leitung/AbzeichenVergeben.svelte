@@ -14,28 +14,17 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
-	import { darfIchSehen, kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import type { AbzeichenArt } from '#lib/demo/gruppen.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import {
-		abzeichenArtLoeschen,
-		abzeichenArtSpeichern,
-		abzeichenEntfernen,
-		abzeichenKatalogPflegbar,
-		abzeichenTraeger,
-		abzeichenVergeben,
-		demo,
-		glRechtFehlt,
-		hatAbzeichenAm
-	} from '#lib/demo/zustand.svelte.ts';
+	import { abzeichenArtLoeschen, abzeichenArtSpeichern } from '#lib/demo/zustand.svelte.ts';
 	import { feiern } from '#lib/feier.svelte.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 	import { arbeitsjahrBeginn } from '#lib/gruppe/anwesenheitJahr.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { anzeigeNamen } from '#lib/namen.ts';
-	import type { Kind, Verwaltungsgruppe } from '#lib/verwaltung/modell.ts';
+	import { hatAm, type GruppenKind, type GruppenQuelle } from '#lib/gruppe/quelle.ts';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import AbzeichenTafel from './AbzeichenTafel.svelte';
@@ -45,19 +34,14 @@
 	 * der Katalog (Suche ab 9, Filter mit Anzahl, A–Z ab 40, höchstens 60
 	 * Kacheln und Blättern), rechts das gewählte Abzeichen mit „Wer bekommt
 	 * es?“. Am Handy kommt das Abzeichen als Blatt von unten. Mit `aktion`
-	 * statt `gruppe` (Paket 5c, Fix M-4) für die Kinder einer Einteilung, dann
+	 * (Paket 5c, Fix M-4) für die Kinder einer Einteilung, dann
 	 * ohne Blatt und untereinander, sobald der Platz nicht reicht.
 	 *
 	 * Bezug aller Zahlen: die Kinder dieser Gruppe bzw. Einteilung. „Dieses
 	 * Jahr“ heißt seit Beginn des Arbeitsjahres (1. September, wie überall).
 	 * Abzeichen gibt es für Erlebnisse, darum keine Kategorien.
 	 */
-	let {
-		gruppe,
-		aktion
-	}:
-		| { gruppe: Verwaltungsgruppe; aktion?: undefined }
-		| { gruppe?: undefined; aktion: { termin: KalenderTermin; kinder: Kind[] } } = $props();
+	let { quelle, aktion }: { quelle: GruppenQuelle; aktion?: KalenderTermin } = $props();
 
 	const SUCHE_AB = 9;
 	const BUCHSTABEN_AB = 40;
@@ -74,23 +58,21 @@
 	const beginn = arbeitsjahrBeginn(heute);
 
 	// Ohne Recht „Abzeichen“ (Paket 5b Task 6): kein Vergeben, die Pässe bleiben im Stammblatt sichtbar.
-	const gesperrt = $derived(glRechtFehlt('abzeichen'));
-	const kinder = $derived(
-		aktion ? aktion.kinder : kinderDerGruppe(gruppe!.id).filter((k) => darfIchSehen(k, heute))
-	);
+	const gesperrt = $derived(!quelle.darf.vergeben);
+	const kinder = $derived(quelle.kinder);
 	const kinderLegende = $derived(
-		aktion ? `Kinder von ${aktion.termin.titel}` : `Kinder der Gruppe ${gruppe!.name}`
+		aktion ? `Kinder von ${quelle.name}` : `Kinder der Gruppe ${quelle.name}`
 	);
 	// Gleiche Vornamen bekommen das Nachnamen-Initial (Spez. §2).
 	const namen = $derived(anzeigeNamen(kinder));
-	const name = (k: Kind) => namen.get(k.id) ?? k.vorname;
+	const name = (k: GruppenKind) => namen.get(k.id) ?? k.vorname;
 	const ohneTrennung = (t: string) => t.replaceAll('­', '');
 
 	/* ── Katalog ─────────────────────────────────────────────────────────── */
 
 	// Nur, was noch im Katalog steht; gelöschte bleiben bei den Kindern (User 30.11.).
 	const katalog = $derived(
-		demo.abzeichenKatalog
+		quelle.katalog
 			.filter((a) => !a.geloescht)
 			.toSorted((a, b) => ohneTrennung(a.titel).localeCompare(ohneTrennung(b.titel), 'de'))
 	);
@@ -101,7 +83,7 @@
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur für die Rechnung, kein Zustand
 		const m = new Map<string, Stand>();
 		for (const k of kinder) {
-			const vergaben = demo.abzeichen[k.id] ?? [];
+			const vergaben = quelle.abzeichen[k.id] ?? [];
 			for (const v of vergaben) {
 				const s = m.get(v.id) ?? { haben: 0, zuletzt: '' };
 				if (v.datum > s.zuletzt) s.zuletzt = v.datum;
@@ -214,9 +196,9 @@
 	let datum = $state(heute);
 	const datumGueltig = $derived(/^\d{4}-\d{2}-\d{2}$/.test(datum) && datum <= heute);
 	const hatSchon = (kindId: string) =>
-		!!abzeichen && datumGueltig && hatAbzeichenAm(kindId, abzeichen.id, datum);
+		!!abzeichen && datumGueltig && hatAm(quelle, kindId, abzeichen.id, datum);
 	const zuletztAm = (kindId: string) =>
-		(demo.abzeichen[kindId] ?? []).reduce(
+		(quelle.abzeichen[kindId] ?? []).reduce(
 			(d, a) => (a.id === abzeichen?.id && a.datum > d ? a.datum : d),
 			''
 		);
@@ -224,7 +206,7 @@
 	// Auswahl der Kinder; wechselt das Abzeichen oder die Gruppe, beginnt sie neu.
 	let auswahl = $derived.by(() => {
 		void abzeichen?.id;
-		void (aktion ? aktion.termin.id : gruppe!.id);
+		void quelle.id;
 		return [] as string[];
 	});
 	// Wer nach einem Wechsel des Datums doch schon eines hat, zählt nicht mit.
@@ -238,23 +220,23 @@
 	 */
 	const stunden = $derived(
 		aktion
-			? aktion.termin.id in demo.anwesenheit
-				? [aktion.termin]
+			? aktion.id in quelle.anwesenheit
+				? [aktion]
 				: []
-			: demo.termine
+			: quelle.termine
 					.filter(
 						(t) =>
-							t.gruppe === gruppe!.id &&
-							t.id in demo.anwesenheit &&
+							t.gruppe === quelle.id &&
+							t.id in quelle.anwesenheit &&
 							t.start.slice(0, 10) >= beginn &&
 							t.start.slice(0, 10) <= heute
 					)
 					.toSorted((a, b) => b.start.localeCompare(a.start))
 	);
 	const letzte = $derived(stunden[0]);
-	const warDa = $derived(new Set(letzte ? (demo.anwesenheit[letzte.id] ?? []) : []));
+	const warDa = $derived(new Set(letzte ? (quelle.anwesenheit[letzte.id] ?? []) : []));
 	function ausStunde(terminId: string) {
-		auswahl = (demo.anwesenheit[terminId] ?? []).filter(
+		auswahl = (quelle.anwesenheit[terminId] ?? []).filter(
 			(id) => !hatSchon(id) && kinder.some((k) => k.id === id)
 		);
 	}
@@ -283,20 +265,19 @@
 
 	let fragen = $state(false);
 	const gewaehlteNamen = $derived(kinder.filter((k) => bekommen.includes(k.id)).map(name));
-	function vergeben() {
+	async function vergeben() {
 		if (!abzeichen || !datumGueltig) return;
 		const id = abzeichen.id;
 		const titel = ohneTrennung(abzeichen.titel);
 		const am = datum;
-		const vorher = [...bekommen];
-		const neu = abzeichenVergeben(id, vorher, am);
-		const vergebenAn = vorher.filter((k) => hatAbzeichenAm(k, id, am));
+		const neu = await quelle.vergeben(id, [...bekommen], am);
+		if (!neu) return;
 		auswahl = [];
-		melden(`„${titel}“ an ${neu} ${neu === 1 ? 'Kind' : 'Kinder'} vergeben.`, {
+		melden(`„${titel}“ an ${neu.length} ${neu.length === 1 ? 'Kind' : 'Kinder'} vergeben.`, {
 			// Gleich danach umkehrbar; jedes Abnehmen landet wie im Stammblatt im Protokoll.
-			rueckgaengig: neu ? () => vergebenAn.forEach((k) => abzeichenEntfernen(k, id, am)) : undefined
+			rueckgaengig: neu.length ? () => void quelle.abnehmen(id, neu, am) : undefined
 		});
-		if (neu > 0) feiern();
+		if (neu.length) feiern();
 	}
 
 	// Zuletzt vergeben in dieser Gruppe: Abzeichen und Tag zusammengefasst, höchstens drei.
@@ -305,7 +286,7 @@
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- nur für die Rechnung, kein Zustand
 		const m = new Map<string, { id: string; datum: string; n: number }>();
 		for (const k of kinder)
-			for (const v of demo.abzeichen[k.id] ?? []) {
+			for (const v of quelle.abzeichen[k.id] ?? []) {
 				const schluessel = `${v.datum}|${v.id}`;
 				const e = m.get(schluessel) ?? { id: v.id, datum: v.datum, n: 0 };
 				e.n++;
@@ -314,7 +295,7 @@
 		return [...m.values()].sort((a, b) => b.datum.localeCompare(a.datum)).slice(0, ZULETZT);
 	});
 	const titelVon = (id: string) => {
-		const art = demo.abzeichenKatalog.find((a) => a.id === id);
+		const art = quelle.katalog.find((a) => a.id === id);
 		return art ? ohneTrennung(art.titel) : 'Abzeichen';
 	};
 	const standText = (s: Stand | undefined) =>
@@ -324,7 +305,7 @@
 
 	/* ── Katalog pflegen (User 30.11.): anlegen, bearbeiten, löschen ─────── */
 
-	const pflegbar = $derived(abzeichenKatalogPflegbar());
+	const pflegbar = $derived(quelle.darf.katalog);
 	let formOffen = $state(false);
 	let formId = $state<string | undefined>();
 	let formTitel = $state('');
@@ -373,7 +354,7 @@
 
 	let loeschen = $state<AbzeichenArt | null>(null);
 	let loeschenOffen = $state(false);
-	const loeschenTraeger = $derived(loeschen ? abzeichenTraeger(loeschen.id) : 0);
+	const loeschenTraeger = $derived(loeschen ? quelle.traeger(loeschen.id) : 0);
 	function loeschenFragen(a: AbzeichenArt) {
 		loeschen = a;
 		loeschenOffen = true;
@@ -553,7 +534,7 @@
 				bild="lichtung"
 			/>
 		{:else if form === 'tafel' && !aktion}
-			<AbzeichenTafel {kinder} {name} {katalog} {heute} {bild} />
+			<AbzeichenTafel {quelle} {name} {katalog} {heute} {bild} />
 		{:else}
 			<div class="raster" class:mit-detail={!mitBlatt}>
 				<section class="katalog" aria-labelledby="abz-katalog-{uid}">
@@ -754,7 +735,9 @@
 	onbestaetigen={loeschenAusfuehren}
 >
 	„{ohneTrennung(loeschen?.titel ?? '')}“ kann danach nicht mehr vergeben werden.
-	{#if loeschenTraeger > 0}
+	{#if loeschenTraeger === undefined}
+		Wer es schon hat, behält es im Abenteuer-Pass.
+	{:else if loeschenTraeger > 0}
 		{loeschenTraeger === 1
 			? 'Ein Kind hat es schon und behält es im Abenteuer-Pass.'
 			: `${loeschenTraeger} Kinder haben es schon und behalten es im Abenteuer-Pass.`}

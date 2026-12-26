@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { demoQuelle } from '#lib/demo/gruppenQuelle.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import Gruppenraum from './Gruppenraum.svelte';
 
@@ -13,7 +14,12 @@ import Gruppenraum from './Gruppenraum.svelte';
 const HEUTE = '2026-11-29';
 const fuechse = () => demo.gruppen.find((g) => g.id === 'fuechse')!;
 const zeigen = (extra: Record<string, unknown> = {}) =>
-	render(Gruppenraum, { gruppe: fuechse(), heute: HEUTE, onteil: () => {}, ...extra });
+	render(Gruppenraum, {
+		quelle: demoQuelle({ gruppe: fuechse() }),
+		heute: HEUTE,
+		onteil: () => {},
+		...extra
+	});
 
 describe('Gruppenraum-Überblick', () => {
 	beforeEach(() => {

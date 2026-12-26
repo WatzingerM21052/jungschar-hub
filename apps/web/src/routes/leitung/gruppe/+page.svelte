@@ -22,6 +22,7 @@
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
 	import NotfallblattKnopf from '#lib/components/leitung/NotfallblattKnopf.svelte';
 	import KinderReiter from '#lib/components/leitung/KinderReiter.svelte';
+	import { demoQuelle } from '#lib/demo/gruppenQuelle.svelte.ts';
 	import { meineAktivenEinteilungen } from '#lib/demo/einteilungAktionen.svelte.ts';
 	import {
 		darfGruppeVerwalten,
@@ -103,6 +104,7 @@
 		teil = 'kinder';
 	}
 
+	const quelleVon = (g: Verwaltungsgruppe) => demoQuelle({ gruppe: g }, heute);
 	const ohneGruppe = $derived(gruppeId === OHNE_GRUPPE && ohneGruppeKinder.length > 0);
 	// Leer, wenn man (noch) keine Gruppe sieht, z. B. eine GL, die aus ihrer
 	// letzten Gruppe genommen wurde: Dann zeigt die Seite nur einen Hinweis.
@@ -331,7 +333,7 @@
 	{#if teil === 'ueberblick'}
 		{#key gruppe.id}
 			<Gruppenraum
-				{gruppe}
+				quelle={quelleVon(gruppe)}
 				{heute}
 				aufnehmen={aufnehmenStand}
 				onteil={(t) => {
@@ -341,7 +343,7 @@
 			/>
 		{/key}
 	{:else if teil === 'anwesenheit'}
-		{#key gruppe.id}<Anwesenheit {gruppe} />{/key}
+		{#key gruppe.id}<Anwesenheit quelle={quelleVon(gruppe)} />{/key}
 	{:else if teil === 'kinder'}
 		{@const druckKinder = kinder.filter((k) => darfIchSehen(k, heute))}
 		{#if (darfVerwalten && !ohneAufnehmen) || druckKinder.length}
@@ -381,7 +383,7 @@
 	{:else if teil === 'jahreswechsel' && darfVerwalten}
 		{#key gruppe.id}<Jahreswechsel {gruppe} stichtag={heute} onteil={(t) => (teil = t)} />{/key}
 	{:else}
-		{#key gruppe.id}<AbzeichenVergeben {gruppe} />{/key}
+		{#key gruppe.id}<AbzeichenVergeben quelle={quelleVon(gruppe)} />{/key}
 	{/if}
 {/if}
 
@@ -408,12 +410,13 @@
 				{/if}
 				<p class="ruhig">Nur bis {datumText(e.einteilung.bis)} sichtbar.</p>
 				{#if e.abhaken && e.kinder.length}
-					<Anwesenheit aktion={{ termin: e.abhaken, kinder: e.kinder }} />
+					{@const quelle = demoQuelle({ aktion: { termin: e.abhaken, kinder: e.kinder } }, heute)}
+					<Anwesenheit {quelle} aktion={e.abhaken} />
 					<!-- Fix M-4: Abzeichen für die Kinder der Einteilung, nur mit dem Recht. -->
 					{#if !ohneAbzeichen}
 						<details class="abzeichen-vergeben">
 							<summary>Abzeichen vergeben</summary>
-							<AbzeichenVergeben aktion={{ termin: e.abhaken, kinder: e.kinder }} />
+							<AbzeichenVergeben {quelle} aktion={e.abhaken} />
 						</details>
 					{/if}
 				{/if}
