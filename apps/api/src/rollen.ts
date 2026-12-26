@@ -15,6 +15,23 @@ const JE_GRUPPE: readonly RollenArt[] = ['gl', 'eltern', 'jugend'];
 /** Admin wird niemand per Link: Dafür kommt die Übergabe mit eigener Bestätigung. */
 const EINLADBAR: readonly RollenArt[] = ['verantwortlich', 'gl', 'minis', 'eltern', 'jugend'];
 
+/** Was der Admin an einem bestehenden Konto ändert. Admin-Rechte haben ihren eigenen Weg. */
+const AENDERBAR: readonly RollenArt[] = ['verantwortlich', 'gl', 'minis'];
+/** Mehr Gruppen leitet niemand. */
+const ROLLEN_HOECHSTENS = 50;
+
+/** Prüft die gewünschten Leitungsrollen. `null`: ungültig. */
+export function leitungsrollenAus(x: unknown): Rolle[] | null {
+	if (!Array.isArray(x) || x.length > ROLLEN_HOECHSTENS) return null;
+	const je = new Map<string, Rolle>();
+	for (const r of x as Partial<Rolle>[]) {
+		if (!r || !AENDERBAR.includes(r.art!) || typeof r.gruppe !== 'string') return null;
+		if (JE_GRUPPE.includes(r.art!) !== (r.gruppe !== '')) return null;
+		je.set(`${r.art}|${r.gruppe}`, { art: r.art!, gruppe: r.gruppe });
+	}
+	return [...je.values()];
+}
+
 export async function rollenVon(db: D1Database, zugang: string): Promise<Rolle[]> {
 	const r = await db
 		.prepare('SELECT art, gruppe FROM rollen WHERE zugang = ?1 ORDER BY art, gruppe')

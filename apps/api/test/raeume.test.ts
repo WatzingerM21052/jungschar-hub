@@ -323,3 +323,83 @@ describe('Admin-Rechte', () => {
 		expect(await abbild()).toBe(vorher);
 	});
 });
+
+describe('Rollen bestehender Konten', () => {
+	const rollenVon = async (id: string) =>
+		(
+			await db
+				.prepare("SELECT art || ':' || gruppe AS r FROM rollen WHERE zugang = ?1 ORDER BY 1")
+				.bind(id)
+				.all<{ r: string }>()
+		).results.map((x) => x.r);
+	const protokoll = () =>
+		db
+			.prepare("SELECT count(*) AS n FROM konto_protokoll WHERE aktion = 'rollen-geaendert'")
+			.first<number>('n');
+	const setzen = (wer: { ruf: Ruf }, id: string, rollen: unknown, mehr = {}) =>
+		wer.ruf('/api/leitung/rollen', { id, rollen, schluessel: b64(1), ...mehr });
+
+	it('Gruppenleitung geben, wechseln und nehmen; andere Rollen bleiben', async () => {
+		const { admin, gast, gruppe } = await raumMit('betrieb');
+		const zwei = (
+			await admin.ruf('/api/kinder/gruppe/speichern', {
+				name: 'Adler',
+				symbol: '',
+				alterVon: 9,
+				alterBis: 11
+			})
+		).d.id as string;
+		await db
+			.prepare("INSERT INTO rollen (zugang, art, gruppe, erstellt) VALUES (?1, 'eltern', ?2, 1)")
+			.bind(gast.id, gruppe)
+			.run();
+		const gl = (g: string) => ({ art: 'gl', gruppe: g });
+		const minis = { art: 'minis', gruppe: '' };
+		expect((await setzen(admin, gast.id, [gl(gruppe), minis])).status).toBe(200);
+		expect(await rollenVon(gast.id)).toEqual([`eltern:${gruppe}`, `gl:${gruppe}`, 'minis:']);
+		// Noch einmal dasselbe ändert nichts und steht nicht doppelt im Protokoll.
+		await setzen(admin, gast.id, [gl(gruppe), minis]);
+		expect(await protokoll()).toBe(1);
+
+		await staerken();
+		expect((await gast.ruf('/api/leitung/gruppencode', { gruppe })).status).toBe(200);
+		const codes = () =>
+			db
+				.prepare('SELECT count(*) AS n FROM einladungen WHERE von = ?1')
+				.bind(gast.id)
+				.first<number>('n');
+		expect(await codes()).toBe(1);
+		expect((await setzen(admin, gast.id, [gl(zwei)])).status).toBe(200);
+		expect(await rollenVon(gast.id)).toEqual([`eltern:${gruppe}`, `gl:${zwei}`]);
+		expect(await codes()).toBe(0);
+		expect((await gast.ruf('/api/leitung/gruppencode', { gruppe })).status).toBe(403);
+
+		expect((await setzen(admin, gast.id, [])).status).toBe(200);
+		expect(await rollenVon(gast.id)).toEqual([`eltern:${gruppe}`]);
+		expect(await protokoll()).toBe(3);
+	});
+
+	it('nur der Admin, mit Bestätigung, nie bei sich selbst und nie Admin-Rechte', async () => {
+		const { admin, gast, gruppe } = await raumMit('betrieb');
+		const chef = await konto('betrieb', 'verantwortlich', 'verantwortlich');
+		const fremd = await raumMit('testdaten');
+		const vorher = await abbild();
+		const v = [{ art: 'verantwortlich', gruppe: '' }];
+		for (const r of [
+			await setzen(chef, gast.id, v),
+			await setzen(gast, gast.id, v),
+			await setzen(admin, admin.id, v),
+			await setzen(admin, fremd.gast.id, v),
+			await setzen(admin, gast.id, [{ art: 'gl', gruppe: fremd.gruppe }]),
+			await setzen(admin, gast.id, v, { schluessel: b64(2) }),
+			await setzen(admin, gast.id, [{ art: 'admin', gruppe: '' }]),
+			await setzen(admin, gast.id, [{ art: 'eltern', gruppe }]),
+			await setzen(admin, gast.id, [{ art: 'gl', gruppe: '' }]),
+			await setzen(admin, gast.id, [{ art: 'minis', gruppe }]),
+			await setzen(admin, gast.id, 'gl')
+		])
+			expect(r.status >= 400 && r.status < 500).toBe(true);
+		expect(await abbild()).toBe(vorher);
+		expect(await protokoll()).toBe(0);
+	});
+});

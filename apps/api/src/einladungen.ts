@@ -30,6 +30,7 @@ import {
 	darfGruppe,
 	istAdmin,
 	istLeitung,
+	leitungsrollenAus,
 	rollenVon,
 	type Rolle,
 	type RollenArt
@@ -691,6 +692,7 @@ leitung.post('/passwort-link', async (c) => {
  */
 const NOCH_ADMIN = "EXISTS (SELECT 1 FROM rollen WHERE zugang = ?3 AND art = 'admin')";
 
+const LEITUNGSROLLE = "art IN ('verantwortlich', 'gl', 'minis')";
 const KEIN_ADMIN = "NOT EXISTS (SELECT 1 FROM rollen WHERE zugang = ?1 AND art = 'admin')";
 
 /** Admin-Rechte geben oder nehmen (Entscheidung 0014), nie sich selbst und nie über Bereiche hinweg. */
@@ -751,6 +753,66 @@ leitung.post('/admin', async (c) => {
 			.bind(id)
 	]);
 	return neu.meta.changes ? c.json({ ok: true }) : nein(c);
+});
+
+/**
+ * Leitungsrollen eines bestehenden Kontos setzen: nur der Admin, nie bei sich
+ * selbst. Familien- und Admin-Rollen bleiben, wie sie sind.
+ */
+leitung.post('/rollen', async (c) => {
+	if (!istAdmin(c.get('rollen'))) return nein(c);
+	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'rollen-setzen');
+	if (r instanceof Response) return r;
+	const rollen = leitungsrollenAus(r.d.rollen);
+	if (!rollen) return c.json({ fehler: 'ungültig' }, 400);
+	const db = c.env.DB;
+	const id = String(r.d.id);
+	const liste = JSON.stringify(rollen);
+	const gruppen = JSON.stringify(rollen.flatMap((x) => x.gruppe || []));
+	const ziel = await db
+		.prepare(
+			`SELECT (SELECT count(*) FROM gruppen WHERE raum = ?2 AND id IN (SELECT value FROM json_each(?4))) AS gruppen
+			FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3`
+		)
+		.bind(id, r.z.raum, r.z.id, gruppen)
+		.first<{ gruppen: number }>();
+	if (!ziel || ziel.gruppen !== rollen.filter((x) => x.gruppe).length) return nein(c);
+	const jetzt = Date.now();
+	await db.batch([
+		// Zuerst das Protokoll: Danach ist nicht mehr zu sehen, ob sich etwas ändert.
+		db
+			.prepare(
+				`INSERT INTO konto_protokoll (id, raum, zugang, von, aktion, am)
+				SELECT ?4, ?5, ?1, ?3, 'rollen-geaendert', ?6 WHERE ${NOCH_ADMIN} AND EXISTS (
+					SELECT art, gruppe FROM (
+						SELECT art, gruppe FROM rollen WHERE zugang = ?1 AND ${LEITUNGSROLLE}
+						UNION ALL SELECT value ->> '$.art', value ->> '$.gruppe' FROM json_each(?2)
+					) GROUP BY art, gruppe HAVING count(*) = 1)`
+			)
+			.bind(id, liste, r.z.id, crypto.randomUUID(), r.z.raum, jetzt),
+		db
+			.prepare(
+				`DELETE FROM rollen WHERE zugang = ?1 AND ${LEITUNGSROLLE} AND ${NOCH_ADMIN}
+					AND (art, gruppe) NOT IN (SELECT value ->> '$.art', value ->> '$.gruppe' FROM json_each(?2))`
+			)
+			.bind(id, liste, r.z.id),
+		db
+			.prepare(
+				`INSERT OR IGNORE INTO rollen (zugang, art, gruppe, erstellt)
+				SELECT z.id, e.value ->> '$.art', e.value ->> '$.gruppe', ?4 FROM json_each(?2) e
+				JOIN zugaenge z ON z.id = ?1 WHERE ${NOCH_ADMIN}`
+			)
+			.bind(id, liste, r.z.id, jetzt),
+		// Einladungen in Gruppen, die jemand nicht mehr leitet, gelten nicht weiter.
+		db
+			.prepare(
+				`DELETE FROM einladungen WHERE von = ?1 AND einloesung IS NULL AND NOT EXISTS (
+					SELECT 1 FROM rollen r WHERE r.zugang = ?1 AND (r.art IN ('admin', 'verantwortlich')
+						OR (r.art = 'gl' AND r.gruppe = einladungen.gruppe)))`
+			)
+			.bind(id)
+	]);
+	return c.json({ ok: true });
 });
 
 /** Konto löschen: nur der Admin, mit Passwort und Code. Sitzungen, Rollen und Passkeys gehen mit. */
