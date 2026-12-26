@@ -1,16 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { einkaufsliste, kassaStand, kinderdienstPlan } from './lagerorga';
 import {
 	budgetSetzen,
 	buchen,
 	einkaufExtraDazu,
 	einkaufHaken,
+	einkaufPosten,
 	essenSetzen,
 	kinderZahl,
 	kinderdienstTauschen,
 	kleingruppenSetzen,
 	kassaKategorienSetzen,
 	kuecheZahlen,
+	lagerPortionen,
 	leitungSetzen,
 	leitungsdienstSetzen,
 	packDazu,
@@ -21,6 +23,10 @@ import {
 	todoHaken,
 	todoSpeichern
 } from './lagerorgaAktionen.svelte';
+import { lagerServerSetzen } from '../echt/lager.svelte';
+import { leereZahlen } from '../kueche';
+import { geraet } from '../testraum/art';
+import { lagerLeitung, werName } from './lagerplanAktionen.svelte';
 import { anmelden } from './sitzung.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
 
@@ -55,7 +61,7 @@ describe('Rechte', () => {
 
 describe('Küche und Essen', () => {
 	it('Zahlen aus den Anmeldungen, ohne Warteliste und ohne Namen', () => {
-		const k = kuecheZahlen(LAGER);
+		const k = kuecheZahlen(LAGER)!;
 		expect(kinderZahl(LAGER)).toBeGreaterThan(0);
 		expect(kinderZahl(LAGER)).toBeLessThanOrEqual(23);
 		expect(Object.values(k.allergene).every((n) => typeof n === 'number')).toBe(true);
@@ -84,14 +90,18 @@ describe('Küche und Essen', () => {
 
 	it('mehr Leitung heißt mehr Einkauf', () => {
 		const plan = demo.lagerplaene[LAGER];
-		const k = kuecheZahlen(LAGER);
-		const vorher = einkaufsliste(o(), demo.rezepte, plan, k, kinderZahl(LAGER) + o().leitung).find(
+		const k = kuecheZahlen(LAGER)!;
+		const vorher = einkaufsliste(o(), demo.rezepte, plan, k, kinderZahl(LAGER)! + o().leitung).find(
 			(z) => z.name === 'Brot'
 		)!.menge;
 		leitungSetzen(LAGER, o().leitung + 4);
-		const nachher = einkaufsliste(o(), demo.rezepte, plan, k, kinderZahl(LAGER) + o().leitung).find(
-			(z) => z.name === 'Brot'
-		)!.menge;
+		const nachher = einkaufsliste(
+			o(),
+			demo.rezepte,
+			plan,
+			k,
+			kinderZahl(LAGER)! + o().leitung
+		).find((z) => z.name === 'Brot')!.menge;
 		expect(nachher).toBeGreaterThan(vorher);
 		expect(leitungSetzen(LAGER, -3)).not.toBeNull();
 		expect(o().leitung).toBe(0);
@@ -323,4 +333,51 @@ describe('Packliste ordnen (Ziehgriff)', () => {
 		expect(packOrdnen(LAGER, 'kinder', kleidung)).toBeNull();
 		expect(packOrdnen(LAGER, 'kinder', ['gibtsnicht'])).toBeNull();
 	});
+});
+
+describe('Echtes Konto (Entscheidung 0022)', () => {
+	beforeEach(() => {
+		geraet.echt = true;
+	});
+	afterEach(() => {
+		geraet.echt = false;
+	});
+	const zutaten = () =>
+		einkaufPosten(LAGER, o(), demo.lagerplaene[LAGER]).filter((z) => z.menge !== undefined);
+
+	it('ohne Zahlen vom Server: nichts wird mit 0 Kindern gerechnet', () => {
+		for (const stand of [{ stand: 'laedt' }, { stand: 'fehler', text: 'weg' }] as const) {
+			lagerServerSetzen(LAGER, stand, null);
+			expect(kuecheZahlen(LAGER)).toBeNull();
+			expect(kinderZahl(LAGER)).toBeNull();
+			expect(lagerPortionen(LAGER)).toBe(0);
+			expect(zutaten()).toEqual([]);
+		}
+	});
+
+	it('mit Zahlen: Lücken gehen mit, die Namen kommen vom Server', () => {
+		const daten = { ...leereZahlen(), gesamt: 20, ohneAngabe: 4, hinweise: 1 };
+		lagerServerSetzen(LAGER, { stand: 'ok', daten }, [{ id: 'z1', name: 'Moni' }]);
+		expect(kinderZahl(LAGER)).toBe(20);
+		expect(kuecheZahlen(LAGER)).toMatchObject({ ohneAngabe: 4, hinweise: 1 });
+		expect(zutaten().length).toBeGreaterThan(0);
+		expect(lagerLeitung()).toEqual([{ id: 'z1', name: 'Moni' }]);
+		expect(werName('z1')).toBe('Moni');
+		expect(werName('p-theresa')).toBe('nicht mehr im Team');
+		lagerServerSetzen(LAGER, { stand: 'laedt' }, null);
+		expect(werName('z1')).toBe('Name lädt nicht');
+	});
+});
+
+it('was der Server nicht mehr annähme, wird gar nicht erst eingetragen', () => {
+	o().buchungen = Array.from({ length: 900 }, (_, i) => ({
+		nr: i + 1,
+		datum: '2027-07-12',
+		text: 'Einkauf beim Bäcker im Ort',
+		cent: -100,
+		kategorie: 'essen'
+	}));
+	const vorher = JSON.stringify(o());
+	expect(leitungSetzen(LAGER, 9)).toBeNull();
+	expect(JSON.stringify(o())).toBe(vorher);
 });

@@ -24,6 +24,9 @@ import {
 	type Sammlung
 } from './lagerplan';
 import { startRituale } from './rituale';
+import { lagerTeam } from '../echt/lager.svelte';
+import { geraet } from '../testraum/art';
+import { zuruecknehmen } from '../testraum/verschmelzen';
 import { istJungscharLeitung } from '../verwaltung/rechte';
 import { demo, glRechtFehlt, type Umkehr } from './zustand.svelte';
 
@@ -61,15 +64,19 @@ export function lagerSammlung(): Sammlung {
 
 /** Jungschar-Leitende zur Wahl bei „Wer übernimmt?“. */
 export function lagerLeitung(): { id: string; name: string }[] {
-	return demo.personen
-		.filter((p) => istJungscharLeitung(p))
+	const alle = geraet.echt
+		? (lagerTeam() ?? [])
+		: demo.personen.filter((p) => istJungscharLeitung(p));
+	return alle
 		.map((p) => ({ id: p.id, name: p.name }))
 		.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
 
 /** Name zu einer Personen-ID; veraltete IDs (Person entfernt) bekommen einen Platzhalter. */
 export function werName(id: string): string {
-	return demo.personen.find((p) => p.id === id)?.name ?? 'nicht mehr im Team';
+	const alle = geraet.echt ? lagerTeam() : demo.personen;
+	if (!alle) return 'Name lädt nicht';
+	return alle.find((p) => p.id === id)?.name ?? 'nicht mehr im Team';
 }
 
 /** Tiefe Kopie, die mit und ohne Svelte-Proxy (Server-Tests) gleich wirkt. */
@@ -78,6 +85,13 @@ const leer = (): LagerBlock => ({ wer: [] });
 
 function planVon(aktionId: string): Lagerplan | null {
 	return demo.lagerplaene[aktionId] ?? null;
+}
+
+function planZurueck(aktionId: string, vorher: Lagerplan, nachher: Lagerplan): Umkehr {
+	return () => {
+		const jetzt = planVon(aktionId);
+		if (jetzt) demo.lagerplaene[aktionId] = zuruecknehmen(vorher, nachher, kopie(jetzt));
+	};
 }
 
 function sauberPunkt(p: LagerPunkt | undefined): LagerPunkt | undefined {
@@ -196,9 +210,7 @@ export function lagerAblaufSetzen(
 	if (tag === null) plan.ablauf = neu;
 	else plan.tage[tag].ablauf = neu;
 	aufraeumen(plan);
-	return () => {
-		demo.lagerplaene[aktionId] = vorher;
-	};
+	return planZurueck(aktionId, vorher, kopie(plan));
 }
 
 /** Eigenen Ablauf eines Tages verwerfen: Der Tag folgt wieder der Vorlage. */
@@ -209,9 +221,7 @@ export function lagerAblaufZuruecksetzen(aktionId: string, tag: number): Umkehr 
 	const vorher = kopie(plan);
 	delete t.ablauf;
 	aufraeumen(plan);
-	return () => {
-		demo.lagerplaene[aktionId] = vorher;
-	};
+	return planZurueck(aktionId, vorher, kopie(plan));
 }
 
 /** Tagestitel setzen („Badetag“); leer entfernt ihn. */

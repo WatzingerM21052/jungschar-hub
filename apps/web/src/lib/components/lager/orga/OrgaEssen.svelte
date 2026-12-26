@@ -25,9 +25,8 @@
 	import type { Lagerplan } from '#lib/demo/lagerplan.ts';
 	import { formatDatumLang } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import InfoBox from '#lib/components/InfoBox.svelte';
-	import { geraet } from '#lib/testraum/art.ts';
 	import OrgaKarte from './OrgaKarte.svelte';
+	import ZahlenFehlen from './ZahlenFehlen.svelte';
 
 	/*
 	 * Essensplan (Block E2): die Mahlzeiten kommen aus dem Tagesablauf des
@@ -45,9 +44,9 @@
 
 	const kueche = $derived(kuecheZahlen(aktionId));
 	const kinder = $derived(kinderZahl(aktionId));
-	const personen = $derived(kinder + orga.leitung);
+	const personen = $derived(kinder === null ? null : kinder + orga.leitung);
 	const liste = $derived(plan ? mahlzeiten(plan) : []);
-	const hinweise = $derived(plan ? essensHinweise(orga, demo.rezepte, plan, kueche) : []);
+	const hinweise = $derived(plan && kueche ? essensHinweise(orga, demo.rezepte, plan, kueche) : []);
 	const jeGericht = $derived(essensHinweiseJeGericht(demo.rezepte, hinweise));
 	const verwaist = $derived(plan ? verwaistesEssen(orga, plan) : []);
 	const tage = $derived(
@@ -55,7 +54,7 @@
 	);
 	const geplant = $derived(liste.filter((m) => !!orga.essen[m.schluessel]?.gericht).length);
 	const allergieChips = $derived(
-		Object.entries(kueche.allergene)
+		Object.entries(kueche?.allergene ?? {})
 			.filter(([, n]) => (n ?? 0) > 0)
 			.map(([a, n]) => `${allergenText(a as never)} ${n}`)
 	);
@@ -88,7 +87,9 @@
 			}))
 	]);
 	const wahlHaupt = $derived(gerichtVon(demo.rezepte, wahl.gericht));
-	const wahlBedarf = $derived(wahlHaupt ? alternativBedarf(wahlHaupt, kueche, personen) : 0);
+	const wahlBedarf = $derived(
+		wahlHaupt && kueche && personen !== null ? alternativBedarf(wahlHaupt, kueche, personen) : 0
+	);
 
 	// Neues Rezept direkt von hier; danach gleich in der Wahl, wenn der Dialog offen ist.
 	let neuOffen = $state(false);
@@ -97,8 +98,15 @@
 
 <OrgaKarte titel="Wer isst mit" icon="users">
 	<div class="personen">
-		<p class="summe"><b>{personen}</b> Portionen je Mahlzeit</p>
-		<p class="leise">{kinder} Kinder aus den Anmeldungen (ohne Warteliste) und die Leitung:</p>
+		{#if personen === null}
+			<ZahlenFehlen
+				{aktionId}
+				was="Darum gibt es hier keine Portionen und keine Warnung vor Allergien. Bis dahin gelten die Notfallkarten der Kinder."
+			/>
+		{:else}
+			<p class="summe"><b>{personen}</b> Portionen je Mahlzeit</p>
+			<p class="leise">{kinder} Kinder aus den Anmeldungen (ohne Warteliste) und die Leitung:</p>
+		{/if}
 		<div class="leitung">
 			<label for="{uid}-leitung">Leitung</label>
 			<Stepper
@@ -115,19 +123,17 @@
 				}
 			/>
 		</div>
-		{#if geraet.echt}
-			<!-- Der Essensplan kennt die Notfallkarten echter Kinder noch nicht (0017). -->
-			<InfoBox art="fehlt" titel="Allergien fehlen hier noch"
-				>Der Essensplan warnt noch nicht davor. Schau bitte in die
-				<a href={resolve('/leitung/aktionen')}>Küchenübersicht</a>.</InfoBox
-			>
-		{:else}<div class="kueche" aria-label="Küche: nur Zahlen, keine Namen">
+		{#if kueche}<div class="kueche" aria-label="Küche: nur Zahlen, keine Namen">
 				<span class="chip akzent">{kueche.vegetarisch} vegetarisch</span>
 				<span class="chip akzent">{kueche.vegan} vegan</span>
 				{#each allergieChips as c (c)}<span class="chip">{c}</span>{/each}
 				{#if kueche.ohneAngabe}<span class="chip">{kueche.ohneAngabe} ohne Angaben, nachfragen</span
 					>{:else if kinder && allergieChips.length === 0}<span class="chip gut"
 						>keine Allergie angekreuzt</span
+					>{/if}
+				{#if kueche.offen}<span class="chip">{kueche.offen} ohne Angabe zur Ernährung</span>{/if}
+				{#if kueche.hinweise}<span class="chip"
+						>{kueche.hinweise} mit Hinweis auf der Notfallkarte, nachfragen</span
 					>{/if}
 			</div>{/if}
 	</div>

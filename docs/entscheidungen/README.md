@@ -68,3 +68,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0019](0019-elternbriefe-und-infos.md) | Elternbriefe, Infos und Elternabende | angenommen |
 | [0020](0020-minis-dienstplan.md) | Minis-Dienstplan | angenommen |
 | [0021](0021-ursprungs-admin-und-verwaltung.md) | Ursprungs-Admin und Verwaltung | angenommen |
+| [0022](0022-lagerplanung.md) | Lagerplanung für echte Konten | angenommen |

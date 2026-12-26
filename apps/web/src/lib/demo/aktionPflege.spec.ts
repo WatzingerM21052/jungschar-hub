@@ -4,6 +4,7 @@ import {
 	aktionLoeschen,
 	aktionPruefen,
 	aktionSpeichern,
+	lagerplanungAnlegen,
 	loeschHindernis
 } from './aktionPflege.svelte';
 import { aktionVon } from './aktionenJetzt.svelte';
@@ -35,6 +36,16 @@ describe('Aktionen pflegen', () => {
 			{ start: '2027-08-19T09:00', ende: '2027-08-19T16:00', titel: 'Badetag', gruppe: 'aktion' }
 		]);
 		expect(termineZu(id)[0]).not.toHaveProperty('fuer');
+	});
+	it('legt die Planung für ein Lager nach, das es schon gab, und nur einmal', () => {
+		const id = aktionSpeichern(eingabe({ art: 'lager', bisTag: '2027-08-21' }))!;
+		expect(demo.lagerplaene[id].tage).toHaveLength(3);
+		expect(lagerplanungAnlegen(id)).toBe(false);
+		delete demo.lagerplaene[id];
+		delete demo.lagerorga[id];
+		expect(lagerplanungAnlegen(id)).toBe(true);
+		expect(demo.lagerplaene[id].tage).toHaveLength(3);
+		expect(demo.lagerorga[id]).toBeTruthy();
 	});
 	it('ändert denselben Termin mit, auch bei neuem Datum', () => {
 		const id = aktionSpeichern(eingabe())!;

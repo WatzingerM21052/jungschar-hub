@@ -91,6 +91,8 @@ export const BETRIEB_SAMMLUNGEN: readonly (typeof SAMMLUNGEN)[number][] = [
 	'elternabende',
 	'elternbriefe',
 	'gruppenstunden',
+	'lagerorga',
+	'lagerplaene',
 	'materialkiste',
 	'rezepte',
 	'rezeptSammlungen',

@@ -32,6 +32,10 @@ export type KuecheZahlen = {
 	vegan: number;
 	/** Kinder ohne Notfallkarte: Ihre Allergien sind unbekannt. */
 	ohneAngabe?: number;
+	/** Notfallkarte da, aber keine Ernährung gewählt. */
+	offen?: number;
+	/** Karten mit Freitext: Dort kann mehr stehen als die 14 Allergene. */
+	hinweise?: number;
 };
 
 export const MAHLZEIT_ICONS: readonly IconName[] = ['utensils', 'chef-hat'];

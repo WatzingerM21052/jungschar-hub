@@ -31,11 +31,19 @@ import {
 	type Todo
 } from './lagerorga';
 import { lagerMaterial, tagKurz, type Lagerplan } from './lagerplan';
-import { darfLagerPlanen, darfLagerSehen, lagerSammlung } from './lagerplanAktionen.svelte';
+import {
+	darfLagerPlanen,
+	darfLagerSehen,
+	lagerLeitung,
+	lagerSammlung
+} from './lagerplanAktionen.svelte';
 import { aktuelleKiste } from './materialkiste.svelte';
 import { materialStatus } from './materialkiste';
 import { geraet } from '../testraum/art';
-import { anmeldelisteMitApp, angemeldetZahl } from './aktionAnmeldungen.svelte';
+import { zuruecknehmen } from '../testraum/verschmelzen';
+import { lagerKueche } from '../echt/lager.svelte';
+import { melden } from '../meldung.svelte';
+import { anmeldelisteMitApp } from './aktionAnmeldungen.svelte';
 import { demo, type Umkehr } from './zustand.svelte';
 
 export { darfLagerPlanen as darfOrgaAendern, darfLagerSehen as darfOrgaSehen };
@@ -53,10 +61,15 @@ export const MAX = {
 	text: 80
 } as const;
 
+/** Der Server nimmt je Lager höchstens 64 000 Zeichen an. */
+const ZEICHEN_HOECHSTENS = 60_000;
+
 function neueKennung(praefix: string, liste: { id: string }[]): string {
-	let n = liste.length + 1;
-	while (liste.some((x) => x.id === `${praefix}${n}`)) n++;
-	return `${praefix}${n}`;
+	// Zufällig: Legen zwei Leute gleichzeitig etwas an, darf nicht beides gleich heißen.
+	for (;;) {
+		const id = `${praefix}-${crypto.randomUUID().slice(0, 8)}`;
+		if (!liste.some((x) => x.id === id)) return id;
+	}
 }
 
 /**
@@ -68,15 +81,30 @@ function aendern(aktionId: string, fn: (o: Lagerorga) => boolean | void): Umkehr
 	if (!o || !darfLagerPlanen()) return null;
 	const vorher = kopie(o);
 	if (fn(o) === false) return null;
-	return () => {
+	if (JSON.stringify(o).length > ZEICHEN_HOECHSTENS) {
 		demo.lagerorga[aktionId] = vorher;
+		melden('Die Lager-Organisation ist voll. Lösch zuerst etwas, das ihr nicht mehr braucht.');
+		return null;
+	}
+	// Nur die eigene Änderung zurücknehmen, nicht was andere inzwischen eingetragen haben.
+	const nachher = kopie(o);
+	return () => {
+		const jetzt = demo.lagerorga[aktionId];
+		if (jetzt) demo.lagerorga[aktionId] = zuruecknehmen(vorher, nachher, kopie(jetzt));
 	};
 }
 
 // ---------- Lesen ----------
 
-/** Allergene und Ernährung der Angemeldeten, nur als Zahlen (Küchenübersicht). */
-export function kuecheZahlen(aktionId: string): KuecheZahlen {
+/** Allergene und Ernährung der Angemeldeten, nur als Zahlen (Küchenübersicht). `null`: unbekannt. */
+export function kuecheZahlen(aktionId: string): KuecheZahlen | null {
+	if (geraet.echt) {
+		const s = lagerKueche(aktionId);
+		if (s.stand !== 'ok') return null;
+		const { allergene, ernaehrung, ohneAngabe, hinweise } = s.daten;
+		const { vegetarisch, vegan, offen } = ernaehrung;
+		return { allergene, vegetarisch, vegan, offen, ohneAngabe, hinweise };
+	}
 	const aktion = aktionVon(aktionId);
 	if (!aktion) return { allergene: {}, vegetarisch: 0, vegan: 0 };
 	const z = kuechenZahlen(anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []));
@@ -88,11 +116,14 @@ export function kuecheZahlen(aktionId: string): KuecheZahlen {
 	};
 }
 
-/** Kinder (ohne Warteliste) für die Mengen. */
-export function kinderZahl(aktionId: string): number {
+/** Kinder (ohne Warteliste) für die Mengen. `null`: unbekannt, nie als 0 rechnen. */
+export function kinderZahl(aktionId: string): number | null {
+	if (geraet.echt) {
+		const s = lagerKueche(aktionId);
+		return s.stand === 'ok' ? s.daten.gesamt : null;
+	}
 	const aktion = aktionVon(aktionId);
 	if (!aktion) return 0;
-	if (geraet.echt) return Math.min(angemeldetZahl(aktion), aktion.plaetze);
 	return anmeldelisteMitApp(aktion, anmeldungen[aktionId] ?? []).filter(
 		(a) => a.status !== 'warteliste'
 	).length;
@@ -111,7 +142,8 @@ export type EinkaufsPosten = {
 
 /**
  * Einkauf für die Lagertage `von`…`bis`: Zutaten aus dem Essensplan, eigene
- * Posten und was laut Materialkiste fürs Programm noch fehlt.
+ * Posten und was laut Materialkiste fürs Programm noch fehlt. Ohne Kinderzahl
+ * fehlen die Zutaten ganz: Wer das anzeigt, sagt es dazu (`mengenBekannt`).
  */
 export function einkaufPosten(
 	aktionId: string,
@@ -121,18 +153,20 @@ export function einkaufPosten(
 	bis = Number.MAX_SAFE_INTEGER
 ): EinkaufsPosten[] {
 	const letzter = Math.min(bis, Math.max(0, (plan?.tage.length ?? 1) - 1));
-	const personen = kinderZahl(aktionId) + orga.leitung;
-	const essen: EinkaufsPosten[] = plan
-		? einkaufsliste(orga, demo.rezepte, plan, kuecheZahlen(aktionId), personen, von, letzter).map(
-				(z) => ({
-					schluessel: z.schluessel,
-					name: z.name,
-					menge: mengeText(z.menge, z.einheit),
-					fuer: z.gerichte.join(', '),
-					abteilung: z.abteilung
-				})
-			)
-		: [];
+	const kinder = kinderZahl(aktionId);
+	const kueche = kuecheZahlen(aktionId);
+	const essen: EinkaufsPosten[] =
+		plan && kueche && kinder !== null
+			? einkaufsliste(orga, demo.rezepte, plan, kueche, kinder + orga.leitung, von, letzter).map(
+					(z) => ({
+						schluessel: z.schluessel,
+						name: z.name,
+						menge: mengeText(z.menge, z.einheit),
+						fuer: z.gerichte.join(', '),
+						abteilung: z.abteilung
+					})
+				)
+			: [];
 	const extra = orga.einkaufExtra.map((x) => ({
 		schluessel: `extra:${x.id}`,
 		name: x.text,
@@ -157,6 +191,8 @@ export function einkaufPosten(
 			: [];
 	return [...essen, ...extra, ...programm];
 }
+
+export const mengenBekannt = (aktionId: string): boolean => kinderZahl(aktionId) !== null;
 
 /** Nach Abteilung im Geschäft, Programm-Material zuletzt; leere fallen weg. */
 export function einkaufGruppen(posten: EinkaufsPosten[]) {
@@ -228,10 +264,11 @@ export function einkaufExtraWeg(aktionId: string, id: string): Umkehr | null {
 	});
 }
 
-/** Wie viele im Lager mitessen: Kinder ohne Warteliste und Leitung. */
+/** Wie viele im Lager mitessen: Kinder ohne Warteliste und Leitung. 0: nicht bekannt. */
 export function lagerPortionen(aktionId: string): number {
 	const o = demo.lagerorga[aktionId];
-	return o ? kinderZahl(aktionId) + o.leitung : 0;
+	const kinder = kinderZahl(aktionId);
+	return o && kinder !== null ? kinder + o.leitung : 0;
 }
 
 /**
@@ -335,7 +372,7 @@ export function todoSpeichern(
 	if (!text || !istDatum(t.faellig)) return null;
 	return aendern(aktionId, (o) => {
 		const alt = o.todos.find((x) => x.id === t.id);
-		const wer = t.wer && demo.personen.some((p) => p.id === t.wer) ? t.wer : undefined;
+		const wer = t.wer && lagerLeitung().some((p) => p.id === t.wer) ? t.wer : undefined;
 		if (alt) {
 			alt.text = text;
 			alt.faellig = t.faellig;
@@ -449,7 +486,7 @@ export function leitungsdienstSetzen(
 ): Umkehr | null {
 	return aendern(aktionId, (o) => {
 		const leute = personen.filter(
-			(id, i) => personen.indexOf(id) === i && demo.personen.some((p) => p.id === id)
+			(id, i) => personen.indexOf(id) === i && lagerLeitung().some((p) => p.id === id)
 		);
 		if (leute.length) o.leitungEinteilung[schluessel] = leute;
 		else delete o.leitungEinteilung[schluessel];

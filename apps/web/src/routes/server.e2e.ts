@@ -858,8 +858,11 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await c.getByLabel('E-Mail').fill('eva@example.org');
 	await c.getByLabel('Passwort', { exact: true }).fill(neuesPasswort);
 	await c.getByRole('button', { name: 'Einloggen', exact: true }).click();
+	// Nach dem Einloggen lädt die Seite neu: Eine Abfrage mitten im Wechsel zählt nicht.
 	await expect
-		.poll(() => c.evaluate(() => fetch('/api/konto').then((r) => r.status)), { timeout: 30_000 })
+		.poll(() => c.evaluate(() => fetch('/api/konto').then((r) => r.status)).catch(() => 0), {
+			timeout: 30_000
+		})
 		.toBe(200);
 
 	// Zweiter Admin, damit die beiden einander helfen können (Entscheidung 0014).
@@ -1258,6 +1261,8 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/',
 		'/aktionen',
 		'/aktionen/[id]',
+		'/aktionen/[id]/organisation',
+		'/aktionen/[id]/programm',
 		'/aktivitaeten',
 		'/anleitung',
 		'/datenschutz',
@@ -1371,6 +1376,112 @@ test('Echter Betrieb: Aktion anlegen, ändern und löschen, der Kalender geht mi
 	await expect.poll(() => zahl(welt.db, 'Probe-Seetag')).toBe(0);
 	await page.reload();
 	await expect(page.getByText('Gerade keine Aktionen')).toBeVisible({ timeout: 20_000 });
+});
+
+test('Echter Betrieb: Lager zu zweit planen, gleichzeitige Buchungen bleiben beide', async ({
+	welt
+}) => {
+	test.setTimeout(300_000);
+	const [ga, gb] = [await welt.geraet(0), await welt.geraet(1)];
+	const [a, b] = [ga.page, gb.page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'm');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	// Ein Lager von früher: noch ohne Programm und Organisation.
+	const lager = {
+		id: 'a-lager',
+		titel: 'Probelager',
+		kurz: '',
+		beschreibung: 'Nur ein Versuch.',
+		art: 'lager',
+		motiv: 'lagerfeuer',
+		beginn: '2027-07-11T09:00',
+		ende: '2027-07-13T16:00',
+		ort: 'Badesee',
+		fuer: '',
+		kosten: '',
+		plaetze: 20,
+		angemeldet: 0,
+		anmeldeschluss: '2099-01-05',
+		ausgeschrieben: '2026-12-01',
+		ablauf: [],
+		mitbringen: []
+	};
+	await db
+		.prepare(
+			"INSERT OR REPLACE INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'aktionen', ?1, ?2, 0, 1, 0)"
+		)
+		.bind(lager.id, JSON.stringify(lager))
+		.run();
+	await b.goto('/einloggen');
+	await b.getByLabel('E-Mail').fill('chef@example.org');
+	await b.getByLabel('Passwort').fill(PASSWORT);
+	await b.getByRole('button', { name: 'Einloggen', exact: true }).click();
+	await expect(b.getByText(/^Deine Leitungsrechte gelten erst/)).toBeVisible({ timeout: 30_000 });
+	await starkMachen(welt);
+
+	await a.goto('/aktionen/a-lager');
+	await a.getByRole('button', { name: 'Lagerplanung anlegen' }).click();
+	await expect(a.getByRole('button', { name: 'Lagerplanung anlegen' })).toHaveCount(0);
+	const orga = async () =>
+		JSON.parse(
+			(await db
+				.prepare("SELECT json FROM saetze WHERE sammlung = 'lagerorga' AND id = 'a-lager'")
+				.first<string>('json')) ?? '{}'
+		) as { buchungen?: { nr: number; text: string }[] };
+	await expect.poll(async () => (await orga()).buchungen).toEqual([]);
+
+	// Beide Seiten zeigen nichts mehr als „Speichert noch nicht“, die Zahlen kommen vom Server.
+	await a.goto('/aktionen/a-lager/organisation');
+	await expect(a.getByText(/^0 Kinder aus den Anmeldungen/)).toBeVisible({ timeout: 20_000 });
+	await expect(a.getByText(/^Speichert noch nicht/)).toHaveCount(0);
+	await hellUndDunkel(a, async (modus) => {
+		await expect(a.getByText(/^0 Kinder aus den Anmeldungen/)).toBeVisible({ timeout: 20_000 });
+		await ohneVerstoss(a, `Lager-Organisation ${modus}`);
+	});
+
+	const zurKassa = async (p: Page) => {
+		await p.goto('/aktionen/a-lager/organisation?bereich=kassa');
+		await expect(p.getByRole('button', { name: 'Buchung', exact: true })).toBeVisible({
+			timeout: 20_000
+		});
+	};
+	const buchen = async (p: Page, text: string) => {
+		await p.getByRole('button', { name: 'Buchung', exact: true }).click();
+		await p.getByRole('textbox', { name: /Wofür/ }).fill(text);
+		await p.getByRole('textbox', { name: /Betrag/ }).fill('5,00');
+		await p.getByRole('button', { name: 'Buchen', exact: true }).click();
+		await expect(p.getByText(text).first()).toBeVisible();
+	};
+	await zurKassa(a);
+	await zurKassa(b);
+	gb.netz(false);
+	await buchen(b, 'Brot von Gerät B');
+	await buchen(a, 'Milch von Gerät A');
+	await expect.poll(async () => (await orga()).buchungen?.length).toBe(1);
+	gb.netz(true);
+	await expect(b.getByText(/Dein Beleg 1 hat jetzt die Nummer 2/)).toBeVisible({ timeout: 30_000 });
+	await expect
+		.poll(async () => (await orga()).buchungen?.map((x) => `${x.nr} ${x.text}`))
+		.toEqual(['1 Milch von Gerät A', '2 Brot von Gerät B']);
+	await a.reload();
+	await expect(a.getByText('Brot von Gerät B').first()).toBeVisible({ timeout: 20_000 });
+
+	// Ohne Verbindung zu den Anmeldungen: Warnung statt 0 Kinder.
+	await a.route('**/api/kueche', (r) => r.abort());
+	await a.goto('/aktionen/a-lager/organisation');
+	await expect(a.getByText('Zahlen aus den Anmeldungen fehlen')).toBeVisible({ timeout: 20_000 });
+	await expect(a.getByText(/Kinder aus den Anmeldungen/)).toHaveCount(0);
+
+	await a.goto('/aktionen/a-lager/programm');
+	await expect(a.getByRole('heading', { name: 'Lagerprogramm', level: 1 })).toBeVisible();
+	await hellUndDunkel(a, async (modus) => {
+		await expect(a.getByRole('heading', { name: 'Überblick' })).toBeVisible({ timeout: 20_000 });
+		await ohneVerstoss(a, `Lagerprogramm ${modus}`);
+	});
 });
 
 test('Echter Betrieb: Verwaltung mit Gruppen, Leitung, Anfragen und Ursprungs-Admin', async ({
