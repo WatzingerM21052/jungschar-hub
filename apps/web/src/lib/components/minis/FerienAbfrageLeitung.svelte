@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -119,7 +120,9 @@
 				<span class="leise" role="status"
 					>{stand && !stand.offen.length
 						? 'Alle haben geantwortet.'
-						: 'Heute schon erinnert.'}</span
+						: geraet.echt
+							? 'Erinnere die Familien bitte selbst.'
+							: 'Heute schon erinnert.'}</span
 				>
 			{/if}
 			<Knopf variante="leise" onclick={() => (beendenOffen = true)}>Abfrage beenden</Knopf>

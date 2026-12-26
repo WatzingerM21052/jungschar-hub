@@ -28,6 +28,8 @@
 		type Gruppe,
 		type Karte
 	} from '#lib/testraum/kinder.ts';
+	import { minisLaden } from '#lib/echt/minis.svelte.ts';
+	import { minisGruppeSetzen } from '#lib/testraum/minis.ts';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 
 	/*
@@ -98,11 +100,14 @@
 	let gruppeOffen = $state(false);
 	let bearbeitet = $state<Gruppe>();
 	let gName = $state('');
+	let istMinis = $state(false);
+	const andereMinis = $derived(gruppen.find((g) => g.minis && g.id !== bearbeitet?.id));
 	let von = $state<number | null>(6);
 	let bis = $state<number | null>(14);
 	export function gruppeOeffnen(g?: Gruppe) {
 		bearbeitet = g;
 		gName = g?.name ?? '';
+		istMinis = !!g?.minis;
 		von = g?.alterVon ?? 6;
 		bis = g?.alterBis ?? 14;
 		gVersucht = false;
@@ -139,6 +144,16 @@
 		if (e.art !== 'ok') {
 			if (e.art === 'inzwischen-geaendert') await laden();
 			return absageText(e);
+		}
+		if (verwaltet && istMinis !== !!bearbeitet?.minis) {
+			const m = await minisGruppeSetzen(istMinis ? e.daten.id : null);
+			if (m.art !== 'ok') {
+				await laden();
+				// Die Gruppe selbst ist schon gespeichert, ein neuer Versuch braucht ihren neuen Stand.
+				bearbeitet = gruppen.find((g) => g.id === e.daten.id) ?? bearbeitet;
+				return absageText(m);
+			}
+			void minisLaden();
 		}
 		await fertig(bearbeitet ? 'Gruppe gespeichert.' : 'Gruppe angelegt.');
 		gewaehlt = e.daten.id;
@@ -347,6 +362,15 @@
 				{/snippet}
 			</Feld>
 		</div>
+		{#if verwaltet}
+			<label class="haken">
+				<input type="checkbox" bind:checked={istMinis} />
+				<span>Das sind die Minis (mit Dienstplan)</span>
+			</label>
+			{#if istMinis && andereMinis}
+				<p class="leise">Bisher war das „{andereMinis.name}“. Es kann nur eine Gruppe sein.</p>
+			{/if}
+		{/if}
 	</div>
 </Bestaetigung>
 

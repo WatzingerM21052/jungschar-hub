@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
+	import { familieErfaehrt } from '#lib/echt/minis.svelte.ts';
 	import { tick, untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Ablagefeld from '#lib/components/Ablagefeld.svelte';
@@ -252,59 +254,62 @@
 					{/snippet}
 				</Feld>
 			</section>
-			<section class="spalte" aria-labelledby="dazu-{uid}">
-				{#if !v && sichtbar.length}
-					<h3 class="ueberzeile" id="dazu-{uid}">
-						Gleich bestätigen<span class="hoechstens">{TRENNER}höchstens {gesucht ?? 0}</span>
-					</h3>
-					<fieldset class="wahl-liste" aria-describedby="gleich-hilfe-{uid}">
-						<legend class="unsichtbar">Gleich bestätigen</legend>
-						<span class="unsichtbar" id="gleich-hilfe-{uid}"
-							>{(gesucht ?? 0) === 1
-								? 'Höchstens 1 Mini.'
-								: `Höchstens ${gesucht ?? 0} Minis.`}</span
-						>
-						<ul class="vorschlaege">
-							{#each sichtbar as x (x.miniId)}
-								{@const an = gleich.includes(x.miniId)}
-								<li>
-									<label class="wahl" class:aus={!an && voll}>
-										<input
-											type="checkbox"
-											value={x.miniId}
-											aria-label="{name(x.miniId)}{TRENNER}{vorschlagGrund(x)}"
-											disabled={!an && voll}
-											bind:group={gleich}
-										/>
-										<span class="wer"
-											><b>{name(x.miniId)}</b><span class="dienste"
-												>{TRENNER}{diensteText(x.dienste)}</span
-											></span
-										>
-										<span class="chip {x.vergleich}">{CHIP[x.vergleich]}</span>
-									</label>
-								</li>
-							{/each}
-						</ul>
-						<span class="hilfe"
-							>Wer hier angehakt ist, ist sofort dabei. Die Familie bekommt Bescheid und kann „Geht
-							nicht“ sagen.</span
-						>
-					</fieldset>
-				{:else}
-					<h3 class="ueberzeile" id="dazu-{uid}">Anhang</h3>
-				{/if}
-				<Ablagefeld
-					bezeichnung="Parte oder Anhang"
-					hinweis="PDF oder Bild, höchstens 10 MB."
-					accept={[...PAPIER_TYPEN, '.heic'].join(',')}
-					freiwillig
-					bind:datei
-					vorhanden={behalten && anhangVorher ? anhangVorher : undefined}
-					onentfernen={entfernen}
-					fehler={fehler.datei}
-				/>
-			</section>
+			<!-- Dateien speichert der Server noch nicht. -->
+			{#if !geraet.echt || (!v && sichtbar.length)}
+				<section class="spalte" aria-labelledby="dazu-{uid}">
+					{#if !v && sichtbar.length}
+						<h3 class="ueberzeile" id="dazu-{uid}">
+							Gleich bestätigen<span class="hoechstens">{TRENNER}höchstens {gesucht ?? 0}</span>
+						</h3>
+						<fieldset class="wahl-liste" aria-describedby="gleich-hilfe-{uid}">
+							<legend class="unsichtbar">Gleich bestätigen</legend>
+							<span class="unsichtbar" id="gleich-hilfe-{uid}"
+								>{(gesucht ?? 0) === 1
+									? 'Höchstens 1 Mini.'
+									: `Höchstens ${gesucht ?? 0} Minis.`}</span
+							>
+							<ul class="vorschlaege">
+								{#each sichtbar as x (x.miniId)}
+									{@const an = gleich.includes(x.miniId)}
+									<li>
+										<label class="wahl" class:aus={!an && voll}>
+											<input
+												type="checkbox"
+												value={x.miniId}
+												aria-label="{name(x.miniId)}{TRENNER}{vorschlagGrund(x)}"
+												disabled={!an && voll}
+												bind:group={gleich}
+											/>
+											<span class="wer"
+												><b>{name(x.miniId)}</b><span class="dienste"
+													>{TRENNER}{diensteText(x.dienste)}</span
+												></span
+											>
+											<span class="chip {x.vergleich}">{CHIP[x.vergleich]}</span>
+										</label>
+									</li>
+								{/each}
+							</ul>
+							<span class="hilfe"
+								>Wer hier angehakt ist, ist sofort dabei. {familieErfaehrt()} Dort kann sie auch „Geht
+								nicht“ sagen.</span
+							>
+						</fieldset>
+					{:else if !geraet.echt}
+						<h3 class="ueberzeile" id="dazu-{uid}">Anhang</h3>
+					{/if}
+					{#if !geraet.echt}<Ablagefeld
+							bezeichnung="Parte oder Anhang"
+							hinweis="PDF oder Bild, höchstens 10 MB."
+							accept={[...PAPIER_TYPEN, '.heic'].join(',')}
+							freiwillig
+							bind:datei
+							vorhanden={behalten && anhangVorher ? anhangVorher : undefined}
+							onentfernen={entfernen}
+							fehler={fehler.datei}
+						/>{/if}
+				</section>
+			{/if}
 		</div>
 		{#if abgelehnt}
 			<p class="fehler-zusammen" role="alert">Das war nicht möglich.</p>

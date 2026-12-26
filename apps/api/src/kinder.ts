@@ -104,7 +104,7 @@ kinder.get('/', async (c) => {
 			.all<Record<string, unknown> & { id: string; gruppen: string }>(),
 		db
 			.prepare(
-				`SELECT gr.id, gr.name, gr.symbol, gr.alter_von AS alterVon, gr.alter_bis AS alterBis, gr.stand,
+				`SELECT gr.id, gr.name, gr.symbol, gr.alter_von AS alterVon, gr.alter_bis AS alterBis, gr.stand, gr.minis,
 					${leitetGruppe('gr.id')} AS leitung
 				FROM gruppen gr WHERE gr.raum = ?1 AND (${leitetGruppe('gr.id')} OR EXISTS (
 					SELECT 1 FROM kind_gruppen x JOIN kinder k ON k.id = x.kind WHERE x.gruppe = gr.id AND ${FAMILIE}))
@@ -114,7 +114,7 @@ kinder.get('/', async (c) => {
 			.all<Record<string, unknown>>()
 	]);
 	return c.json({
-		gruppen: gruppen.results.map((g) => ({ ...g, leitung: !!g.leitung })),
+		gruppen: gruppen.results.map((g) => ({ ...g, leitung: !!g.leitung, minis: !!g.minis })),
 		kinder: liste.results.map((k) => ({
 			...k,
 			gruppen: JSON.parse(k.gruppen) as string[],

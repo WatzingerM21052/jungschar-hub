@@ -479,15 +479,17 @@ describe('Leitung: Minis-Plan, D4 Bühne, Wochen und Überblick', () => {
 		const gruppen = [...teil.element().querySelectorAll('h3')].map((h) => h.textContent);
 		expect(gruppen.length).toBeGreaterThanOrEqual(2);
 		expect(gruppen.every((t) => t?.startsWith('Woche '))).toBe(true);
-		// Die Zeile von g: Name „Titel · Uhrzeit, Stand“, der Tag als Beschreibung.
+		// Die Zeile von g: Name „Titel · Uhrzeit Stand“, der Tag als Beschreibung.
 		const zeile = [...teil.element().querySelectorAll<HTMLButtonElement>('button.zeile')].find(
 			(b) =>
-				b.getAttribute('aria-label')?.startsWith(`${g.titel} · `) &&
+				b.querySelector('.titel')?.textContent === g.titel &&
 				document.getElementById(b.getAttribute('aria-describedby')!)?.textContent ===
 					formatDatumLang(new Date(g.start))
 		)!;
 		// Review S1: offene Abmeldungen ohne Ersatz zeigen „1 fehlt“ statt der Zahl.
-		expect(zeile.getAttribute('aria-label')).toMatch(/, (\d+ Minis?|\d+ fehlt|\d+ fehlen)$/);
+		expect(zeile.querySelector('.stand')!.textContent).toMatch(
+			/^(\d+ Minis?|\d+ fehlt|\d+ fehlen)$/
+		);
 		zeile.click();
 		const d = dialog(g.titel);
 		await expect.element(d.getByText(wochenZeitraumLang(w.beginn))).toBeVisible();
@@ -975,7 +977,7 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 			.poll(() => meldungen.liste.map((m) => m.text))
 			.toContain('Extra-Dienst eingetragen.');
 		const zeile = zeileVon('Andacht');
-		await expect.element(zeile).toHaveAccessibleName(/^Andacht · 18:30, 0 von 2$/);
+		await expect.element(zeile).toHaveAccessibleName(/^Andacht · 18:30 0 von 2$/);
 		// Rückgängig (Review I2): Termin und Extra sind wieder weg.
 		const anzahl = demo.termine.length;
 		meldungen.liste.at(-1)!.rueckgaengig!();
@@ -1012,13 +1014,13 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		await b.getByRole('button', { name: 'Speichern' }).click();
 		await expect.poll(() => meldungen.liste.at(-1)?.text).toBe('Gespeichert.');
 		expect(meldungen.liste.at(-1)?.rueckgaengig).toBeTypeOf('function');
-		await expect.element(zeileVon('Hochzeit')).toHaveAccessibleName(/, 1 von 3$/);
+		await expect.element(zeileVon('Hochzeit')).toHaveAccessibleName(/ 1 von 3$/);
 	});
 
 	it('Details im Dialog: Stand, Namen, „Wer kommt?“; Absagen mit Rückfrage', async () => {
 		anmelden('minis');
 		await render(Seite);
-		await expect.element(zeileVon('Hochzeit')).toHaveAccessibleName(/, 1 von 2$/);
+		await expect.element(zeileVon('Hochzeit')).toHaveAccessibleName(/ 1 von 2$/);
 		await zeileVon('Hochzeit').click();
 		const h = dialog('Hochzeit');
 		await expect.element(h.getByText('1 von 2 bestätigt')).toBeVisible();
@@ -1043,7 +1045,7 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		await aktion('Begräbnis', 'Absagen');
 		await dialog('Extra-Dienst absagen?').getByRole('button', { name: 'Absagen' }).click();
 		expect(demo.abgesagt).toContain('x-start-begraebnis');
-		await expect.element(zeileVon('Begräbnis')).toHaveAccessibleName(/, abgesagt$/);
+		await expect.element(zeileVon('Begräbnis')).toHaveAccessibleName(/ abgesagt$/);
 		await dialog('Begräbnis').getByRole('button', { name: 'Fertig' }).click();
 
 		await aktion('Minis-Probe', 'Absagen');
@@ -1066,7 +1068,7 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 		await d.getByRole('button', { name: 'Absage zurücknehmen' }).click();
 		expect(demo.abgesagt).not.toContain('x-start-begraebnis');
 		expect(meldungen.liste.at(-1)?.text).toBe('Absage zurückgenommen.');
-		await expect.element(zeileVon('Begräbnis')).toHaveAccessibleName(/, 0 von 2$/);
+		await expect.element(zeileVon('Begräbnis')).toHaveAccessibleName(/ 0 von 2$/);
 		meldungen.liste.at(-1)!.rueckgaengig!();
 		expect(demo.abgesagt).toContain('x-start-begraebnis');
 	});
@@ -1100,7 +1102,7 @@ describe('Leitung: Minis-Plan, P9f2a Extra-Dienste & Proben', () => {
 
 		const spaeter = demnaechst().getByRole('list', { name: 'Später' });
 		await expect.element(spaeter).toBeVisible();
-		const hochzeit = spaeter.getByRole('button', { name: /^Hochzeit · 13:00, 0 von 2$/ });
+		const hochzeit = spaeter.getByRole('button', { name: /^Hochzeit · 13:00 0 von 2$/ });
 		await expect.element(hochzeit).toBeVisible();
 		await hochzeit.click();
 		const h = dialog('Hochzeit');
@@ -1281,7 +1283,7 @@ describe('Leitung: Minis-Plan, P9f2b Abschied in „Bitte erledigen“', () => {
 		await z.getByRole('button', { name: 'Doch nicht: Abschied von Elias' }).click();
 		const d = dialog('Abschied gilt nicht?');
 		await expect
-			.element(d.getByText('Elias bleibt Mini. Die Familie bekommt eine Nachricht.'))
+			.element(d.getByText('Elias bleibt Mini. Die Familie bekommt Bescheid.'))
 			.toBeVisible();
 		await d.getByRole('button', { name: 'Doch nicht' }).click();
 		expect(demo.minisAbschiede[0].stand).toBe('doch-nicht');

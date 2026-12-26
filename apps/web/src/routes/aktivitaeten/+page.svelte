@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { zeitraumText } from '#lib/aktionDatum.ts';
 	import { meineWerkzeuge } from '#lib/demo/menue.svelte.ts';
+	import { minisBekannt } from '#lib/echt/minis.svelte.ts';
 	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import { asset, resolve } from '$app/paths';
 	import { aktionsBild, szeneBild } from '#lib/bilder.ts';
@@ -81,7 +82,7 @@
 								Nächste Dienstwoche{minis.length > 1 ? ` von ${wocheNamen}` : ''}: {wochenZeitraum(
 									woche.beginn
 								)}
-							{:else}Keine Dienstwoche eingeteilt{/if}
+							{:else if !minisBekannt()}Gerade nicht erreichbar{:else}Keine Dienstwoche eingeteilt{/if}
 						</span>
 					</span>
 					<Icon name="chevron-right" groesse={18} />

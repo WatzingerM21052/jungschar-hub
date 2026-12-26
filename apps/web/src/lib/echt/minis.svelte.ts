@@ -247,6 +247,10 @@ export async function minisBefehlen(b: MinisBefehl): Promise<string | undefined>
 	);
 }
 
+/** Im echten Betrieb gibt es noch keine Benachrichtigungen, nur den neuen Stand in der App. */
+export const familieErfaehrt = (): string =>
+	geraet.echt ? 'Die Familie sieht es in der App.' : 'Die Familie bekommt Bescheid.';
+
 /** Mehrere Kinder nacheinander. Beim ersten Nein ist Schluss, die Anzeige zeigt, was schon gilt. */
 export async function alleBefehlen(befehle: readonly MinisBefehl[]): Promise<string | undefined> {
 	for (const b of befehle) {

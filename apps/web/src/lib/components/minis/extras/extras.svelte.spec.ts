@@ -659,11 +659,11 @@ describe('Demnaechst (P9f2b §0b.2)', () => {
 		await expect
 			.element(teil.getByRole('heading', { level: 3, name: 'Woche 5.–11. Mai · Team 2' }))
 			.toBeVisible();
-		const zeile = teil.getByRole('button', { name: 'Hochzeit · 14:00, 0 von 2' });
+		const zeile = teil.getByRole('button', { name: 'Hochzeit · 14:00 0 von 2' });
 		await expect.element(zeile).toBeVisible();
 		expect(zeile.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
 		await expect
-			.element(teil.getByRole('button', { name: /^Sonntagsmesse · 0?9:30, 6 Minis$/ }))
+			.element(teil.getByRole('button', { name: /^Sonntagsmesse · 0?9:30 6 Minis$/ }))
 			.toBeVisible();
 		await zeile.click();
 		expect(p.onoeffnen).toHaveBeenCalledWith(gruppen[0].eintraege[1]);

@@ -47,6 +47,7 @@ import {
 	jetztLokal
 } from './minisAktionen.svelte';
 import { zeitraumMitExtras } from './minisExtras.svelte';
+import { geraet } from '../testraum/art';
 import { fruehesterStart, WOCHEN_MAX } from './minisPlanAktionen.svelte';
 import {
 	demo,
@@ -261,7 +262,14 @@ function offeneFamilien(a: FerienAbfrage): string[] {
 
 export function darfAbfrageErinnern(): boolean {
 	const a = offeneAbfrage();
-	return darfPlanFuehren() && !!a && darfErinnern(a, heute()) && offeneFamilien(a).length > 0;
+	// Ohne Benachrichtigungen erreicht eine Erinnerung niemanden.
+	return (
+		!geraet.echt &&
+		darfPlanFuehren() &&
+		!!a &&
+		darfErinnern(a, heute()) &&
+		offeneFamilien(a).length > 0
+	);
 }
 
 /** Erneute Glocke an die Familien, die noch nicht geantwortet haben; einmal am Tag. */

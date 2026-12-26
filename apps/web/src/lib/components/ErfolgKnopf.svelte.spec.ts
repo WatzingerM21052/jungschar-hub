@@ -3,6 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
 import '#lib/design/tokens.css';
+import { alleMeldungenSchliessen, meldungen } from '#lib/meldung.svelte.ts';
 import ErfolgKnopf from './ErfolgKnopf.svelte';
 
 /*
@@ -49,6 +50,30 @@ describe('ErfolgKnopf', () => {
 		expect(onaktion).not.toHaveBeenCalled();
 		await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
 		expect(k.classList.contains('erfolgt')).toBe(false);
+	});
+
+	it('`absenden`: Erfolg erst nach dem Ja des Servers, ein Nein steht als Text da', async () => {
+		const onaktion = vi.fn();
+		let antworten = (_: string | undefined) => {};
+		const absenden = vi.fn(() => new Promise<string | undefined>((ja) => (antworten = ja)));
+		const props = { absenden, onaktion, children: text('Ich kann') };
+		const r = await render(ErfolgKnopf, props);
+		await knopf().click();
+		await expect.element(knopf()).toHaveAttribute('aria-disabled', 'true');
+		expect(onaktion).not.toHaveBeenCalled();
+		antworten('Das geht nicht mehr.');
+		await expect.poll(() => meldungen.liste.map((m) => m.text)).toContain('Das geht nicht mehr.');
+		expect(onaktion).not.toHaveBeenCalled();
+		await knopf().click();
+		antworten(undefined);
+		await expect.poll(() => onaktion.mock.calls.length).toBe(1);
+
+		// Geht es gar nicht, fragt der Knopf den Server nicht und meldet keinen Erfolg.
+		await r.rerender({ ...props, pruefen: () => false });
+		await knopf().click();
+		expect(absenden).toHaveBeenCalledTimes(2);
+		expect(onaktion).toHaveBeenCalledTimes(1);
+		alleMeldungenSchliessen();
 	});
 
 	it('neutraler Ton (z. B. Zurückziehen)', async () => {

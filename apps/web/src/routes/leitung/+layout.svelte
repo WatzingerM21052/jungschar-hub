@@ -25,10 +25,11 @@
 	 * dem ersten Rendern. Testversion: Wer den Leitungsbereich direkt aufruft,
 	 * sieht ihn als Leitung (`bereichBetreten` setzt dann die Hauptrolle).
 	 * Echte Gruppenleitung ohne Verwaltung bleibt im Familienbereich: Für sie gibt
-	 * es hier vorerst nur ihre Gruppen (Entscheidung 0018).
+	 * es hier vorerst nur ihre Gruppen (Entscheidung 0018), für
+	 * Minis-Verantwortliche nur den Dienstplan (0020).
 	 */
-	const nurGruppen = $derived(geraet.echt && !kontoVerwaltet());
-	untrack(() => nurGruppen || bereichBetreten('leitung'));
+	const ohneRaum = $derived(geraet.echt && !kontoVerwaltet());
+	untrack(() => ohneRaum || bereichBetreten('leitung'));
 	onMount(() => {
 		// Vielleicht hat inzwischen jemand anderes eine Anwesenheit eingetragen.
 		if (kontoVerwaltet()) void listenLaden();
@@ -50,7 +51,7 @@
 	// Hauptrolle, nicht der wirkenden: Eine GL mit Eltern-Konto wechselt
 	// zwischen Leitungsraum und „Meine Kinder“, ohne umgeleitet zu werden.
 	$effect(() => {
-		if (!nurGruppen && demo.hauptrolle !== 'leitung') goto(resolve('/'));
+		if (!ohneRaum && demo.hauptrolle !== 'leitung') goto(resolve('/'));
 	});
 
 	// Keine zweite Navigationsleiste: Der Leitungsraum führt zu den Bereichen,
@@ -91,8 +92,8 @@
 	const minisErlaubt = $derived(imRaum || nurMinisErlaubt(page.route.id));
 </script>
 
-{#if nurGruppen}
-	<RueckLink href={resolve('/')} text="Startseite" />
+{#if ohneRaum}
+	{#if !imStammblatt}<RueckLink href={resolve('/')} text="Startseite" />{/if}
 	{@render children()}
 	<Kulisse />
 {:else if hatLeitungsrolle}

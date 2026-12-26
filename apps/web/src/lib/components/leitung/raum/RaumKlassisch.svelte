@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { minisBekannt } from '#lib/echt/minis.svelte.ts';
 	import { resolve } from '$app/paths';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -66,7 +67,9 @@
 	// P9a: Vertretungen statt freier Dienste und Tausche.
 	const jetzt = jetztLokal();
 	// Entscheidung 28.11.: Bereichskarte zählt wie „Bitte erledigen“ auf /leitung/minis.
-	const minisSache = $derived(minisStand(minisErledigen(jetzt)));
+	const minisSache = $derived(
+		minisBekannt() ? minisStand(minisErledigen(jetzt)) : 'Gerade nicht erreichbar'
+	);
 	const anmeldungen = $derived(offeneAnmeldungen(alleAktionen(), heute));
 	const gruppenListe = $derived(sichtbareGruppen());
 	const gruppe = $derived(gruppenListe[0]);

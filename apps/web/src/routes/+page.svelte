@@ -30,6 +30,7 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { aktionStatus } from '#lib/demo/aktionAnmeldungen.svelte.ts';
 	import { demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
+	import { minisBekannt } from '#lib/echt/minis.svelte.ts';
 	import { formatDatumLang, formatTag, formatUhrzeit, mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { offeneVertretungen } from '#lib/leitung.ts';
@@ -125,7 +126,7 @@
 			: kinder.filter((k) => stand.minis.includes(k.id)).map((k) => k.vorname)
 	);
 	const karteZeigen = $derived(
-		!jugend || stand.zustand === 'laeuft' || stand.zustand === 'geschafft'
+		minisBekannt() && (!jugend || stand.zustand === 'laeuft' || stand.zustand === 'geschafft')
 	);
 	const erlebnisStart = $derived(dienst?.gottesdienst.start ?? termin?.start);
 	const monat = new Intl.DateTimeFormat('de-AT', { month: 'short' });

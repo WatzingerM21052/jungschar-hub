@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { geraet } from '#lib/testraum/art.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -80,8 +81,10 @@
 >
 	<div class="felder">
 		<InfoBox>
-			Der Plan ist schon veröffentlicht. Familien, deren Kind dazukommt oder wegfällt, bekommen eine
-			Meldung in der Glocke. Die Woche zeigt danach „geändert“.
+			Der Plan ist schon veröffentlicht. {geraet.echt
+				? 'Sag den Familien, deren Kind dazukommt oder wegfällt, bitte selbst Bescheid.'
+				: 'Familien, deren Kind dazukommt oder wegfällt, bekommen eine Meldung in der Glocke.'} Die Woche
+			zeigt danach „geändert“.
 		</InfoBox>
 		<Schalter
 			id="alle-{uid}"

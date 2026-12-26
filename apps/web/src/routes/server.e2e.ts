@@ -1254,6 +1254,8 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/leitung/elternbriefe',
 		'/leitung/elternbriefe/[id]',
 		'/leitung/gruppe',
+		'/leitung/minis',
+		'/leitung/minis/verlauf/[kind]',
 		'/leitung/rezepte',
 		'/leitung/rezepte/[id]',
 		'/leitung/rezepte/sammlungen',
@@ -1261,6 +1263,10 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/leitung/werkzeuge',
 		'/mehr',
 		'/mehr/pass',
+		'/minis',
+		'/minis/danke/[kind]',
+		'/minis/urkunde/[kind]',
+		'/minis/verlauf/[kind]',
 		'/neues-passwort',
 		'/neuigkeiten',
 		'/neuigkeiten/brief/[id]',
@@ -1831,4 +1837,181 @@ test('Echter Betrieb: Elternabend, Einladung und Info gehen nur an die Familien 
 	await expect(c.getByText('Probe-Info')).toHaveCount(0);
 	// Namen der Familien stehen nie bei den Inhalten.
 	expect(await zahl(db, 'Eva')).toBe(0);
+});
+
+test('Echter Betrieb: Minis-Plan veröffentlichen, Familie meldet sich ab, Extra-Dienst', async ({
+	welt
+}) => {
+	test.setTimeout(300_000);
+	const [a, c, m] = [
+		(await welt.geraet(0)).page,
+		(await welt.geraet(1)).page,
+		(await welt.geraet(2)).page
+	];
+	const { db } = welt;
+	// Der Server prüft mit echter Zeit, was schon vorbei ist.
+	for (const p of [a, c, m]) await p.clock.setFixedTime(new Date());
+	const sonntag = (n: number) => {
+		const d = new Date();
+		d.setDate(d.getDate() + 7 * n - d.getDay());
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	};
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, alter_von, alter_bis, stand) VALUES ('g-m', 'betrieb', 'Altardienst', '', 8, 18, 1)"
+		),
+		...['Ida', 'Max', 'Eva', 'Tom'].flatMap((v) => [
+			db
+				.prepare(
+					"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES (?1, 'betrieb', ?1, 'Echt', 0)"
+				)
+				.bind(v),
+			db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES (?1, 'g-m')").bind(v)
+		]),
+		...Array.from({ length: 12 }, (_, i) =>
+			db
+				.prepare(
+					"INSERT INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'termine', ?1, ?2, ?3, 1, 0)"
+				)
+				.bind(
+					`gd${i}`,
+					JSON.stringify({
+						...{ id: `gd${i}`, start: `${sonntag(i + 1)}T09:30`, titel: 'Pfarrgottesdienst' },
+						...{ ort: 'Pfarrkirche', gruppe: 'pfarre', gottesdienst: true }
+					}),
+					i
+				)
+		)
+	]);
+
+	// Erst festlegen, welche Gruppe die Minis sind.
+	await a.goto('/leitung/minis');
+	await a
+		.getByRole('main')
+		.getByRole('link', { name: 'Zu den Gruppen' })
+		.click({ timeout: 20_000 });
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Gruppe bearbeiten' }).click({ timeout: 20_000 });
+	await a.getByRole('checkbox', { name: /^Das sind die Minis/ }).check();
+	await a.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+	await expect.poll(() => db.prepare('SELECT sum(minis) AS n FROM gruppen').first('n')).toBe(1);
+
+	// Zwei Konten: eine Familie und eine Minis-Verantwortliche ohne Verwaltung.
+	for (const [p, kind, name] of [
+		[c, 'Ida', 'Berta'],
+		[m, 'Max', 'Mona']
+	] as const) {
+		await a.goto('/leitung/gruppe#kinder');
+		await a.getByRole('button', { name: `Verwalten: ${kind} Echt` }).click({ timeout: 20_000 });
+		await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+		await a.getByRole('button', { name: 'Link erstellen' }).click();
+		await p.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+		await p.getByLabel('Dein Name').fill(name);
+		await p.getByLabel('E-Mail').fill(`${name.toLowerCase()}@example.org`);
+		await p.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+		await p.getByLabel('Passwort wiederholen').fill(PASSWORT);
+		await p.getByRole('button', { name: 'Konto anlegen' }).click();
+		await expect(p.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	}
+	const mona = "(SELECT id FROM zugaenge WHERE email = 'mona@example.org')";
+	await db.batch([
+		db.prepare(`INSERT INTO rollen (zugang, art, erstellt) VALUES (${mona}, 'minis', 0)`),
+		db.prepare(`UPDATE sitzungen SET stark = 1 WHERE zugang = ${mona}`)
+	]);
+
+	// Plan vorschlagen und veröffentlichen.
+	await a.goto('/leitung/minis');
+	await a.getByText('Neuer Plan', { exact: true }).click({ timeout: 20_000 });
+	await a.getByRole('button', { name: 'Vorschlag erstellen' }).click();
+	await a.getByRole('button', { name: 'Plan veröffentlichen …' }).click();
+	await a.getByRole('dialog').getByRole('button', { name: 'Veröffentlichen' }).click();
+	const zeilen = (sammlung: string) =>
+		db
+			.prepare('SELECT count(*) AS n FROM minis_kind WHERE sammlung = ?1')
+			.bind(sammlung)
+			.first('n');
+	await expect.poll(() => zeilen('einteilung'), { timeout: 20_000 }).toBeGreaterThan(3);
+	await hellUndDunkel(a, async (modus) => {
+		await expect(a.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 });
+		await ohneVerstoss(a, `Dienstplan ${modus}`);
+	});
+
+	// Die Familie sieht den Plan, meldet Ida ab und das Gewand als zu klein.
+	await c.goto('/');
+	await c
+		.getByRole('main')
+		.getByRole('link', { name: /^Minis/ })
+		.click({ timeout: 20_000 });
+	const absagen = c.getByRole('button', { name: /^Ida kann nicht/ }).first();
+	await absagen.click({ timeout: 20_000 });
+	await c.getByRole('dialog').getByRole('button', { name: 'Abmelden' }).click();
+	const abgemeldet = () => db.prepare('SELECT count(*) AS n FROM minis_vertretungen').first('n');
+	await expect.poll(abgemeldet).toBe(1);
+	await c.getByRole('button', { name: /^Gewand von Ida/ }).click();
+	await c.getByRole('dialog').getByRole('button', { name: 'Gewand wird zu klein' }).click();
+	await expect(c.getByRole('dialog').getByText('Gewand zu klein gemeldet')).toBeVisible();
+	expect(await zeilen('gewandMeldungen')).toBe(1);
+	await c.getByRole('dialog').getByRole('button', { name: 'Fertig' }).click();
+	await c.reload();
+	await expect(c.getByRole('button', { name: /^Gewand von Ida.*gemeldet/ })).toBeVisible({
+		timeout: 20_000
+	});
+	await hellUndDunkel(c, async (modus) => {
+		await expect(c.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 });
+		await ohneVerstoss(c, `Minis ${modus}`);
+	});
+
+	// Die Minis-Verantwortliche trägt einen Extra-Dienst ein, er landet im Kalender.
+	await m.goto('/');
+	await m
+		.getByRole('main')
+		.getByRole('link', { name: /Dienstplan/ })
+		.click({ timeout: 20_000 });
+	await m.getByRole('button', { name: 'Neu', exact: true }).first().click({ timeout: 20_000 });
+	await m.getByText('Extra-Dienst eintragen').first().click();
+	const extra = m.getByRole('dialog', { name: 'Extra-Dienst eintragen' });
+	await extra.getByLabel('Datum').fill(sonntag(2));
+	await extra.getByLabel('Uhrzeit').fill('14:00');
+	await expect(extra.getByText('Parte oder Anhang')).toHaveCount(0);
+	await extra.getByRole('button', { name: 'Speichern' }).click();
+	const extraTermine = () =>
+		db
+			.prepare(
+				"SELECT count(*) AS n FROM saetze WHERE sammlung = 'termine' AND geloescht = 0 AND json_extract(json, '$.extra') = 1"
+			)
+			.first('n');
+	await expect.poll(extraTermine, { timeout: 20_000 }).toBe(1);
+
+	// Die Familie meldet Ida dafür, die Verantwortliche sieht es.
+	await c.goto('/minis');
+	await c
+		.getByText(/Gesucht \(1\)/)
+		.first()
+		.click({ timeout: 20_000 });
+	await c
+		.getByRole('button', { name: /^Ich kann/ })
+		.first()
+		.click();
+	await expect(c.getByText('wartet auf Bestätigung').first()).toBeVisible();
+	expect(await zeilen('extraMeldungen')).toBe(1);
+	await m.reload();
+	await expect(m.getByText(/Ida/).first()).toBeVisible({ timeout: 20_000 });
+
+	// Ohne Verbindung steht nie „nicht eingeteilt“ da.
+	await c.route('**/api/minis', (r) => r.abort());
+	await c.reload();
+	await expect(c.getByText('Minis-Dienstplan gerade nicht erreichbar').first()).toBeVisible({
+		timeout: 20_000
+	});
+	await c.unroute('**/api/minis');
+	await c.getByRole('button', { name: 'Noch einmal versuchen' }).first().click();
+	await expect(c.getByText('Minis-Dienstplan gerade nicht erreichbar')).toHaveCount(0);
+	// Kein Kind steht bei den Inhalten.
+	expect(await zahl(db, 'Ida')).toBe(0);
 });

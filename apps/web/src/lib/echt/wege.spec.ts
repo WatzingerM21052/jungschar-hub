@@ -15,7 +15,6 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 		])
 			expect(seiteFertig(ja, true), String(ja)).toBe(true);
 		for (const nein of [
-			'/leitung/minis',
 			'/leitung/gruppe/[kind]',
 			'/galerie',
 			'/fundbuero',
@@ -38,6 +37,8 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			'/aktionen/[id]',
 			'/leitung/gruppe',
 			'/mehr/pass',
+			'/minis',
+			'/leitung/minis',
 			'/neuigkeiten'
 		])
 			expect(seiteFertig(ja, false), ja).toBe(true);

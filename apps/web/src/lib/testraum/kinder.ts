@@ -16,6 +16,8 @@ export type Gruppe = {
 	alterBis: number | null;
 	stand: number;
 	leitung: boolean;
+	/** Die Minis der Pfarre, für sie gibt es den Dienstplan. */
+	minis?: boolean;
 };
 export type EchtesKind = {
 	id: string;

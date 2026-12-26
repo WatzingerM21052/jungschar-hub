@@ -12,6 +12,9 @@ import {
 	meineRechteFuer,
 	termineFuer
 } from './familie.svelte';
+import { geraet } from '../testraum/art';
+import type { KontoStand } from '../testraum/konto';
+import { kontoStand } from '../testraum/kontoStand.svelte';
 import { anmelden } from './sitzung.svelte';
 import type { KalenderTermin } from './termine';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
@@ -173,6 +176,22 @@ describe('Familie und Konten', () => {
 		expect(istElternKonto()).toBe(false);
 		anmelden('mitglied');
 		expect(istElternKonto()).toBe(false);
+	});
+
+	it('istElternKonto im echten Betrieb: Eltern werden nie als das Kind selbst angesprochen', () => {
+		geraet.echt = true;
+		const mit = (...arten: ('eltern' | 'selbst')[]) =>
+			(kontoStand.wert = {
+				kinder: arten.map((art, i) => ({ id: `${i}`, vorname: 'Ida', art }))
+			} as KontoStand);
+		mit('eltern');
+		expect(istElternKonto()).toBe(true);
+		mit('selbst');
+		expect(istElternKonto()).toBe(false);
+		mit();
+		expect(istElternKonto()).toBe(false);
+		geraet.echt = false;
+		kontoStand.wert = undefined;
 	});
 
 	it('meineRechteFuer: Eltern dürfen Erlaubnisse/Einwilligungen immer, Daten nur ohne „nur Zustimmungen“', () => {

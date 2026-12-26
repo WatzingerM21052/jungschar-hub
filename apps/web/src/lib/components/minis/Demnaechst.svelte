@@ -79,7 +79,6 @@
 								class="zeile"
 								class:abgesagt={e.abgesagt}
 								data-eintrag={e.id}
-								aria-label="{e.titel}{TRENNER}{formatUhrzeit(e.start)}, {e.stand}"
 								aria-describedby="{uid}-{e.id}-tag"
 								onclick={() => onoeffnen(e)}
 							>

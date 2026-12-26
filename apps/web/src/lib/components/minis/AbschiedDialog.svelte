@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { familieErfaehrt } from '#lib/echt/minis.svelte.ts';
 	import { untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
@@ -53,7 +54,7 @@
 	const erklaerung = $derived(
 		familie
 			? 'Die Minis-Verantwortlichen bestätigen den Abschied. Bis dahin bleibt alles, wie es ist.'
-			: `${name} wird ab dem Tag aus dem Plan genommen. Die Familie bekommt eine Nachricht.`
+			: `${name} wird ab dem Tag aus dem Plan genommen. ${familieErfaehrt()}`
 	);
 	const folgenText = $derived(
 		!familie && folgen && !abschiedFehler({ ab }, heute) ? folgen(ab) : null

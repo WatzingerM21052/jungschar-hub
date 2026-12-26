@@ -5,8 +5,11 @@ import { alleMinis, darfPlanFuehren, istMeinMini } from '../demo/minisAktionen.s
 import { merkmalSetzen } from '../demo/minisPlanAktionen.svelte';
 import { alleMeldungenSchliessen, meldungen } from '../meldung.svelte';
 import { geraet } from '../testraum/art';
-import type { ServerMinis } from '../testraum/minis';
+import type { KontoStand } from '../testraum/konto';
+import { kontoStand } from '../testraum/kontoStand.svelte';
+import type { MinisBefehl, ServerMinis } from '../testraum/minis';
 import {
+	alleBefehlen,
 	minisBefehlen,
 	minisBekannt,
 	minisBeobachten,
@@ -176,4 +179,69 @@ it('Familien: erst der Server, dann die Anzeige', async () => {
 	flushSync();
 	await vi.advanceTimersByTimeAsync(2_000);
 	expect(geschickt).toHaveLength(2);
+});
+
+const TERMIN = { id: 'x1', start: '2027-01-08T14:00', titel: 'Begräbnis', ort: 'Pfarrkirche' };
+const HOCHZEIT = { ...TERMIN, id: 'x2', titel: 'Hochzeit' };
+
+it('Minis-Verantwortliche ohne Verwaltung bekommen und speichern Extra-Termine hier', async () => {
+	const kalender = demo.termine.filter((t) => !t.extra && !t.probe).length;
+	server.holen = () => antwort({ minisTermine: [{ ...TERMIN, extra: true, abgesagt: true }] });
+	await starten();
+	expect(demo.termine).toHaveLength(kalender + 1);
+	expect(demo.termine.at(-1)).toEqual({ ...TERMIN, extra: true, gruppe: 'minis' });
+	expect(demo.abgesagt).toContain('x1');
+	expect(geschickt).toEqual([]);
+
+	demo.termine = [
+		...demo.termine.filter((t) => t.id !== 'x1'),
+		{ ...HOCHZEIT, extra: true, gruppe: 'minis' }
+	];
+	demo.minisExtras = [{ terminId: 'x2', art: 'hochzeit', gesucht: 2, meldungen: [] }];
+	await warten();
+	// Zuerst der Termin, dann der Plan, der auf ihn verweist.
+	expect(geschickt.map((g) => g.pfad)).toEqual(['/termine', '/speichern']);
+	expect(geschickt[0].daten).toEqual({
+		termine: [{ ...HOCHZEIT, ende: null, probe: null, abgesagt: false }],
+		weg: ['x1']
+	});
+	expect(geschickt[1].daten).toMatchObject({ saetze: [{ sammlung: 'extras', id: 'x2' }] });
+	await warten();
+	expect(geschickt).toHaveLength(2);
+	expect(minisStatus()).toBe('gespeichert');
+});
+
+it('die Verwaltung behält ihren eigenen Kalender', async () => {
+	kontoStand.wert = {
+		...{ id: 'z1', name: 'Anna', email: 'a@example.org', testbereich: false, stark: true },
+		...{ rollen: [{ id: 'r1', art: 'admin', gruppe: null, gruppenname: '' }], kinder: [] }
+	} as unknown as KontoStand;
+	const vorher = JSON.stringify(demo.termine);
+	server.holen = () => antwort({ minisTermine: [{ ...TERMIN, extra: true }] });
+	await starten();
+	expect(JSON.stringify(demo.termine)).toBe(vorher);
+	demo.termine = demo.termine.filter((t) => !t.extra);
+	await warten();
+	expect(geschickt).toEqual([]);
+	kontoStand.wert = undefined;
+});
+
+it('mehrere Befehle: beim ersten Nein ist Schluss, mit dem Grund', async () => {
+	server.holen = () => antwort({ fuehrt: false });
+	await starten();
+	server.post = (_, d: { kind: string }) =>
+		d.kind === 'emil' ? [404, { fehler: 'nicht-gefunden' }] : [200, { stand: 4 }];
+	const gewand = (kind: string) => ['gewand', { kind }] as MinisBefehl;
+	const fehler = await alleBefehlen([gewand('lena'), gewand('emil'), gewand('lena')]);
+	expect(fehler).toContain('Das geht nicht mehr');
+	expect(geschickt).toHaveLength(2);
+});
+
+it('ohne eigenen Satz gelten die OÖ-Ferien, erst eine Änderung wird gespeichert', async () => {
+	await starten();
+	expect(demo.minisFerien.length).toBeGreaterThan(10);
+	expect(geschickt).toEqual([]);
+	demo.minisFerien = demo.minisFerien.slice(1);
+	await warten();
+	expect(geschickt[0].daten).toMatchObject({ saetze: [{ sammlung: 'ferien' }] });
 });
