@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { kontoVerwaltet } from '#lib/echt/offen.svelte.ts';
 	import { geraet } from '#lib/testraum/art.ts';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
@@ -334,7 +335,7 @@
 		{#if daten.admin}
 			<section class="karte" aria-labelledby="t-konten">
 				<h2 id="t-konten">Konten</h2>
-				{#if geraet.echt}
+				{#if kontoVerwaltet()}
 					<p>
 						Rollen, Admin-Rechte und vergessene Passwörter findest du in der
 						<a href={resolve('/leitung/verwaltung')}>Verwaltung</a>.

@@ -866,10 +866,9 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	const rolle = a.getByRole('dialog', { name: 'Zum Admin machen' });
 	await rolle.getByRole('button', { name: 'Zum Admin machen' }).click();
 	await expect(gabi).toContainText('Admin', { timeout: 20_000 });
-	// Rollen und Konten stehen für sie in der Verwaltung, unter „Einladen“ nur der Weg dorthin.
+	// Im Testbereich gibt es die Verwaltung nicht, die Konten stehen darum hier.
 	await b.goto('/konto/einladen');
-	await b.getByRole('link', { name: 'Verwaltung', exact: true }).last().click();
-	await b.getByRole('radio', { name: 'Konten' }).click();
+	await expect(b.getByRole('heading', { name: 'Konten' })).toBeVisible();
 	// An den Ursprungs-Admin kommt sie nicht heran, an Eva schon.
 	await expect(b.getByRole('button', { name: 'Weitere Aktionen: Eva' })).toBeVisible();
 	await expect(b.getByText(/Ursprungs-Admin/)).toBeVisible();
@@ -1481,6 +1480,9 @@ test('Echter Betrieb: Verwaltung mit Gruppen, Leitung, Anfragen und Ursprungs-Ad
 	await bestaetigen('Löschen');
 	await expect(zeile('eva@example.org')).toHaveCount(0);
 
+	await page.goto('/konto/einladen');
+	await page.getByRole('region', { name: 'Konten' }).getByRole('link').click();
+	await expect(page).toHaveURL(/\/leitung\/verwaltung$/);
 	for (const t of [/^Gruppen$/, /^Leitung$/, /^Anfragen/, /^Konten$/])
 		await hellUndDunkel(page, async (modus) => {
 			await teil(t);
@@ -1489,10 +1491,6 @@ test('Echter Betrieb: Verwaltung mit Gruppen, Leitung, Anfragen und Ursprungs-Ad
 				await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
 				`${t}: nichts ragt hinaus`
 			).toBe(true);
-			const art = test.info().project.name;
-			await page.screenshot({
-				path: test.info().outputPath(`${art}-${t.source.replace(/\W/g, '')}-${modus}.png`)
-			});
 		});
 });
 
