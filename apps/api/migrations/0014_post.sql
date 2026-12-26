@@ -30,3 +30,14 @@ CREATE TABLE post_gelesen (
 	am INTEGER NOT NULL,
 	PRIMARY KEY (post, zugang)
 ) WITHOUT ROWID;
+
+-- Kommt die Familie zum Elternabend? Je Konto eine Antwort, in der App oder von der Leitung vom Papier.
+CREATE TABLE zusagen (
+	raum TEXT NOT NULL,
+	abend TEXT NOT NULL,
+	zugang TEXT NOT NULL REFERENCES zugaenge (id) ON DELETE CASCADE,
+	antwort TEXT NOT NULL CHECK (antwort IN ('ja', 'nein')),
+	herkunft TEXT NOT NULL CHECK (herkunft IN ('app', 'papier')),
+	am INTEGER NOT NULL,
+	PRIMARY KEY (raum, abend, zugang)
+) WITHOUT ROWID;

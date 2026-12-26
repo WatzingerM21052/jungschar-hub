@@ -51,7 +51,13 @@ describe('Schicken', () => {
 		const { andere } = await familien();
 		const admin = await person('admin', [['admin']]);
 		const erst = await admin.ruf('/schicken', P(['eins']));
-		expect(await admin.ruf('/schicken', P(['eins', 'zwei'], { titel: 'Anders' }))).toEqual(erst);
+		expect(await admin.ruf('/schicken', P(['eins']))).toEqual(erst);
+		// Kam der erste Versuch an und danach wurde etwas geändert, sagt es der Server.
+		for (const anders of [P(['eins', 'zwei']), P(['eins'], { titel: 'Anders' })])
+			expect(await admin.ruf('/schicken', anders)).toEqual({
+				status: 409,
+				d: { fehler: 'schon-geschickt' }
+			});
 		expect(await ids(andere)).toEqual([]);
 		expect(await meine(admin)).toMatchObject([{ titel: 'Laternen' }]);
 		expect(await zahl("zugriffe WHERE aktion = 'info-geschickt' AND aktion_id = 'p1'")).toBe(1);
@@ -98,16 +104,24 @@ describe('Schicken', () => {
 });
 
 describe('Lesen', () => {
+	const BRIEF = { brief: { vorlage: 'lager', bezug: { art: 'keiner' } }, kontext: {} };
 	it('Briefe bekommen Eltern, nicht das Konto des Kindes, Infos beide', async () => {
 		const [mutter, max] = [await person('mutter'), await person('max')];
 		await kind('max', 'eins', [[mutter], [max, 'selbst']]);
 		const admin = await person('admin', [['admin']]);
 		await admin.ruf('/schicken', P(['eins']));
-		await admin.ruf('/schicken', P(['eins'], { id: 'b1', art: 'brief', inhalt: { brief: 1 } }));
+		await admin.ruf('/schicken', P(['eins'], { id: 'b1', art: 'brief', inhalt: BRIEF }));
 		expect((await ids(mutter)).sort()).toEqual(['b1', 'p1']);
 		expect(await ids(max)).toEqual(['p1']);
-		expect((await meine(mutter)).find((x) => x.id === 'b1')).not.toHaveProperty('inhalt');
-		expect((await mutter.ruf('/lesen', { post: 'b1' })).d).toEqual({ inhalt: { brief: 1 } });
+		const brief = (await meine(mutter)).find((x) => x.id === 'b1');
+		expect(brief).toMatchObject({
+			vorlage: 'lager',
+			bezug: { art: 'keiner' },
+			gruppenNamen: ['eins']
+		});
+		// Text erst beim Öffnen, Zahlen nur für die Leitung.
+		for (const feld of ['inhalt', 'familien', 'ohneKonto']) expect(brief).not.toHaveProperty(feld);
+		expect((await mutter.ruf('/lesen', { post: 'b1' })).d).toEqual({ inhalt: BRIEF });
 		expect((await max.ruf('/lesen', { post: 'b1' })).status).toBe(404);
 		// Volljährig mit eigenem Konto: Die Eltern bekommen nichts mehr.
 		await w.db.prepare('UPDATE kinder SET geburtsdatum = ?1').bind(tagVor(18)).run();
@@ -170,5 +184,30 @@ describe('Gelesen', () => {
 		expect(await namen(gl)).toEqual(['mutter']);
 		expect(await namen(admin)).toEqual(['andere', 'mutter']);
 		expect((await mutter.ruf('/lesestand', { post: 'p2' })).status).toBe(404);
+	});
+
+	it('zählt nur, wer es bekommt, und nennt Kinder ohne Elternkonto', async () => {
+		const { mutter } = await familien();
+		const [papa, max] = [await person('papa'), await person('max')];
+		const gl = await person('gl', [['gl', 'eins']]);
+		await kind('max', 'eins', [[papa], [max, 'selbst']], { geboren: tagVor(18) });
+		await kind('ohne', 'eins');
+		await kind('weg', 'eins');
+		await w.db.prepare("UPDATE kinder SET status = 'gesperrt' WHERE id = 'weg'").run();
+		expect((await gl.ruf('/empfaenger', { gruppen: ['eins'] })).d).toEqual({
+			familien: 1,
+			ohneKonto: 1
+		});
+		for (const p of [gl, mutter])
+			expect((await p.ruf('/empfaenger', { gruppen: ['eins', 'zwei'] })).status).toBe(404);
+		await gl.ruf('/schicken', P(['eins']));
+		await mutter.ruf('/gelesen', { post: 'p1', ja: true });
+		// Der Papa eines Volljährigen bekommt nichts, also steht er auch nicht als „offen“ da.
+		expect(await meine(papa)).toEqual([]);
+		expect(await meine(gl)).toMatchObject([{ familien: 1, gelesenVon: 1, ohneKonto: 1 }]);
+		expect((await gl.ruf('/lesestand', { post: 'p1' })).d).toMatchObject({
+			familien: [{ name: 'mutter' }],
+			ohneKonto: [{ id: 'ohne', vorname: 'ohne' }]
+		});
 	});
 });
