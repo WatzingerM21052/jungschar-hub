@@ -13,7 +13,7 @@
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { allergene } from '#lib/allergene.ts';
-	import { statusText, type AktionDetail, type AnmeldeStatus } from '#lib/demo/aktionen.ts';
+	import { statusText, type AnmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import DruckDialog from '#lib/components/druck/DruckDialog.svelte';
 	import ListeDruck from '#lib/components/druck/ListeDruck.svelte';
