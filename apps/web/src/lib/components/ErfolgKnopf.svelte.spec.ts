@@ -232,7 +232,7 @@ describe('ErfolgKnopf', () => {
 			await render(ErfolgKnopf, {
 				variante: 'gefahr',
 				art,
-				dauer: 1500,
+				dauer: 5000,
 				onaktion: vi.fn(),
 				children: text('Ich kann')
 			});
