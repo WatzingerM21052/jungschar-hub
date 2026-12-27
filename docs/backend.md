@@ -1,6 +1,6 @@
 # Backend
 
-Plan für das Backend (`apps/api`, Hono auf Cloudflare Workers). Stand 26.12.2026: Es gibt den **Testraum** für erfundene Daten ([Entscheidung 0005](entscheidungen/0005-testraum-am-server.md)). Dazu kommt das **Einloggen** mit E-Mail und Passwort für das Testkonto ([Entscheidung 0007](entscheidungen/0007-einloggen.md)) mit zweitem Faktor ([0008](entscheidungen/0008-zweiter-faktor.md)) und Passkeys ([0009](entscheidungen/0009-passkeys.md)), sowie **Einladungen und Rollen** ([0010](entscheidungen/0010-einladungen-und-rollen.md)) und als erster Bereich mit echten Tabellen und Rechten **Gruppen und Kinder** ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md)).
+Plan für das Backend (`apps/api`, Hono auf Cloudflare Workers). Stand 27.12.2026: Es gibt den **Testraum** für erfundene Daten ([Entscheidung 0005](entscheidungen/0005-testraum-am-server.md)). Dazu kommt das **Einloggen** mit E-Mail und Passwort für das Testkonto ([Entscheidung 0007](entscheidungen/0007-einloggen.md)) mit zweitem Faktor ([0008](entscheidungen/0008-zweiter-faktor.md)) und Passkeys ([0009](entscheidungen/0009-passkeys.md)), sowie **Einladungen und Rollen** ([0010](entscheidungen/0010-einladungen-und-rollen.md)) und als erster Bereich mit echten Tabellen und Rechten **Gruppen und Kinder** ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md)).
 
 **Lokal starten:** `apps/api/.dev.vars.example` nach `.dev.vars` kopieren (`PFEFFER` dort ist nur für den eigenen PC), in `apps/api` einmal `npx wrangler d1 migrations apply jungschar-hub --local` und fürs Einloggen `npm run testkonto:lokal -- test@example.org "ein langes Passwort"`, dann im Hauptordner `npm run dev:api` und `npm run dev:web`.
 
@@ -16,6 +16,7 @@ Plan für das Backend (`apps/api`, Hono auf Cloudflare Workers). Stand 26.12.202
 - Die D1-Datenbank ist mit `--jurisdiction=eu` angelegt (23.12.). Es gibt zwei getrennte Räume: Testdaten und echter Betrieb ([0014](entscheidungen/0014-test-und-betrieb-getrennt.md)).
 - **Inhalte ohne Personen** (Termine, Aktionen, Spiele, Rezepte …) liegen als Datensätze im Raum und gehen über `/api/inhalte` ([0015](entscheidungen/0015-echtes-konto-gleiche-app.md)).
 - **Alles mit Kindern** hat eigene Tabellen und eigene Wege, die Rechte stehen im SQL jeder Abfrage (`kindrechte.ts`): Gruppen, Kinder und Notfallkarten ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md)), Anmeldungen ([0016](entscheidungen/0016-anmeldungen.md)), Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md)), Anwesenheit und Abzeichen ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)), verschickte Elternbriefe und Infos samt Lesestand und Zusagen ([0019](entscheidungen/0019-elternbriefe-und-infos.md)), Minis-Dienstplan ([0020](entscheidungen/0020-minis-dienstplan.md)).
+- **Das Fundbüro** hat ebenfalls eigene Tabellen, weil jedes Konto sich melden kann und Namen nur die Leitung sieht ([0023](entscheidungen/0023-fundbuero.md)).
 - Welche Bereiche schon angeschlossen sind, steht in [STAND.md](STAND.md).
 - Die Regeln in `lib/verwaltung/` und die Prüfungen in `lib/eingaben.ts` gelten im Backend genauso.
 

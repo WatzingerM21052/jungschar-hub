@@ -1,6 +1,6 @@
 # Projektstand
 
-**Stand:** 26. Dezember 2026 · `main` = live.
+**Stand:** 27. Dezember 2026 · `main` = live.
 
 Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in [funktionen.md](funktionen.md), wie entwickelt wird in [entwicklung.md](entwicklung.md), einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
