@@ -1,23 +1,24 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import ArchivAbschnitt from '#lib/components/ArchivAbschnitt.svelte';
-	import { fundArchiv, type FundArchivZeile } from '#lib/demo/archiv.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { formatTag } from '#lib/format.ts';
+	import { fundArchiv, fundStand, type FundArchivZeile } from '#lib/demo/archiv.svelte.ts';
+	import { fundLeitung } from '#lib/fundbuero.svelte.ts';
+	import { formatTagJahr } from '#lib/format.ts';
 
 	/*
-	 * Archiv des Fundbüros (Entscheidung 28.11.): ausgetragene Stücke der
-	 * letzten 12 Monate, ohne Foto (das wird beim Austragen gelöscht). Die
-	 * Familie sieht nur, was sie als „Das gehört uns!“ gemeldet hatte.
+	 * Archiv des Fundbüros (Entscheidungen 28.11. und 0025): Ausgetragenes ohne
+	 * Bild, für die Leitung auch, was seit über einem Jahr noch da liegt. Andere
+	 * sehen nur, was sie als „Das gehört uns!“ gemeldet hatten.
 	 */
 	const zeilen = $derived(fundArchiv());
 	const suchtext = (z: FundArchivZeile) =>
-		[z.stueck.was, z.stueck.beschreibung, z.stueck.wo].join(' ');
+		[z.stueck.was, z.stueck.beschreibung, z.stueck.wo, fundStand(z)].join(' ');
 </script>
 
 <ArchivAbschnitt
 	titel="Fundbüro im Archiv"
-	beschreibung={demo.rolle === 'leitung'
-		? 'Abgeholte Fundstücke der letzten 12 Monate, ohne Foto.'
+	beschreibung={fundLeitung()
+		? 'Abgeholt, weitergegeben oder seit über einem Jahr noch da.'
 		: 'Was ihr als „Das gehört uns!“ gemeldet und abgeholt habt.'}
 	eintraege={zeilen}
 	{suchtext}
@@ -25,14 +26,20 @@
 	{#snippet zeile(z)}
 		<div class="zeile">
 			<span class="was">
-				<b>{z.stueck.was}</b>
+				{#if z.art === 'noch-da'}
+					<a href="{resolve('/fundbuero')}#{z.stueck.id}"><b>{z.stueck.was}</b></a>
+				{:else}
+					<b>{z.stueck.was}</b>
+				{/if}
 				<span class="leise"
-					>{z.stueck.beschreibung} · gefunden {formatTag(z.stueck.gefunden)}, {z.stueck.wo}</span
+					>{z.stueck.beschreibung ? `${z.stueck.beschreibung} · ` : ''}gefunden am {formatTagJahr(
+						z.stueck.gefunden
+					)}{z.stueck.wo ? `, ${z.stueck.wo}` : ''}</span
 				>
 			</span>
-			<span class="leise rechts">
-				abgeholt am {formatTag(z.am)}{#if demo.rolle === 'leitung'}, ausgetragen von {z.von}{/if}
-			</span>
+			<span class="leise rechts"
+				>{z.art === 'noch-da' ? '' : `${formatTagJahr(z.am)}: `}{fundStand(z)}</span
+			>
 		</div>
 	{/snippet}
 </ArchivAbschnitt>

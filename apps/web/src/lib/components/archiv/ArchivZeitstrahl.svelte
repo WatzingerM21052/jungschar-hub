@@ -125,7 +125,9 @@
 		{#if seiteJetzt === seiten - 1}
 			<p class="linie-ende">
 				<span class="ende-punkt" aria-hidden="true"></span>
-				Älter als ein Jahr? Das wird nach und nach gelöscht.
+				{bereiche.some((b) => b.id === 'termine')
+					? 'Vergangene Termine stehen hier ein Jahr lang.'
+					: 'Das war alles.'}
 			</p>
 		{/if}
 	{:else if alle.length}
@@ -150,6 +152,8 @@
 				<span class="art">{z.einzahl}</span>
 				{#if e.link}
 					<a class="titel" href={resolve(e.link.pfad, { id: e.link.id })}>{e.titel}</a>
+				{:else if e.fund}
+					<a class="titel" href="{resolve('/fundbuero')}#{e.fund}">{e.titel}</a>
 				{:else}
 					<b class="titel">{e.titel}</b>
 				{/if}

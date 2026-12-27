@@ -14,4 +14,4 @@ Stand: 27.12.2026. Baut auf 0010 (Rollen) und 0015 (dieselbe App) auf.
 
 - Eigene Tabellen (`fundstuecke`, `fund_meldungen`, Migration 0017), weil Inhalte wie Termine nur der Verwaltung offenstehen.
 - Die Testversion verhält sich gleich: Auch dort können sich mehrere Familien melden.
-- Das Archiv zeigt Abgeholtes aus dem echten Betrieb erst, wenn es selbst angeschlossen ist. Bis dahin legt der Block „Archiv“ auch fest, wie lange es bleibt.
+- Was mit Abgeholtem und lange Liegengebliebenem passiert, regelt [0025](0025-archiv.md).

@@ -18,6 +18,6 @@
 	leer="Noch nichts im Archiv. Alben, die älter als ein Jahr sind, wandern hierher."
 >
 	{#snippet zeile(a)}
-		<span><b>{a.titel}</b> · {a.datum} · {a.anzahl} Fotos</span>
+		<span><b>{a.titel}</b> · {a.datum}{a.anzahl ? ` · ${a.anzahl} Fotos` : ''}</span>
 	{/snippet}
 </ArchivAbschnitt>

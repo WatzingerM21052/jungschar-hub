@@ -9,6 +9,9 @@ describe('liegtSeit', () => {
 		expect(liegtSeit('2026-11-16', '2026-11-29')).toBe('seit 13 Tagen');
 		expect(liegtSeit('2026-11-15', '2026-11-29')).toBe('seit 2 Wochen');
 		expect(liegtSeit('2026-10-09', '2026-11-29')).toBe('seit 7 Wochen');
+		expect(liegtSeit('2025-11-30', '2026-11-29')).toBe('seit 52 Wochen');
+		expect(liegtSeit('2025-06-01', '2026-11-29')).toBe('seit über einem Jahr');
+		expect(liegtSeit('2024-06-01', '2026-11-29')).toBe('seit über 2 Jahren');
 	});
 	it('über die Zeitumstellung hinweg ganze Tage', () => {
 		expect(liegtSeit('2026-10-20', '2026-10-27')).toBe('seit 7 Tagen');

@@ -26,7 +26,7 @@ export type ZurueckgezogeneInfo = ArchivVermerk & { info: GruppenInfo };
 /** Ohne Bild: Im Echtbetrieb wird das Foto beim Austragen gelöscht. */
 export type ErledigtesFundstueck = ArchivVermerk & {
 	stueck: Omit<Fundstueck, 'bild'>;
-	art: 'abgeholt';
+	art: 'abgeholt' | 'weitergegeben';
 	/** Konten, die „Das gehört uns!“ gemeldet hatten. */
 	gemeldetVon?: string | string[];
 };

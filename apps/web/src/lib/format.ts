@@ -22,6 +22,16 @@ export function formatDatumLang(datum: Date): string {
 	return datumLang.format(datum);
 }
 
+const tagMitJahr = new Intl.DateTimeFormat('de-AT', {
+	day: 'numeric',
+	month: 'long',
+	year: 'numeric'
+});
+/** „1. Juni 2025“, für alles, was länger her sein kann. */
+export function formatTagJahr(iso: string): string {
+	return tagMitJahr.format(new Date(iso.length === 10 ? `${iso}T12:00` : iso));
+}
+
 /** „1 Kind“, „2 Kinder“: Zahl mit Einzahl nur bei genau 1. */
 export function mehrzahl(n: number, eins: string, viele: string): string {
 	return `${n.toLocaleString('de-AT')} ${n === 1 ? eins : viele}`;

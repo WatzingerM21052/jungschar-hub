@@ -12,7 +12,16 @@ export const WO_MAX = 40;
 
 export const fundbuero = eingeloggt();
 
-type Zeile = Record<'id' | 'was' | 'beschreibung' | 'wo' | 'gefunden', string> & {
+/** Wer sich wann gemeldet hat, nur für die Leitung. `f` ist das Fundstück. */
+const MELDUNGEN = `CASE WHEN ${JEDE_LEITUNG} THEN (
+	SELECT json_group_array(json_object('name', x.name, 'am', x.am)) FROM (
+		SELECT z.name, m.am FROM fund_meldungen m JOIN zugaenge z ON z.id = m.zugang
+		WHERE m.fund = f.id ORDER BY m.am, z.id) x
+) END`;
+const VON_MIR = 'EXISTS (SELECT 1 FROM fund_meldungen m WHERE m.fund = f.id AND m.zugang = ?2)';
+
+type Stueck = Record<'id' | 'was' | 'beschreibung' | 'wo' | 'gefunden', string>;
+type Zeile = Stueck & {
 	bild: string | null;
 	gemeldet: number;
 	vonMir: number;
@@ -30,12 +39,7 @@ fundbuero.get('/', async (c) => {
 			.prepare(
 				`SELECT f.id, f.was, f.beschreibung, f.wo, f.gefunden, f.bild,
 					EXISTS (SELECT 1 FROM fund_meldungen m WHERE m.fund = f.id) AS gemeldet,
-					EXISTS (SELECT 1 FROM fund_meldungen m WHERE m.fund = f.id AND m.zugang = ?2) AS vonMir,
-					CASE WHEN ${JEDE_LEITUNG} THEN (
-						SELECT json_group_array(json_object('name', x.name, 'am', x.am)) FROM (
-							SELECT z.name, m.am FROM fund_meldungen m JOIN zugaenge z ON z.id = m.zugang
-							WHERE m.fund = f.id ORDER BY m.am, z.id) x
-					) END AS meldungen
+					${VON_MIR} AS vonMir, ${MELDUNGEN} AS meldungen
 				FROM fundstuecke f WHERE f.raum = ?1 AND f.weg IS NULL AND ?4 IS NOT NULL
 				ORDER BY f.erstellt DESC, f.id`
 			)
@@ -48,6 +52,40 @@ fundbuero.get('/', async (c) => {
 			...(bild ? { bild } : {}),
 			gemeldet: !!f.gemeldet,
 			vonMir: !!f.vonMir,
+			...(meldungen ? { meldungen: JSON.parse(meldungen) as object[] } : {})
+		}))
+	});
+});
+
+/**
+ * Ausgetragenes (Entscheidung 0025): die Leitung alles, andere nur, was sie
+ * selbst gemeldet hatten, und nie, wer es ausgetragen hat.
+ */
+fundbuero.get('/archiv', async (c) => {
+	const r = await c.env.DB.prepare(
+		`SELECT f.id, f.was, f.beschreibung, f.wo, f.gefunden, f.weitergegeben, f.weg_am AS am,
+			CASE WHEN ${JEDE_LEITUNG} THEN (SELECT name FROM zugaenge WHERE id = f.weg_von) END AS von,
+			${VON_MIR} AS vonMir, ${MELDUNGEN} AS meldungen
+		FROM fundstuecke f
+		WHERE f.raum = ?1 AND f.weg = 'abgeholt' AND ?4 IS NOT NULL AND (${JEDE_LEITUNG} OR ${VON_MIR})
+		ORDER BY f.weg_am DESC, f.id`
+	)
+		.bind(...wer(c.get('ich')))
+		.all<
+			Stueck & {
+				weitergegeben: number;
+				am: number;
+				von: string | null;
+				vonMir: number;
+				meldungen: string | null;
+			}
+		>();
+	return c.json({
+		erledigt: r.results.map(({ weitergegeben, von, meldungen, ...f }) => ({
+			...f,
+			art: weitergegeben ? 'weitergegeben' : 'abgeholt',
+			vonMir: !!f.vonMir,
+			...(von ? { von } : {}),
 			...(meldungen ? { meldungen: JSON.parse(meldungen) as object[] } : {})
 		}))
 	});
@@ -88,18 +126,20 @@ fundbuero.post('/speichern', async (c) => {
 	return r.meta.changes ? c.json({ ok: true }) : weg(c);
 });
 
-/** Leitung: abgeholt oder aus Versehen eingetragen. `null` hängt es wieder auf, samt Meldungen. */
+const WEGE: readonly unknown[] = [null, 'abgeholt', 'weitergegeben', 'geloescht'];
+/** Leitung: abgeholt, weitergegeben oder aus Versehen eingetragen. `null` hängt es wieder auf, samt Meldungen. */
 fundbuero.post('/weg', async (c) => {
 	const d = await daten(c);
 	const id = kennung(d.id);
-	if (!id || (d.weg !== null && d.weg !== 'abgeholt' && d.weg !== 'geloescht')) return ungueltig(c);
+	if (!id || !WEGE.includes(d.weg)) return ungueltig(c);
 	const r = await c.env.DB.prepare(
-		`UPDATE fundstuecke SET weg = ?6, weg_am = CASE WHEN ?6 IS NULL THEN NULL ELSE ?7 END,
+		`UPDATE fundstuecke SET weg = CASE ?6 WHEN 'weitergegeben' THEN 'abgeholt' ELSE ?6 END,
+			weitergegeben = ?6 IS 'weitergegeben', weg_am = CASE WHEN ?6 IS NULL THEN NULL ELSE ?7 END,
 			weg_von = CASE WHEN ?6 IS NULL THEN NULL ELSE ?2 END
 		WHERE id = ?5 AND raum = ?1 AND (weg IS NULL) = (?6 IS NOT NULL)
 			AND ?4 IS NOT NULL AND ${JEDE_LEITUNG}`
 	)
-		.bind(...wer(c.get('ich')), id, d.weg, Date.now())
+		.bind(...wer(c.get('ich')), id, d.weg as string | null, Date.now())
 		.run();
 	return r.meta.changes ? c.json({ ok: true }) : weg(c);
 });

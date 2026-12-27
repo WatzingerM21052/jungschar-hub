@@ -6,11 +6,17 @@
  */
 import { zeitraumText } from '#lib/aktionDatum.ts';
 import type { ArchivBereich } from '../archiv';
-import { formatTag } from '../format';
+import { formatTag, formatTagJahr } from '../format';
 import { alben } from '../galerie.svelte';
-import { aktionArchiv, albumImArchiv, fundArchiv, infoArchiv, terminArchiv } from './archiv.svelte';
+import {
+	aktionArchiv,
+	albumImArchiv,
+	fundArchiv,
+	fundStand,
+	infoArchiv,
+	terminArchiv
+} from './archiv.svelte';
 import { gruppenMarke } from './gruppenNamen.svelte';
-import { demo } from './zustand.svelte';
 
 export type ArchivMarke = { text: string; art: 'warnung' | 'neutral' | 'gut' };
 
@@ -26,6 +32,8 @@ export type ArchivEintrag = {
 	marken: ArchivMarke[];
 	/** Führt zur Seite des Eintrags (Aktion, Album). */
 	link?: { pfad: '/aktionen/[id]' | '/galerie/[id]'; id: string };
+	/** Liegt noch im Fundbüro: Dort lässt es sich öffnen und austragen. */
+	fund?: string;
 	/** Längerer Text zum Aufklappen (Infos). */
 	text?: string;
 	/** Farbe des Albums, für das kleine Deckblatt. */
@@ -93,7 +101,7 @@ function galerie(): ArchivEintrag[] {
 		bereich: 'galerie',
 		datum: tag(a.veroeffentlicht),
 		titel: a.titel,
-		unter: `${a.datum} · ${a.anzahl} Fotos`,
+		unter: a.anzahl ? `${a.datum} · ${a.anzahl} Fotos` : a.datum,
 		marken: [],
 		link: { pfad: '/galerie/[id]', id: a.id },
 		farbe: a.farbe
@@ -101,21 +109,19 @@ function galerie(): ArchivEintrag[] {
 }
 
 function fundbuero(): ArchivEintrag[] {
-	const leitung = demo.rolle === 'leitung';
 	return fundArchiv().map((z) => ({
 		id: `f-${z.stueck.id}-${z.am}`,
 		bereich: 'fundbuero',
 		datum: tag(z.am),
 		titel: z.stueck.was,
-		unter: [z.stueck.beschreibung, `gefunden ${formatTag(z.stueck.gefunden)}, ${z.stueck.wo}`]
+		unter: [
+			z.stueck.beschreibung,
+			[`gefunden am ${formatTagJahr(z.stueck.gefunden)}`, z.stueck.wo].filter(Boolean).join(', ')
+		]
 			.filter(Boolean)
 			.join(' · '),
-		marken: [
-			{
-				text: leitung ? `abgeholt, ausgetragen von ${z.von}` : 'abgeholt',
-				art: 'gut'
-			}
-		]
+		marken: [{ text: fundStand(z), art: z.art === 'noch-da' ? 'warnung' : 'gut' }],
+		...(z.art === 'noch-da' ? { fund: z.stueck.id } : {})
 	}));
 }
 

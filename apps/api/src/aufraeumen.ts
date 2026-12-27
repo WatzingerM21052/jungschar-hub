@@ -38,6 +38,19 @@ export async function alteFundeLoeschen(db: D1Database, jetzt = Date.now()): Pro
 		.run();
 }
 
+/** So lange weiß die Leitung noch, welche Familie sich gemeldet hatte (Entscheidung 0025). */
+export const FUND_NAMEN_MS = 365 * 24 * 60 * 60_000;
+/** Danach bleibt nur der Gegenstand im Archiv. */
+export async function alteFundNamenLoeschen(db: D1Database, jetzt = Date.now()): Promise<void> {
+	await db
+		.prepare(
+			`DELETE FROM fund_meldungen
+			WHERE fund IN (SELECT id FROM fundstuecke WHERE weg = 'abgeholt' AND weg_am <= ?1)`
+		)
+		.bind(jetzt - FUND_NAMEN_MS)
+		.run();
+}
+
 /** Gelöschte Alben lassen sich gleich lang zurückholen. */
 export async function alteAlbenLoeschen(db: D1Database, jetzt = Date.now()): Promise<void> {
 	await db

@@ -66,12 +66,14 @@ export const fundstuecke: Fundstueck[] = [
 /**
  * Wie lange ein Fundstück schon da ist (Paket 4, Designplan 29.11.), für den
  * Anhänger: „seit heute“, „seit gestern“, „seit 5 Tagen“, ab zwei Wochen in
- * Wochen. Beides sind ISO-Tage (JJJJ-MM-TT).
+ * Wochen, nach einem Jahr in Jahren. Beides sind ISO-Tage (JJJJ-MM-TT).
  */
 export function liegtSeit(gefunden: string, heute: string): string {
 	const tage = Math.round((Date.parse(heute) - Date.parse(gefunden)) / 86_400_000);
 	if (tage <= 0) return 'seit heute';
 	if (tage === 1) return 'seit gestern';
 	if (tage < 14) return `seit ${tage} Tagen`;
-	return `seit ${Math.floor(tage / 7)} Wochen`;
+	const jahre = Math.floor(tage / 365);
+	if (jahre > 1) return `seit über ${jahre} Jahren`;
+	return jahre ? 'seit über einem Jahr' : `seit ${Math.floor(tage / 7)} Wochen`;
 }
