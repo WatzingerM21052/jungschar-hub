@@ -25,6 +25,7 @@ describe('Vergeben und abnehmen', () => {
 		expect((await gl.ruf('/vergeben', V(['lena', 'ben']))).d).toEqual({ geaendert: ['ben'] });
 		expect((await gl.ruf('/vergeben', V(['lena'], '2026-08-01'))).d.geaendert).toEqual(['lena']);
 		expect(await protokoll()).toHaveLength(3);
+		expect(await zahl("zugriffe WHERE aktion_id = 'lager'")).toBe(3);
 		expect((await gl.ruf('/liste', { gruppe: 'eins' })).d).toMatchObject({
 			katalog: [{ id: 'lager', titel: 'Lager' }],
 			vergaben: [

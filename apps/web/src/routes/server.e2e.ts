@@ -1297,6 +1297,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/leitung/rezepte/sammlungen',
 		'/leitung/rezepte/sammlungen/[id]',
 		'/leitung/verwaltung',
+		'/leitung/verwaltung/protokoll',
 		'/leitung/werkzeuge',
 		'/mehr',
 		'/mehr/pass',
@@ -1840,6 +1841,93 @@ test('Echter Betrieb: Feedback, Familie schreibt, nur die Verwaltung liest es', 
 	await a.goto('/leitung/aufgaben');
 	await expect(a.getByRole('heading', { level: 1 })).toBeVisible();
 	await expect(a.getByText('Spiel ohne Bild')).toHaveCount(0);
+});
+
+test('Echter Betrieb: Protokoll, der Blick in die Notfallkarte steht darin, Familien sehen es nicht', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-see', 'betrieb', 'Seesterne', '', 1)"
+		),
+		db.prepare(
+			"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES ('Ida', 'betrieb', 'Ida', 'Echt', 0), ('Max', 'betrieb', 'Max', 'Echt', 0)"
+		),
+		db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES ('Ida', 'g-see'), ('Max', 'g-see')")
+	]);
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await c.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await c.getByLabel('Dein Name').fill('Eva');
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await c.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await c.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	await c.goto('/konto/kinder');
+	await c.getByRole('button', { name: 'Notfallkarte ausfüllen: Ida' }).click();
+	const karte = c.getByRole('dialog', { name: 'Notfallkarte von Ida' });
+	const kontakt = karte.getByRole('group', { name: 'Kontakt 1' });
+	await kontakt.getByLabel('Name').fill('Oma Test');
+	await kontakt.getByLabel('Telefon').fill('+43 660 000');
+	await karte.getByLabel(/Ich willige ein/).check();
+	await karte.getByRole('button', { name: 'Speichern' }).click();
+	await expect(c.getByText('Ausgefüllt')).toBeVisible();
+
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Notfallkarte: Ida Echt' }).click();
+	await a.getByRole('dialog').getByRole('button', { name: 'Fertig' }).click();
+
+	const satz = (p: Page, text: string) => p.getByText(text, { exact: false });
+	await a.goto('/leitung/verwaltung');
+	await a.getByRole('button', { name: 'Weitere Aktionen: Verwaltung' }).click();
+	await a.getByRole('button', { name: 'Protokoll ansehen' }).click();
+	await expect(a).toHaveURL(/\/leitung\/verwaltung\/protokoll$/);
+	await expect(satz(a, 'Chef hat die Notfallkarte von Ida Echt geöffnet.')).toBeVisible();
+	await expect(satz(a, 'Eva hat die Notfallkarte von Ida Echt ausgefüllt.')).toBeVisible();
+	await expect(a.getByRole('main')).not.toContainText('Oma Test');
+	await expect(a.getByRole('main')).not.toContainText('@');
+	await ohneVerstoss(a, 'Protokoll');
+
+	// Mit einem Kind im Link: nur dessen Einträge. Neu laden ist kein neuer Besuch.
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Verwalten: Max Echt' }).click();
+	await a.getByRole('dialog').getByRole('link', { name: 'Protokoll ansehen' }).click();
+	await expect(a.getByRole('heading', { name: 'Protokoll von Max Echt' })).toBeVisible();
+	await expect(satz(a, 'Notfallkarte von Ida')).toHaveCount(0);
+	const besuche = () =>
+		db
+			.prepare("SELECT count(*) AS n FROM zugriffe WHERE aktion = 'protokoll-angesehen'")
+			.first('n');
+	expect(await besuche()).toBe(2);
+	await a.reload();
+	await expect(a.getByRole('heading', { name: 'Protokoll von Max Echt' })).toBeVisible();
+	expect(await besuche()).toBe(2);
+
+	await c.goto('/leitung/verwaltung/protokoll');
+	await expect(c.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(satz(c, 'Notfallkarte von Ida')).toHaveCount(0);
+	expect(
+		await c.evaluate(() =>
+			fetch('/api/protokoll/liste', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ zeitraum: 'jahr' })
+			}).then((r) => r.status)
+		)
+	).toBe(404);
+	expect(await besuche()).toBe(2);
 });
 
 test('Echter Betrieb: Galerie, „Nur wer dabei war“ sieht nur die Familie mit festem Platz', async ({

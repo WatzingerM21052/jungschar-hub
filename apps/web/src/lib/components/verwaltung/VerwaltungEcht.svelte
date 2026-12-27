@@ -7,6 +7,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { offeneRueckmeldungen } from '#lib/echt/feedback.svelte.ts';
@@ -23,7 +24,7 @@
 	/*
 	 * „Verwaltung“ für echte Konten (Entscheidung 0021): derselbe Aufbau wie in der
 	 * Testversion, Gruppen, Leitung und Anfragen kommen vom Server. „Konten“ mit
-	 * den Familien sieht nur der Admin. Papierkorb und Protokoll folgen.
+	 * den Familien sieht nur der Admin. Das Protokoll steht im ⋯-Menü, der Papierkorb folgt.
 	 */
 	type Teil = 'gruppen' | 'leitung' | 'anfragen' | 'rueckmeldungen' | 'konten';
 	const TEILE: Teil[] = ['gruppen', 'leitung', 'anfragen', 'rueckmeldungen', 'konten'];
@@ -65,6 +66,16 @@
 					><Icon name="plus" groesse={18} /> Einladen</Knopf
 				>
 			{/if}
+			<MehrMenue
+				bezeichnung="Verwaltung"
+				eintraege={[
+					{
+						text: 'Protokoll ansehen',
+						icon: 'history',
+						aktion: () => void goto(resolve('/leitung/verwaltung/protokoll'))
+					}
+				]}
+			/>
 		{/if}
 	{/snippet}
 </SeitenKopf>

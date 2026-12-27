@@ -9,17 +9,13 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			'/leitung',
 			'/leitung/elternbriefe/[id]',
 			'/leitung/rezepte/[id]',
+			'/leitung/verwaltung/protokoll',
 			'/spiele/[id]',
 			'/datenschutz',
 			null
 		])
 			expect(seiteFertig(ja, true), String(ja)).toBe(true);
-		for (const nein of [
-			'/leitung/gruppe/[kind]',
-			'/leitung/verwaltung/protokoll',
-			'/einloggen',
-			'/muster'
-		])
+		for (const nein of ['/leitung/gruppe/[kind]', '/einloggen', '/muster'])
 			expect(seiteFertig(nein, true), nein).toBe(false);
 	});
 	it('öffnet der Verwaltung die ganze App, außer den Seiten der Testversion', () => {

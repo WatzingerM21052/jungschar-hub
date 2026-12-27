@@ -199,7 +199,37 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'gruppeninfo-zurueckgezogen': (e) =>
 			`hat eine Info an die Gruppe ${gruppe(e)} zurückgezogen (steht im Archiv).`,
 		'elternbrief-zurueckgezogen': () => 'hat einen Elternbrief zurückgezogen (steht im Archiv).',
-		'fundstueck-ausgetragen': () => 'hat ein Fundstück ausgetragen (steht im Archiv).'
+		'fundstueck-ausgetragen': () => 'hat ein Fundstück ausgetragen (steht im Archiv).',
+		// Echte Konten (Entscheidung 0027).
+		'album-geloescht': () => 'hat ein Album gelöscht.',
+		'album-zurueckgeholt': () => 'hat ein gelöschtes Album zurückgeholt.',
+		'anfrage-gestellt': (e) => `hat eine Anfrage an die Gruppe ${gruppe(e)} geschickt.`,
+		'einladung-zurueckgezogen': () => 'hat eine Einladung zurückgezogen.',
+		'elternbrief-geschickt': () => 'hat einen Elternbrief geschickt.',
+		'fundstueck-geloescht': () => 'hat ein Fundstück gelöscht.',
+		'fundstueck-zurueckgeholt': () => 'hat ein Fundstück ins Fundbüro zurückgeholt.',
+		'info-geschickt': () => 'hat eine Info an die Familien geschickt.',
+		'konto-entfernt': () => 'hat ein Konto gelöscht.',
+		'kueche-karte-angesehen': (e) =>
+			`hat für die Küche${e.aktionName ? ` von „${e.aktionName}“` : ''} die Angaben zum Essen von ${kindTeil(e, 'dativ')} angesehen.`,
+		'leitung-beigetreten': (e) =>
+			`hat eine Einladung in die Leitung${inGruppe(e, ' der Gruppe')} angenommen.`,
+		'leitung-eingeladen': (e) =>
+			`hat jemanden in die Leitung${inGruppe(e, ' der Gruppe')} eingeladen.`,
+		'minis-gruppe-gesetzt': (e) =>
+			e.gruppeId
+				? `hat die Gruppe ${gruppe(e)} als Minis festgelegt.`
+				: 'hat festgelegt, dass keine Gruppe die Minis sind.',
+		'notfallkarte-gespeichert': (e) =>
+			`hat die Notfallkarte von ${kindTeil(e, 'dativ')} ausgefüllt.`,
+		'passwort-link-erstellt': (e) =>
+			`hat ${zielPersonTeil(e, 'dativ')} einen Link für ein neues Passwort erstellt.`,
+		'passwort-link-verwendet': () => 'hat über einen Link ein neues Passwort gesetzt.',
+		'post-zurueckgezogen': () =>
+			'hat eine Nachricht an die Familien zurückgezogen (steht im Archiv).',
+		'rollen-geaendert': (e) => `hat die Rollen von ${zielPersonTeil(e, 'dativ')} geändert.`,
+		'wieder-dabei': (e) => `hat ${kindTeil(e)} als wieder dabei gemeldet.`,
+		unbekannt: () => 'hat etwas geändert.'
 	};
 	return `${e.werName} ${saetze[e.aktion](e)}`;
 }
@@ -254,7 +284,22 @@ const BUENDEL_PHRASEN: Partial<Record<ProtokollAktion, string>> = {
 	'info-geloest': 'eine Kopplung gelöst',
 	'info-anmerkung': 'eine Anmerkung gesetzt',
 	'info-anmerkung-geloescht': 'eine Anmerkung gelöscht',
-	'protokoll-angesehen': 'das Protokoll angesehen'
+	'protokoll-angesehen': 'das Protokoll angesehen',
+	'album-geloescht': 'ein Album gelöscht',
+	'album-zurueckgeholt': 'ein Album zurückgeholt',
+	'anfrage-gestellt': 'eine Anfrage geschickt',
+	'einladung-zurueckgezogen': 'eine Einladung zurückgezogen',
+	'elternbrief-geschickt': 'einen Elternbrief geschickt',
+	'fundstueck-ausgetragen': 'ein Fundstück ausgetragen',
+	'fundstueck-geloescht': 'ein Fundstück gelöscht',
+	'fundstueck-zurueckgeholt': 'ein Fundstück zurückgeholt',
+	'info-geschickt': 'eine Info an die Familien geschickt',
+	'kueche-karte-angesehen': 'Angaben zum Essen für die Küche angesehen',
+	'minis-gruppe-gesetzt': 'die Minis-Gruppe festgelegt',
+	'notfallkarte-gespeichert': 'eine Notfallkarte ausgefüllt',
+	'post-zurueckgezogen': 'eine Nachricht an die Familien zurückgezogen',
+	'wieder-dabei': 'ein Kind als wieder dabei gemeldet',
+	unbekannt: 'etwas geändert'
 };
 
 /** Kurzform für Bündel: „hat 14× eine Notfallkarte geöffnet“ (ohne Kind). */

@@ -17,7 +17,7 @@ Vor heiklen Aktionen fragt die App noch einmal, ob man es wirklich ist. Passwort
 - **Passwort vergessen, Passkey da:** Eingeloggt vergibt man selbst ein neues.
 - **Passwort vergessen, kein Passkey:** Der Admin erstellt einen Link. Er gilt einmal und 24 Stunden, ein neuer ersetzt den alten. Die Person setzt das Passwort selbst, der Admin erfährt es nie. Für sich selbst kann der Admin keinen erstellen.
 - **Der Link loggt nicht ein.** Der zweite Faktor bleibt nötig. Alle Sitzungen des Kontos enden, Wartezeiten nach Fehlversuchen sind aufgehoben.
-- **Protokoll:** Erstellen und Verwenden eines Links stehen mit Zeit und Admin in `konto_protokoll`. Nach einem Jahr löscht sie der nächste Link. Eine Seite zum Ansehen gibt es noch nicht.
+- **Protokoll:** Erstellen und Verwenden eines Links stehen mit Zeit und Admin in `konto_protokoll`. Gelöscht wird nach einem Jahr. Ansehen: [0027](0027-protokoll.md).
 
 ## Folgen
 

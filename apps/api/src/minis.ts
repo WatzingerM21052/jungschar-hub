@@ -42,9 +42,14 @@ function entwurfBereinigen(json: string, da: ReadonlySet<string>): string {
 	return JSON.stringify({
 		...e,
 		teams: nurDa(e.teams ?? []),
-		wochen: (e.wochen ?? []).map((w) => ({ ...w, minis: nurDa(w.minis ?? []) })),
+		wochen: (e.wochen ?? []).map((w) => ({
+			...w,
+			minis: nurDa(w.minis ?? [])
+		})),
 		...(e.merkmale
-			? { merkmale: Object.fromEntries(Object.entries(e.merkmale).filter(([k]) => da.has(k))) }
+			? {
+					merkmale: Object.fromEntries(Object.entries(e.merkmale).filter(([k]) => da.has(k)))
+				}
 			: {})
 	});
 }
@@ -52,7 +57,13 @@ function entwurfBereinigen(json: string, da: ReadonlySet<string>): string {
 /** Wer mit den Minis nichts zu tun hat, bekommt eine leere Antwort: Das ist kein Fehler. */
 const NICHTS = {
 	...{ fuehrt: false, gruppe: null, stand: 0, eigene: [], kinder: [] },
-	...{ termine: [], minisTermine: [], vertretungen: [], saetze: [], zeilen: [] }
+	...{
+		termine: [],
+		minisTermine: [],
+		vertretungen: [],
+		saetze: [],
+		zeilen: []
+	}
 };
 
 minis.get('/', async (c) => {
@@ -84,6 +95,12 @@ minis.post('/gruppe', async (c) => {
 		OR EXISTS (SELECT 1 FROM gruppen WHERE id = ?4 AND raum = ?1))`;
 	const [ok] = await c.env.DB.batch([
 		c.env.DB.prepare(`SELECT 1 WHERE ${darf}`).bind(raum, zugang, stark, gruppe),
+		// Vor der Änderung: Danach ist nicht mehr zu sehen, ob es dieselbe Gruppe war.
+		c.env.DB.prepare(
+			`INSERT INTO zugriffe (id, raum, zugang, aktion, kind, am, gruppe)
+			SELECT ?5, ?1, ?2, 'minis-gruppe-gesetzt', '', ?6, coalesce(?4, '') WHERE ${darf}
+				AND ?4 IS NOT (SELECT id FROM gruppen WHERE raum = ?1 AND minis = 1)`
+		).bind(raum, zugang, stark, gruppe, crypto.randomUUID(), Date.now()),
 		c.env.DB.prepare(`UPDATE gruppen SET minis = 0 WHERE raum = ?1 AND minis = 1 AND ${darf}`).bind(
 			raum,
 			zugang,
@@ -157,7 +174,10 @@ minis.post('/speichern', async (c) => {
 		);
 	if (!formOk) return ungueltig(c);
 	const kinder = [...Z.map((z) => z.kind), ...V.flatMap((v) => [v.von, v.uebernimmt ?? v.von])];
-	const recht = { darf: `${FUEHRT_MINIS} AND ${ALLE_MINIS}`, wert: JSON.stringify(kinder) };
+	const recht = {
+		darf: `${FUEHRT_MINIS} AND ${ALLE_MINIS}`,
+		wert: JSON.stringify(kinder)
+	};
 	const neu = await speichern(c, d.stand as number, recht, [
 		...vertretungenLoeschen(vertretungenWeg as Vertretung[]),
 		...zeilenLoeschen(zeilenWeg as KindZeile[]),

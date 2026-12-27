@@ -1,6 +1,6 @@
 import { fundBilder } from '../../web/src/lib/fundBilder';
 import { JEDE_LEITUNG, tagVor, wer } from './kindrechte';
-import { daten, eingeloggt, istTag, kennung, text, ungueltig, weg } from './mitKonto';
+import { daten, eingeloggt, istTag, kennung, protokoll, text, ungueltig, weg } from './mitKonto';
 
 /*
  * Fundbüro (Entscheidung 0023). Alle Konten des Raums sehen, was da liegt und
@@ -132,15 +132,24 @@ fundbuero.post('/weg', async (c) => {
 	const d = await daten(c);
 	const id = kennung(d.id);
 	if (!id || !WEGE.includes(d.weg)) return ungueltig(c);
-	const r = await c.env.DB.prepare(
-		`UPDATE fundstuecke SET weg = CASE ?6 WHEN 'weitergegeben' THEN 'abgeholt' ELSE ?6 END,
+	const [r] = await c.env.DB.batch([
+		c.env.DB.prepare(
+			`UPDATE fundstuecke SET weg = CASE ?6 WHEN 'weitergegeben' THEN 'abgeholt' ELSE ?6 END,
 			weitergegeben = ?6 IS 'weitergegeben', weg_am = CASE WHEN ?6 IS NULL THEN NULL ELSE ?7 END,
 			weg_von = CASE WHEN ?6 IS NULL THEN NULL ELSE ?2 END
 		WHERE id = ?5 AND raum = ?1 AND (weg IS NULL) = (?6 IS NOT NULL)
 			AND ?4 IS NOT NULL AND ${JEDE_LEITUNG}`
-	)
-		.bind(...wer(c.get('ich')), id, d.weg as string | null, Date.now())
-		.run();
+		).bind(...wer(c.get('ich')), id, d.weg as string | null, Date.now()),
+		protokoll(
+			c,
+			d.weg === null
+				? 'fundstueck-zurueckgeholt'
+				: d.weg === 'geloescht'
+					? 'fundstueck-geloescht'
+					: 'fundstueck-ausgetragen',
+			''
+		)
+	]);
 	return r.meta.changes ? c.json({ ok: true }) : weg(c);
 });
 

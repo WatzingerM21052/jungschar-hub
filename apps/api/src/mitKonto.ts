@@ -37,7 +37,10 @@ export function eingeloggt(maxBytes = 8_000) {
 	const wege = new Hono<MitIch>();
 	wege.use(
 		'*',
-		bodyLimit({ maxSize: maxBytes, onError: (c) => c.json({ fehler: 'ungültig' }, 413) }),
+		bodyLimit({
+			maxSize: maxBytes,
+			onError: (c) => c.json({ fehler: 'ungültig' }, 413)
+		}),
 		mitPfeffer,
 		async (c, next) => {
 			const ich = await zugangAus(c as unknown as Context<App>);
@@ -54,11 +57,11 @@ export const protokoll = (
 	c: C,
 	aktion: string,
 	kind: string,
-	{ nurNachAenderung = true, aktionId = '' } = {}
+	{ nurNachAenderung = true, aktionId = '', gruppe = '' } = {}
 ) =>
 	c.env.DB.prepare(
-		`INSERT INTO zugriffe (id, raum, zugang, aktion, kind, am, aktion_id)
-		SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 ${nurNachAenderung ? 'WHERE changes() > 0' : ''}`
+		`INSERT INTO zugriffe (id, raum, zugang, aktion, kind, am, aktion_id, gruppe)
+		SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 ${nurNachAenderung ? 'WHERE changes() > 0' : ''}`
 	).bind(
 		crypto.randomUUID(),
 		c.get('ich').raum,
@@ -66,5 +69,6 @@ export const protokoll = (
 		aktion,
 		kind,
 		Date.now(),
-		aktionId
+		aktionId,
+		gruppe
 	);
