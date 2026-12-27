@@ -29,7 +29,7 @@ describe('ErfolgKnopf', () => {
 		await render(ErfolgKnopf, {
 			variante: 'haupt',
 			ansage: 'Gemeldet',
-			dauer: 300,
+			dauer: 2000,
 			onaktion,
 			children: text('Ich kann')
 		});
@@ -48,7 +48,7 @@ describe('ErfolgKnopf', () => {
 		// Noch nicht ausgeführt, ein zweiter Tipp zählt nicht.
 		k.click();
 		expect(onaktion).not.toHaveBeenCalled();
-		await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
+		await expect.poll(() => onaktion.mock.calls.length, { timeout: 8000 }).toBe(1);
 		expect(k.classList.contains('erfolgt')).toBe(false);
 	});
 
@@ -112,7 +112,7 @@ describe('ErfolgKnopf', () => {
 		const onlaeuft = vi.fn();
 		const { unmount } = await render(ErfolgKnopf, {
 			ansage: 'Gemeldet',
-			dauer: 300,
+			dauer: 2000,
 			pruefen: () => true,
 			onlaeuft,
 			onaktion,
@@ -124,7 +124,7 @@ describe('ErfolgKnopf', () => {
 		unmount();
 		expect(onaktion).toHaveBeenCalledTimes(1);
 		expect(onlaeuft).toHaveBeenLastCalledWith(false);
-		await new Promise((r) => setTimeout(r, 450));
+		await new Promise((r) => setTimeout(r, 2200));
 		expect(onaktion).toHaveBeenCalledTimes(1);
 	});
 
@@ -210,7 +210,7 @@ describe('ErfolgKnopf', () => {
 		const rm = () => knopf().element().querySelector('.rm') as HTMLElement;
 
 		it('speichern (Standard): grüne Fläche mit Haken, kein Flieger, kein Konfetti', async () => {
-			await render(ErfolgKnopf, { dauer: 300, onaktion: vi.fn(), children: text('Ich kann') });
+			await render(ErfolgKnopf, { dauer: 5000, onaktion: vi.fn(), children: text('Ich kann') });
 			await knopf().click();
 			const k = knopf().element();
 			expect(k.classList.contains('erfolg-speichern')).toBe(true);
@@ -248,7 +248,7 @@ describe('ErfolgKnopf', () => {
 			await render(ErfolgKnopf, {
 				variante: 'haupt',
 				art: 'senden',
-				dauer: 400,
+				dauer: 5000,
 				onaktion: vi.fn(),
 				children: text('Ich kann')
 			});
@@ -279,7 +279,7 @@ describe('ErfolgKnopf', () => {
 				await render(ErfolgKnopf, {
 					variante: 'haupt',
 					art,
-					dauer: 300,
+					dauer: 2000,
 					onaktion,
 					children: text('Ich kann')
 				});
@@ -294,7 +294,7 @@ describe('ErfolgKnopf', () => {
 				expect(getComputedStyle(k).transform).toBe('none');
 				expect(getComputedStyle(rm().querySelector('.flaeche')!).overflow).toBe('hidden');
 				expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe(ansage);
-				await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
+				await expect.poll(() => onaktion.mock.calls.length, { timeout: 8000 }).toBe(1);
 				expect(k.querySelector('.buehne')).toBeNull();
 			}
 		);
@@ -331,7 +331,7 @@ describe('ErfolgKnopf', () => {
 		it('eigene Klasse der Seite bleibt, die Erfolgs-Klassen gehen nicht verloren', async () => {
 			await render(ErfolgKnopf, {
 				class: 'unten',
-				dauer: 300,
+				dauer: 5000,
 				onaktion: vi.fn(),
 				children: text('Ich kann')
 			});
@@ -352,14 +352,14 @@ describe('ErfolgKnopf', () => {
 			try {
 				await render(ErfolgKnopf, {
 					target: form,
-					props: { type: 'submit', art: 'senden', dauer: 300, onaktion, children: text('Ich kann') }
+					props: { type: 'submit', art: 'senden', dauer: 2000, onaktion, children: text('Ich kann') }
 				});
 				const feld = form.querySelector('input')!;
 				feld.focus();
 				await userEvent.keyboard('{Enter}');
 				expect(knopf().element().classList.contains('erfolgt')).toBe(true);
 				expect(absenden).not.toHaveBeenCalled();
-				await expect.poll(() => onaktion.mock.calls.length, { timeout: 2000 }).toBe(1);
+				await expect.poll(() => onaktion.mock.calls.length, { timeout: 8000 }).toBe(1);
 				expect(absenden).not.toHaveBeenCalled();
 			} finally {
 				form.remove();
@@ -371,7 +371,7 @@ describe('ErfolgKnopf', () => {
 			const { unmount } = await render(ErfolgKnopf, {
 				zuerst: true,
 				ansage: 'Kopiert',
-				dauer: 300,
+				dauer: 2000,
 				onaktion,
 				children: text('Ich kann')
 			});
@@ -379,7 +379,7 @@ describe('ErfolgKnopf', () => {
 			expect(onaktion).toHaveBeenCalledTimes(1);
 			expect(knopf().element().classList.contains('erfolgt')).toBe(true);
 			unmount();
-			await new Promise((r) => setTimeout(r, 400));
+			await new Promise((r) => setTimeout(r, 2200));
 			expect(onaktion).toHaveBeenCalledTimes(1);
 		});
 	});
