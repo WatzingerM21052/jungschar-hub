@@ -253,3 +253,20 @@ describe('Archiv (Entscheidung 0025)', () => {
 		expect(await archiv(a)).toEqual([]);
 	});
 });
+
+it('Austragen, Löschen und Zurückholen stehen im Protokoll (Entscheidung 0027)', async () => {
+	const aktionen = async () =>
+		(
+			await w.db.prepare('SELECT aktion FROM zugriffe ORDER BY aktion').all<{ aktion: string }>()
+		).results.map((x) => x.aktion);
+	const a = await person('admin', [['admin']]);
+	await a.ruf('/speichern', F());
+	for (const weg of ['abgeholt', null, 'geloescht']) await a.ruf('/weg', { id: 'f1', weg });
+	expect(await aktionen()).toEqual([
+		'fundstueck-ausgetragen',
+		'fundstueck-geloescht',
+		'fundstueck-zurueckgeholt'
+	]);
+	await a.ruf('/weg', { id: 'nix', weg: 'abgeholt' });
+	expect(await zahl('zugriffe')).toBe(3);
+});

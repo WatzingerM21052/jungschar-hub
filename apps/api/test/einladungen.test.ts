@@ -468,6 +468,72 @@ describe('Wer darf was', () => {
 	});
 });
 
+describe('Protokoll (Entscheidung 0027)', () => {
+	/** Was seit dem letzten Aufruf dazukam, mit Gruppe. */
+	let bisher = new Set<string>();
+	const neues = async () => {
+		const { results } = await db
+			.prepare('SELECT id, aktion, gruppe FROM zugriffe')
+			.all<{ id: string; aktion: string; gruppe: string }>();
+		const neu = results.filter((x) => !bisher.has(x.id));
+		bisher = new Set(results.map((x) => x.id));
+		return neu.map((x) => `${x.aktion} ${x.gruppe}`.trim()).sort();
+	};
+	it('Einladungen, Anfragen und Konten stehen genau einmal darin, Abgewiesenes nie', async () => {
+		const a = await admin();
+		await neues();
+		const fuerEva = await link(a, 'eltern', 'fuechse');
+		expect(await neues()).toContain('einladung-erstellt fuechse');
+		const eva = geraet();
+		await registrieren(eva, fuerEva, 'Eva');
+		expect(await neues()).toEqual(['einladung-eingeloest fuechse']);
+		await registrieren(geraet(), fuerEva, 'Karl');
+		expect(await neues()).toEqual([]);
+
+		const fuerGl = await link(a, 'gl', 'fuechse');
+		expect(await neues()).toEqual(['leitung-eingeladen fuechse']);
+		await eva.ruf('/api/einladung/annehmen', { code: fuerGl });
+		expect(await neues()).toEqual(['leitung-beigetreten fuechse']);
+
+		await a.ruf('/api/leitung/einladen', { rolle: 'minis' });
+		const offen = (await a.ruf('/api/leitung')).d.einladungen[0].id;
+		await neues();
+		await a.ruf('/api/leitung/zurueckziehen', { id: offen });
+		await a.ruf('/api/leitung/zurueckziehen', { id: offen });
+		expect(await neues()).toEqual(['einladung-zurueckgezogen']);
+
+		const { code } = (await a.ruf('/api/leitung/gruppencode', { gruppe: 'wichtel' })).d;
+		await registrieren(geraet(), code, 'Karl', { als: 'eltern', ...KIND });
+		expect(await neues()).toEqual(['anfrage-gestellt wichtel', 'gruppencode-erstellt wichtel']);
+		const { anfragen } = (await a.ruf('/api/leitung')).d;
+		await a.ruf('/api/leitung/anfrage', { id: anfragen[0].id, annehmen: false });
+		expect(await neues()).toEqual(['anmeldung-abgelehnt wichtel']);
+
+		const evas = (await a.ruf('/api/leitung')).d.konten.find(
+			(k: { name: string }) => k.name === 'Eva'
+		).id;
+		await a.ruf('/api/leitung/entfernen', { id: evas, schluessel: b64(7) });
+		expect(await neues()).toEqual([]);
+		await a.ruf('/api/leitung/entfernen', { id: evas, schluessel: b64(1) });
+		expect(await neues()).toEqual(['konto-entfernt']);
+	});
+	it('Gruppen und die Minis-Gruppe', async () => {
+		const a = await admin();
+		await neues();
+		const g = { name: 'Bären', symbol: '', alterVon: 8, alterBis: 10 };
+		const { id, stand } = (await a.ruf('/api/kinder/gruppe/speichern', g)).d;
+		expect(await neues()).toEqual([`gruppe-angelegt ${id}`]);
+		await a.ruf('/api/kinder/gruppe/speichern', { ...g, id, stand, name: 'Dachse' });
+		await a.ruf('/api/kinder/gruppe/speichern', { ...g, id, stand, name: 'Veraltet' });
+		expect(await neues()).toEqual([`gruppe-bearbeitet ${id}`]);
+		await a.ruf('/api/minis/gruppe', { gruppe: id });
+		await a.ruf('/api/minis/gruppe', { gruppe: id });
+		expect(await neues()).toEqual([`minis-gruppe-gesetzt ${id}`]);
+		await a.ruf('/api/minis/gruppe', { gruppe: null });
+		expect(await neues()).toEqual(['minis-gruppe-gesetzt']);
+	});
+});
+
 describe('Link für ein vergessenes Passwort', () => {
 	const NEU = { salz: b64(6, 16), schluessel: b64(5) };
 	const idVon = (name: string) =>

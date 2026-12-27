@@ -48,6 +48,11 @@
 	async function laden(nach?: Marke) {
 		const diese = ++anfrage;
 		holt = true;
+		// Neuer Filter: Zeilen des alten dürfen nicht unter der neuen Überschrift stehen.
+		if (!nach) {
+			eintraege = undefined;
+			weiter = null;
+		}
 		const e = await protokollHolen({
 			kind: kindId,
 			person: personId,
@@ -58,6 +63,11 @@
 		});
 		if (diese !== anfrage) return;
 		holt = false;
+		// Ein Kind, das es nicht gibt (alter Link), wird ignoriert wie in der Testversion.
+		if (e.art === 'nicht-gefunden' && kindId) {
+			kindId = '';
+			return;
+		}
 		kein = e.art === 'nicht-gefunden';
 		absage = kein ? '' : (absageText(e) ?? '');
 		if (e.art !== 'ok') return;
@@ -119,11 +129,15 @@
 				<h2 class:unsichtbar={!kindId}>
 					{kindId ? `Protokoll${kindName ? ` von ${kindName}` : ''}` : 'Einträge'}
 				</h2>
+				{#if kindId}<p class="alles">
+						Alle gespeicherten Einträge, nicht nur aus dem letzten Jahr.
+					</p>{/if}
 				<!-- Geblättert wird am Server, darum hier alles Geladene auf einmal. -->
 				<ProtokollZeitleiste
 					{zeilen}
 					proSeite={Number.MAX_SAFE_INTEGER}
 					stichtag={kindId ? tagSchluessel(new Date()) : undefined}
+					leerText={kindId ? 'Keine Einträge zu diesem Kind.' : undefined}
 				/>
 				{#if absage}<p class="absage" role="alert">{absage}</p>{/if}
 				{#if weiter}
@@ -162,6 +176,10 @@
 	h2 {
 		margin: 0 0 var(--abstand-3);
 		font-size: var(--text-gross);
+	}
+	.alles {
+		margin: 0 0 var(--abstand-3);
+		color: var(--text-leise);
 	}
 	.mehr {
 		display: flex;

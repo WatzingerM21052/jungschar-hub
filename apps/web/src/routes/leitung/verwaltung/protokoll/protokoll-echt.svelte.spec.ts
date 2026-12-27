@@ -9,6 +9,11 @@ import Seite from './+page.svelte';
 /* Protokoll im echten Konto (Entscheidung 0027), mit nachgestelltem Server. */
 vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn(async () => {}) }));
 
+const { url } = vi.hoisted(() => ({
+	url: new URL('http://localhost/leitung/verwaltung/protokoll')
+}));
+vi.mock('$app/state', () => ({ page: { url } }));
+
 const zeile = (id: string, mehr: Partial<ServerEintrag> = {}): ServerEintrag => ({
 	id,
 	am: Date.now() - 60_000,
@@ -31,6 +36,7 @@ beforeEach(() => {
 	demoZuruecksetzen();
 	geraet.echt = true;
 	gefragt = [];
+	url.search = '';
 	vi.stubGlobal('fetch', async (url: string, o?: RequestInit) => {
 		if (!url.endsWith('/protokoll/liste')) return new Response('{}', { status: 503 });
 		const wahl = JSON.parse(o!.body as string) as Record<string, unknown>;
@@ -98,6 +104,31 @@ describe('Protokoll im echten Konto', () => {
 		await expect.element(page.getByText('Keine Einträge in diesem Zeitraum.')).toBeVisible();
 		await page.getByText('7 Tage').click();
 		await expect.poll(() => gefragt.at(-1)).toMatchObject({ zeitraum: 'woche', heikel: false });
+	});
+
+	it('klappt ein Filterwechsel nicht, bleiben keine Zeilen des alten Filters stehen', async () => {
+		const marke = { am: 5, id: 'a' };
+		antwort = (w) => (w.zeitraum === 'jahr' ? { eintraege: [zeile('a')], weiter: marke } : 503);
+		await render(Seite);
+		const satz = page.getByText('Eva hat die Notfallkarte von Ida Echt geöffnet.');
+		await expect.element(satz).toBeVisible();
+		await page.getByText('7 Tage').click();
+		await expect.element(page.getByText('Gerade nicht erreichbar')).toBeVisible();
+		await expect.element(satz).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('button', { name: 'Ältere Einträge zeigen' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('ein unbekanntes Kind im Link wird ignoriert und sperrt niemanden aus', async () => {
+		url.searchParams.set('kind', 'gibtsnicht');
+		antwort = (w) => (w.kind ? 404 : { eintraege: [zeile('a')], weiter: null });
+		await render(Seite);
+		await expect
+			.element(page.getByText('Eva hat die Notfallkarte von Ida Echt geöffnet.'))
+			.toBeVisible();
+		expect(document.body.textContent).not.toContain('Kein Zugriff');
+		expect(gefragt.map((g) => g.kind)).toEqual(['gibtsnicht', '']);
 	});
 
 	it('kein Zugriff und nicht erreichbar sind nie eine leere Liste', async () => {

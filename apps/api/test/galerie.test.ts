@@ -180,3 +180,16 @@ describe('Löschen', () => {
 		expect(await zahl('alben')).toBe(1);
 	});
 });
+
+it('Austragen, Löschen und Zurückholen stehen im Protokoll (Entscheidung 0027)', async () => {
+	const aktionen = async () =>
+		(
+			await w.db.prepare('SELECT aktion FROM zugriffe ORDER BY aktion').all<{ aktion: string }>()
+		).results.map((x) => x.aktion);
+	const a = await person('admin', [['admin']]);
+	await a.ruf('/speichern', A());
+	for (const weg of [true, false]) await a.ruf('/weg', { id: 'a1', weg });
+	expect(await aktionen()).toEqual(['album-geloescht', 'album-zurueckgeholt']);
+	await a.ruf('/weg', { id: 'nix', weg: true });
+	expect(await zahl('zugriffe')).toBe(2);
+});
