@@ -63,6 +63,19 @@ export function seitenPfad(pfad: string, basis: string): string {
 	return pfad.replace(/\/+$/, '');
 }
 
+/**
+ * Wartet eine neuere Version als die der offenen Seite? Versionen sind die
+ * Bauzeit in Millisekunden. Seiten kommen zuerst aus dem Netz, nach einem
+ * Deploy ist die Seite darum oft schon neu, der Service Worker noch nicht.
+ */
+export function wartendeVersion(
+	wartet: string | null,
+	seite: string
+): 'neuer' | 'gleich' | 'aelter' {
+	if (wartet === seite) return 'gleich';
+	return Number(wartet) > Number(seite) ? 'neuer' : 'aelter';
+}
+
 export type InstallLage = 'angebot' | 'installiert' | 'ios' | 'sonst';
 
 /** Welche Anzeige der Abschnitt „App installieren“ zeigt (Spez. §3). */

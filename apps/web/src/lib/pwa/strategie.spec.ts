@@ -7,7 +7,8 @@ import {
 	mitBasis,
 	seitenPfad,
 	strategie,
-	type Anfrage
+	type Anfrage,
+	wartendeVersion
 } from './strategie';
 
 const herkunft = 'https://example.org';
@@ -140,5 +141,14 @@ describe('installLage', () => {
 		expect(lage({ userAgent: mac, touchPunkte: 5 })).toBe('ios');
 		expect(lage({ userAgent: mac, touchPunkte: 0 })).toBe('sonst');
 		expect(lage({})).toBe('sonst');
+	});
+});
+
+describe('wartendeVersion', () => {
+	it('meldet nur, was wirklich neuer ist als die offene Seite', () => {
+		expect(wartendeVersion('1798378392364', '1798374435488')).toBe('neuer');
+		expect(wartendeVersion('1798374435488', '1798374435488')).toBe('gleich');
+		expect(wartendeVersion('1798374435488', '1798378392364')).toBe('aelter');
+		expect(wartendeVersion(null, '1798378392364')).toBe('aelter');
 	});
 });
