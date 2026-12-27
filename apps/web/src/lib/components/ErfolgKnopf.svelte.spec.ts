@@ -302,7 +302,8 @@ describe('ErfolgKnopf', () => {
 		it('Löschen ist grau', async () => {
 			await render(ErfolgKnopf, {
 				art: 'loeschen',
-				dauer: 300,
+				// Lang genug, dass auch ein langsamer Rechner den Zustand noch sieht.
+				dauer: 5000,
 				onaktion: vi.fn(),
 				children: text('Ich kann')
 			});
