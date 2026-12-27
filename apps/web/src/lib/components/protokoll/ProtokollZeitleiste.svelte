@@ -22,29 +22,28 @@
 	let {
 		zeilen,
 		leerText = 'Keine Einträge in diesem Zeitraum.',
-		stichtag
+		stichtag,
+		proSeite = 100
 	}: {
 		zeilen: ProtokollZeile[];
 		leerText?: string;
 		/** Nur im Kind-Protokoll: Einträge vor der Live-Grenze bekommen die Marke „Archiv“. */
 		stichtag?: string;
+		proSeite?: number;
 	} = $props();
 
 	const uid = $props.id();
 	// Jede Größe passt (Nacht-Durchsicht 6.12.): höchstens 100 Zeilen je Seite;
 	// neue Filter liefern neue `zeilen` und beginnen wieder vorne.
-	const PRO_SEITE = 100;
 	let seite = $state(0);
 	$effect(() => {
 		void zeilen;
 		seite = 0;
 	});
 	const seiteJetzt = $derived(
-		Math.min(seite, Math.max(0, Math.ceil(zeilen.length / PRO_SEITE) - 1))
+		Math.min(seite, Math.max(0, Math.ceil(zeilen.length / proSeite) - 1))
 	);
-	const tage = $derived(
-		nachTag(zeilen.slice(seiteJetzt * PRO_SEITE, (seiteJetzt + 1) * PRO_SEITE))
-	);
+	const tage = $derived(nachTag(zeilen.slice(seiteJetzt * proSeite, (seiteJetzt + 1) * proSeite)));
 
 	const tagFormat = new Intl.DateTimeFormat('de-AT', {
 		weekday: 'long',
@@ -156,11 +155,11 @@
 			</section>
 		{/each}
 	</div>
-	{#if zeilen.length > PRO_SEITE}
+	{#if zeilen.length > proSeite}
 		<div class="blaettern">
 			<Blaettern
 				seite={seiteJetzt}
-				proSeite={PRO_SEITE}
+				{proSeite}
 				gesamt={zeilen.length}
 				was="Protokoll"
 				onseite={(s) => (seite = s)}

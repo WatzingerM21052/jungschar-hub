@@ -331,6 +331,11 @@
 			{#if kind?.gruppen.length}
 				<a class="weg" href="{resolve('/konto/einladen')}?kind={kind.id}">Eltern einladen</a>
 			{/if}
+			{#if verwaltet && kind}
+				<a class="weg" href="{resolve('/leitung/verwaltung/protokoll')}?kind={kind.id}"
+					>Protokoll ansehen</a
+				>
+			{/if}
 			<Knopf
 				variante="gefahr"
 				onclick={() => {

@@ -5,7 +5,8 @@ import {
 	alteDiensteLoeschen,
 	alteFundeLoeschen,
 	alteFundNamenLoeschen,
-	alteRueckmeldungenLoeschen
+	alteRueckmeldungenLoeschen,
+	altesProtokollLoeschen
 } from './aufraeumen';
 
 /** Einstieg für Cloudflare: Anfragen beantwortet `app`, einmal in der Nacht wird aufgeräumt. */
@@ -18,5 +19,6 @@ export default {
 		await alteFundNamenLoeschen(env.DB);
 		await alteAlbenLoeschen(env.DB);
 		await alteRueckmeldungenLoeschen(env.DB);
+		await altesProtokollLoeschen(env.DB);
 	}
 };

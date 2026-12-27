@@ -470,7 +470,28 @@ export type ProtokollAktion =
 	| 'gruppeninfo-zurueckgezogen'
 	/** Block F1 */
 	| 'elternbrief-zurueckgezogen'
-	| 'fundstueck-ausgetragen';
+	| 'fundstueck-ausgetragen'
+	/** Nur aus echten Konten (Entscheidung 0027, `protokollServer.ts`). */
+	| 'album-geloescht'
+	| 'album-zurueckgeholt'
+	| 'anfrage-gestellt'
+	| 'einladung-zurueckgezogen'
+	| 'elternbrief-geschickt'
+	| 'fundstueck-geloescht'
+	| 'fundstueck-zurueckgeholt'
+	| 'info-geschickt'
+	| 'konto-entfernt'
+	| 'kueche-karte-angesehen'
+	| 'leitung-beigetreten'
+	| 'leitung-eingeladen'
+	| 'minis-gruppe-gesetzt'
+	| 'notfallkarte-gespeichert'
+	| 'passwort-link-erstellt'
+	| 'passwort-link-verwendet'
+	| 'post-zurueckgezogen'
+	| 'rollen-geaendert'
+	| 'wieder-dabei'
+	| 'unbekannt';
 
 /**
  * Heikle Aktionen (Spez. §6.1), die im Protokoll besonders markiert werden.
@@ -516,7 +537,14 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'admin-ernannt',
 	// P0b: Rechte am Minis-Plan.
 	'minis-vergeben',
-	'minis-entzogen'
+	'minis-entzogen',
+	// Echte Konten (Entscheidung 0027): wer hinein darf und wer was darf.
+	'konto-entfernt',
+	'leitung-beigetreten',
+	'leitung-eingeladen',
+	'passwort-link-erstellt',
+	'passwort-link-verwendet',
+	'rollen-geaendert'
 ];
 
 /**

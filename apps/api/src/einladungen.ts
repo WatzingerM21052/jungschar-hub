@@ -22,6 +22,7 @@ import {
 	type Zugang
 } from './konto';
 import { alsBase64, ausBase64, zufall, type Pfeffer } from './krypto';
+import { protokoll, type C } from './mitKonto';
 import { LINK_MS, linkWert } from './neues-passwort';
 import { alsUrl } from './passkeys';
 import {
@@ -121,7 +122,9 @@ async function suchen(c: Context<MitPfeffer>, eingabe: unknown): Promise<Gefunde
 	const warten = await versuchen(db, k, EINLADUNG, jetzt);
 	if (warten) {
 		const sekunden = Math.ceil(warten / 1000);
-		return c.json({ fehler: 'warten', sekunden }, 429, { 'Retry-After': String(sekunden) });
+		return c.json({ fehler: 'warten', sekunden }, 429, {
+			'Retry-After': String(sekunden)
+		});
 	}
 	const code = codeAus(eingabe);
 	const e =
@@ -208,6 +211,26 @@ function einloesen(
 			)
 	};
 }
+/** Direkt nach `danach`: steht nur im Protokoll, wenn das Einlösen gelungen ist. */
+const eingeloest = (db: D1Database, e: Gefunden, wer: string, jetzt: number) =>
+	db
+		.prepare(
+			`INSERT INTO zugriffe (id, raum, zugang, aktion, kind, am, gruppe)
+			SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE changes() > 0`
+		)
+		.bind(
+			crypto.randomUUID(),
+			e.raum,
+			wer,
+			e.kind
+				? 'einladung-eingeloest'
+				: e.art === 'person'
+					? 'leitung-beigetreten'
+					: 'anfrage-gestellt',
+			e.kind ?? '',
+			jetzt,
+			e.gruppe
+		);
 /** Mit Gruppen-Code sagt die Person selbst, ob sie Elternteil oder ab 14 selbst dabei ist. */
 type Als = 'eltern' | 'jugend';
 const alsAus = (x: unknown): Als | null => (x === 'eltern' || x === 'jugend' ? x : null);
@@ -302,7 +325,8 @@ einladung.post('/registrieren', async (c) => {
 			...(s.anspruch ? [s.anspruch] : []),
 			konto,
 			...(s.datum ? [s.datum] : []),
-			s.danach
+			s.danach,
+			eingeloest(db, e, id, jetzt)
 		]);
 	} catch (fehler) {
 		if (await vergeben()) return c.json({ fehler: 'email-vergeben' }, 409);
@@ -354,9 +378,10 @@ einladung.post('/annehmen', async (c) => {
 	const r = await db.batch([
 		...(s.anspruch ? [s.anspruch] : []),
 		...(s.datum ? [s.datum] : []),
-		s.danach
+		s.danach,
+		eingeloest(db, e, z.id, Date.now())
 	]);
-	return r.at(-1)!.meta.changes
+	return r.at(-2)!.meta.changes
 		? c.json({ ok: true })
 		: c.json({ fehler: 'einladung-ungueltig' }, 404);
 });
@@ -524,7 +549,10 @@ leitung.post('/einladen', async (c) => {
 				jetzt,
 				jetzt + GUELTIG_MS,
 				kind
-			)
+			),
+		protokoll(c as unknown as C, kind ? 'einladung-erstellt' : 'leitung-eingeladen', kind ?? '', {
+			gruppe
+		})
 	]);
 	return r[1].meta.changes
 		? c.json({ code, bis: jetzt + GUELTIG_MS })
@@ -558,7 +586,8 @@ leitung.post('/gruppencode', async (c) => {
 				von,
 				jetzt,
 				jetzt + GUELTIG_MS
-			)
+			),
+		protokoll(c as unknown as C, 'gruppencode-erstellt', '', { gruppe: g.id })
 	]);
 	return c.json({
 		code: code.replace(/(.{5})(?=.)/g, '$1-'),
@@ -580,7 +609,12 @@ leitung.post('/zurueckziehen', async (c) => {
 			e.von === c.get('ich').id ||
 			(e.art === 'gruppe' && darfGruppe(rollen, e.gruppe)));
 	if (!erlaubt) return nein(c);
-	await db.prepare('DELETE FROM einladungen WHERE id = ?1').bind(String(id)).run();
+	await db.batch([
+		db.prepare('DELETE FROM einladungen WHERE id = ?1').bind(String(id)),
+		protokoll(c as unknown as C, 'einladung-zurueckgezogen', '', {
+			gruppe: e.gruppe
+		})
+	]);
 	return c.json({ ok: true });
 });
 
@@ -607,6 +641,9 @@ leitung.post('/anfrage', async (c) => {
 	if (!d.annehmen) {
 		await db.batch([
 			weg,
+			protokoll(c as unknown as C, 'anmeldung-abgelehnt', '', {
+				gruppe: a.gruppe
+			}),
 			db
 				.prepare(
 					`DELETE FROM zugaenge WHERE id = ?1 AND testkonto = 0
@@ -679,8 +716,6 @@ leitung.post('/anfrage', async (c) => {
 	return c.json({ ok: true, kind });
 });
 
-/** So lange bleibt festgehalten, wer für wen einen Link erstellt hat. */
-const PROTOKOLL_MS = 365 * 24 * 60 * 60_000;
 /** Link für ein vergessenes Passwort: nur der Admin, nie für sich selbst. Ein neuer ersetzt den alten. */
 leitung.post('/passwort-link', async (c) => {
 	if (!istAdmin(c.get('rollen'))) return nein(c);
@@ -690,9 +725,8 @@ leitung.post('/passwort-link', async (c) => {
 	const code = alsUrl(zufall(32));
 	const jetzt = Date.now();
 	const bis = jetzt + LINK_MS;
-	const [, , neu] = await db.batch([
+	const [, neu] = await db.batch([
 		db.prepare('DELETE FROM passwort_links WHERE bis <= ?1').bind(jetzt),
-		db.prepare('DELETE FROM konto_protokoll WHERE am < ?1').bind(jetzt - PROTOKOLL_MS),
 		db
 			.prepare(
 				`INSERT INTO passwort_links (zugang, pruefwert, von, bis)
@@ -914,10 +948,12 @@ leitung.post('/entfernen', async (c) => {
 	if (!istAdmin(c.get('rollen'))) return nein(c);
 	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'konto-loeschen');
 	if (r instanceof Response) return r;
-	const weg = await c.env.DB.prepare(
-		`DELETE FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3 AND ${darfAnfassen('?1', '?3')}`
-	)
-		.bind(String(r.d.id), r.z.raum, r.z.id)
-		.run();
+	const [weg] = await c.env.DB.batch([
+		c.env.DB.prepare(
+			`DELETE FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND id <> ?3 AND ${darfAnfassen('?1', '?3')}`
+		).bind(String(r.d.id), r.z.raum, r.z.id),
+		// Ohne Namen: Wer gelöscht ist, soll auch hier nicht mehr stehen.
+		protokoll(c as unknown as C, 'konto-entfernt', '')
+	]);
 	return weg.meta.changes ? c.json({ ok: true }) : nein(c);
 });

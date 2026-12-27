@@ -114,7 +114,11 @@ kinder.get('/', async (c) => {
 			.all<Record<string, unknown>>()
 	]);
 	return c.json({
-		gruppen: gruppen.results.map((g) => ({ ...g, leitung: !!g.leitung, minis: !!g.minis })),
+		gruppen: gruppen.results.map((g) => ({
+			...g,
+			leitung: !!g.leitung,
+			minis: !!g.minis
+		})),
 		kinder: liste.results.map((k) => ({
 			...k,
 			gruppen: JSON.parse(k.gruppen) as string[],
@@ -143,24 +147,28 @@ kinder.post('/gruppe/speichern', async (c) => {
 	const [raum, zugang, stark] = wer(c.get('ich'));
 	if (d.id === undefined) {
 		const id = crypto.randomUUID();
-		const r = await db
-			.prepare(
-				`INSERT INTO gruppen (id, raum, name, symbol, alter_von, alter_bis)
-				SELECT ?4, ?1, ?5, ?6, ?7, ?8 WHERE ${VERWALTUNG}`
-			)
-			.bind(raum, zugang, stark, id, name, symbol, von, bis)
-			.run();
+		const [r] = await db.batch([
+			db
+				.prepare(
+					`INSERT INTO gruppen (id, raum, name, symbol, alter_von, alter_bis)
+					SELECT ?4, ?1, ?5, ?6, ?7, ?8 WHERE ${VERWALTUNG}`
+				)
+				.bind(raum, zugang, stark, id, name, symbol, von, bis),
+			protokoll(c, 'gruppe-angelegt', '', { gruppe: id })
+		]);
 		return r.meta.changes ? c.json({ id, stand: 1 }) : weg(c);
 	}
 	const id = String(d.id);
-	const r = await db
-		.prepare(
-			`UPDATE gruppen SET name = ?5, symbol = ?6, alter_von = ?7, alter_bis = ?8, stand = stand + 1
-			WHERE id = ?4 AND raum = ?1 AND stand = ?9 AND ${leitetGruppe('?4')} RETURNING stand`
-		)
-		.bind(raum, zugang, stark, id, name, symbol, von, bis, Number(d.stand))
-		.first<{ stand: number }>();
-	if (r) return c.json({ id, stand: r.stand });
+	const [r] = await db.batch<{ stand: number }>([
+		db
+			.prepare(
+				`UPDATE gruppen SET name = ?5, symbol = ?6, alter_von = ?7, alter_bis = ?8, stand = stand + 1
+				WHERE id = ?4 AND raum = ?1 AND stand = ?9 AND ${leitetGruppe('?4')} RETURNING stand`
+			)
+			.bind(raum, zugang, stark, id, name, symbol, von, bis, Number(d.stand)),
+		protokoll(c, 'gruppe-bearbeitet', '', { gruppe: id })
+	]);
+	if (r.results[0]) return c.json({ id, stand: r.results[0].stand });
 	const da = await db
 		.prepare(`SELECT 1 WHERE ${leitetGruppe('?4')}`)
 		.bind(raum, zugang, stark, id)
@@ -248,7 +256,9 @@ kinder.post('/gruppe', async (c) => {
 					: `DELETE FROM kind_gruppen WHERE kind = ?5 AND gruppe = ?6 AND ${darf}`
 			)
 			.bind(...werte),
-		protokoll(c, d.dabei ? 'in-gruppe-gegeben' : 'aus-gruppe-genommen', id)
+		protokoll(c, d.dabei ? 'in-gruppe-gegeben' : 'aus-gruppe-genommen', id, {
+			gruppe: d.gruppe
+		})
 	]);
 	return c.json({ ok: true });
 });
@@ -287,7 +297,9 @@ kinder.post('/karte', async (c) => {
 	if (!k) return weg(c);
 	if (!k.inhalt) return c.json({ karte: null, stand: 0 });
 	if (!k.familie)
-		await protokoll(c, 'notfallkarte-geoeffnet', id, { nurNachAenderung: false }).run();
+		await protokoll(c, 'notfallkarte-geoeffnet', id, {
+			nurNachAenderung: false
+		}).run();
 	const klar = await entschluesseln(c.get('pfeffer'), 'notfallkarte', id, k.inhalt);
 	return c.json({
 		karte: JSON.parse(new TextDecoder().decode(klar)) as Karte,

@@ -366,7 +366,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				liste: [
 					'Archiv der App (Vergangenes und Erledigtes): ein Jahr',
 					'Minis-Plan: 12 Monate nach Ende einer Ausgabe',
-					'Protokoll: ein Jahr, danach drei Jahre als Archiv-Datei für den Admin, dann gelöscht',
+					'Protokoll: ein Jahr, danach drei Jahre im Archiv, dann gelöscht; Einträge zu Rollen und Passwort-Links ein Jahr',
 					'Papierkorb: 30 Tage, auch bei Löschanträgen, dann endgültig gelöscht',
 					'Gruppen-Code und Einladungs-Link: 14 Tage',
 					'Fotos: bis zum Widerruf oder bis das Album gelöscht wird',

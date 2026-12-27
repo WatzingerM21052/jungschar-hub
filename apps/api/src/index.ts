@@ -16,6 +16,7 @@ import { kueche } from './kueche';
 import { minis } from './minis';
 import { neuesPasswort } from './neues-passwort';
 import { post } from './post';
+import { protokollWege } from './protokoll';
 import { BETRIEB, istVerwaltung, rollenVon } from './rollen';
 import {
 	formFehler,
@@ -108,6 +109,8 @@ app.route('/api/abzeichen', abzeichen);
 
 app.use('/api/feedback/*', bremse);
 app.route('/api/feedback', feedback);
+app.use('/api/protokoll/*', bremse);
+app.route('/api/protokoll', protokollWege);
 app.use('/api/post/*', bremse);
 app.route('/api/post', post);
 app.use('/api/zusagen/*', bremse);

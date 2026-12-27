@@ -1,7 +1,7 @@
 import { aktionsMotive } from '../../web/src/lib/aktionsMotive';
 import { AKTION, DABEI, WARTET } from './aktionen';
 import { FAMILIE, IST_LEITUNG, wer } from './kindrechte';
-import { daten, eingeloggt, istTag, kennung, text, ungueltig, weg } from './mitKonto';
+import { daten, eingeloggt, istTag, kennung, protokoll, text, ungueltig, weg } from './mitKonto';
 
 /*
  * Galerie (Entscheidung 0024): Alben, vorerst ohne Fotos. Die Leitung der
@@ -96,12 +96,13 @@ galerie.post('/weg', async (c) => {
 	const d = await daten(c);
 	const id = kennung(d.id);
 	if (!id || typeof d.weg !== 'boolean') return ungueltig(c);
-	const r = await c.env.DB.prepare(
-		`UPDATE alben SET weg_am = CASE WHEN ?6 = 1 THEN ?7 END, weg_von = CASE WHEN ?6 = 1 THEN ?2 END
+	const [r] = await c.env.DB.batch([
+		c.env.DB.prepare(
+			`UPDATE alben SET weg_am = CASE WHEN ?6 = 1 THEN ?7 END, weg_von = CASE WHEN ?6 = 1 THEN ?2 END
 		WHERE id = ?5 AND raum = ?1 AND (weg_am IS NULL) = (?6 = 1)
 			AND ?4 IS NOT NULL AND ${IST_LEITUNG}`
-	)
-		.bind(...wer(c.get('ich')), id, d.weg ? 1 : 0, Date.now())
-		.run();
+		).bind(...wer(c.get('ich')), id, d.weg ? 1 : 0, Date.now()),
+		protokoll(c, d.weg ? 'album-geloescht' : 'album-zurueckgeholt', '')
+	]);
 	return r.meta.changes ? c.json({ ok: true }) : weg(c);
 });

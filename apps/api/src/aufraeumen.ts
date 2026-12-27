@@ -63,6 +63,18 @@ export async function alteRueckmeldungenLoeschen(
 		.run();
 }
 
+/**
+ * Protokoll (Entscheidung 0027): vier Jahre, Änderungen an Konten und Rollen
+ * eines. Dieselben Fristen stehen in der Datenschutzerklärung.
+ */
+export async function altesProtokollLoeschen(db: D1Database, jetzt = Date.now()): Promise<void> {
+	const vor = (jahre: number) => Date.parse(tagVor(jahre, jetzt));
+	await db.batch([
+		db.prepare('DELETE FROM zugriffe WHERE am < ?1').bind(vor(4)),
+		db.prepare('DELETE FROM konto_protokoll WHERE am < ?1').bind(vor(1))
+	]);
+}
+
 /** Gelöschte Alben lassen sich gleich lang zurückholen. */
 export async function alteAlbenLoeschen(db: D1Database, jetzt = Date.now()): Promise<void> {
 	await db

@@ -94,8 +94,8 @@ const GEMEINT = `k.id IN (SELECT value FROM json_each(?7)) AND ${LEITET}`;
  */
 const mitProtokoll = (c: C, was: string, bedingung: string, werte: readonly unknown[]) =>
 	c.env.DB.prepare(
-		`INSERT INTO zugriffe (id, raum, zugang, aktion, kind, am)
-		SELECT lower(hex(randomblob(16))), ?1, ?2, ?8, k.id, ?9 FROM kinder k WHERE ${bedingung}`
+		`INSERT INTO zugriffe (id, raum, zugang, aktion, kind, am, aktion_id)
+		SELECT lower(hex(randomblob(16))), ?1, ?2, ?8, k.id, ?9, ?5 FROM kinder k WHERE ${bedingung}`
 	).bind(...werte, was, Date.now());
 
 abzeichen.post('/vergeben', async (c) => {

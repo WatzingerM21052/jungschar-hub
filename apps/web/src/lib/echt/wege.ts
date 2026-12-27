@@ -63,6 +63,8 @@ const FUER_VERWALTUNG: ReadonlySet<string> = new Set([
 	'/leitung/elternbriefe/[id]',
 	'/leitung/werkzeuge',
 	'/leitung/verwaltung',
+	// Wer es sehen darf, prüft auch der Server (Entscheidung 0027).
+	'/leitung/verwaltung/protokoll',
 	'/leitung/rezepte',
 	'/leitung/rezepte/[id]',
 	'/leitung/rezepte/sammlungen',
