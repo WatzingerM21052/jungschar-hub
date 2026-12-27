@@ -3,6 +3,7 @@
  * Reine Funktionen, der heutige Tag kommt von außen.
  */
 import type { AktionsMotiv } from './bilder';
+import type { EigenesBild } from './eigenesBild';
 import type { AktionDetail } from './demo/aktionen';
 import { ZEIT, gueltigesDatum, type Fehler } from './eingaben';
 
@@ -37,7 +38,7 @@ export type AktionEingabe = {
 	plaetze: number | null;
 	alterVon: number | null;
 	alterBis: number | null;
-	motiv: AktionsMotiv;
+	motiv: AktionsMotiv | EigenesBild;
 	ablauf: Programmpunkt[];
 	/** Eine Sache je Zeile. */
 	mitbringen: string;

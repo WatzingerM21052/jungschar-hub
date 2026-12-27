@@ -1,6 +1,7 @@
 /** Galerie am Server (Entscheidung 0024). */
 import type { AktionsMotiv } from '../aktionsMotive';
 import type { AlbumDaten } from '../demo/galerie';
+import type { EigenesBild } from '../eigenesBild';
 import { holen, ruf } from './konto';
 
 export type ServerAlbum = {
@@ -11,7 +12,7 @@ export type ServerAlbum = {
 	/** „Öffentlich“ gibt es am Server erst mit echten Fotos. */
 	sichtbarkeit: 'teilnehmende' | 'jungschar';
 	aktion?: string;
-	bild: AktionsMotiv;
+	bild: AktionsMotiv | EigenesBild;
 	/** Seit wann es das Album gibt, in Millisekunden. */
 	erstellt: number;
 	anzahl: number;

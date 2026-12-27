@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
-	import { fundBild } from '#lib/bilder.ts';
+	import { bildSrc, fundBild } from '#lib/bilder.ts';
+	import { istEigenesBild } from '#lib/eigenesBild.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { liegtSeit, type Fundstueck } from '#lib/demo/fundbuero.ts';
 
@@ -44,7 +44,13 @@
 							{#if f.wo}<span class="wo">{f.wo}</span>{/if}
 						</span>
 						<span class="ding">
-							<img src={asset(fundBild(f.bild))} alt="" width="200" height="200" />
+							<img
+								class={{ 'eigenes-foto': istEigenesBild(f.bild) }}
+								src={bildSrc(fundBild(f.bild))}
+								alt=""
+								width="200"
+								height="200"
+							/>
 							<span class="podest"></span>
 							<span class="anhaenger" style:--neigung="{NEIGUNG[i % NEIGUNG.length]}deg">
 								{liegtSeit(f.gefunden, heute)}

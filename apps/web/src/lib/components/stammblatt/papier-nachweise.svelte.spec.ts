@@ -153,18 +153,21 @@ describe('PapierHochladen', () => {
 		await dialog.getByRole('radio', { name: 'Fotos' }).click();
 		await dialog.getByLabelText('Datum der Unterschrift').fill('2026-10-01');
 		await userEvent.upload(
-			dialog.getByLabelText('Datei'),
+			dialog.getByLabelText('Erklärung: Datei auswählen'),
 			new File(['hallo'], 'notiz.txt', { type: 'text/plain' })
 		);
 		await dialog.getByRole('button', { name: 'Hochladen' }).click();
 
-		const feld = dialog.getByLabelText('Datei');
-		await expect.element(feld).toHaveAttribute('aria-invalid', 'true');
 		await expect
 			.element(dialog.getByText('Bitte ein PDF oder Foto (JPG, PNG, HEIC) wählen.'))
 			.toBeVisible();
 		await expect.element(dialog).toBeVisible();
 		expect(noah().papier).toBeUndefined();
+		// Die falsche Datei lässt sich entfernen, danach ist das Feld wieder da.
+		await dialog.getByRole('button', { name: 'Entfernen: notiz.txt' }).click();
+		await expect
+			.element(dialog.getByLabelText('Erklärung: Datei auswählen'))
+			.toHaveAttribute('aria-invalid', 'true');
 	});
 
 	it('Fotos: Umfang wie im Brief, kein Schalter, nur die abgetippte Anmerkung', async () => {
@@ -187,7 +190,10 @@ describe('PapierHochladen', () => {
 		// Was die Familie dazugeschrieben hat, tippt die Leitung ab.
 		await dialog.getByRole('textbox', { name: /Anmerkung/ }).fill('Bitte nur Gruppenfotos.');
 		await dialog.getByLabelText('Datum der Unterschrift').fill('2026-10-01');
-		await userEvent.upload(dialog.getByLabelText('Datei'), new File(['x'], 'foto.HEIC'));
+		await userEvent.upload(
+			dialog.getByLabelText('Erklärung: Datei auswählen'),
+			new File(['x'], 'foto.HEIC')
+		);
 		await dialog.getByRole('button', { name: 'Hochladen' }).click();
 
 		await expect
@@ -304,7 +310,10 @@ describe('Paket 5d: Widerruf beim Dokument und Schutzregel', () => {
 			.element(dialog.getByLabelText('Datum der Unterschrift'))
 			.toHaveAttribute('aria-invalid', 'true');
 
-		await userEvent.upload(dialog.getByLabelText('Datei'), new File(['x'], 'fotos.pdf'));
+		await userEvent.upload(
+			dialog.getByLabelText('Erklärung: Datei auswählen'),
+			new File(['x'], 'fotos.pdf')
+		);
 		await dialog.getByRole('button', { name: 'Hochladen' }).click();
 		await expect.element(dialog).toBeVisible();
 		expect(noah().papier).toHaveLength(1);

@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { D1Database } from '@cloudflare/workers-types';
-import { expect, test as basis, type BrowserContext, type Page } from '@playwright/test';
+import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
+import {
+	expect,
+	test as basis,
+	type BrowserContext,
+	type Locator,
+	type Page
+} from '@playwright/test';
 import { argon2id } from 'hash-wasm';
 import { getPlatformProxy } from 'wrangler';
 import api, { type Env } from '../../../api/src/index';
@@ -50,7 +56,7 @@ async function rechnen() {
 
 const test = basis.extend<{ welt: Welt }>({
 	welt: async ({ browser, contextOptions }, nutzen) => {
-		const p = await getPlatformProxy<{ DB: D1Database }>({
+		const p = await getPlatformProxy<{ DB: D1Database; DATEIEN: R2Bucket }>({
 			configPath: '../api/wrangler.toml',
 			persist: false
 		});
@@ -59,6 +65,7 @@ const test = basis.extend<{ welt: Welt }>({
 		const env: Env = {
 			ALLOWED_ORIGIN: '',
 			DB: db,
+			DATEIEN: p.env.DATEIEN,
 			PFEFFER: btoa('nur-fuer-tests-32-zeichen-lang!!')
 		};
 		await testkontoAnlegen(db, env.PFEFFER!, await zugang());
@@ -74,13 +81,18 @@ const test = basis.extend<{ welt: Welt }>({
 					const r = route.request();
 					const antwort = await api.request(
 						r.url(),
-						{ method: r.method(), headers: await r.allHeaders(), body: r.postData() ?? undefined },
+						{
+							method: r.method(),
+							headers: await r.allHeaders(),
+							body: r.postDataBuffer() ? new Uint8Array(r.postDataBuffer()!) : undefined
+						},
 						env
 					);
 					await route.fulfill({
 						status: antwort.status,
 						headers: Object.fromEntries(antwort.headers),
-						body: await antwort.text()
+						// Bilder sind kein Text.
+						body: Buffer.from(await antwort.arrayBuffer())
 					});
 				});
 				const page = await kontext.newPage();
@@ -1779,6 +1791,85 @@ test('Echter Betrieb: Fundbüro, Familie meldet sich, nur die Leitung sieht den 
 	await a.goto('/archiv?bereich=fundbuero');
 	await expect(a.getByText('weitergegeben, ausgetragen von Chef')).toBeVisible();
 	await expect(a.getByText('noch da', { exact: true })).toHaveCount(0);
+});
+
+/** Ein buntes Foto, im Browser gezeichnet (keine Bilddatei im Repo). */
+const foto = async (page: Page) =>
+	Buffer.from(
+		await page.evaluate(() => {
+			const c = document.createElement('canvas');
+			c.width = 2400;
+			c.height = 1600;
+			const x = c.getContext('2d')!;
+			x.fillStyle = '#2f7d5b';
+			x.fillRect(0, 0, 2400, 1600);
+			x.fillStyle = '#f2b632';
+			x.beginPath();
+			x.arc(1200, 800, 500, 0, 7);
+			x.fill();
+			return c.toDataURL('image/png').split(',')[1];
+		}),
+		'base64'
+	);
+const geladen = (bild: Locator) =>
+	expect.poll(() => bild.evaluate((b: HTMLImageElement) => b.complete && b.naturalWidth));
+
+test('Echter Betrieb: eigenes Bild für Fundstück und Aktion, auch nach dem Neuladen', async ({
+	welt
+}) => {
+	test.setTimeout(180_000);
+	const { page: a, netz } = await welt.geraet(0);
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	const datei = { name: 'IMG_1.png', mimeType: 'image/png', buffer: await foto(a) };
+
+	await a.goto('/fundbuero');
+	await a.getByRole('button', { name: 'Fundstück eintragen' }).click();
+	const form = a.getByRole('dialog', { name: 'Fundstück eintragen' });
+	await form.getByLabel('Was wurde gefunden?').fill('Rucksack');
+	await form.getByRole('button', { name: 'Bild auswählen: Bild' }).click();
+	const wahl = a.getByRole('dialog', { name: 'Bild auswählen' });
+
+	// Ohne Netz geht nichts verloren, der zweite Versuch klappt.
+	netz(false);
+	await wahl.getByLabel('Bild hochladen').setInputFiles(datei);
+	await expect(wahl.getByRole('alert')).toBeVisible();
+	netz(true);
+	await wahl.getByRole('button', { name: 'Noch einmal versuchen' }).click();
+	await expect(wahl.getByRole('radio', { name: 'Eigenes Bild' })).toBeChecked();
+	const verstoesse = await new AxeBuilder({ page: a }).include('dialog[open]').analyze();
+	expect(verstoesse.violations).toEqual([]);
+	await wahl.getByRole('button', { name: 'Übernehmen' }).click();
+	await expect(wahl).toHaveCount(0);
+	await form.getByRole('button', { name: 'Eintragen' }).click();
+	await a.reload();
+	const karte = a.getByRole('button', { name: /^Rucksack/ });
+	await expect(karte.locator('img')).toHaveAttribute('src', /\/api\/bilder\/.+\/klein$/);
+	await geladen(karte.locator('img')).toBe(480);
+
+	// Fehlt das Bild, steht eine Vorlage da statt einer Lücke.
+	await a.route('**/api/bilder/**', (r) => r.fulfill({ status: 404, body: '' }));
+	await a.reload();
+	await expect(karte.locator('img')).toHaveAttribute('src', /\.svg$/);
+	await a.unroute('**/api/bilder/**');
+
+	// Dasselbe bei einer Aktion.
+	await a.goto('/aktionen');
+	await a.getByRole('button', { name: 'Aktion anlegen' }).first().click();
+	const ak = a.getByRole('dialog', { name: 'Neue Aktion' });
+	await ak.getByRole('button', { name: 'Bild auswählen: Titelbild' }).click();
+	const titelbild = a.getByRole('dialog', { name: 'Titelbild auswählen' });
+	await titelbild.getByLabel('Bild hochladen').setInputFiles(datei);
+	await expect(titelbild.getByRole('radio', { name: 'Eigenes Bild' })).toBeChecked();
+	await titelbild.getByRole('button', { name: 'Übernehmen' }).click();
+	await expect(ak.locator('img').first()).toHaveAttribute('src', /\/api\/bilder\//);
+	expect(
+		await welt.db.prepare('SELECT count(*) AS n FROM bilder WHERE fertig = 1').first('n')
+	).toBe(2);
 });
 
 test('Echter Betrieb: Feedback, Familie schreibt, nur die Verwaltung liest es', async ({

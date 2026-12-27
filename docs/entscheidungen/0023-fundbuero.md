@@ -7,7 +7,7 @@ Stand: 27.12.2026. Baut auf 0010 (Rollen) und 0015 (dieselbe App) auf.
 - **Sehen dürfen alle Konten,** eintragen, ändern, austragen und löschen jede Leitung in einer starken Sitzung: Admin, Verantwortliche, Gruppenleitungen und Minis-Verantwortliche. Es geht um Sachen, nicht um Kinderdaten.
 - **„Das gehört uns!“ kann jedes Konto für sich antippen, auch wenn sich schon jemand gemeldet hat.** So kommt die richtige Familie noch zu Wort. Alle sehen, dass es eine Meldung gibt. Wer sich gemeldet hat und wann, bekommt nur die Leitung, sonst klappt die Übergabe nicht. Der Server schickt anderen Konten weder Namen noch Zahl.
 - **Ausgetragen und gelöscht wird mit Rückgängig,** die Meldungen bleiben dabei erhalten. Gelöschtes verschwindet nach 30 Tagen ganz, Abgeholtes bleibt fürs Archiv. Mit einem Konto verschwinden auch seine Meldungen.
-- **Bilder kommen aus den Vorlagen.** Eigene Fotos folgen mit den Dateien, die Vorlagen bleiben dann zur Wahl.
+- **Bilder kommen aus den Vorlagen.** Seit [0028](0028-eigene-bilder.md) geht auch ein eigenes Foto der Sache.
 - Kommt nichts vom Server, sagt die Seite das. „Das Fundbüro ist leer“ steht nur da, wenn es stimmt.
 
 ## Folgen

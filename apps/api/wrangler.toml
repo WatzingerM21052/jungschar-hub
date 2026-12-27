@@ -26,6 +26,12 @@ database_name = "jungschar-hub"
 database_id = "30c7b024-37df-452d-bd7e-05c1e080b6a8"
 migrations_dir = "migrations"
 
+# Eigene Bilder (Entscheidung 0028). Ohne `jurisdiction` findet der Worker den Bucket nicht.
+[[r2_buckets]]
+binding = "DATEIEN"
+bucket_name = "jungschar-hub-dateien"
+jurisdiction = "eu"
+
 [vars]
 # Fremde Herkunft, die die API im Browser nutzen darf (CORS), mehrere mit Komma. App und API
 # haben dieselbe Adresse, darum keine. Nur lokal nötig, dort steht sie in .dev.vars.

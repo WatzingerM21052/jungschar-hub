@@ -1,4 +1,6 @@
+import { istEigenesBild } from '../../web/src/lib/eigenesBild';
 import { fundBilder } from '../../web/src/lib/fundBilder';
+import { bildPasst } from './bilder';
 import { JEDE_LEITUNG, tagVor, wer } from './kindrechte';
 import { daten, eingeloggt, istTag, kennung, protokoll, text, ungueltig, weg } from './mitKonto';
 
@@ -105,12 +107,14 @@ fundbuero.post('/speichern', async (c) => {
 	if (!id || !was || beschreibung === null || wo === null || typeof d.neu !== 'boolean')
 		return ungueltig(c);
 	if (!istTag(d.gefunden) || d.gefunden > tagVor(0)) return ungueltig(c);
-	if (bild !== null && !(fundBilder as readonly unknown[]).includes(bild)) return ungueltig(c);
+	if (bild !== null && !istEigenesBild(bild) && !(fundBilder as readonly unknown[]).includes(bild))
+		return ungueltig(c);
 	const werte = [...wer(c.get('ich')), id, was, beschreibung, wo, d.gefunden, bild] as const;
 	const r = d.neu
 		? await c.env.DB.prepare(
 				`INSERT INTO fundstuecke (id, raum, was, beschreibung, wo, gefunden, bild, erstellt)
 				SELECT ?5, ?1, ?6, ?7, ?8, ?9, ?10, ?11 WHERE ?4 IS NOT NULL AND ${JEDE_LEITUNG}
+					AND ${bildPasst('?10')}
 				ON CONFLICT (id) DO UPDATE SET was = excluded.was, beschreibung = excluded.beschreibung,
 					wo = excluded.wo, gefunden = excluded.gefunden, bild = excluded.bild
 				WHERE raum = excluded.raum AND weg IS NULL`
@@ -119,7 +123,8 @@ fundbuero.post('/speichern', async (c) => {
 				.run()
 		: await c.env.DB.prepare(
 				`UPDATE fundstuecke SET was = ?6, beschreibung = ?7, wo = ?8, gefunden = ?9, bild = ?10
-				WHERE id = ?5 AND raum = ?1 AND weg IS NULL AND ?4 IS NOT NULL AND ${JEDE_LEITUNG}`
+				WHERE id = ?5 AND raum = ?1 AND weg IS NULL AND ?4 IS NOT NULL AND ${JEDE_LEITUNG}
+					AND ${bildPasst('?10')}`
 			)
 				.bind(...werte)
 				.run();

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
-	import { fundBild } from '#lib/bilder.ts';
+	import { bildSrc, fundBild } from '#lib/bilder.ts';
+	import { istEigenesBild } from '#lib/eigenesBild.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { liegtSeit, type Fundstueck } from '#lib/demo/fundbuero.ts';
 
@@ -34,7 +34,13 @@
 				<button type="button" class="oeffnen" onclick={() => onoeffnen(f)}>
 					<span class="name">{f.was}</span>
 					<span class="platz" aria-hidden="true">
-						<img src={asset(fundBild(f.bild))} alt="" width="200" height="200" />
+						<img
+							class={{ 'eigenes-foto': istEigenesBild(f.bild) }}
+							src={bildSrc(fundBild(f.bild))}
+							alt=""
+							width="200"
+							height="200"
+						/>
 					</span>
 					<span class="etikett">
 						<span class="seit">{liegtSeit(f.gefunden, heute)}</span>

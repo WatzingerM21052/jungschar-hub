@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
-	import { aktionsBild, type AktionsMotiv } from '#lib/bilder.ts';
+	import { aktionsBild, bildSrc, type AktionsMotiv } from '#lib/bilder.ts';
+	import type { EigenesBild } from '#lib/eigenesBild.ts';
 
 	/*
 	 * Titelbild einer Aktion (Rework P10, Brief §9.2): ein Format je Stelle,
@@ -9,13 +9,15 @@
 	 * das Fenster). Reine Dekoration, darum ohne Alternativtext. Lädt das Bild
 	 * nicht, bleibt die helle Farbfläche stehen.
 	 */
-	let { motiv, form = 'karte' }: { motiv?: AktionsMotiv; form?: 'karte' | 'detail' | 'klein' } =
-		$props();
+	let {
+		motiv,
+		form = 'karte'
+	}: { motiv?: AktionsMotiv | EigenesBild; form?: 'karte' | 'detail' | 'klein' } = $props();
 </script>
 
 <img
 	class={['aktionsbild', form]}
-	src={asset(aktionsBild(motiv))}
+	src={bildSrc(aktionsBild(motiv), form === 'detail' ? 'gross' : 'klein')}
 	alt=""
 	width="600"
 	height="400"

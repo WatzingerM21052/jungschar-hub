@@ -11,6 +11,7 @@
 
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import Ablagefeld from '#lib/components/Ablagefeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import FotoZustimmungWahl from '#lib/components/meinkind/FotoZustimmungWahl.svelte';
@@ -45,21 +46,27 @@
 	let art = $state<PapierArt | ''>('');
 	let fotoAnmerkung = $state('');
 	let datum = $state('');
-	let datei = $state<{ name: string; typ: string; groesse: number } | undefined>();
+	let gewaehlt = $state.raw<File | null>(null);
+	const datei = $derived(
+		gewaehlt
+			? { name: gewaehlt.name, typ: typAusDatei(gewaehlt), groesse: gewaehlt.size }
+			: undefined
+	);
 	let versucht = $state(false);
-	let dateiFeld = $state<HTMLInputElement>();
 
-	// Bei jedem Öffnen frisch anfangen.
+	// Bei jedem Öffnen frisch anfangen. Geschlossen hält der Dialog keine Datei fest.
 	$effect.pre(() => {
-		if (!offen) return;
+		if (!offen) {
+			gewaehlt = null;
+			return;
+		}
 		const n = nachweis;
 		untrack(() => {
 			art = n?.art ?? '';
 			fotoAnmerkung = n?.art === 'fotos' ? (n.fotoAnmerkung ?? '') : '';
 			datum = n?.datum ?? '';
-			datei = undefined;
+			gewaehlt = null;
 			versucht = false;
-			if (dateiFeld) dateiFeld.value = '';
 		});
 	});
 
@@ -87,15 +94,6 @@
 		versucht ? papierDateiFehler(datei ?? { name: '', typ: '', groesse: 0 }) : undefined
 	);
 
-	function dateiGewaehlt(e: Event) {
-		const f = (e.currentTarget as HTMLInputElement).files?.[0];
-		if (!f) {
-			datei = undefined;
-			return;
-		}
-		datei = { name: f.name, typ: typAusDatei(f), groesse: f.size };
-	}
-
 	function pruefen(): boolean {
 		versucht = true;
 		if (artFehler) {
@@ -107,7 +105,8 @@
 			return false;
 		}
 		if (dateiFehler) {
-			dateiFeld?.focus();
+			// Ist schon etwas gewählt, steht statt des Feldes „Entfernen“ da.
+			document.querySelector<HTMLElement>(`#datei-${uid} :is(input, button)`)?.focus();
 			return false;
 		}
 		return true;
@@ -194,23 +193,15 @@
 			{/snippet}
 		</Feld>
 
-		<Feld
-			id="datei-{uid}"
-			label="Datei"
-			hilfe="PDF oder Foto (JPG, PNG, HEIC), höchstens 10 MB"
-			pflicht
-			fehler={dateiFehler}
-		>
-			{#snippet children(a)}
-				<input
-					{...a}
-					bind:this={dateiFeld}
-					type="file"
-					accept=".pdf,.jpg,.jpeg,.png,.heic"
-					onchange={dateiGewaehlt}
-				/>
-			{/snippet}
-		</Feld>
+		<div id="datei-{uid}">
+			<Ablagefeld
+				bezeichnung="Erklärung"
+				hinweis="PDF oder Foto (JPG, PNG, HEIC), höchstens 10 MB"
+				accept=".pdf,.jpg,.jpeg,.png,.heic"
+				bind:datei={gewaehlt}
+				fehler={dateiFehler}
+			/>
+		</div>
 
 		<p class="leise">Testversion: Die Datei selbst wird nicht gespeichert.</p>
 	</div>

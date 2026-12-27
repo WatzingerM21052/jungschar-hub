@@ -10,7 +10,7 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
-	import { albumBild } from '#lib/bilder.ts';
+	import { albumBild, bildSrc } from '#lib/bilder.ts';
 	import AlbumMenue from '#lib/components/galerie/AlbumMenue.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -139,7 +139,13 @@
 					<!-- Fotostapel: zwei Abzüge liegen schräg hinter dem Titelbild (ruhend, keine Bewegung). -->
 					<div class="stapel">
 						<!-- Illustriertes Cover, bis es echte, freigegebene Fotos gibt (Brief §13.1). -->
-						<img class="cover" src={asset(albumBild(a))} alt="" width="800" height="500" />
+						<img
+							class="cover"
+							src={bildSrc(albumBild(a), 'gross')}
+							alt=""
+							width="800"
+							height="500"
+						/>
 						{#if a.anzahl}<span class="zahl"><Icon name="galerie" groesse={14} />{a.anzahl}</span
 							>{/if}
 						<!-- Sichtbarkeit als Symbol (Entwurfsrunde 30.11.), erklärt im ⓘ der Seite. -->

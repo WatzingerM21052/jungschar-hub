@@ -1,5 +1,6 @@
 /** Fantasie-Aktionen mit Anmeldung (Testversion). */
 import type { AktionsMotiv } from '../bilder';
+import type { EigenesBild } from '../eigenesBild';
 import { tagSchluessel } from '../kalender';
 import { demoStichtag, zeitVor, type KalenderTermin } from './termine';
 
@@ -22,7 +23,7 @@ export type AktionDetail = {
 	/** Seit wann die Aktion ausgeschrieben ist (ISO), für die Neuigkeiten der Startseite (Rework P6). */
 	ausgeschrieben: string;
 	/** Titelbild aus der Bildwelt; ohne Angabe die Wanderung. */
-	motiv?: AktionsMotiv;
+	motiv?: AktionsMotiv | EigenesBild;
 	/** Block E: Ein Lager bekommt ein Lagerprogramm (Tage × Blöcke) für die Leitung. */
 	art?: 'lager';
 	/** Alter der Kinder, für die Prüfung des Lagerprogramms. */
