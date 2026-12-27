@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { asset } from '$app/paths';
+	import { onMount, untrack } from 'svelte';
+	import { asset, resolve } from '$app/paths';
+	import { mehrzahl } from '#lib/format.ts';
+	import { fundImArchiv } from '#lib/demo/archiv.svelte.ts';
 	import { fundBild, fundBilder, type FundBild } from '#lib/bilder.ts';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -48,7 +50,10 @@
 	 */
 	const leitung = $derived(fundLeitung());
 	const liste = $derived(funde());
-	const stuecke = $derived(liste ?? []);
+	const alle = $derived(liste ?? []);
+	/* Nach einem Jahr ohne Meldung wandert ein Stück ins Archiv der Leitung (Entscheidung 0025). */
+	const stuecke = $derived(alle.filter((f) => !fundImArchiv(f)));
+	const alte = $derived(alle.length - stuecke.length);
 	let geladen = $state(!geraet.echt);
 	async function laden() {
 		geladen = false;
@@ -106,12 +111,20 @@
 
 	// Detailansicht: immer der neueste Stand, auch wenn sich gerade jemand meldet.
 	let gewaehlt = $state<Fund | null>(null);
-	const detail = $derived(stuecke.find((x) => x.id === gewaehlt?.id) ?? gewaehlt);
+	const detail = $derived(alle.find((x) => x.id === gewaehlt?.id) ?? gewaehlt);
 	let detailOffen = $state(false);
 	function oeffnen(f: { id: string }) {
-		gewaehlt = stuecke.find((x) => x.id === f.id) ?? null;
+		gewaehlt = alle.find((x) => x.id === f.id) ?? null;
 		detailOffen = !!gewaehlt;
 	}
+	// „#<id>“ aus dem Archiv öffnet das Stück direkt, einmal je Besuch.
+	let gesprungen = false;
+	$effect(() => {
+		const id = decodeURIComponent(location.hash.slice(1));
+		if (!id || gesprungen || !alle.length) return;
+		gesprungen = true;
+		untrack(() => oeffnen({ id }));
+	});
 
 	/** Sofort, mit Rückgängig (Spez. §4.1). Klappt es nicht, bleibt der Dialog mit dem Grund offen. */
 	async function tun(e: Promise<Erledigt>, text: string): Promise<string | undefined> {
@@ -168,6 +181,16 @@
 			formId ? 'Fundstück geändert.' : `${form.was.trim()} hängt jetzt im Fundbüro.`
 		);
 
+	/** Gespendet oder verschenkt: Im Archiv steht dann nicht „abgeholt“. */
+	async function weitergeben(f: Fund) {
+		detailOffen = false;
+		const grund = await tun(
+			austragen(f.id, 'weitergegeben'),
+			`${f.was} ist als weitergegeben ausgetragen.`
+		);
+		if (grund) melden(grund);
+	}
+
 	// Leitung: löschen (nur für Versehen; Abgeholtes wird ausgetragen)
 	let loeschenOffen = $state(false);
 	function loeschenFragen() {
@@ -213,7 +236,12 @@
 	{#if !geladen}<div class="abstand"><Ladegeruest /></div>{/if}
 {:else if stuecke.length === 0}
 	<div class="abstand">
-		<Leer titel="Das Fundbüro ist leer" text="Alles ist wieder bei seinen Besitzer*innen." />
+		<Leer
+			titel="Das Fundbüro ist leer"
+			text={alte
+				? 'Gerade wird nichts Neues vermisst.'
+				: 'Alles ist wieder bei seinen Besitzer*innen.'}
+		/>
 	</div>
 {:else}
 	<Ansicht stuecke={sichtbar} {heute} {leitung} {gemeldet} onoeffnen={oeffnen} />
@@ -233,6 +261,22 @@
 	{/if}
 {/if}
 
+{#if alte}
+	<p class="aeltere">
+		{#if leitung}
+			<a href="{resolve('/archiv')}?bereich=fundbuero"
+				><Icon name="history" groesse={18} />{mehrzahl(
+					alte,
+					'älteres Fundstück',
+					'ältere Fundstücke'
+				)} noch da, im Archiv<Icon name="chevron-right" groesse="1em" /></a
+			>
+		{:else}
+			Schon länger etwas verloren? Frag die Leitung, manches liegt seit über einem Jahr da.
+		{/if}
+	</p>
+{/if}
+
 <!-- Detailansicht: alle Aktionen an einem Ort (User 30.11.). -->
 {#if detail}
 	{@const f = detail}
@@ -248,6 +292,9 @@
 			{@render inhalt(f)}
 			<div class="werkzeug">
 				<Knopf onclick={() => bearbeiten(f)}><Icon name="pencil" groesse={18} /> Bearbeiten</Knopf>
+				<Knopf onclick={() => void weitergeben(f)}
+					><Icon name="hand-heart" groesse={18} /> Weitergegeben</Knopf
+				>
 				<Knopf variante="leise" onclick={loeschenFragen}
 					><Icon name="trash" groesse={18} /> Löschen</Knopf
 				>
@@ -372,7 +419,8 @@
 	rueckmeldung="loeschen"
 	absenden={async () => (detail ? tun(loeschen(detail.id), `${detail.was} gelöscht.`) : undefined)}
 >
-	„{detail?.was}“ verschwindet ohne Eintrag im Archiv. Wurde es abgeholt, trag es lieber aus.
+	„{detail?.was}“ verschwindet ohne Eintrag im Archiv. Wurde es abgeholt oder weitergegeben, trag es
+	lieber aus.
 </Bestaetigung>
 
 <style>
@@ -381,6 +429,22 @@
 	}
 	.abstand {
 		margin-top: var(--abstand-4);
+	}
+	.aeltere {
+		margin: var(--abstand-4) 0 0;
+		color: var(--text-leise);
+	}
+	.aeltere a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		color: inherit;
+		font-weight: 700;
+		text-underline-offset: 3px;
+	}
+	.aeltere a:hover {
+		color: var(--akzent);
 	}
 	p {
 		margin: 0;

@@ -17,6 +17,8 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	// Welche Alben jemand sieht, entscheidet der Server (Entscheidung 0024).
 	'/galerie',
 	'/galerie/[id]',
+	// Zeigt nur, was das Konto in den Bereichen auch sonst sieht (Entscheidung 0025).
+	'/archiv',
 	'/aktionen',
 	'/aktionen/[id]',
 	'/profil',

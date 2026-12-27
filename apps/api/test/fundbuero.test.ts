@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ANFRAGE_MS, alteFundeLoeschen } from '../src/aufraeumen';
+import {
+	ANFRAGE_MS,
+	FUND_NAMEN_MS,
+	alteFundeLoeschen,
+	alteFundNamenLoeschen
+} from '../src/aufraeumen';
 import { tagVor } from '../src/kindrechte';
 import { testWelt, type Person } from './welt';
 
@@ -142,7 +147,7 @@ describe('Austragen und löschen', () => {
 		const [gl, a] = [await person('gl', [['gl', 'eins']]), await person('anna')];
 		await gl.ruf('/speichern', F());
 		await a.ruf('/melden', { id: 'f1', ja: true });
-		for (const weg of ['abgeholt', 'geloescht']) {
+		for (const weg of ['abgeholt', 'weitergegeben', 'geloescht']) {
 			expect((await gl.ruf('/weg', { id: 'f1', weg })).status).toBe(200);
 			expect(await alle(a)).toEqual([]);
 			expect((await gl.ruf('/weg', { id: 'f1', weg })).status).toBe(404);
@@ -175,5 +180,76 @@ describe('Austragen und löschen', () => {
 		await a.ruf('/melden', { id: 'f1', ja: true });
 		await w.db.prepare('DELETE FROM zugaenge WHERE id = ?1').bind(a.id).run();
 		expect(await alle(gl)).toMatchObject([{ gemeldet: false, meldungen: [] }]);
+	});
+});
+
+describe('Archiv (Entscheidung 0025)', () => {
+	const archiv = async (p: Person) =>
+		(await p.ruf('/archiv')).d.erledigt as Record<string, unknown>[];
+
+	it('die Leitung sieht alles Ausgetragene, andere nur, was sie gemeldet hatten', async () => {
+		const [gl, a, b] = [
+			await person('gl', [['gl', 'eins']]),
+			await person('anna'),
+			await person('bernd')
+		];
+		for (const id of ['f1', 'f2', 'f3', 'f4']) await gl.ruf('/speichern', F({ id }));
+		await a.ruf('/melden', { id: 'f1', ja: true });
+		await gl.ruf('/weg', { id: 'f1', weg: 'abgeholt' });
+		await gl.ruf('/weg', { id: 'f2', weg: 'weitergegeben' });
+		await gl.ruf('/weg', { id: 'f3', weg: 'geloescht' });
+
+		const alles = await archiv(gl);
+		expect(alles.map((f) => [f.id, f.art]).sort()).toEqual([
+			['f1', 'abgeholt'],
+			['f2', 'weitergegeben']
+		]);
+		expect(alles.find((f) => f.id === 'f1')).toMatchObject({
+			von: 'gl',
+			meldungen: [{ name: 'anna' }]
+		});
+		expect(await archiv(a)).toEqual([
+			{
+				id: 'f1',
+				was: 'Kappe',
+				beschreibung: 'Grün',
+				wo: 'Pfarrheim',
+				gefunden: '2026-10-09',
+				art: 'abgeholt',
+				am: expect.any(Number),
+				vonMir: true
+			}
+		]);
+		expect(await archiv(b)).toEqual([]);
+		// Schwache Sitzung und fremder Raum bekommen nichts von der Leitung.
+		expect(await archiv(await person('schwach', [['admin']], { stark: false }))).toEqual([]);
+		expect(await archiv(await person('fremd', [['admin']], { raum: 'testdaten' }))).toEqual([]);
+	});
+
+	it('zurückgeholt ist es wieder im Fundbüro, nicht mehr weitergegeben', async () => {
+		const gl = await person('gl', [['gl', 'eins']]);
+		await gl.ruf('/speichern', F());
+		await gl.ruf('/weg', { id: 'f1', weg: 'weitergegeben' });
+		await gl.ruf('/weg', { id: 'f1', weg: null });
+		expect(await archiv(gl)).toEqual([]);
+		await gl.ruf('/weg', { id: 'f1', weg: 'abgeholt' });
+		expect(await archiv(gl)).toMatchObject([{ art: 'abgeholt' }]);
+	});
+
+	it('nach einem Jahr verschwinden die Namen, das Stück bleibt', async () => {
+		const [gl, a] = [await person('gl', [['gl', 'eins']]), await person('anna')];
+		for (const id of ['f1', 'f2']) {
+			await gl.ruf('/speichern', F({ id }));
+			await a.ruf('/melden', { id, ja: true });
+		}
+		await gl.ruf('/weg', { id: 'f1', weg: 'abgeholt' });
+		await alteFundNamenLoeschen(w.db);
+		expect(await zahl('fund_meldungen')).toBe(2);
+		await alteFundNamenLoeschen(w.db, Date.now() + FUND_NAMEN_MS + 1000);
+		// Was noch da liegt, behält seine Meldung: Die Übergabe ist noch offen.
+		expect(await zahl("fund_meldungen WHERE fund = 'f2'")).toBe(1);
+		expect(await zahl('fund_meldungen')).toBe(1);
+		expect(await archiv(gl)).toMatchObject([{ id: 'f1', meldungen: [] }]);
+		expect(await archiv(a)).toEqual([]);
 	});
 });

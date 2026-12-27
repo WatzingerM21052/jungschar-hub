@@ -15,6 +15,13 @@ import { demo, demoJetzt } from './zustand.svelte';
 import type { Fundstueck } from './fundbuero';
 import type { GruppenInfo } from './infos';
 import type { Album } from './galerie';
+import { meineAnmeldungen } from '../anmeldung.svelte';
+import { serverFundArchiv } from '../echt/fund.svelte';
+import { serverInfos, serverZurueckgezogen } from '../echt/post.svelte';
+import { funde, fundLeitung } from '../fundbuero.svelte';
+import { ausServerInfo } from '../post/meine.svelte';
+import { geraet } from '../testraum/art';
+import { zeitVon } from '../testraum/post';
 
 const leitung = () => demo.rolle === 'leitung';
 const heute = () => lokalIso(demoJetzt()).slice(0, 10);
@@ -106,6 +113,7 @@ export type InfoArchivZeile = {
  * (zurückgezogene sieht sie nicht).
  */
 export function infoArchiv(gruppeId?: string): InfoArchivZeile[] {
+	if (geraet.echt) return infosVomServer(gruppeId);
 	if (leitung()) {
 		const ids = meineGruppenIds();
 		const passt = (g: string) => ids.includes(g) && (!gruppeId || g === gruppeId);
@@ -127,32 +135,103 @@ export function infoArchiv(gruppeId?: string): InfoArchivZeile[] {
 		.map((info) => ({ info }));
 }
 
+/** Der Server schickt jedem Konto nur, was es lesen darf. Zurückgezogenes bekommt nur die Leitung. */
+function infosVomServer(gruppeId?: string): InfoArchivZeile[] {
+	const passt = (p: { gruppen: string[] }) => !gruppeId || p.gruppen.includes(gruppeId);
+	return [
+		...serverInfos()
+			.filter(passt)
+			.map((p): InfoArchivZeile => ({ info: ausServerInfo(p) }))
+			.filter((z) => infoImArchiv(z.info.zeit)),
+		...serverZurueckgezogen()
+			.filter((p) => p.art === 'info')
+			.filter(passt)
+			.map((p): InfoArchivZeile => ({
+				info: ausServerInfo(p),
+				zurueckgezogen: { am: zeitVon(p.zurueck!), von: p.zurueckVon ?? 'jemand aus der Leitung' }
+			}))
+	].sort((a, b) => b.info.zeit.localeCompare(a.info.zeit));
+}
+
 /* ---------- Fundbüro ---------- */
 
 export type FundArchivZeile = {
 	stueck: Omit<Fundstueck, 'bild'>;
+	/** `noch-da`: liegt seit über einem Jahr da, und niemand hat sich gemeldet. */
+	art: 'abgeholt' | 'weitergegeben' | 'noch-da';
+	/** Ausgetragen am, bei `noch-da` gefunden am. */
 	am: string;
-	von: string;
+	/** Nur für die Leitung: wer es ausgetragen hat. */
+	von?: string;
+	/** Nur für die Leitung, ein Jahr lang: wer sich gemeldet hatte. */
+	gemeldet: string[];
 	/** Familie: „Ihr habt es abgeholt.“ */
 	eigenes: boolean;
 };
 
-/** Leitung: alle ausgetragenen; Familie: nur die, die sie als „gehört uns“ gemeldet hatte. */
+/**
+ * Ein Jahr lang hängt ein Fundstück im Fundbüro, danach wandert es ins Archiv
+ * der Leitung. Hat sich jemand gemeldet, bleibt es bis zur Übergabe.
+ */
+export const fundImArchiv = (f: { gefunden: string; gemeldet: boolean }): boolean =>
+	!f.gemeldet && f.gefunden < vorTagen(ARCHIV_TAGE);
+
+/**
+ * Leitung: alles Ausgetragene und was noch da liegt; andere nur, was sie als
+ * „gehört uns“ gemeldet hatten. Die Stücke bleiben, nur die Namen der Familien
+ * verschwinden nach einem Jahr (Entscheidung 0025).
+ */
 export function fundArchiv(): FundArchivZeile[] {
-	const grenze = vorTagen(ARCHIV_TAGE);
-	const eigenes = (f: (typeof demo.fundErledigt)[number]) =>
-		!!demo.kontoId && [f.gemeldetVon ?? []].flat().includes(demo.kontoId);
-	return demo.fundErledigt
-		.filter((f) => f.am.slice(0, 10) >= grenze)
-		.filter((f) => leitung() || eigenes(f))
-		.map((f) => ({
-			stueck: f.stueck,
-			am: f.am,
-			von: werName(f.vonId),
-			eigenes: eigenes(f)
+	const nochDa = fundLeitung() ? (funde() ?? []).filter(fundImArchiv) : [];
+	return [
+		...(geraet.echt ? vomServer() : ausDerDemo()),
+		...nochDa.map(({ id, was, beschreibung, wo, gefunden }) => ({
+			stueck: { id, was, beschreibung, wo, gefunden },
+			art: 'noch-da' as const,
+			am: gefunden,
+			gemeldet: [],
+			eigenes: false
 		}))
-		.sort((a, b) => b.am.localeCompare(a.am));
+	].sort((a, b) => b.am.localeCompare(a.am));
 }
+const vomServer = (): FundArchivZeile[] =>
+	(serverFundArchiv() ?? []).map(({ art, am, von, vonMir, meldungen, ...stueck }) => ({
+		stueck,
+		art,
+		am: zeitVon(am),
+		von,
+		gemeldet: (meldungen ?? []).map((m) => m.name),
+		eigenes: vonMir
+	}));
+function ausDerDemo(): FundArchivZeile[] {
+	const grenze = vorTagen(ARCHIV_TAGE);
+	return demo.fundErledigt
+		.map((f) => {
+			const melder = f.am.slice(0, 10) >= grenze ? [f.gemeldetVon ?? []].flat() : [];
+			return {
+				stueck: f.stueck,
+				art: f.art,
+				am: f.am,
+				von: leitung() ? werName(f.vonId) : undefined,
+				gemeldet: leitung()
+					? melder.map((id) => demo.konten.find((k) => k.id === id)?.name ?? 'Familie')
+					: [],
+				eigenes: !!demo.kontoId && melder.includes(demo.kontoId)
+			};
+		})
+		.filter((f) => leitung() || f.eigenes);
+}
+/** Was mit dem Stück ist, in Worten, für alle Ansichten gleich. */
+export const fundStand = (z: FundArchivZeile): string =>
+	z.art === 'noch-da'
+		? 'noch da'
+		: [
+				z.art,
+				z.von && `ausgetragen von ${z.von}`,
+				z.gemeldet.length && `gemeldet: ${z.gemeldet.join(', ')}`
+			]
+				.filter(Boolean)
+				.join(', ');
 
 /* ---------- Aktionen ---------- */
 
@@ -163,6 +242,18 @@ export type AktionArchivZeile = { aktion: AktionDetail; ende: string; dabei: str
 
 /** Vergangene Aktionen; Familie nur, wo ein eigenes Kind angemeldet war. */
 export function aktionArchiv(): AktionArchivZeile[] {
+	if (geraet.echt)
+		return alleAktionen()
+			.filter(aktionVorbei)
+			.map((aktion) => ({
+				aktion,
+				ende: aktion.ende,
+				dabei: meineAnmeldungen(aktion.id)
+					.filter((k) => k.stand === 'dabei')
+					.map((k) => k.vorname)
+			}))
+			.filter((z) => leitung() || z.dabei.length > 0)
+			.sort((a, b) => b.ende.localeCompare(a.ende));
 	const kinder = leitung() ? [] : kinderDesKontos();
 	return alleAktionen()
 		.filter(aktionVorbei)

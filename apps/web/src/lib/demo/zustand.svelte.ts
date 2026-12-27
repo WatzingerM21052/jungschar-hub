@@ -847,8 +847,11 @@ export function fundMeldungZurueckziehen(id: string): void {
 	delete demo.fundGemeldetVon[id];
 }
 
-/** Leitung: Fundstück wurde abgeholt und verschwindet aus dem Fundbüro. */
-export function fundAustragen(id: string): Umkehr | null {
+/** Leitung: Fundstück wurde abgeholt oder weitergegeben und verschwindet aus dem Fundbüro. */
+export function fundAustragen(
+	id: string,
+	art: ErledigtesFundstueck['art'] = 'abgeholt'
+): Umkehr | null {
 	if (demo.rolle !== 'leitung') return null;
 	const index = demo.fundstuecke.findIndex((f) => f.id === id);
 	if (index < 0) return null;
@@ -862,7 +865,7 @@ export function fundAustragen(id: string): Umkehr | null {
 	void _bild;
 	demo.fundErledigt.push({
 		stueck: ohneBild,
-		art: 'abgeholt',
+		art,
 		am: lokalIso(demoJetzt()),
 		vonId: demo.ichId,
 		...(gemeldetVon ? { gemeldetVon } : {})

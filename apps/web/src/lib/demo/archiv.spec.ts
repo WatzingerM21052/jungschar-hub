@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { passtZurSuche } from '../archiv';
-import { aktionArchiv, fundArchiv, infoArchiv, terminArchiv } from './archiv.svelte';
+import {
+	aktionArchiv,
+	fundArchiv,
+	fundImArchiv,
+	fundStand,
+	infoArchiv,
+	terminArchiv
+} from './archiv.svelte';
 import { kinderDesKontos } from './familie.svelte';
 import { anmelden } from './sitzung.svelte';
 import { kindLoeschen, wiederherstellen } from './verwaltungAktionen.svelte';
@@ -146,6 +153,35 @@ describe('Fundbüro', () => {
 		anmelden('eltern');
 		expect(fundArchiv().map((z) => z.stueck.id)).toEqual(['fs-1']);
 		expect(fundArchiv()[0].eigenes).toBe(true);
+	});
+
+	it('was seit über einem Jahr noch da liegt, findet nur die Leitung, bis es ausgetragen ist', () => {
+		anmelden('leitung');
+		demo.fundstuecke[0].gefunden = '2025-12-11';
+		demo.fundstuecke[1].gefunden = '2025-12-12';
+		expect(fundArchiv().map((z) => [z.stueck.id, fundStand(z)])).toEqual([['fs-1', 'noch da']]);
+		// Gemeldet: bleibt bis zur Übergabe im Fundbüro.
+		expect(fundImArchiv({ gefunden: '2020-01-01', gemeldet: true })).toBe(false);
+		anmelden('eltern');
+		expect(fundArchiv()).toEqual([]);
+		anmelden('leitung');
+		fundAustragen('fs-1', 'weitergegeben');
+		expect(fundArchiv()).toHaveLength(1);
+		expect(fundStand(fundArchiv()[0])).toMatch(/^weitergegeben, ausgetragen von /);
+	});
+
+	it('nach einem Jahr bleibt das Stück, der Name der Familie nicht', () => {
+		anmelden('eltern');
+		fundMelden('fs-1');
+		const name = demo.konten.find((k) => k.id === demo.kontoId)!.name;
+		anmelden('leitung');
+		fundAustragen('fs-1');
+		expect(fundStand(fundArchiv()[0])).toContain(`gemeldet: ${name}`);
+		demo.fundErledigt[0].am = '2025-06-01T10:00:00';
+		expect(fundArchiv()).toHaveLength(1);
+		expect(fundStand(fundArchiv()[0])).not.toContain('gemeldet');
+		anmelden('eltern');
+		expect(fundArchiv()).toEqual([]);
 	});
 
 	it('mehrere Familien können sich melden, jede nimmt nur ihre Meldung zurück', () => {

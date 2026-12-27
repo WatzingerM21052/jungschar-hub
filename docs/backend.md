@@ -18,6 +18,7 @@ Plan für das Backend (`apps/api`, Hono auf Cloudflare Workers). Stand 27.12.202
 - **Alles mit Kindern** hat eigene Tabellen und eigene Wege, die Rechte stehen im SQL jeder Abfrage (`kindrechte.ts`): Gruppen, Kinder und Notfallkarten ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md)), Anmeldungen ([0016](entscheidungen/0016-anmeldungen.md)), Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md)), Anwesenheit und Abzeichen ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)), verschickte Elternbriefe und Infos samt Lesestand und Zusagen ([0019](entscheidungen/0019-elternbriefe-und-infos.md)), Minis-Dienstplan ([0020](entscheidungen/0020-minis-dienstplan.md)).
 - **Das Fundbüro** hat ebenfalls eigene Tabellen, weil jedes Konto sich melden kann und Namen nur die Leitung sieht ([0023](entscheidungen/0023-fundbuero.md)).
 - **Alben der Galerie** auch: Der Server schickt jedem Konto nur, was für es freigegeben ist, „Nur wer dabei war“ über die Anmeldungen der Aktion ([0024](entscheidungen/0024-galerie.md)).
+- **Archiv:** kein eigener Speicher, nur ausgetragene Fundstücke kommen über `/api/fundbuero/archiv` dazu ([0025](entscheidungen/0025-archiv.md)).
 - Welche Bereiche schon angeschlossen sind, steht in [STAND.md](STAND.md).
 - Die Regeln in `lib/verwaltung/` und die Prüfungen in `lib/eingaben.ts` gelten im Backend genauso.
 

@@ -1,4 +1,11 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
+	import { archivDa, archivFehlt, archivLaden } from '#lib/echt/archiv.svelte.ts';
+	import { kontoVerwaltet } from '#lib/echt/offen.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { resolve } from '$app/paths';
 	import { afterNavigate, replaceState } from '$app/navigation';
@@ -27,21 +34,27 @@
 	 * Seite „Archiv“ (Designplan 29.11., Variante A): Alles Vergangene an einem
 	 * ruhigen Ort statt einer Leiste unten auf jeder Seite. Auf den Seiten führt
 	 * ein Uhr-Symbol im Seitenkopf hierher, mit `?bereich=` vorgewählt. Infos
-	 * gibt es nur für Familien und Leitung.
+	 * gibt es nur für Familien und Leitung. Im echten Konto bestimmt der Server,
+	 * wer Infos bekommt, und Termine hat dort nur die Verwaltung (Entscheidung 0025).
 	 */
-	const bereiche = $derived(
-		ARCHIV_BEREICHE.filter(
-			(b) => b.id !== 'infos' || demo.rolle === 'eltern' || demo.rolle === 'leitung'
-		)
-	);
-	let bereich = $state<ArchivBereich>('termine');
+	const sichtbar: Partial<Record<ArchivBereich, () => boolean>> = {
+		infos: () => geraet.echt || demo.rolle === 'eltern' || demo.rolle === 'leitung',
+		termine: () => !geraet.echt || kontoVerwaltet()
+	};
+	const bereiche = $derived(ARCHIV_BEREICHE.filter((b) => sichtbar[b.id]?.() ?? true));
+	const da = $derived(!geraet.echt || archivDa());
+	onMount(() => {
+		if (geraet.echt) void archivLaden();
+	});
+	let gewaehlt = $state<ArchivBereich>('termine');
+	const bereich = $derived(bereiche.some((b) => b.id === gewaehlt) ? gewaehlt : bereiche[0].id);
 	/* Zeitstrahl: eingeblendete Bereiche (`null` = alle); Jahrbuch und Karteikasten: Register (`null` = alles). */
 	let auswahl = $state<ArchivBereich[] | null>(null);
 	let register = $state<ArchivBereich | null>(null);
 
 	listeMerken(
-		() => ({ bereich, auswahl, register }),
-		(s) => ({ bereich, auswahl, register } = s)
+		() => ({ bereich: gewaehlt, auswahl, register }),
+		(s) => ({ bereich: gewaehlt, auswahl, register } = s)
 	);
 
 	/*
@@ -58,7 +71,7 @@
 	afterNavigate(({ to }) => {
 		const wahl = to?.url.searchParams.get('bereich');
 		if (!wahl) return;
-		bereich = archivBereichAus(wahl);
+		gewaehlt = archivBereichAus(wahl);
 		auswahl = [bereich];
 		register = bereich;
 		try {
@@ -77,80 +90,95 @@
 	schmal
 />
 
-<div class="archiv-seite">
-	{#if form === 'reiter'}
-		<div {@attach randVerlauf} class="werkzeug">
-			<Umschalter
-				bezeichnung="Bereich des Archivs"
-				optionen={bereiche.map((b) => ({ id: b.id, label: b.label }))}
-				bind:wert={bereich}
-			/>
-		</div>
-	{/if}
+{#if archivFehlt()}
+	<div class="abstand">
+		<InfoBox art="fehlt" titel="Der Server antwortet gerade nicht">
+			{da ? 'Vielleicht fehlt hier das Neueste.' : 'Darum fehlt hier das Archiv.'}
+			<Knopf onclick={() => void archivLaden()}>Noch einmal versuchen</Knopf>
+		</InfoBox>
+	</div>
+{:else if !da}
+	<div class="abstand"><Ladegeruest /></div>
+{/if}
+{#if da}
+	<div class="archiv-seite">
+		{#if form === 'reiter'}
+			<div {@attach randVerlauf} class="werkzeug">
+				<Umschalter
+					bezeichnung="Bereich des Archivs"
+					optionen={bereiche.map((b) => ({ id: b.id, label: b.label }))}
+					bind:wert={() => bereich, (b) => (gewaehlt = b)}
+				/>
+			</div>
+		{/if}
 
-	{#snippet inhalt()}
-		{#key bereich}
-			{#if bereich === 'termine'}
-				<TerminArchiv />
-			{:else if bereich === 'aktionen'}
-				<AktionArchiv />
-			{:else if bereich === 'infos'}
-				<InfoArchiv />
-			{:else if bereich === 'galerie'}
-				<GalerieArchiv />
-			{:else}
-				<FundArchiv />
-			{/if}
-		{/key}
-	{/snippet}
+		{#snippet inhalt()}
+			{#key bereich}
+				{#if bereich === 'termine'}
+					<TerminArchiv />
+				{:else if bereich === 'aktionen'}
+					<AktionArchiv />
+				{:else if bereich === 'infos'}
+					<InfoArchiv />
+				{:else if bereich === 'galerie'}
+					<GalerieArchiv />
+				{:else}
+					<FundArchiv />
+				{/if}
+			{/key}
+		{/snippet}
 
-	{#if form === 'zeitstrahl'}
-		<ArchivZeitstrahl {bereiche} bind:auswahl />
-	{:else if form === 'jahrbuch'}
-		<ArchivJahrbuch {bereiche} bind:register />
-	{:else if form === 'kartei'}
-		<ArchivKartei {bereiche} bind:register />
-	{:else if form === 'schrank'}
-		<div class="schrank">
-			<div class="schubladen" role="group" aria-label="Bereich des Archivs">
+		{#if form === 'zeitstrahl'}
+			<ArchivZeitstrahl {bereiche} bind:auswahl />
+		{:else if form === 'jahrbuch'}
+			<ArchivJahrbuch {bereiche} bind:register />
+		{:else if form === 'kartei'}
+			<ArchivKartei {bereiche} bind:register />
+		{:else if form === 'schrank'}
+			<div class="schrank">
+				<div class="schubladen" role="group" aria-label="Bereich des Archivs">
+					{#each bereiche as b (b.id)}
+						<button
+							type="button"
+							class="schublade"
+							aria-pressed={bereich === b.id}
+							onclick={() => (gewaehlt = b.id)}
+						>
+							<span class="schild"><Icon name={ZUSATZ[b.id].icon} groesse={16} />{b.label}</span>
+							<span class="griff" aria-hidden="true"></span>
+						</button>
+					{/each}
+				</div>
+				<div class="schrank-inhalt">{@render inhalt()}</div>
+			</div>
+		{:else if form === 'kacheln'}
+			<div class="kacheln" role="group" aria-label="Bereich des Archivs">
 				{#each bereiche as b (b.id)}
 					<button
 						type="button"
-						class="schublade"
+						class={['kachel', `k-${b.id}`]}
 						aria-pressed={bereich === b.id}
-						onclick={() => (bereich = b.id)}
+						onclick={() => (gewaehlt = b.id)}
 					>
-						<span class="schild"><Icon name={ZUSATZ[b.id].icon} groesse={16} />{b.label}</span>
-						<span class="griff" aria-hidden="true"></span>
+						<span class="kachel-symbol" aria-hidden="true"
+							><Icon name={ZUSATZ[b.id].icon} groesse={24} /></span
+						>
+						<strong>{b.label}</strong>
+						<span class="kachel-text">{ZUSATZ[b.id].text}</span>
 					</button>
 				{/each}
 			</div>
-			<div class="schrank-inhalt">{@render inhalt()}</div>
-		</div>
-	{:else if form === 'kacheln'}
-		<div class="kacheln" role="group" aria-label="Bereich des Archivs">
-			{#each bereiche as b (b.id)}
-				<button
-					type="button"
-					class={['kachel', `k-${b.id}`]}
-					aria-pressed={bereich === b.id}
-					onclick={() => (bereich = b.id)}
-				>
-					<span class="kachel-symbol" aria-hidden="true"
-						><Icon name={ZUSATZ[b.id].icon} groesse={24} /></span
-					>
-					<strong>{b.label}</strong>
-					<span class="kachel-text">{ZUSATZ[b.id].text}</span>
-				</button>
-			{/each}
-		</div>
-		{@render inhalt()}
-	{:else}
-		{@render inhalt()}
-	{/if}
-</div>
+			{@render inhalt()}
+		{:else}
+			{@render inhalt()}
+		{/if}
+	</div>
+{/if}
 
 <style>
+	.abstand {
+		margin-top: var(--abstand-4);
+	}
 	/*
 	 * Farbe je Bereich, für alle Designs gleich (roter Faden): Termine Petrol,
 	 * Aktionen Beere, Infos Goldbraun, Galerie Grün, Fundbüro Violett. Nachts

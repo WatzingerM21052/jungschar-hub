@@ -71,3 +71,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0022](0022-lagerplanung.md) | Lagerplanung für echte Konten | angenommen |
 | [0023](0023-fundbuero.md) | Fundbüro für echte Konten | angenommen |
 | [0024](0024-galerie.md) | Galerie für echte Konten, vorerst ohne Fotos | angenommen |
+| [0025](0025-archiv.md) | Archiv für echte Konten | angenommen |

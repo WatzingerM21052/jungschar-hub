@@ -1265,6 +1265,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/aktionen/[id]/programm',
 		'/aktivitaeten',
 		'/anleitung',
+		'/archiv',
 		'/datenschutz',
 		'/einladung',
 		'/einrichten',
@@ -1750,6 +1751,32 @@ test('Echter Betrieb: Fundbüro, Familie meldet sich, nur die Leitung sieht den 
 	await a.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
 	await a.getByRole('button', { name: /^Haube/ }).click();
 	await expect(dialog.getByRole('listitem')).toHaveCount(2);
+
+	// Archiv (Entscheidung 0025): Namen nur für die Leitung, Altes ist „noch da“.
+	await dialog.getByRole('button', { name: 'Abgeholt, austragen' }).click();
+	await expect(dialog).toHaveCount(0);
+	await db
+		.prepare(
+			"INSERT INTO fundstuecke (id, raum, was, beschreibung, wo, gefunden, erstellt) VALUES ('alt', 'betrieb', 'Schlafsack', '', '', '2025-06-01', 0)"
+		)
+		.run();
+	await c.goto('/archiv?bereich=fundbuero');
+	await expect(c.getByText('Haube')).toBeVisible();
+	await expect(c.getByText('abgeholt', { exact: true })).toBeVisible();
+	await expect(c.getByText(/Karl|Chef|Schlafsack/)).toHaveCount(0);
+	await c.goto('/fundbuero');
+	await expect(c.getByText(/^Schon länger etwas verloren/)).toBeVisible();
+
+	await a.goto('/fundbuero');
+	await expect(a.getByRole('button', { name: /^Schlafsack/ })).toHaveCount(0);
+	await a.getByRole('link', { name: /noch da, im Archiv/ }).click();
+	await expect(a.getByText('abgeholt, ausgetragen von Chef, gemeldet: Karl, Eva')).toBeVisible();
+	await a.getByRole('link', { name: 'Schlafsack' }).click();
+	await dialog.getByRole('button', { name: 'Weitergegeben' }).click();
+	await expect(a.getByText('Schlafsack ist als weitergegeben ausgetragen.')).toBeVisible();
+	await a.goto('/archiv?bereich=fundbuero');
+	await expect(a.getByText('weitergegeben, ausgetragen von Chef')).toBeVisible();
+	await expect(a.getByText('noch da', { exact: true })).toHaveCount(0);
 });
 
 test('Echter Betrieb: Galerie, „Nur wer dabei war“ sieht nur die Familie mit festem Platz', async ({

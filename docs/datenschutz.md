@@ -128,7 +128,7 @@ Die öffentlich bekannten Angaben (Pfarre, Diözese Linz, Datenschutzstellen, Da
 
 | #   | Thema                  | Was die App macht                                                                                                          | Frage an den Referenten                                        |
 | --- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| U1  | Dauerhafte Speicherung | Fundstücke bleiben, bis die Leitung sie als abgeholt austrägt (vorher geplant: 8 Wochen). Nur Gegenstände, keine Personen. „Das gehört uns!“: Alle Konten sehen, dass sich jemand gemeldet hat. Den Namen des Kontos und den Zeitpunkt sieht nur die Leitung, für die Übergabe. | Unbedenklich, solange keine Personen oder Namen zu sehen sind? |
+| U1  | Dauerhafte Speicherung | Fundstücke bleiben, bis die Leitung sie als abgeholt oder weitergegeben austrägt (vorher geplant: 8 Wochen), danach ohne Bild im Archiv. **Wer sich gemeldet hatte, löscht der Server ein Jahr nach dem Austragen** ([0025](entscheidungen/0025-archiv.md)). Nur Gegenstände, keine Personen. „Das gehört uns!“: Alle Konten sehen, dass sich jemand gemeldet hat. Den Namen des Kontos und den Zeitpunkt sieht nur die Leitung, für die Übergabe. | Unbedenklich, solange keine Personen oder Namen zu sehen sind? |
 
 ### Leitungsbereich
 

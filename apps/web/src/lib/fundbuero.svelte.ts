@@ -93,13 +93,16 @@ export async function meldungZuruecknehmen(id: string): Promise<Erledigt> {
 	return fehler ? { fehler } : {};
 }
 
-export const austragen = async (id: string): Promise<Erledigt> =>
+export const austragen = async (
+	id: string,
+	art: 'abgeholt' | 'weitergegeben' = 'abgeholt'
+): Promise<Erledigt> =>
 	geraet.echt
 		? erledigen(
-				() => fundWegSenden(id, 'abgeholt'),
+				() => fundWegSenden(id, art),
 				() => fundWegSenden(id, null)
 			)
-		: vonDemo(fundAustragen(id));
+		: vonDemo(fundAustragen(id, art));
 
 export const loeschen = async (id: string): Promise<Erledigt> =>
 	geraet.echt

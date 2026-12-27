@@ -207,7 +207,7 @@ export const wortschatz = {
 	fundbuero: {
 		name: 'Fundbüro',
 		erklaerung:
-			'Hier gibt es nur Fotos von Gegenständen, nie von Personen oder Namensschildern. Fundstücke bleiben hier, bis sie abgeholt sind.'
+			'Hier gibt es nur Fotos von Gegenständen, nie von Personen oder Namensschildern. Was nach einem Jahr noch niemand vermisst, findet die Leitung im Archiv.'
 	},
 	fotoSchutz: {
 		name: 'So schützen wir die Fotos',

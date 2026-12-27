@@ -128,6 +128,8 @@
 			<span class="art"><Icon name={z.icon} groesse={12} /> {z.einzahl}</span>
 			{#if e.link}
 				<a class="titel" href={resolve(e.link.pfad, { id: e.link.id })}>{e.titel}</a>
+			{:else if e.fund}
+				<a class="titel" href="{resolve('/fundbuero')}#{e.fund}">{e.titel}</a>
 			{:else}
 				<b class="titel">{e.titel}</b>
 			{/if}

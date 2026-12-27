@@ -133,3 +133,39 @@ it('ohne Verbindung steht nie „leer“ da', async () => {
 	await page.getByRole('button', { name: 'Noch einmal versuchen' }).click();
 	await expect.element(page.getByText('Das Fundbüro ist leer')).toBeVisible();
 });
+
+describe('Seit über einem Jahr da (Entscheidung 0025)', () => {
+	it('hängt nicht mehr im Fundbüro, die Leitung kommt übers Archiv hin', async () => {
+		da = { leitung: true, fundstuecke: [kappe({ gefunden: '2020-01-01' })] };
+		await render(Seite, {} as never);
+		await expect
+			.element(page.getByRole('link', { name: /1 älteres Fundstück noch da/ }))
+			.toHaveAttribute('href', expect.stringContaining('/archiv?bereich=fundbuero'));
+		expect(page.getByRole('button', { name: /^Kappe/ }).elements()).toHaveLength(0);
+	});
+
+	it('Familien lesen, dass sie nachfragen können; Gemeldetes bleibt hängen', async () => {
+		da = {
+			leitung: false,
+			fundstuecke: [
+				kappe({ gefunden: '2020-01-01', gemeldet: true }),
+				kappe({ id: 'f2', was: 'Schal', gefunden: '2020-01-01' })
+			]
+		};
+		await render(Seite, {} as never);
+		await expect.element(page.getByText(/Frag die Leitung/)).toBeVisible();
+		await expect.element(page.getByRole('button', { name: /^Kappe/ })).toBeVisible();
+		expect(document.body.textContent).not.toContain('Schal');
+	});
+
+	it('„Weitergegeben“ trägt es aus, mit Rückgängig', async () => {
+		da = { leitung: true, fundstuecke: [kappe({ meldungen: [] })] };
+		await render(Seite, {} as never);
+		await oeffnen();
+		await page.getByRole('button', { name: 'Weitergegeben' }).click();
+		await expect.poll(() => gesendet).toEqual([['weg', { id: 'f1', weg: 'weitergegeben' }]]);
+		await expect.poll(() => meldungen.liste[0]?.rueckgaengig).toBeTruthy();
+		await meldungen.liste[0].rueckgaengig!();
+		expect(gesendet[1]).toEqual(['weg', { id: 'f1', weg: null }]);
+	});
+});

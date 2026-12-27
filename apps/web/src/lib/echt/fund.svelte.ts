@@ -1,8 +1,18 @@
-import { fundeHolen, type ServerFunde } from '../testraum/fund';
+import {
+	fundArchivHolen,
+	fundeHolen,
+	type ServerErledigt,
+	type ServerFunde
+} from '../testraum/fund';
 
 /* Fundstücke des echten Kontos (Entscheidung 0023), getrennt vom Demo-Speicher. */
-const stand = $state<{ da: ServerFunde | null; erreichbar: boolean }>({
+const stand = $state<{
+	da: ServerFunde | null;
+	erledigt: ServerErledigt[] | null;
+	erreichbar: boolean;
+}>({
 	da: null,
+	erledigt: null,
 	erreichbar: true
 });
 
@@ -21,9 +31,21 @@ export const serverFunde = (): ServerFunde | null => stand.da;
 /** Klappte das letzte Laden? Sonst kann die Liste veraltet sein. */
 export const fundErreichbar = (): boolean => stand.erreichbar;
 
+let archivAnfrage = 0;
+export async function fundArchivLaden(): Promise<boolean> {
+	const diese = ++archivAnfrage;
+	const neu = await fundArchivHolen();
+	if (neu && diese === archivAnfrage) stand.erledigt = neu.erledigt;
+	return neu !== null;
+}
+/** Ausgetragenes fürs Archiv. `null`: noch nie geladen. */
+export const serverFundArchiv = (): readonly ServerErledigt[] | null => stand.erledigt;
+
 /** Nur für Tests. */
 export function serverFundeSetzen(da: ServerFunde | null): void {
 	anfrage++;
+	archivAnfrage++;
+	stand.erledigt = null;
 	stand.da = da;
 	stand.erreichbar = true;
 }
