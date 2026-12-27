@@ -58,6 +58,23 @@ describe('Rezeptsammlung (E2b/E2c)', () => {
 		expect(namen().every((n) => vegan.includes(n!))).toBe(true);
 	});
 
+	it('Suche: Treffer im Namen stehen vor denen, die es nur als Zutat haben', async () => {
+		const vorlage = JSON.parse(JSON.stringify(demo.rezepte[0]));
+		const neu = (id: string, name: string, zutat: string) => ({
+			...vorlage,
+			id,
+			name,
+			zutaten: [{ ...vorlage.zutaten[0], name: zutat }]
+		});
+		demo.rezepte.push(neu('p1', 'Apfelprobe', 'Quittenmus'), neu('p2', 'Quittenkekse', 'Mehl'));
+		render(Seite);
+		await userEvent.fill(page.getByRole('searchbox'), 'Quitten');
+		await expect.poll(namen).toEqual(['Quittenkekse', 'Apfelprobe']);
+		await expect
+			.element(page.getByRole('heading', { name: 'Mit „Quitten“ in den Zutaten' }))
+			.toBeVisible();
+	});
+
 	it('Mahlzeit-Chip zeigt die Zahl und filtert', async () => {
 		render(Seite);
 		const abend = demo.rezepte.filter((x) => x.mahlzeiten.includes('Abend')).length;

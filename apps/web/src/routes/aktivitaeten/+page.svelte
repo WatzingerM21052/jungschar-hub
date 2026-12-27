@@ -4,7 +4,7 @@
 	import { minisBekannt } from '#lib/echt/minis.svelte.ts';
 	import { routeOffen } from '#lib/echt/offen.svelte.ts';
 	import { asset, resolve } from '$app/paths';
-	import { aktionsBild, szeneBild } from '#lib/bilder.ts';
+	import { aktionsBild, bildSrc, szeneBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { naechsteAktion } from '#lib/demo/aktionen.ts';
@@ -47,7 +47,13 @@
 	<section class="karte" data-ton="gruen">
 		<a class="haupt" href={resolve('/aktionen')}>
 			<!-- Paket 5 (Designplan 29.11.): große Bildkachel, das Bild der nächsten Aktion. -->
-			<img class="bild" src={asset(aktionsBild(aktion?.motiv))} alt="" width="600" height="400" />
+			<img
+				class="bild"
+				src={bildSrc(aktionsBild(aktion?.motiv), 'gross')}
+				alt=""
+				width="600"
+				height="400"
+			/>
 			<span class="zeile">
 				<span class="icon"><Icon name="aktionen" groesse={24} /></span>
 				<span class="text">

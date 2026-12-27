@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { mehrzahl } from '#lib/format.ts';
 	import { fundImArchiv } from '#lib/demo/archiv.svelte.ts';
-	import { fundBild, fundBilder, type FundBild } from '#lib/bilder.ts';
+	import { bildSrc, fundBild, fundVorlagen, type FundBild } from '#lib/bilder.ts';
+	import { istEigenesBild, type EigenesBild } from '#lib/eigenesBild.ts';
+	import BildAuswahl from '#lib/components/bild/BildAuswahl.svelte';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
@@ -100,15 +102,6 @@
 		minute: '2-digit'
 	});
 
-	/* Bilder zur Auswahl; „Anderes“ ist der Turnbeutel (ohne eigenes Bild). */
-	const BILD_NAME: Record<FundBild, string> = {
-		flasche: 'Flasche',
-		kappe: 'Kappe',
-		schuh: 'Schuh',
-		jacke: 'Jacke',
-		federpennal: 'Pennal'
-	};
-
 	// Detailansicht: immer der neueste Stand, auch wenn sich gerade jemand meldet.
 	let gewaehlt = $state<Fund | null>(null);
 	const detail = $derived(alle.find((x) => x.id === gewaehlt?.id) ?? gewaehlt);
@@ -143,7 +136,14 @@
 	let formOffen = $state(false);
 	let formId = $state<string | undefined>();
 	let neueId = '';
-	let form = $state({ was: '', beschreibung: '', wo: '', gefunden: heute, bild: '' });
+	const leer = () => ({
+		was: '',
+		beschreibung: '',
+		wo: '',
+		gefunden: heute,
+		bild: 'sonst' as FundBild | 'sonst' | EigenesBild
+	});
+	let form = $state(leer());
 	let formFehler = $state('');
 	const woVorschlaege = $derived([
 		...new Set([...stuecke.map((f) => f.wo), 'Pfarrheim', 'Gruppenstunde'])
@@ -151,7 +151,7 @@
 	function eintragen() {
 		formId = undefined;
 		neueId = crypto.randomUUID();
-		form = { was: '', beschreibung: '', wo: '', gefunden: heute, bild: '' };
+		form = leer();
 		formFehler = '';
 		formOffen = true;
 	}
@@ -163,7 +163,7 @@
 			beschreibung: f.beschreibung,
 			wo: f.wo,
 			gefunden: f.gefunden,
-			bild: f.bild ?? ''
+			bild: f.bild ?? 'sonst'
 		};
 		formFehler = '';
 		formOffen = true;
@@ -175,7 +175,7 @@
 	const formSpeichern = () =>
 		tun(
 			speichern(
-				{ ...form, bild: (form.bild || undefined) as FundBild | undefined },
+				{ ...form, bild: form.bild === 'sonst' ? undefined : form.bild },
 				{ id: formId, neueId }
 			),
 			formId ? 'Fundstück geändert.' : `${form.was.trim()} hängt jetzt im Fundbüro.`
@@ -317,7 +317,13 @@
 {#snippet inhalt(f: Fund)}
 	<div class="detail">
 		<div class="detail-bild">
-			<img src={asset(fundBild(f.bild))} alt="" width="200" height="200" />
+			<img
+				class={{ 'eigenes-foto': istEigenesBild(f.bild) }}
+				src={bildSrc(fundBild(f.bild), 'gross')}
+				alt=""
+				width="200"
+				height="200"
+			/>
 		</div>
 		<div class="detail-text">
 			{#if f.beschreibung}<p class="beschreibung">{f.beschreibung}</p>{/if}
@@ -396,18 +402,10 @@
 				{/snippet}
 			</Feld>
 		</div>
-		<fieldset class="bilder">
-			<legend>Bild</legend>
-			<div class="bild-raster">
-				{#each [...fundBilder, ''] as b (b)}
-					<label class="bild-wahl" class:gewaehlt={form.bild === b}>
-						<input type="radio" name="fund-bild" value={b} bind:group={form.bild} />
-						<img src={asset(fundBild(b || undefined))} alt="" width="48" height="48" />
-						<span>{b ? BILD_NAME[b as FundBild] : 'Anderes'}</span>
-					</label>
-				{/each}
-			</div>
-		</fieldset>
+		<div>
+			<span class="ueberschrift">Bild</span>
+			<BildAuswahl bind:wert={form.bild} vorlagen={fundVorlagen()} bezeichnung="Bild" quadrat />
+		</div>
 	</div>
 </Bestaetigung>
 
@@ -424,6 +422,17 @@
 </Bestaetigung>
 
 <style>
+	/*
+	 * Eigenes Foto statt freigestellter Zeichnung: wie ein Abzug mit weißem Rand,
+	 * in jeder Ansicht. Die mehrfache Klasse schlägt die Regeln der Ansichten.
+	 */
+	:global(img.eigenes-foto.eigenes-foto.eigenes-foto) {
+		box-sizing: border-box;
+		aspect-ratio: 1;
+		object-fit: cover;
+		border: 6px solid #fffdf7;
+		border-radius: 4px;
+	}
 	.blaettern {
 		margin-top: var(--abstand-4);
 	}
@@ -532,47 +541,10 @@
 		grid-template-columns: 1fr 1fr;
 		gap: var(--abstand-3);
 	}
-	.bilder {
-		border: none;
-		margin: 0;
-		padding: 0;
-	}
-	.bilder legend {
-		font-weight: 700;
+	.ueberschrift {
+		display: block;
 		margin-bottom: var(--abstand-2);
-	}
-	.bild-raster {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-		gap: var(--abstand-2);
-	}
-	.bild-wahl {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--abstand-1);
-		padding: var(--abstand-2);
-		border: 2px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		font-size: var(--text-mittel);
-		cursor: pointer;
-	}
-	.bild-wahl.gewaehlt {
-		border-color: var(--akzent);
-		background: var(--flaeche-zart);
 		font-weight: 700;
-	}
-	.bild-wahl input {
-		position: absolute;
-		inset: 0;
-		opacity: 0;
-		margin: 0;
-		cursor: pointer;
-	}
-	.bild-wahl:has(input:focus-visible) {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 2px;
 	}
 	/* Am Handy: Detailansicht und Formular einspaltig. */
 	@media (max-width: 639px) {

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { routeOffen } from '#lib/echt/offen.svelte.ts';
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { aktionVon } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
-	import { albumBild } from '#lib/bilder.ts';
+	import { albumBild, bildSrc } from '#lib/bilder.ts';
 	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
 	import { meineNeuigkeiten } from '#lib/demo/neuigkeitenJetzt.svelte.ts';
 	import { alben } from '#lib/galerie.svelte.ts';
@@ -82,7 +82,7 @@
 										<span class="foto">
 											{#if album}
 												<img
-													src={asset(albumBild(album))}
+													src={bildSrc(albumBild(album))}
 													alt=""
 													width="160"
 													height="160"

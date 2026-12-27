@@ -4,6 +4,7 @@
  * sehen, solange die passende Zustimmung der Familie besteht.
  */
 import type { AktionsMotiv } from '../aktionsMotive';
+import type { EigenesBild } from '../eigenesBild';
 import { tagSchluessel } from '../kalender';
 import type { AlbumStufe } from '../verwaltung/fotos';
 import { demoStichtag, zeitVor } from './termine';
@@ -57,7 +58,7 @@ export type Album = {
 	/** Zu welcher Aktion das Album gehört. */
 	aktion?: string;
 	/** Gewähltes Titelbild. */
-	bild?: AktionsMotiv;
+	bild?: AktionsMotiv | EigenesBild;
 	anzahl: number;
 	farbe: string; // für das Platzhalter-Cover
 	sichtbarkeit: Sichtbarkeit;
@@ -71,7 +72,7 @@ export type AlbumDaten = {
 	tag: string;
 	sichtbarkeit: Sichtbarkeit;
 	aktion?: string;
-	bild?: AktionsMotiv;
+	bild?: AktionsMotiv | EigenesBild;
 };
 
 const tagLang = new Intl.DateTimeFormat('de-AT', {

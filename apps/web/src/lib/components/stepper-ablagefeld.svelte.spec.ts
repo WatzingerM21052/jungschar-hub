@@ -80,6 +80,7 @@ describe('Ablagefeld', () => {
 		await userEvent.upload(page.getByLabelText(/auswählen/), pdf());
 		await expect.element(datei()).toHaveTextContent('parte.pdf');
 		await expect.element(page.getByText('parte.pdf', { exact: true }).first()).toBeVisible();
+		await expect.element(page.getByText('1 KB', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Entfernen: parte.pdf' }).click();
 		await expect.element(datei()).toHaveTextContent('leer');
 		expect(weg).toHaveBeenCalledWith('datei');

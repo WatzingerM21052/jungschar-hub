@@ -29,6 +29,7 @@
 	import { pwaStarten } from '#lib/pwa/zustand.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import type { LayoutProps } from './$types';
+	import { bildErsetzen } from '#lib/bilder.ts';
 	import { druckBeobachten } from '#lib/drucken.svelte.ts';
 	import { scrollStrichStarten } from '#lib/scrollStrich.ts';
 	import Feier from '#lib/components/Feier.svelte';
@@ -64,6 +65,12 @@
 
 	// Schwebender Scrollstrich statt Balken mit Rinne (Design-Audit).
 	$effect(() => scrollStrichStarten());
+
+	// Fehler beim Laden steigen nicht auf, darum schon beim Einfangen.
+	$effect(() => {
+		window.addEventListener('error', bildErsetzen, true);
+		return () => window.removeEventListener('error', bildErsetzen, true);
+	});
 
 	// Druckblätter entstehen erst beim Drucken.
 	$effect(() => druckBeobachten());

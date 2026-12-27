@@ -59,7 +59,6 @@
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche);
-		overflow: hidden;
 		transition:
 			border-color 0.2s ease,
 			box-shadow 0.25s ease;
@@ -99,10 +98,12 @@
 		outline-offset: -3px;
 		border-radius: var(--radius-mittel);
 	}
+	/* Runde Ecken am Bild statt `overflow` an der Karte: sonst bleibt das ⋯-Menü darin gefangen. */
 	.bild {
 		position: relative;
 		display: block;
 		overflow: hidden;
+		border-radius: calc(var(--radius-mittel) - 1px) calc(var(--radius-mittel) - 1px) 0 0;
 	}
 	/* Fester Aufbau: Name (höchstens zwei Zeilen), Zeit und Mahlzeit,
 	   unten bündig Marke links und „geplant“ rechts. */
@@ -194,6 +195,7 @@
 		}
 		.bild {
 			flex: 0 0 116px;
+			border-radius: calc(var(--radius-mittel) - 1px) 0 0 calc(var(--radius-mittel) - 1px);
 		}
 		.bild :global(img) {
 			width: 100%;

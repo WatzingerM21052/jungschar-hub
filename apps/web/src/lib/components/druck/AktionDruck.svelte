@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { schlussText, zeitraumText } from '#lib/aktionDatum.ts';
-	import { asset } from '$app/paths';
-	import { aktionsBild } from '#lib/bilder.ts';
+	import { aktionsBild, bildSrc } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { AktionDetail } from '#lib/demo/aktionen.ts';
 	import DruckBlatt from './DruckBlatt.svelte';
@@ -12,7 +11,7 @@
 		vorbei,
 		bunt
 	}: { aktion: AktionDetail; vorbei: boolean; bunt: boolean } = $props();
-	const bild = $derived(asset(aktionsBild(a.motiv)));
+	const bild = $derived(bildSrc(aktionsBild(a.motiv), 'gross'));
 </script>
 
 <svelte:head>

@@ -1,7 +1,9 @@
 import { asset } from '$app/paths';
 import { aktionsMotive, type AktionsMotiv } from './aktionsMotive';
 import type { BildArt } from './demo/rezepte';
+import { bildAdresse, istEigenesBild, type EigenesBild } from './eigenesBild';
 import { fundBilder, type FundBild } from './fundBilder';
+import { API } from './testraum/verbindung';
 
 /** Ein fertiges Bild zum Auswählen (`BildAuswahl.svelte`); `bild` ist die Adresse für `src`. */
 export type BildVorlage<T extends string = string> = { id: T; name: string; bild: string };
@@ -45,17 +47,47 @@ export type LeerBild = Extract<
 const kennt = <T extends string>(liste: readonly T[], id: string): id is T =>
 	(liste as readonly string[]).includes(id);
 
+/** Adresse für `src`, egal ob Vorlage oder eigenes Bild (Entscheidung 0028). */
+export const bildSrc = (bild: string, groesse: 'klein' | 'gross' = 'klein'): string =>
+	istEigenesBild(bild)
+		? `${API}/api${bildAdresse(bild, groesse)}`
+		: asset(bild as Parameters<typeof asset>[0]);
+
+/** Lädt ein eigenes Bild nicht (offline, gelöscht), steht dort eine Vorlage statt einer Lücke. */
+export function bildErsetzen(e: Event) {
+	const img = e.target;
+	if (!(img instanceof HTMLImageElement) || !img.src.includes('/api/bilder/')) return;
+	img.src = bildSrc(img.classList.contains('eigenes-foto') ? fundBild(undefined) : aktionsBild());
+	img.classList.remove('eigenes-foto');
+}
+
 /** Titelbild einer Aktion (3:2), ohne Motiv die Wanderung. */
-export function aktionsBild(motiv?: AktionsMotiv) {
+export function aktionsBild(motiv?: AktionsMotiv | EigenesBild) {
+	if (istEigenesBild(motiv)) return motiv;
 	const { datei } = aktionsMotive.find((m) => m.id === motiv) ?? aktionsMotive[0];
 	return `bilder/${datei}.svg` as const;
 }
 
 export const aktionsVorlagen = (): BildVorlage<AktionsMotiv>[] =>
-	aktionsMotive.map((m) => ({ id: m.id, name: m.name, bild: asset(aktionsBild(m.id)) }));
+	aktionsMotive.map((m) => ({ id: m.id, name: m.name, bild: bildSrc(aktionsBild(m.id)) }));
+
+/** Bilder fürs Fundbüro. „Anderes“ ist der Turnbeutel und wird nicht gespeichert. */
+const FUND_NAME: Record<FundBild, string> = {
+	flasche: 'Flasche',
+	kappe: 'Kappe',
+	schuh: 'Schuh',
+	jacke: 'Jacke',
+	federpennal: 'Pennal'
+};
+export const fundVorlagen = (): BildVorlage<FundBild | 'sonst'>[] =>
+	[...fundBilder, 'sonst' as const].map((id) => ({
+		id,
+		name: id === 'sonst' ? 'Anderes' : FUND_NAME[id],
+		bild: bildSrc(fundBild(id))
+	}));
 
 /** Cover eines Albums: das gewählte Bild, sonst das zur Kennung (Testversion), sonst der Badetag. */
-export function albumBild({ id, bild }: { id: string; bild?: AktionsMotiv }) {
+export function albumBild({ id, bild }: { id: string; bild?: AktionsMotiv | EigenesBild }) {
 	if (bild) return aktionsBild(bild);
 	return `bilder/alben/${kennt(alben, id) ? id : 'album'}.svg` as const;
 }
@@ -77,6 +109,7 @@ export function abzeichenBild(id: string) {
 
 /** Illustration eines Fundstücks, sonst die Fundkiste. */
 export function fundBild(bild: string | undefined) {
+	if (istEigenesBild(bild)) return bild;
 	return `bilder/fundstuecke/${bild && kennt(fundBilder, bild) ? bild : 'sonst'}.svg` as const;
 }
 

@@ -3,6 +3,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import RezeptBild from './RezeptBild.svelte';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { rezepteSuchen } from '#lib/rezepte/suche.ts';
 
 	/*
 	 * Rezepte für eine Sammlung wählen (E2c): Haken je Rezept, Suche, höchstens
@@ -38,8 +39,8 @@
 			.toSorted((a, b) => a.name.localeCompare(b.name, 'de'))
 	);
 	const treffer = $derived.by(() => {
-		const s = suche.trim().toLowerCase();
-		return s ? kandidaten.filter((r) => r.name.toLowerCase().includes(s)) : kandidaten;
+		const gefunden = rezepteSuchen(kandidaten, suche);
+		return gefunden.treffer.slice(0, gefunden.imNamen);
 	});
 	function umschalten(id: string, an: boolean) {
 		auswahl = an ? [...auswahl, id] : auswahl.filter((x) => x !== id);

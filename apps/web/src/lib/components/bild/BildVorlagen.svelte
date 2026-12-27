@@ -9,8 +9,14 @@
 	let {
 		wert = $bindable(),
 		vorlagen,
-		bezeichnung
-	}: { wert: T; vorlagen: readonly BildVorlage<T>[]; bezeichnung: string } = $props();
+		bezeichnung,
+		quadrat = false
+	}: {
+		wert: T;
+		vorlagen: readonly BildVorlage<T>[];
+		bezeichnung: string;
+		quadrat?: boolean;
+	} = $props();
 	const uid = $props.id();
 </script>
 
@@ -20,7 +26,14 @@
 			<label class="bild">
 				<input type="radio" name="bild-{uid}" value={v.id} bind:group={wert} />
 				<span class="rahmen">
-					<img src={v.bild} alt="" width="600" height="400" loading="lazy" />
+					<img
+						class:quadrat
+						src={v.bild}
+						alt=""
+						width="600"
+						height={quadrat ? 600 : 400}
+						loading="lazy"
+					/>
 					<span class="haken" aria-hidden="true"><Icon name="check" groesse={14} /></span>
 				</span>
 				<span class="name">{v.name}</span>
@@ -76,6 +89,9 @@
 		height: auto;
 		aspect-ratio: 3 / 2;
 		object-fit: cover;
+	}
+	img.quadrat {
+		aspect-ratio: 1;
 	}
 	.haken {
 		position: absolute;

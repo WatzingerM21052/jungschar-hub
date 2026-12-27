@@ -12,8 +12,11 @@ import type { RezeptEntwurf } from '../demo/rezepteAktionen.svelte';
 import { REZEPT_MAX } from '../demo/rezepteAktionen.svelte';
 import {
 	MAHLZEIT_ARTEN,
+	ergibtText,
+	personenSchaetzen,
 	type Abteilung,
 	type Einheit,
+	type Ergibt,
 	type MahlzeitArt,
 	type Zutat
 } from '../demo/rezepte';
@@ -34,10 +37,21 @@ const BRUECHE: Record<string, number> = {
 	'¾': 0.75,
 	'⅓': 1 / 3,
 	'⅔': 2 / 3,
-	'⅛': 0.125
+	'⅛': 0.125,
+	'⅜': 0.375
 };
-const ZAHL = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?(?:\s*[¼½¾⅓⅔⅛])?|[¼½¾⅓⅔⅛])`;
+const ZAHL = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?(?:\s*[¼½¾⅓⅔⅛⅜])?|[¼½¾⅓⅔⅛⅜])`;
 const MENGE = new RegExp(String.raw`^(${ZAHL})(?:\s*(?:-|–|bis)\s*(${ZAHL}))?`);
+
+/** Hochgestellte Brüche aus PDFs („¹⁄₈“, „⅟₁₀“) als „1/8“ lesen. */
+const HOCH = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const TIEF = '₀₁₂₃₄₅₆₇₈₉';
+const bruecheGlaetten = (t: string) =>
+	t
+		.replace(/⅟/g, '1/')
+		.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+(?=[⁄/])/g, (z) => [...z].map((c) => HOCH.indexOf(c)).join(''))
+		.replace(/⁄/g, '/')
+		.replace(/(\/)([₀₁₂₃₄₅₆₇₈₉]+)/g, (_, b, z) => b + [...z].map((c) => TIEF.indexOf(c)).join(''));
 
 /** „1,5“ → 1.5, „1/2“ → 0.5, „1 1/2“ → 1.5, „2½“ → 2.5. */
 export function zahlLesen(t: string): number {
@@ -46,7 +60,7 @@ export function zahlLesen(t: string): number {
 	if (gemischt) return Number(gemischt[1]) + Number(gemischt[2]) / Number(gemischt[3]);
 	const bruch = /^(\d+)\/(\d+)$/.exec(s);
 	if (bruch) return Number(bruch[2]) ? Number(bruch[1]) / Number(bruch[2]) : 0;
-	const mitZeichen = /^(\d+(?:\.\d+)?)?\s*([¼½¾⅓⅔⅛])$/.exec(s);
+	const mitZeichen = /^(\d+(?:\.\d+)?)?\s*([¼½¾⅓⅔⅛⅜])$/.exec(s);
 	if (mitZeichen) return Number(mitZeichen[1] ?? 0) + BRUECHE[mitZeichen[2]];
 	const n = Number(s);
 	return Number.isFinite(n) ? n : 0;
@@ -77,6 +91,13 @@ const EINHEITEN_TEXT: Record<string, EinheitRegel> = {
 	tl: { faktor: 5, einheit: 'loeffel' },
 	teel: { faktor: 5, einheit: 'loeffel' },
 	teelöffel: { faktor: 5, einheit: 'loeffel' },
+	kl: { faktor: 5, einheit: 'loeffel' },
+	kaffeel: { faktor: 5, einheit: 'loeffel' },
+	kaffeelöffel: { faktor: 5, einheit: 'loeffel' },
+	löffel: { faktor: 15, einheit: 'loeffel' },
+	seidel: { faktor: 300, einheit: 'ml' },
+	seiterl: { faktor: 300, einheit: 'ml' },
+	stamperl: { faktor: 20, einheit: 'ml' },
 	tasse: { faktor: 200, einheit: 'loeffel' },
 	tassen: { faktor: 200, einheit: 'loeffel' },
 	stk: { faktor: 1, einheit: 'Stk' },
@@ -96,6 +117,9 @@ const EINHEITEN_TEXT: Record<string, EinheitRegel> = {
 	pck: { stueckWort: 'Packung' },
 	pkt: { stueckWort: 'Packung' },
 	päckchen: { stueckWort: 'Päckchen' },
+	packerl: { stueckWort: 'Packung' },
+	pckg: { stueckWort: 'Packung' },
+	handvoll: { stueckWort: 'Handvoll' },
 	dose: { stueckWort: 'Dose' },
 	dosen: { stueckWort: 'Dose' },
 	becher: { stueckWort: 'Becher' },
@@ -118,6 +142,16 @@ const EINHEITEN_TEXT: Record<string, EinheitRegel> = {
 const FLUESSIG =
 	/öl\b|essig|milch|wasser|so(ß|ss)e|sauce|sirup|saft|obers|sahne|wein|brühe|suppe|rum\b/i;
 
+/** Eine Tasse (200 ml) wiegt je nach Zutat verschieden viel, in g. */
+const TASSE: [RegExp, number][] = [
+	[/staubzucker|puderzucker/i, 110],
+	[/zucker/i, 180],
+	[/mehl/i, 120],
+	[/flocken|kakao/i, 90],
+	[/nuss|nüsse|mandel|brösel/i, 100],
+	[/grieß|reis\b/i, 160]
+];
+
 /** Zutaten, die meist ohne Menge dastehen („Salz und Pfeffer“). */
 const NACH_BEDARF =
 	/nach (bedarf|geschmack)|zum (würzen|bestreuen|garnieren|braten|ausbacken)|n\. ?b\.?$/i;
@@ -135,11 +169,11 @@ const ABTEILUNG_REGELN: [RegExp, Abteilung][] = [
 		'Gewürze & Öl'
 	],
 	[
-		/fleisch|faschiert|hackfleisch|speck|schinken|wurst|würstel|huhn|hühner|hähnchen|pute|rind|schwein|kalb|lamm|salami|leberkäse|schnitzel/i,
+		/fleisch|faschiert|hackfleisch|speck|schinken|wurst|würstel|huhn|hühner|hähnchen|pute|rind(?!en?\b)|schwein|kalb|(?<!f)lamm|salami|leberkäse|schnitzel/i,
 		'Fleisch & Wurst'
 	],
 	[
-		/milch|butter|käse|sahne|obers|rahm|joghurt|jogurt|topfen|quark|\beier?\b|margarine|parmesan|mozzarella|feta|tofu|schmand|hefe|germ\b/i,
+		/milch|butter|käse|sahne|obers|rahm|joghurt|jogurt|topfen|quark|\bei(?:er(?!schwamm)[a-zäöüß]*|dotter)?\b|margarine|parmesan|mozzarella|feta|tofu|schmand|hefe|germ\b/i,
 		'Kühlregal'
 	],
 	[/brot|semmel|toast|gebäck|brötchen|baguette|weckerl|tortilla|wrap/i, 'Brot & Gebäck'],
@@ -168,7 +202,7 @@ const ALLERGEN_REGELN: [RegExp, AllergenId][] = [
 		'A'
 	],
 	[/krebs|garnele|shrimp|scampi/i, 'B'],
-	[/\beier?\b|eigelb|eiweiß|eiklar|dotter|mayonnaise/i, 'C'],
+	[/\bei(?:er(?!schwamm)[a-zäöüß]*|dotter)?\b|eigelb|eiweiß|eiklar|dotter|mayonnaise/i, 'C'],
 	[/fisch|thunfisch|lachs|sardelle|forelle|kabeljau/i, 'D'],
 	[/erdn[uü]ss/i, 'E'],
 	[/soja|tofu/i, 'F'],
@@ -176,19 +210,19 @@ const ALLERGEN_REGELN: [RegExp, AllergenId][] = [
 		/milch|butter|käse|sahne|obers|rahm|joghurt|jogurt|topfen|quark|parmesan|mozzarella|feta|schmand/i,
 		'G'
 	],
-	[/haseln[uü]ss|waln[uü]ss|mandel|cashew|pistazie|pekan|macadamia|paran[uü]ss/i, 'H'],
+	[/\bn[uü]ss|haseln[uü]ss|waln[uü]ss|mandel|cashew|pistazie|pekan|macadamia|paran[uü]ss/i, 'H'],
 	[/sellerie/i, 'L'],
 	[/senf/i, 'M'],
 	[/sesam/i, 'N'],
-	[/wein|sulfit/i, 'O'],
+	[/(?<!sch)wein|sulfit/i, 'O'],
 	[/lupine/i, 'P'],
 	[/muschel|tintenfisch|calamari|schnecke/i, 'R']
 ];
 
 const FLEISCH =
-	/fleisch|faschiert|hackfleisch|speck|schinken|wurst|würstel|huhn|hühner|hähnchen|pute|rind|schwein|kalb|lamm|salami|leberkäse|schnitzel|gelatine|fisch|thunfisch|lachs|sardelle|garnele|shrimp/i;
+	/fleisch(?!tomate)|faschiert|hackfleisch|speck|schinken|wurst|würstel|huhn|hühner|hähnchen|pute|rind(?!en?\b)|schwein|kalb|(?<!f)lamm|salami|leberkäse|schnitzel|gelatine|fisch|thunfisch|lachs|sardelle|garnele|shrimp/i;
 const TIERISCH =
-	/milch|butter|käse|sahne|obers|rahm|joghurt|jogurt|topfen|quark|parmesan|mozzarella|feta|schmand|\beier?\b|eigelb|eiweiß|honig/i;
+	/milch|butter|käse|sahne|obers|rahm|joghurt|jogurt|topfen|quark|parmesan|mozzarella|feta|schmand|\bei(?:er(?!schwamm)[a-zäöüß]*|dotter)?\b|eigelb|eiweiß|eiklar|dotter|honig/i;
 
 /** Vorschläge aus den Zutatennamen: Allergene, vegetarisch, vegan. */
 export function ernaehrungAus(namen: string[]): {
@@ -219,7 +253,16 @@ export function zutatAusZeile(
 	zeile: string,
 	portionen: number
 ): { zutat: Zutat; mitMenge: boolean } | null {
-	let rest = putzen(zeile);
+	let rest = bruecheGlaetten(putzen(zeile)).replace(
+		/^(?:ca\.?|etwa|zirka|rund)\s+(?=[\d¼½¾⅓⅔⅛⅜])/i,
+		''
+	);
+	// „Mehl 300 g“: Menge steht hinten.
+	const hinten =
+		/^([^\d,;]+?)[\s:]+(\d+(?:[.,]\d+)?\s*(?:g|gr|dag|dkg|kg|ml|cl|dl|l|stk|el|tl))\.?$/i.exec(
+			rest
+		);
+	if (hinten) rest = `${hinten[2]} ${hinten[1]}`;
 	if (!rest) return null;
 	let menge = 0;
 	let mitMenge = false;
@@ -257,7 +300,11 @@ export function zutatAusZeile(
 	}
 	name = name.trim();
 	if (!name) return null;
-	if (loeffel) einheit = FLUESSIG.test(name) ? 'ml' : 'g';
+	if (loeffel) {
+		einheit = FLUESSIG.test(name) ? 'ml' : 'g';
+		if (faktor === 200 && einheit === 'g')
+			faktor = TASSE.find(([re]) => re.test(name))?.[1] ?? faktor;
+	}
 	if (wort) name = `${wort} ${name}`;
 	const je = bedarf ? 0 : (menge * faktor) / Math.max(1, portionen);
 	return {
@@ -278,8 +325,46 @@ const UEBERSCHRIFT_ZUTATEN =
 const UEBERSCHRIFT_SCHRITTE =
 	/^(?:zubereitung|anleitung|so geht'?s|so wird'?s gemacht|arbeitsschritte|zubereitungsschritte|und so geht'?s)\b/i;
 const UNTER_UEBERSCHRIFT = /^(?:für (?:den|die|das)\s+\S+.*:|.*:)$/i;
+/** Zwischenüberschriften ohne Doppelpunkt: nur diese, sonst fehlte eine Zutat. */
+const UNTER_WORT =
+	/^(?:(?:mürb|germ|hefe|biskuit|rühr)?teig|fülle|füllung|glasur|belag|guss|creme|streusel|zum bestreichen)$/i;
 const PORTIONEN =
-	/(?:für|ergibt|reicht für)\s+(?:ca\.\s*)?(\d+)\s*(?:-\s*\d+\s*)?(personen|portionen|kinder|leute|stück)/i;
+	/(?:für|ergibt|reicht für)\s+(?:ca\.\s*)?(\d+)\s*(?:-\s*\d+\s*)?(personen|portionen|kinder|leute)/i;
+/** Stückzahl, Laibe, Liter: nie als Personen lesen (40 Kekse sind nicht 40 Personen). */
+const ERGIBT =
+	/(?:für|ergibt|ergeben|reicht für|menge:?)\s+(?:ca\.\s*|etwa\s+|zirka\s+)?(\d+(?:[.,]\d+)?)\s*(?:(?:-|–|bis)\s*\d+\s*)?(stück|stk|kekse|muffins|laibe?|kuchen|torten?|bleche?|strudel|zöpfe|zopf|gläser|glas|flaschen?|liter)(?![a-zäöüß])/i;
+function ergibtAus(text: string): Ergibt | undefined {
+	const m = ERGIBT.exec(text);
+	if (!m) return undefined;
+	const wort = /^(?:stk|kekse|muffins)$/i.test(m[2]) ? 'Stück' : m[2];
+	return {
+		menge: Number(m[1].replace(',', '.')),
+		einheit: wort[0].toUpperCase() + wort.slice(1).toLowerCase()
+	};
+}
+/**
+ * „40 Stück“ ohne Personenzahl: aus dem Gewicht der Zutaten schätzen, für wie
+ * viele das reicht, und die Mengen darauf umrechnen. Sonst bleibt die Annahme.
+ */
+function personenFinden(
+	r: { zutaten: Zutat[]; portionen: number; mahlzeiten: MahlzeitArt[]; ergibt?: Ergibt },
+	hinweise: string[]
+): void {
+	const ganz = r.zutaten.map((z) => ({ ...z, menge: z.menge * r.portionen }));
+	const geschaetzt = r.ergibt ? personenSchaetzen(ganz, r.mahlzeiten) : null;
+	if (geschaetzt) {
+		r.portionen = geschaetzt;
+		r.zutaten = ganz.map((z) => ({
+			...z,
+			menge: Math.round((z.menge / geschaetzt) * 1000) / 1000
+		}));
+	}
+	hinweise.unshift(
+		r.ergibt
+			? `Nur „${ergibtText(r.ergibt)}“ gefunden: ${geschaetzt ? 'aus den Zutaten geschätzt' : 'angenommen'}, dass es für ${r.portionen} Personen reicht. Bitte prüfen.`
+			: `Keine Personenzahl gefunden: Mengen sind für ${STANDARD_PORTIONEN} Personen gerechnet.`
+	);
+}
 const DAUER =
 	/(?:zubereitungszeit|gesamtzeit|dauer|arbeitszeit|zeit)\s*:?\s*(?:ca\.\s*)?(?:(\d+)\s*(?:std\.?|stunden?|h)\b)?\s*(?:(\d+)\s*(?:min\.?|minuten))?/i;
 const NEUER_SCHRITT = /^\s*(?:\d+[.)]|schritt\s+\d+:?)\s+/i;
@@ -296,7 +381,11 @@ function mahlzeitenAus(text: string): MahlzeitArt[] {
 	const t = text.toLowerCase();
 	const r: MahlzeitArt[] = [];
 	if (/frühstück|müsli|porridge/.test(t)) r.push('Frühstück');
-	if (/nachspeise|dessert|kuchen|nachtisch|süßspeise/.test(t)) r.push('Nachspeise');
+	if (/nachspeise|dessert|kuchen|torte|nachtisch|süßspeise/.test(t)) r.push('Nachspeise');
+	if (/keks|kipferl|krapferl|busserl|lebkuchen|cookies|plätzchen|weihnachtsb[aä]ck/.test(t))
+		r.push('Kekse');
+	if (/beilage/.test(t)) r.push('Beilage');
+	if (/getränk|saft|sirup|limonade|bowle|eistee|punsch/.test(t)) r.push('Getränk');
 	if (/jause|snack|brotzeit/.test(t)) r.push('Jause');
 	return MAHLZEIT_ARTEN.filter((m) => r.includes(m));
 }
@@ -319,10 +408,7 @@ export function rezeptAusText(text: string, quelle?: string): Erkannt | null {
 	const ganz = zeilen.join('\n');
 	const p = PORTIONEN.exec(ganz);
 	const portionen = p ? Math.max(1, Math.min(500, Number(p[1]))) : STANDARD_PORTIONEN;
-	if (!p)
-		hinweise.push(
-			`Keine Personenzahl gefunden: Mengen sind für ${STANDARD_PORTIONEN} Personen gerechnet.`
-		);
+	const ergibt = ergibtAus(ganz);
 
 	let titel = '';
 	const zutaten: Zutat[] = [];
@@ -341,13 +427,19 @@ export function rezeptAusText(text: string, quelle?: string): Erkannt | null {
 			schrittOffen = false;
 			continue;
 		}
-		if (abschnitt !== 'schritte' && (PORTIONEN.test(z) || dauerAus(z)) && z.length < 60) continue;
+		if (
+			abschnitt !== 'schritte' &&
+			(PORTIONEN.test(z) || ERGIBT.test(z) || dauerAus(z)) &&
+			z.length < 60
+		)
+			continue;
 		if (abschnitt === 'zutaten') {
 			// Zwischenüberschriften wie „Für den Teig:“ überspringen.
-			if (UNTER_UEBERSCHRIFT.test(z) && !MENGE.test(z)) continue;
+			if ((UNTER_UEBERSCHRIFT.test(z) || UNTER_WORT.test(z)) && !MENGE.test(bruecheGlaetten(z)))
+				continue;
 			// Ein langer Satz ohne Menge beendet die Zutaten (Zubereitung ohne Überschrift).
 			const satz = z.length > 60 || (/[.!]$/.test(z) && z.includes(' '));
-			if (!MENGE.test(z) && satz) {
+			if (!MENGE.test(bruecheGlaetten(z)) && satz) {
 				abschnitt = 'schritte';
 			} else {
 				const r = zutatAusZeile(z, portionen);
@@ -356,7 +448,7 @@ export function rezeptAusText(text: string, quelle?: string): Erkannt | null {
 			}
 		}
 		if (abschnitt === 'kopf') {
-			const r = MENGE.test(z) ? zutatAusZeile(z, portionen) : null;
+			const r = MENGE.test(bruecheGlaetten(z)) ? zutatAusZeile(z, portionen) : null;
 			if (r?.mitMenge && z.length <= 60) {
 				abschnitt = 'zutaten';
 				zutaten.push(r.zutat);
@@ -388,17 +480,20 @@ export function rezeptAusText(text: string, quelle?: string): Erkannt | null {
 			'Zutaten ohne Menge stehen „nach Bedarf“ und kommen nicht auf die Einkaufsliste.'
 		);
 	const ern = ernaehrungAus(zutaten.map((z) => z.name));
-	return {
+	const r: Erkannt = {
 		name: titel.slice(0, REZEPT_MAX.text),
 		...ern,
 		zutaten: zutaten.slice(0, REZEPT_MAX.zutaten),
 		mahlzeiten: mahlzeitenAus(`${titel} ${ganz.slice(0, 300)}`),
 		portionen,
+		...(ergibt ? { ergibt } : {}),
 		zubereitung: schritte.map((s) => s.slice(0, REZEPT_MAX.schritt)).slice(0, REZEPT_MAX.schritte),
 		dauer: dauerAus(ganz),
 		...(quelle ? { quelle } : {}),
 		hinweise
 	};
+	if (!p) personenFinden(r, hinweise);
+	return r;
 }
 
 // ---------- schema.org (JSON-LD) ----------
@@ -460,12 +555,13 @@ export function rezeptAusSchema(r: Record<string, Json>, quelle?: string): Erkan
 	const yieldText = Array.isArray(r.recipeYield)
 		? r.recipeYield.map(text).join(' ')
 		: text(r.recipeYield);
-	const y = /(\d+)/.exec(yieldText);
-	const portionen = y ? Math.max(1, Math.min(500, Number(y[1]))) : STANDARD_PORTIONEN;
-	if (!y)
-		hinweise.push(
-			`Keine Personenzahl gefunden: Mengen sind für ${STANDARD_PORTIONEN} Personen gerechnet.`
-		);
+	const ergibt = ergibtAus(`ergibt ${yieldText}`);
+	const y = /(\d+)(?:\s*(?:-|–|bis)\s*\d+)?\s*(?:person|portion|serving|kinder|leute)/i.exec(
+		yieldText
+	);
+	const nurZahl = ergibt ? null : /(\d+)/.exec(yieldText);
+	const zahl = y ?? nurZahl;
+	const portionen = zahl ? Math.max(1, Math.min(500, Number(zahl[1]))) : STANDARD_PORTIONEN;
 	const zeilen = (Array.isArray(r.recipeIngredient) ? r.recipeIngredient : []).map((z) =>
 		ohneHtml(text(z))
 	);
@@ -479,12 +575,13 @@ export function rezeptAusSchema(r: Record<string, Json>, quelle?: string): Erkan
 		);
 	const name = ohneHtml(text(r.name)) || 'Neues Rezept';
 	const url = text(r.url) || quelle;
-	return {
+	const erkannt: Erkannt = {
 		name: name.slice(0, REZEPT_MAX.text),
 		...ernaehrungAus(zutaten.map((z) => z.name)),
 		zutaten,
 		mahlzeiten: mahlzeitenAus(`${name} ${text(r.recipeCategory)}`),
 		portionen,
+		...(ergibt ? { ergibt } : {}),
 		zubereitung: schritteAus(r.recipeInstructions)
 			.map((s) => s.slice(0, REZEPT_MAX.schritt))
 			.slice(0, REZEPT_MAX.schritte),
@@ -492,6 +589,8 @@ export function rezeptAusSchema(r: Record<string, Json>, quelle?: string): Erkan
 		...(url ? { quelle: url.slice(0, REZEPT_MAX.quelle) } : {}),
 		hinweise
 	};
+	if (!zahl) personenFinden(erkannt, hinweise);
+	return erkannt;
 }
 
 /**
@@ -568,6 +667,7 @@ export function rezepteAusDatei(inhalt: string): DateiErgebnis {
 			})),
 			mahlzeiten: (Array.isArray(x.mahlzeiten) ? x.mahlzeiten : []) as MahlzeitArt[],
 			portionen: Number(x.portionen) || 1,
+			ergibt: istObjekt(x.ergibt) ? (x.ergibt as Erkannt['ergibt']) : undefined,
 			zubereitung: (Array.isArray(x.zubereitung) ? x.zubereitung : []).map(text),
 			dauer: Number(x.dauer) || undefined,
 			quelle: text(x.quelle) || undefined,
@@ -597,6 +697,7 @@ export function rezepteAlsDatei(rezepte: readonly RezeptEntwurf[]): string {
 				vegan: r.vegan,
 				allergene: r.allergene,
 				portionen: r.portionen,
+				...(r.ergibt ? { ergibt: r.ergibt } : {}),
 				zutaten: r.zutaten,
 				zubereitung: r.zubereitung,
 				...(r.dauer ? { dauer: r.dauer } : {}),

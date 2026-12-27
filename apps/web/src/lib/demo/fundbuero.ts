@@ -3,6 +3,7 @@
  * keine Namensschilder). Sie bleiben, bis die Leitung sie als abgeholt austrägt.
  */
 import type { FundBild } from '../bilder';
+import type { EigenesBild } from '../eigenesBild';
 
 export type Fundstueck = {
 	id: string;
@@ -12,7 +13,7 @@ export type Fundstueck = {
 	gefunden: string; // ISO-Datum
 	farbe?: string; // nur in alten Testdaten, kein Bild nutzt sie mehr
 	/** Illustration aus der Bildwelt (`lib/bilder.ts`), ohne Angabe die Fundkiste. */
-	bild?: FundBild;
+	bild?: FundBild | EigenesBild;
 };
 
 export const fundstuecke: Fundstueck[] = [

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { zeitraumText } from '#lib/aktionDatum.ts';
 	import { aktionsMotive, type AktionsMotiv } from '#lib/aktionsMotive.ts';
+	import { istEigenesBild, type EigenesBild } from '#lib/eigenesBild.ts';
 	import { aktionsVorlagen, albumBild } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import BildAuswahl from '#lib/components/bild/BildAuswahl.svelte';
@@ -44,7 +45,7 @@
 		tag: heute,
 		aktion: '',
 		sichtbarkeit: 'jungschar' as Sichtbarkeit,
-		bild: 'wandern' as AktionsMotiv
+		bild: 'wandern' as AktionsMotiv | EigenesBild
 	});
 	let form = $state(leer());
 	let neueId = '';
@@ -81,7 +82,9 @@
 					tag: d.tag,
 					aktion: aktionen.some((a) => a.id === d.aktion) ? d.aktion! : '',
 					sichtbarkeit: stufe ?? d.sichtbarkeit,
-					bild: aktionsMotive.find((m) => cover === `bilder/${m.datei}.svg`)?.id ?? 'baden'
+					bild: istEigenesBild(cover)
+						? cover
+						: (aktionsMotive.find((m) => cover === `bilder/${m.datei}.svg`)?.id ?? 'baden')
 				};
 			}
 		}

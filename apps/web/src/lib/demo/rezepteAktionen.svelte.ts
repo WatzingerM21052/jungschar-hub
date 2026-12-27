@@ -18,6 +18,7 @@ import {
 	BILD_ARTEN,
 	EINHEITEN,
 	MAHLZEIT_ARTEN,
+	PERSONEN,
 	SCHWIERIGKEITEN,
 	type Abteilung,
 	type Rezept,
@@ -37,6 +38,7 @@ export const REZEPT_MAX = {
 	quelle: 300,
 	beschreibung: 200,
 	tipp: 400,
+	ergibt: 40,
 	sammlungen: 100,
 	sammlungName: 60
 } as const;
@@ -44,7 +46,15 @@ export const REZEPT_MAX = {
 /** Feste Unterseiten neben `/leitung/rezepte/[id]`: nie als Rezept-ID vergeben. */
 const RESERVIERT = ['sammlungen'];
 /** Felder, die beim Bearbeiten wieder leer werden können. */
-const FREIWILLIG = ['dauer', 'quelle', 'beschreibung', 'tipp', 'schwierigkeit', 'bild'] as const;
+const FREIWILLIG = [
+	'ergibt',
+	'dauer',
+	'quelle',
+	'beschreibung',
+	'tipp',
+	'schwierigkeit',
+	'bild'
+] as const;
 
 const kopie = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const kurz = (t: unknown, max: number) =>
@@ -104,6 +114,12 @@ export function rezeptSaeubern(e: Partial<RezeptEntwurf>): Omit<Rezept, 'id' | '
 	const beschreibung = kurz(e.beschreibung, REZEPT_MAX.beschreibung);
 	const tipp = kurz(e.tipp, REZEPT_MAX.tipp);
 	const dauer = Math.round(Number(e.dauer) || 0);
+	const ergibtMenge = Math.round((Number(e.ergibt?.menge) || 0) * 10) / 10;
+	const ergibtEinheit = kurz(e.ergibt?.einheit, REZEPT_MAX.ergibt);
+	const ergibt =
+		ergibtMenge > 0 && ergibtMenge <= 999 && ergibtEinheit && ergibtEinheit !== PERSONEN
+			? { menge: ergibtMenge, einheit: ergibtEinheit }
+			: undefined;
 	return {
 		name,
 		vegan,
@@ -116,6 +132,7 @@ export function rezeptSaeubern(e: Partial<RezeptEntwurf>): Omit<Rezept, 'id' | '
 			(m, i, l) => MAHLZEIT_ARTEN.includes(m) && l.indexOf(m) === i
 		),
 		portionen: Math.max(1, Math.min(500, Math.round(Number(e.portionen) || 1))),
+		...(ergibt ? { ergibt } : {}),
 		zubereitung: (Array.isArray(e.zubereitung) ? e.zubereitung : [])
 			.map((t) => kurz(t, REZEPT_MAX.schritt))
 			.filter(Boolean)

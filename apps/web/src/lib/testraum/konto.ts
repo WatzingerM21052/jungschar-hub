@@ -115,6 +115,8 @@ type Absage =
 	| 'passkey-abgebrochen'
 	| 'passkey-da'
 	| 'passkey-geraet'
+	/** Für eigene Bilder ist kein Platz mehr (Entscheidung 0028). */
+	| 'speicher-voll'
 	| 'netz'
 	| 'geraet';
 const VOM_SERVER: readonly string[] = [
@@ -144,7 +146,8 @@ const VOM_SERVER: readonly string[] = [
 	'konto-ungeschuetzt',
 	'letzter-ursprung',
 	'passkey-noetig',
-	'passkey-falsch'
+	'passkey-falsch',
+	'speicher-voll'
 ] satisfies Absage[];
 export type Ergebnis =
 	| { art: 'ok'; email: string }
@@ -241,15 +244,28 @@ export async function nachweiseHolen(): Promise<Nachweise | null> {
 }
 
 export type Antwort<T> = { art: 'ok'; daten: T } | Nein;
-export async function ruf<T>(pfad: string, daten: unknown, bereich?: string): Promise<Antwort<T>> {
+async function antwortAus<T>(anfrage: Promise<Response>): Promise<Antwort<T>> {
 	try {
-		const r = await post(pfad, daten, bereich);
+		const r = await anfrage;
 		const d = (await r.json().catch(() => ({}))) as T & { fehler?: string; sekunden?: number };
 		return r.ok ? { art: 'ok', daten: d } : absage(r.status, d);
 	} catch {
 		return { art: 'netz' };
 	}
 }
+export const ruf = <T>(pfad: string, daten: unknown, bereich?: string): Promise<Antwort<T>> =>
+	antwortAus(post(pfad, daten, bereich));
+/** Schickt Dateien. Am Handy mit schwachem Netz dauert das länger. */
+export const formularSenden = (pfad: string, form: FormData) =>
+	antwortAus<unknown>(
+		fetch(`${API}/api${pfad}`, {
+			method: 'POST',
+			body: form,
+			credentials: 'same-origin',
+			cache: 'no-store',
+			signal: AbortSignal.timeout(60_000)
+		})
+	);
 /** Passwort (und Code) oder die Unterschrift eines Passkeys (Entscheidung 0012). */
 export type Beweis = { passwort: string; code?: string } | { antwort: unknown };
 /** Heikle Änderungen brauchen eine frische Bestätigung, auch wenn man eingeloggt ist. */
@@ -389,6 +405,7 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		return `Zu viele Versuche. In ${dauer} kannst du es wieder versuchen.`;
 	}
 	return {
+		'speicher-voll': 'Der Speicher für Bilder ist voll. Nimm vorerst eine Vorlage.',
 		falsch: 'E-Mail oder Passwort stimmt nicht.',
 		'code-falsch': 'Dieser Code stimmt nicht.',
 		'code-verbraucht': 'Dieser Code wurde schon verwendet. Warte auf den nächsten in deiner App.',

@@ -1,4 +1,4 @@
-import type { D1Database } from '@cloudflare/workers-types';
+import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
@@ -8,6 +8,7 @@ import { einrichtung } from './einrichtung';
 import { abzeichen } from './abzeichen';
 import { aktionen } from './aktionen';
 import { anwesenheit } from './anwesenheit';
+import { bilder } from './bilder';
 import { feedback } from './feedback';
 import { fundbuero } from './fundbuero';
 import { galerie } from './galerie';
@@ -36,6 +37,8 @@ export type Env = {
 	/** Erlaubte Herkunft des Frontends, mehrere mit Komma. */
 	ALLOWED_ORIGIN: string;
 	DB: D1Database;
+	/** Eigene Bilder (Entscheidung 0028), privat und in der EU. */
+	DATEIEN?: R2Bucket;
 	/** Geheimnis für die Passwörter: 32 zufällige Bytes in Base64 (Entscheidung 0007). */
 	PFEFFER?: string;
 	/** Grobe Bremse je Anschluss, bevor die Datenbank gefragt wird. */
@@ -58,7 +61,7 @@ app.use('/api/*', async (c, next) => {
 });
 app.use('/api/*', async (c, next) => {
 	await next();
-	c.header('Cache-Control', 'no-store');
+	if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store');
 	c.header('X-Content-Type-Options', 'nosniff');
 });
 
@@ -121,6 +124,9 @@ app.route('/api/minis', minis);
 
 app.use('/api/fundbuero/*', bremse);
 app.route('/api/fundbuero', fundbuero);
+
+app.use('/api/bilder/*', bremse);
+app.route('/api/bilder', bilder);
 
 app.use('/api/galerie/*', bremse);
 app.route('/api/galerie', galerie);

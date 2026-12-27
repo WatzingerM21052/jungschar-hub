@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { asset, resolve } from '$app/paths';
-	import { albumBild } from '#lib/bilder.ts';
+	import { resolve } from '$app/paths';
+	import { albumBild, bildSrc } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { neuigkeitIcon, type Neuigkeit } from '#lib/neuigkeiten.ts';
 
@@ -26,7 +26,7 @@
 	} = $props();
 
 	const roh = $derived(n.id.slice(n.id.indexOf(':') + 1));
-	const bild = $derived(asset((n.bild ?? albumBild({ id: roh })) as Parameters<typeof asset>[0]));
+	const bild = $derived(bildSrc(n.bild ?? albumBild({ id: roh })));
 	const artText = $derived(
 		n.art === 'aktion' ? 'Neue Aktion' : n.art === 'brief' ? 'Elternbrief' : 'Neues Album'
 	);

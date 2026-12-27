@@ -20,7 +20,13 @@
 	import { allergene } from '#lib/allergene.ts';
 	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 	import { lagerPortionen } from '#lib/demo/lagerorgaAktionen.svelte.ts';
-	import { aehnlicheRezepte, quellenLink, rezeptMenge } from '#lib/demo/rezepte.ts';
+	import {
+		aehnlicheRezepte,
+		ergibtText,
+		PERSONEN,
+		quellenLink,
+		rezeptMenge
+	} from '#lib/demo/rezepte.ts';
 	import {
 		darfRezepteAendern,
 		rezeptArchivieren,
@@ -53,24 +59,44 @@
 	// ---------- Personen ----------
 	const ersteLager = alleAktionen().find((a) => a.art === 'lager' && a.id in demo.lagerorga);
 	const lagerZahl = ersteLager ? lagerPortionen(ersteLager.id) : 0;
-	let personen = $state(10);
+	/** Gewählt wird in der Einheit der Vorlage (Personen, Stück, Laibe …), gerechnet je Person. */
+	let anzahl = $state(10);
+	const einheit = $derived(rezept?.ergibt?.einheit ?? PERSONEN);
+	const personen = $derived(
+		rezept?.ergibt ? (anzahl / rezept.ergibt.menge) * rezept.portionen : anzahl
+	);
+	const personenRund = (n: number) => {
+		const p = Math.max(1, Math.round(n));
+		return p === 1 ? '1 Person' : `${p} Personen`;
+	};
 	let abgehakt = $state<number[]>([]);
 	let fuer = '';
 	$effect(() => {
 		// Neues Rezept (Wechsel über „Passt auch dazu“): frisch anfangen.
-		if (rezept && rezept.id !== fuer) {
-			fuer = rezept.id;
-			personen = rezept.portionen > 1 ? rezept.portionen : 10;
+		// Ebenso, wenn die Vorlage auf Stück, Blech … umgestellt wurde.
+		const stand = rezept && `${rezept.id}|${rezept.ergibt?.menge ?? ''}|${einheit}`;
+		if (rezept && stand && stand !== fuer) {
+			fuer = stand;
+			anzahl = rezept.ergibt?.menge ?? (rezept.portionen > 1 ? rezept.portionen : 10);
 			abgehakt = [];
 		}
 	});
+	const fuerText = $derived(
+		rezept?.ergibt ? ergibtText({ menge: anzahl, einheit }) : personenRund(anzahl)
+	);
 	const schnell = $derived(
-		[
-			...(rezept && rezept.portionen > 1 ? [{ n: rezept.portionen, text: 'Vorlage' }] : []),
-			...(lagerZahl ? [{ n: lagerZahl, text: 'Lager' }] : []),
-			{ n: 10, text: '' },
-			{ n: 25, text: '' }
-		].filter((s, i, alle) => alle.findIndex((x) => x.n === s.n) === i)
+		(rezept?.ergibt
+			? [
+					{ n: rezept.ergibt.menge, text: 'Vorlage' },
+					{ n: rezept.ergibt.menge * 2, text: 'doppelt' }
+				]
+			: [
+					...(rezept && rezept.portionen > 1 ? [{ n: rezept.portionen, text: 'Vorlage' }] : []),
+					...(lagerZahl ? [{ n: lagerZahl, text: 'Lager' }] : []),
+					{ n: 10, text: '' },
+					{ n: 25, text: '' }
+				]
+		).filter((s, i, alle) => alle.findIndex((x) => x.n === s.n) === i)
 	);
 
 	// ---------- Abgeleitet ----------
@@ -207,7 +233,13 @@
 						<dt>Zeit</dt>
 						<dd>{r.dauer ? `${r.dauer} Min.` : 'offen'}</dd>
 					</div>
-					{#if r.portionen > 1}
+					{#if r.ergibt}
+						<div>
+							<Icon name="utensils" groesse={20} />
+							<dt>Ergibt</dt>
+							<dd>{ergibtText(r.ergibt)}</dd>
+						</div>
+					{:else if r.portionen > 1}
 						<div>
 							<Icon name="users" groesse={20} />
 							<dt>Vorlage</dt>
@@ -263,12 +295,12 @@
 							<label for="{uid}-personen">für</label>
 							<Stepper
 								id="{uid}-personen"
-								bezeichnung="Personen"
-								min={1}
-								max={500}
-								bind:wert={() => personen, (v) => (personen = v ?? 1)}
+								bezeichnung={einheit}
+								min={r.ergibt && r.ergibt.menge < 1 ? 0.5 : 1}
+								max={r.ergibt ? 5000 : 500}
+								bind:wert={() => anzahl, (v) => (anzahl = v ?? 1)}
 							/>
-							Personen
+							{einheit}
 						</span>
 					</div>
 					<div class="schnell" role="group" aria-label="Schnell wählen">
@@ -276,12 +308,15 @@
 							<button
 								type="button"
 								class="schnellwahl"
-								aria-pressed={personen === s.n}
-								onclick={() => (personen = s.n)}
+								aria-pressed={anzahl === s.n}
+								onclick={() => (anzahl = s.n)}
 								>{s.n}{#if s.text}&nbsp;· {s.text}{/if}</button
 							>
 						{/each}
 					</div>
+					{#if r.ergibt}
+						<p class="leise klein">Reicht für etwa {personenRund(personen)}.</p>
+					{/if}
 					{#if r.zutaten.length}
 						<ul class="zutaten">
 							{#each r.zutaten as z, i (i)}
@@ -430,11 +465,15 @@
 		{/if}
 	</article>
 
-	<KochModus rezept={r} {personen} bind:offen={kochOffen} />
+	<KochModus rezept={r} {personen} fuer={fuerText} bind:offen={kochOffen} />
 	{#if darf}
 		<RezeptBearbeiten bind:offen={bearbeitenOffen} rezept={r} />
 		<SammlungWahl bind:offen={sammlungOffen} rezept={r} />
-		<LagerEinkauf bind:offen={einkaufOffen} rezept={r} personenStart={lagerZahl || personen} />
+		<LagerEinkauf
+			bind:offen={einkaufOffen}
+			rezept={r}
+			personenStart={lagerZahl || Math.max(1, Math.round(personen))}
+		/>
 		<Bestaetigung
 			bind:offen={loeschenOffen}
 			titel="Rezept endgültig löschen?"
@@ -448,7 +487,7 @@
 
 	<DruckStil />
 	<DruckDialog bind:offen={druckenOffen} />
-	<RezeptDruck rezept={r} {personen} bunt={druckWahl.farbe === 'bunt'} />
+	<RezeptDruck rezept={r} {personen} fuer={fuerText} bunt={druckWahl.farbe === 'bunt'} />
 {/if}
 
 <style>
@@ -469,14 +508,17 @@
 	.kopf {
 		display: grid;
 		grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-		overflow: hidden;
 		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-gross);
 		background: var(--flaeche);
 		box-shadow: 0 18px 44px -26px rgba(11, 40, 42, 0.35);
 	}
+	/* Nur das Bild wird beschnitten: Mit `overflow` am ganzen Kopf blieb das
+	   ⋯-Menü darin gefangen und verschob beim Öffnen den Inhalt. */
 	.bild {
 		min-height: 100%;
+		overflow: hidden;
+		border-radius: calc(var(--radius-gross) - 1px) 0 0 calc(var(--radius-gross) - 1px);
 	}
 	.bild :global(img) {
 		height: 100%;
@@ -967,6 +1009,9 @@
 		}
 		.kopf {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		.bild {
+			border-radius: calc(var(--radius-gross) - 1px) calc(var(--radius-gross) - 1px) 0 0;
 		}
 		.bild :global(img) {
 			min-height: 0;

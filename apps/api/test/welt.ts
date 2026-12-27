@@ -1,4 +1,4 @@
-import type { D1Database } from '@cloudflare/workers-types';
+import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import app, { type Env } from '../src/index';
@@ -17,11 +17,16 @@ export type Person = { id: string; ruf: (pfad: string, daten?: unknown) => Promi
 export function testWelt(weg: string, tabellen: string[]) {
 	const w = {} as { db: D1Database; env: Env; schliessen: () => Promise<void> };
 	beforeAll(async () => {
-		const p = await getPlatformProxy<{ DB: D1Database }>({ persist: false });
+		const p = await getPlatformProxy<{ DB: D1Database; DATEIEN: R2Bucket }>({ persist: false });
 		Object.assign(w, {
 			db: p.env.DB,
 			schliessen: p.dispose,
-			env: { ALLOWED_ORIGIN: '', DB: p.env.DB, PFEFFER: btoa('p'.repeat(32)) }
+			env: {
+				ALLOWED_ORIGIN: '',
+				DB: p.env.DB,
+				DATEIEN: p.env.DATEIEN,
+				PFEFFER: btoa('p'.repeat(32))
+			}
 		});
 		await tabellenAnlegen(w.db);
 		await w.db.batch(

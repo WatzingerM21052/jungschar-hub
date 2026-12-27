@@ -8,6 +8,7 @@ import {
 	alteRueckmeldungenLoeschen,
 	altesProtokollLoeschen
 } from './aufraeumen';
+import { alteBilderLoeschen } from './bilder';
 
 /** Einstieg für Cloudflare: Anfragen beantwortet `app`, einmal in der Nacht wird aufgeräumt. */
 export default {
@@ -20,5 +21,7 @@ export default {
 		await alteAlbenLoeschen(env.DB);
 		await alteRueckmeldungenLoeschen(env.DB);
 		await altesProtokollLoeschen(env.DB);
+		// Zuletzt: Erst danach steht fest, was niemand mehr verwendet.
+		await alteBilderLoeschen(env.DB, env.DATEIEN);
 	}
 };

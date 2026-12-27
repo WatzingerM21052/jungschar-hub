@@ -14,26 +14,28 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Was der Server schon speichert
 
-| Bereich                                                                        | Testkonto | Echtes Konto                                                                                                                   |
-| ------------------------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Einloggen, zweiter Faktor, Passkeys, Einladungen, Rollen                       | ja        | ja ([0007](entscheidungen/0007-einloggen.md) bis [0013](entscheidungen/0013-kein-test-code.md))                                |
-| Termine, Ideenkiste, Rezepte, Materialkiste, Aktionen                          | ja        | ja, Admin und Verantwortliche ([0015](entscheidungen/0015-echtes-konto-gleiche-app.md))                                        |
-| Gruppen, Kinder, Notfallkarten                                                 | ja        | ja, mit Rechten je Kind ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md))                                             |
-| Anmeldungen zu Aktionen                                                        | ja        | ja, Familien melden an, die Leitung sieht ihre Kinder ([0016](entscheidungen/0016-anmeldungen.md)), dazu die Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md)) |
-| Anwesenheit, Abzeichen, Abenteuer-Pass | ja | ja, mit Rechten je Kind ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)) |
-| Elternbriefe, Infos, Elternabende | ja | ja, an ganze Gruppen, mit Lesestand und Zusagen ([0019](entscheidungen/0019-elternbriefe-und-infos.md)) |
-| Minis-Dienstplan | ja | ja, Familien nur fürs eigene Kind, Anhänge noch nicht ([0020](entscheidungen/0020-minis-dienstplan.md)) |
-| Lagerplanung (Programm, Organisation) | ja | ja, für Admin und Verantwortliche ([0022](entscheidungen/0022-lagerplanung.md)) |
-| Fundbüro | ja | ja, für alle Konten, Bilder nur aus den Vorlagen ([0023](entscheidungen/0023-fundbuero.md)) |
-| Galerie | ja | ja, Alben noch ohne Fotos ([0024](entscheidungen/0024-galerie.md)) |
-| Archiv | ja | ja, Termine nur für Admin und Verantwortliche ([0025](entscheidungen/0025-archiv.md)) |
-| Feedback & Kontakt | ja, ohne Versand | ja, Antwort per E-Mail ([0026](entscheidungen/0026-feedback.md)) |
-| Verwaltung: Gruppen, Leitung, Anfragen, Konten, Ursprungs-Admin | ja | ja, ohne Papierkorb und Übergabe-Antrag ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md)) |
-| Protokoll | ja | ja, noch ohne Freigabe für Familien, PDF und Archiv-Datei ([0027](entscheidungen/0027-protokoll.md)) |
-| Alles Übrige (Marke „Speichert noch nicht“, Liste in `lib/echt/wege.ts`)       | ja        | noch nicht                                                                                                                     |
+| Bereich                                                                  | Testkonto        | Echtes Konto                                                                                                                                                                    |
+| ------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Einloggen, zweiter Faktor, Passkeys, Einladungen, Rollen                 | ja               | ja ([0007](entscheidungen/0007-einloggen.md) bis [0013](entscheidungen/0013-kein-test-code.md))                                                                                 |
+| Termine, Ideenkiste, Rezepte, Materialkiste, Aktionen                    | ja               | ja, Admin und Verantwortliche ([0015](entscheidungen/0015-echtes-konto-gleiche-app.md))                                                                                         |
+| Gruppen, Kinder, Notfallkarten                                           | ja               | ja, mit Rechten je Kind ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md))                                                                                              |
+| Anmeldungen zu Aktionen                                                  | ja               | ja, Familien melden an, die Leitung sieht ihre Kinder ([0016](entscheidungen/0016-anmeldungen.md)), dazu die Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md)) |
+| Anwesenheit, Abzeichen, Abenteuer-Pass                                   | ja               | ja, mit Rechten je Kind ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md))                                                                                              |
+| Elternbriefe, Infos, Elternabende                                        | ja               | ja, an ganze Gruppen, mit Lesestand und Zusagen ([0019](entscheidungen/0019-elternbriefe-und-infos.md))                                                                         |
+| Minis-Dienstplan                                                         | ja               | ja, Familien nur fürs eigene Kind, Anhänge noch nicht ([0020](entscheidungen/0020-minis-dienstplan.md))                                                                         |
+| Lagerplanung (Programm, Organisation)                                    | ja               | ja, für Admin und Verantwortliche ([0022](entscheidungen/0022-lagerplanung.md))                                                                                                 |
+| Fundbüro                                                                 | ja               | ja, für alle Konten, mit Vorlage oder eigenem Foto ([0023](entscheidungen/0023-fundbuero.md))                                                                                   |
+| Galerie                                                                  | ja               | ja, Alben noch ohne Fotos ([0024](entscheidungen/0024-galerie.md))                                                                                                              |
+| Archiv                                                                   | ja               | ja, Termine nur für Admin und Verantwortliche ([0025](entscheidungen/0025-archiv.md))                                                                                           |
+| Feedback & Kontakt                                                       | ja, ohne Versand | ja, Antwort per E-Mail ([0026](entscheidungen/0026-feedback.md))                                                                                                                |
+| Verwaltung: Gruppen, Leitung, Anfragen, Konten, Ursprungs-Admin          | ja               | ja, ohne Papierkorb und Übergabe-Antrag ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md))                                                                         |
+| Protokoll                                                                | ja               | ja, noch ohne Freigabe für Familien, PDF und Archiv-Datei ([0027](entscheidungen/0027-protokoll.md))                                                                            |
+| Alles Übrige (Marke „Speichert noch nicht“, Liste in `lib/echt/wege.ts`) | ja               | noch nicht                                                                                                                                                                      |
 
 ## Zuletzt erledigt
 
+- **27.12. (Rezepte):** Beim Bearbeiten steht neben der Zahl eine freie Einheit („Vorlage ergibt“: Personen, Stück, Blech …), die Personen dazu schätzt die App aus dem Gewicht der Zutaten. Die Suche zeigt Treffer im Namen vor Treffern in den Zutaten, große Sammlungen haben Suche und Seiten, der Import erkennt mehr Schreibweisen.
+- **27.12. (Eigene Bilder):** Aktionen, Alben und Fundstücke nehmen im echten Konto ein eigenes Bild: hineinziehen, auswählen, einfügen oder fotografieren. Alle Dateifelder der App haben dieselbe Ablagefläche ([0028](entscheidungen/0028-eigene-bilder.md)).
 - **27.12. (Protokoll):** Admin und Verantwortliche sehen auch im echten Betrieb, wer wann was bei wem gemacht hat, mit Filtern nach Person, Kind, Gruppe und Zeitraum. Der Server hält jetzt auch Gruppen, Einladungen und Löschungen fest ([0027](entscheidungen/0027-protokoll.md)).
 - **27.12. (Feedback):** Rückmeldungen aus echten Konten kommen bei Admin und Verantwortlichen an, unter „Verwaltung“ und „Bitte erledigen“ ([0026](entscheidungen/0026-feedback.md)).
 - **27.12. (Neue Version):** Die Meldung erscheint nur noch, wenn die offene Seite wirklich alt ist, und einmal „Aktualisieren“ genügt.
@@ -55,7 +57,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 ## Als Nächstes
 
 1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
-2. **Eigene Bilder und Dateien** (R2): hochladen, hineinziehen oder mit der Kamera aufnehmen, immer mit Vorlage als Alternative.
+2. **Bilder und Dateien, nächster Teil:** eigene Bilder in der Ideenkiste, dann Fotos in der Galerie (Einwilligung und Freigabe vorher klären) und Anhänge. Auch bei Dokumenten gibt es dann immer Vorlagen zur Wahl.
 3. **Suche für alle** und kleinere Verbesserungen der Bedienung.
 4. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).
 5. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.

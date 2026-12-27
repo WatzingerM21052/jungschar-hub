@@ -37,6 +37,33 @@ describe('Rezeptseite (E2c)', () => {
 		await expect.poll(zutaten).toMatch(/1,75 kg\s*Mehl/);
 	});
 
+	it('Vorlage in Stück: gewählt wird in Stück, gerechnet je Person', async () => {
+		const r = demo.rezepte.find((x) => x.id === 'kaiserschmarrn')!;
+		Object.assign(r, { portionen: 10, ergibt: { menge: 40, einheit: 'Stück' } });
+		zeigen('kaiserschmarrn');
+		// 40 Stück reichen für 10 Personen: 70 g Mehl je Person = 700 g.
+		await expect.poll(zutaten).toMatch(/700 g\s*Mehl/);
+		await expect.element(page.getByText('Reicht für etwa 10 Personen.')).toBeVisible();
+		await page.getByRole('button', { name: /80.*doppelt/ }).click();
+		await expect.poll(zutaten).toMatch(/1,4 kg\s*Mehl/);
+		await expect.element(page.getByText('Reicht für etwa 20 Personen.')).toBeVisible();
+	});
+
+	it('Bearbeiten: von Personen auf „Blech“, die Personenzahl wird aus den Zutaten geschätzt', async () => {
+		zeigen('kaiserschmarrn');
+		await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+		const personen = page.getByRole('spinbutton', { name: /Reicht für Personen/ });
+		await expect.element(personen).not.toBeInTheDocument();
+		await userEvent.fill(page.getByRole('combobox', { name: 'Einheit der Vorlage' }), 'Blech');
+		await expect.element(personen).toBeVisible();
+		await expect.element(page.getByText(/Aus den Zutaten geschätzt: etwa \d+/)).toBeVisible();
+		await userEvent.fill(personen, '6');
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		await expect
+			.poll(() => demo.rezepte.find((x) => x.id === 'kaiserschmarrn'))
+			.toMatchObject({ portionen: 6, ergibt: { einheit: 'Blech' } });
+	});
+
 	it('Zutaten abhaken und Haken entfernen', async () => {
 		zeigen('kaiserschmarrn');
 		await page.getByRole('checkbox', { name: /Mehl/ }).click();

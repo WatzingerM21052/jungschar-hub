@@ -46,6 +46,25 @@ describe('Sammlungen (E2c)', () => {
 		expect(s('fleischlos')!.rezepte).toContain('curry');
 	});
 
+	it('Große Sammlung: 60 je Seite, Suche über alle Seiten', async () => {
+		const vorlage = demo.rezepte[0];
+		const neue = Array.from({ length: 130 }, (_, i) => ({
+			...JSON.parse(JSON.stringify(vorlage)),
+			id: `probe-${i}`,
+			name: `Probe ${i + 1}`,
+			zutaten: []
+		}));
+		demo.rezepte.push(...neue);
+		s('fleischlos')!.rezepte = neue.map((r) => r.id);
+		render(Sammlung, { data: { id: 'fleischlos' } } as never);
+		const karten = () => [...document.querySelectorAll('ul.rezepte')].at(-1)!.children.length;
+		await expect.poll(karten).toBe(60);
+		await page.getByRole('button', { name: 'Nächste Seite' }).click();
+		await expect.element(page.getByText('61–120 von 130')).toBeVisible();
+		await userEvent.fill(page.getByRole('searchbox', { name: /Sammlung suchen/ }), 'Probe 130');
+		await expect.poll(karten).toBe(1);
+	});
+
 	it('Löschen mit Bestätigung, Rezepte bleiben', async () => {
 		render(Sammlung, { data: { id: 'fleischlos' } } as never);
 		const n = demo.rezepte.length;

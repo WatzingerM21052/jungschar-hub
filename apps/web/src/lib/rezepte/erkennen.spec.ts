@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DATEI_FORMAT,
+	STANDARD_PORTIONEN,
 	abteilungFuer,
 	ernaehrungAus,
 	isoDauer,
@@ -116,6 +117,23 @@ describe('Wörterbuch', () => {
 		// „gehackt“ ist kein Fleisch.
 		expect(ernaehrungAus(['Zwiebel, gehackt']).vegetarisch).toBe(true);
 	});
+	it('Zimtrinde und Flammeri sind kein Fleisch, Rindsuppe und Lamm schon', () => {
+		expect(ernaehrungAus(['Zimtrinde', 'Grießflammeri']).vegetarisch).toBe(true);
+		expect(ernaehrungAus(['Rindsuppe']).vegetarisch).toBe(false);
+		expect(ernaehrungAus(['Lammkeule']).vegetarisch).toBe(false);
+		expect(ernaehrungAus(['Fleischtomate']).vegetarisch).toBe(true);
+		expect(ernaehrungAus(['Schweinefleisch']).allergene).toEqual([]);
+		expect(ernaehrungAus(['Weißwein']).allergene).toEqual(['O']);
+	});
+	it('ein einzelnes Ei, Dotter und Nüsse zählen auch, Muskatnuss und Kokosnuss nicht', () => {
+		expect(ernaehrungAus(['Ei'])).toMatchObject({ vegan: false, allergene: ['C'] });
+		expect(ernaehrungAus(['Dotter']).vegan).toBe(false);
+		expect(ernaehrungAus(['Eidotter']).allergene).toEqual(['C']);
+		expect(ernaehrungAus(['Eiernudeln']).allergene).toEqual(['A', 'C']);
+		expect(ernaehrungAus(['Eierschwammerl']).allergene).toEqual([]);
+		expect(ernaehrungAus(['Gehackte Nüsse']).allergene).toEqual(['H']);
+		expect(ernaehrungAus(['Muskatnuss', 'Kokosnuss', 'Reis', 'Eis']).allergene).toEqual([]);
+	});
 });
 
 describe('Text', () => {
@@ -179,6 +197,46 @@ Für den Teig:
 Für die Fülle:
 1 Glas Marmelade`)!;
 		expect(r.zutaten.map((x) => x.name)).toEqual(['Mehl', 'Glas Marmelade']);
+	});
+
+	it.each([
+		['1 Packerl Backpulver', 1, 'Stk', 'Packung Backpulver'],
+		['2 KL Kakao', 10, 'g', 'Kakao'],
+		['2 Kaffeelöffel Rum', 10, 'ml', 'Rum'],
+		['3 Löffel Öl', 45, 'ml', 'Öl'],
+		['1 Seidel Bier', 300, 'ml', 'Bier'],
+		['⅟₁₀ l Milch', 100, 'ml', 'Milch'],
+		['¹⁄₈ l Obers', 125, 'ml', 'Obers'],
+		['450g Mehl', 450, 'g', 'Mehl'],
+		['ca. 300 g Topfen', 300, 'g', 'Topfen'],
+		['Mehl 300 g', 300, 'g', 'Mehl'],
+		['1 Tasse Mehl', 120, 'g', 'Mehl'],
+		['1 Tasse Milch', 200, 'ml', 'Milch']
+	])('Kochbuch-Schreibweise: %s', (zeile, menge, einheit, name) => {
+		expect(z(zeile)).toMatchObject({ menge, einheit, name });
+	});
+
+	it('„Teig“ und „Fülle“ allein sind Überschriften, keine Zutaten', () => {
+		const r = rezeptAusText('Probekuchen\nfür 4 Personen\n4 Eier\nFülle\n200 g Topfen')!;
+		expect(r.zutaten.map((x) => x.name)).toEqual(['Eier', 'Topfen']);
+	});
+
+	it('Stück und Laibe sind keine Personen', () => {
+		const r = rezeptAusText(`Mürbe Kekse
+ergibt ca. 40 Stück
+300 g Mehl
+200 g Butter`)!;
+		expect(r.ergibt).toEqual({ menge: 40, einheit: 'Stück' });
+		// 500 g Zutaten, rund 60 g Kekse je Person; die Gesamtmenge bleibt.
+		expect(r.mahlzeiten).toEqual(['Kekse']);
+		expect(r.portionen).toBe(8);
+		expect(r.zutaten[0].menge * r.portionen).toBeCloseTo(300, 1);
+		expect(r.hinweise[0]).toMatch(/40 Stück.*geschätzt.*8 Personen/);
+		const ohneArt = rezeptAusText('Wunderding\nergibt 1 Blech\n300 g Mehl')!;
+		expect(ohneArt.portionen).toBe(STANDARD_PORTIONEN);
+		const b = rezeptAusText('Hausbrot\nfür 6 Personen, ergibt 2 Laibe\n1 kg Mehl')!;
+		expect(b).toMatchObject({ portionen: 6, ergibt: { menge: 2, einheit: 'Laibe' } });
+		expect(rezeptAusText('Suppe\nfür 4 Personen\n1 l Wasser')!.ergibt).toBeUndefined();
 	});
 
 	it('leerer Text gibt nichts, Text ohne Titel einen Hinweis', () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
-	import { fundBild } from '#lib/bilder.ts';
+	import { bildSrc, fundBild } from '#lib/bilder.ts';
+	import { istEigenesBild } from '#lib/eigenesBild.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { liegtSeit, type Fundstueck } from '#lib/demo/fundbuero.ts';
 
@@ -53,10 +53,16 @@
 				<rect x="2.5" y="25" width="17" height="1.6" rx="0.8" fill="#dfe3e4" />
 				<circle cx="19" cy="27.5" r="3" fill="none" stroke="#7e8588" stroke-width="1.6" />
 			</svg>
-			<!-- Illustration des Gegenstands, bis es Fotos gibt (Brief §13.3: nie Personen). -->
+			<!-- Vorlage oder eigenes Foto (Brief §13.3: nie Personen). -->
 			<!-- Die ganze Karte ist ein Knopf: Antippen öffnet die Detailansicht. -->
 			<button type="button" class="oeffnen" onclick={() => onoeffnen(f)}>
-				<img class="bild" src={asset(fundBild(f.bild))} alt="" width="200" height="200" />
+				<img
+					class={['bild', { 'eigenes-foto': istEigenesBild(f.bild) }]}
+					src={bildSrc(fundBild(f.bild))}
+					alt=""
+					width="200"
+					height="200"
+				/>
 				<span class="anhaenger hell-bleiben">
 					<strong class="name">{f.was}</strong>
 					<span class="seit">{liegtSeit(f.gefunden, heute)}</span>

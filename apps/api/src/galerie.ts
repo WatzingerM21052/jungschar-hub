@@ -1,5 +1,7 @@
 import { aktionsMotive } from '../../web/src/lib/aktionsMotive';
+import { istEigenesBild } from '../../web/src/lib/eigenesBild';
 import { AKTION, DABEI, WARTET } from './aktionen';
+import { bildPasst } from './bilder';
 import { FAMILIE, IST_LEITUNG, wer } from './kindrechte';
 import { daten, eingeloggt, istTag, kennung, protokoll, text, ungueltig, weg } from './mitKonto';
 
@@ -57,7 +59,7 @@ galerie.post('/speichern', async (c) => {
 	if (d.aktion !== null && !aktion) return ungueltig(c);
 	if (d.sichtbarkeit !== 'jungschar' && !(d.sichtbarkeit === 'teilnehmende' && aktion))
 		return ungueltig(c);
-	if (!aktionsMotive.some((m) => m.id === d.bild)) return ungueltig(c);
+	if (!istEigenesBild(d.bild) && !aktionsMotive.some((m) => m.id === d.bild)) return ungueltig(c);
 	const werte = [
 		...wer(c.get('ich')),
 		id,
@@ -74,7 +76,7 @@ galerie.post('/speichern', async (c) => {
 		? await c.env.DB.prepare(
 				`INSERT INTO alben (id, raum, titel, tag, sichtbarkeit, aktion, bild, erstellt)
 				SELECT ?5, ?1, ?6, ?7, ?8, ?9, ?10, ?11
-				WHERE ?4 IS NOT NULL AND ${IST_LEITUNG} AND ${aktionPasst('NULL')}
+				WHERE ?4 IS NOT NULL AND ${IST_LEITUNG} AND ${aktionPasst('NULL')} AND ${bildPasst('?10')}
 				ON CONFLICT (id) DO UPDATE SET titel = excluded.titel, tag = excluded.tag,
 					sichtbarkeit = excluded.sichtbarkeit, aktion = excluded.aktion, bild = excluded.bild
 				WHERE raum = excluded.raum AND weg_am IS NULL`
@@ -84,7 +86,8 @@ galerie.post('/speichern', async (c) => {
 		: await c.env.DB.prepare(
 				`UPDATE alben SET titel = ?6, tag = ?7, sichtbarkeit = ?8, aktion = ?9, bild = ?10
 				WHERE id = ?5 AND raum = ?1 AND weg_am IS NULL
-					AND ?4 IS NOT NULL AND ${IST_LEITUNG} AND ${aktionPasst('alben.aktion')}`
+					AND ?4 IS NOT NULL AND ${IST_LEITUNG} AND ${aktionPasst('alben.aktion')}
+					AND ${bildPasst('?10')}`
 			)
 				.bind(...werte)
 				.run();

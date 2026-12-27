@@ -3,6 +3,7 @@
 	import Feld from '#lib/components/Feld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
+	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { tick } from 'svelte';
 	import { ZIEH_DAUER, zieher } from '#lib/ziehen.svelte.ts';
@@ -15,7 +16,10 @@
 		BILD_ARTEN,
 		BILD_NAMEN,
 		EINHEITEN,
+		ERGIBT_VORSCHLAEGE,
 		MAHLZEIT_ARTEN,
+		PERSONEN,
+		personenSchaetzen,
 		SCHWIERIGKEITEN,
 		rezeptBild,
 		type BildArt,
@@ -33,8 +37,8 @@
 	/*
 	 * Rezept anlegen oder ändern (Block E2, seit E2b für die ganze Sammlung):
 	 * Name, Mahlzeiten, Ernährung, Allergene (LMIV-Liste), Zutaten je
-	 * Kinderportion mit Einheit und Abteilung, Zubereitung, Quelle. Menge 0 =
-	 * „nach Bedarf“ (kommt nicht auf die Einkaufsliste). Der Entwurf startet
+	 * Person (gespeichert; im Formular die ganze Vorlage) mit Einheit und
+	 * Abteilung, Zubereitung, Quelle. Menge 0 = „nach Bedarf“ (kommt nicht auf die Einkaufsliste). Der Entwurf startet
 	 * bei jedem Öffnen neu.
 	 *
 	 * E2c: in Abschnitten; Zutaten und Schritte je eine Zeile, Enter legt die
@@ -62,14 +66,27 @@
 	} = $props();
 	const uid = $props.id();
 
+	/** Im Formular stehen die Mengen der ganzen Vorlage, gespeichert wird je Person. */
+	const gesamt = (n: number) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 	const leer = (): Zutat => ({ name: '', menge: 0, einheit: 'g', abteilung: 'Trockenware' });
 	type Form = Omit<
 		RezeptEntwurf,
-		'zubereitung' | 'dauer' | 'quelle' | 'beschreibung' | 'tipp' | 'schwierigkeit' | 'bild'
+		| 'zubereitung'
+		| 'ergibt'
+		| 'portionen'
+		| 'dauer'
+		| 'quelle'
+		| 'beschreibung'
+		| 'tipp'
+		| 'schwierigkeit'
+		| 'bild'
 	> & {
 		/** Schritte mit festem Schlüssel, damit Zeilen beim Ziehen gleiten. */
 		schritte: Schritt[];
 		dauer: number | null;
+		portionen: number | null;
+		ergibtMenge: number | null;
+		ergibtEinheit: string;
 		quelle: string;
 		beschreibung: string;
 		tipp: string;
@@ -89,6 +106,8 @@
 		portionen: 1,
 		schritte: [schritt()],
 		dauer: null,
+		ergibtMenge: 1,
+		ergibtEinheit: PERSONEN,
 		quelle: '',
 		beschreibung: '',
 		tipp: '',
@@ -97,9 +116,14 @@
 	});
 	let entwurf = $state<Form>(neu());
 	let fehler = $state('');
+	let fehlerPersonen = $state('');
 	let warOffen = false;
+	/** Beim Öffnen gemerkt: Wechselt die Seite darunter (Zurück-Taste), darf der
+	   Entwurf nie ein anderes Rezept überschreiben. */
+	let fuerId: string | undefined;
 	$effect(() => {
 		if (offen && !warOffen) {
+			fuerId = rezept?.id;
 			const r = rezept ?? vorlage;
 			if (r) {
 				const k = JSON.parse(JSON.stringify(r)) as RezeptEntwurf;
@@ -108,11 +132,15 @@
 					vegetarisch: k.vegetarisch,
 					vegan: k.vegan,
 					allergene: k.allergene,
-					zutaten: k.zutaten.length ? k.zutaten : [leer()],
+					zutaten: k.zutaten.length
+						? k.zutaten.map((z) => ({ ...z, menge: gesamt(z.menge * k.portionen) }))
+						: [leer()],
 					mahlzeiten: k.mahlzeiten,
 					portionen: k.portionen,
 					schritte: (k.zubereitung.length ? k.zubereitung : ['']).map((t) => schritt(t)),
 					dauer: k.dauer ?? null,
+					ergibtMenge: k.ergibt?.menge ?? k.portionen,
+					ergibtEinheit: k.ergibt?.einheit ?? PERSONEN,
 					quelle: k.quelle ?? '',
 					beschreibung: k.beschreibung ?? '',
 					tipp: k.tipp ?? '',
@@ -120,8 +148,11 @@
 					bild: k.bild ?? ''
 				};
 			} else entwurf = neu();
+			warMitPersonen = !r?.ergibt;
 			fehler = '';
+			fehlerPersonen = '';
 		}
+		if (!offen) warMitPersonen = true;
 		warOffen = offen;
 	});
 
@@ -135,12 +166,21 @@
 	}
 	function pruefen() {
 		fehler = entwurf.name.trim() ? '' : 'Bitte einen Namen eingeben.';
-		return !fehler;
+		fehlerPersonen =
+			mitPersonen || entwurf.portionen
+				? ''
+				: 'Bitte ungefähr angeben, sonst stimmt der Einkauf nicht.';
+		return !fehler && !fehlerPersonen;
 	}
 	function alsEntwurf(): RezeptEntwurf {
-		const { schritte, dauer, quelle, schwierigkeit, bild, ...rest } = entwurf;
+		const { schritte, dauer, quelle, schwierigkeit, bild, ergibtMenge, ergibtEinheit, ...rest } =
+			entwurf;
+		const portionen = Math.max(1, Math.round((mitPersonen ? ergibtMenge : rest.portionen) || 1));
 		return {
 			...rest,
+			portionen,
+			zutaten: rest.zutaten.map((z) => ({ ...z, menge: (Number(z.menge) || 0) / portionen })),
+			ergibt: mitPersonen ? undefined : { menge: ergibtMenge ?? 0, einheit: ergibtEinheit },
 			zubereitung: schritte.map((x) => x.text),
 			dauer: dauer ?? undefined,
 			quelle,
@@ -153,9 +193,9 @@
 			onentwurf(alsEntwurf());
 			return;
 		}
-		const r = rezeptSpeichern({ ...alsEntwurf(), id: rezept?.id });
+		const r = rezeptSpeichern({ ...alsEntwurf(), id: fuerId });
 		if (!r) return;
-		melden(rezept ? 'Rezept gespeichert.' : 'Rezept angelegt.', { rueckgaengig: r.umkehr });
+		melden(fuerId ? 'Rezept gespeichert.' : 'Rezept angelegt.', { rueckgaengig: r.umkehr });
 		ongespeichert?.(r.id);
 	}
 	// ---------- Zeilen: Enter legt die nächste an, am Griff ziehen ----------
@@ -193,6 +233,15 @@
 	};
 	const bildAuto = $derived(rezeptBild({ name: entwurf.name, mahlzeiten: entwurf.mahlzeiten }));
 
+	/** Leer oder „Person(en)“: der Normalfall, dann reicht eine Zahl. */
+	const mitPersonen = $derived(/^(?:pers(?:on(?:en)?)?\.?)?$/i.test(entwurf.ergibtEinheit.trim()));
+	const schaetzung = $derived(personenSchaetzen(entwurf.zutaten, entwurf.mahlzeiten));
+	// Von „Personen“ auf „Stück“, „Blech“ …: Schätzung aus den Zutaten vorschlagen.
+	let warMitPersonen = true;
+	function einheitGeaendert() {
+		if (warMitPersonen && !mitPersonen) entwurf.portionen = schaetzung;
+		warMitPersonen = mitPersonen;
+	}
 	const einheiten = EINHEITEN.map((e) => ({ wert: e, text: e === 'Stk' ? 'Stück' : e }));
 	const abteilungen = ABTEILUNGEN.map((a) => ({ wert: a, text: a }));
 </script>
@@ -202,7 +251,7 @@
 	groesse="gross"
 	icon="chef-hat"
 	titel={rezept ? 'Rezept bearbeiten' : onentwurf ? 'Erkanntes Rezept prüfen' : 'Neues Rezept'}
-	erklaerung="Mengen je Kinderportion; die Einkaufsliste rechnet mit allen, die mitessen. Menge 0 heißt „nach Bedarf“."
+	erklaerung="Mengen für die ganze Vorlage; die Einkaufsliste rechnet auf alle um, die mitessen. Menge 0 heißt „nach Bedarf“."
 	bestaetigenText={onentwurf ? 'Fertig' : 'Speichern'}
 	rueckmeldung={onentwurf ? undefined : 'speichern'}
 	{pruefen}
@@ -269,6 +318,49 @@
 			</fieldset>
 
 			<div class="zweispaltig">
+				<Feld id="{uid}-ergibt" label="Vorlage ergibt" pflicht>
+					{#snippet children(a)}
+						<span class="ergibt">
+							<input
+								{...a}
+								type="number"
+								min={mitPersonen ? 1 : 0}
+								max={mitPersonen ? 500 : 999}
+								step={mitPersonen ? 1 : 'any'}
+								inputmode="decimal"
+								bind:value={entwurf.ergibtMenge}
+							/>
+							<Auswahlfeld
+								aria-label="Einheit der Vorlage"
+								listeName="Einheiten"
+								vorschlaege={ERGIBT_VORSCHLAEGE}
+								maxlength={REZEPT_MAX.ergibt}
+								oneingabe={einheitGeaendert}
+								bind:wert={entwurf.ergibtEinheit}
+							/>
+						</span>
+					{/snippet}
+				</Feld>
+				{#if !mitPersonen}
+					<Feld
+						id="{uid}-portionen"
+						label="Reicht für Personen"
+						pflicht
+						fehler={fehlerPersonen || undefined}
+						hilfe={schaetzung ? `Aus den Zutaten geschätzt: etwa ${schaetzung}.` : undefined}
+					>
+						{#snippet children(a)}
+							<input
+								{...a}
+								type="number"
+								min="1"
+								max="500"
+								inputmode="numeric"
+								bind:value={entwurf.portionen}
+							/>
+						{/snippet}
+					</Feld>
+				{/if}
 				<Feld id="{uid}-dauer" label="Dauer in Minuten">
 					{#snippet children(a)}
 						<input
@@ -278,18 +370,6 @@
 							max="1440"
 							inputmode="numeric"
 							bind:value={entwurf.dauer}
-						/>
-					{/snippet}
-				</Feld>
-				<Feld id="{uid}-portionen" label="Vorlage war für" hilfe="Personen; nur zur Erinnerung.">
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="number"
-							min="1"
-							max="500"
-							inputmode="numeric"
-							bind:value={entwurf.portionen}
 						/>
 					{/snippet}
 				</Feld>
@@ -316,8 +396,10 @@
 
 		<section class="abschnitt" aria-labelledby="{uid}-a2">
 			<div class="kopfzeile">
-				<h3 id="{uid}-a2">Zutaten je Portion</h3>
-				<p class="hilfe">Menge für ein Kind. Enter fügt darunter eine ein, am Griff verschieben.</p>
+				<h3 id="{uid}-a2">Zutaten der ganzen Vorlage</h3>
+				<p class="hilfe">
+					Mengen, wie sie im Rezept stehen. Enter fügt darunter eine ein, am Griff verschieben.
+				</p>
 			</div>
 			<ol class="zutaten">
 				{#each entwurf.zutaten as z, i (z)}
@@ -775,8 +857,13 @@
 	}
 	.zweispaltig {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
 		gap: var(--abstand-3);
+	}
+	.ergibt {
+		display: grid;
+		grid-template-columns: minmax(64px, 1fr) minmax(0, 2fr);
+		gap: 8px;
 	}
 	.allergen.an {
 		border-color: var(--warnung-rand);
