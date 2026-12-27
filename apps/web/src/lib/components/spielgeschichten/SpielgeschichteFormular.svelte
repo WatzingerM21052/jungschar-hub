@@ -3,6 +3,9 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import IdeenBildWahl, { type IdeenBildWert } from '#lib/components/IdeenBildWahl.svelte';
+	import { istEigenesBild } from '#lib/eigenesBild.ts';
+	import { ideenszene } from '#lib/ideenszene.ts';
 	import KachelWahl from '#lib/components/KachelWahl.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
@@ -93,6 +96,7 @@
 		anlass: Anlass;
 		ort: Ort;
 		abends: boolean;
+		bild: IdeenBildWert;
 		alterVon: number | null;
 		alterBis: number | null;
 		leitung: number | null;
@@ -174,6 +178,7 @@
 		anlass: 'ganzjaehrig',
 		ort: 'drinnen',
 		abends: false,
+		bild: '',
 		alterVon: 6,
 		alterBis: 12,
 		leitung: 2,
@@ -215,6 +220,7 @@
 			anlass: g.anlass,
 			ort: g.ort,
 			abends: !!g.abends,
+			bild: g.bild ?? '',
 			alterVon: g.alterVon,
 			alterBis: g.alterBis,
 			leitung: g.leitung,
@@ -330,6 +336,7 @@
 			anlass: form.anlass,
 			ort: form.ort,
 			...(form.abends ? { abends: true } : {}),
+			...(istEigenesBild(form.bild) ? { bild: form.bild } : {}),
 			alterVon: stunde.alterVon,
 			alterBis: stunde.alterBis,
 			dauer: 0,
@@ -651,6 +658,17 @@
 					label="Spielt in der Nacht"
 					beschreibung="Dann gehören Alternative, Lichtstation und ein gutes Ende dazu."
 					bind:an={form.abends}
+				/>
+				<IdeenBildWahl
+					bind:wert={form.bild}
+					idee={{ id: spielgeschichte?.id ?? 'neu', ort: form.ort, abends: form.abends }}
+					szene={ideenszene({
+						id: spielgeschichte?.id ?? 'neu',
+						art: form.art,
+						anlass: form.anlass,
+						titel: form.titel,
+						kurz: form.kurz
+					})}
 				/>
 			</section>
 		</div>

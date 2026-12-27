@@ -6,6 +6,7 @@
 	 * den Spielen). `kopf`: breiter Streifen über dem Titel der Detailseite.
 	 */
 	import SpielBild from '#lib/components/spiele/SpielBild.svelte';
+	import type { EigenesBild } from '#lib/eigenesBild.ts';
 	import { ideenszene } from '#lib/ideenszene.ts';
 
 	let {
@@ -20,6 +21,7 @@
 			anlass?: string;
 			titel: string;
 			kurz: string;
+			bild?: EigenesBild;
 		};
 		kopf?: boolean;
 	} = $props();
@@ -27,6 +29,7 @@
 	/* Rituale haben keinen Ort: am Feuer draußen, sonst im Gruppenraum. */
 	const buehne = $derived({
 		id: idee.id,
+		bild: idee.bild,
 		ort: idee.ort ?? (szene === 'feuer' || szene === 'lager' ? 'draussen' : 'drinnen'),
 		abends: idee.abends ?? szene === 'feuer'
 	});
@@ -82,7 +85,7 @@
 			margin-inline: calc(-1 * var(--abstand-4));
 		}
 		/* Schmal: näher heran, damit man die Kinder gut sieht. */
-		.kopfbild :global(.spielbild) {
+		.kopfbild :global(svg.spielbild) {
 			transform: scale(1.5);
 			transform-origin: 50% 62%;
 		}

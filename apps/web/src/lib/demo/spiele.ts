@@ -1,3 +1,4 @@
+import type { EigenesBild } from '../eigenesBild';
 import { spieleDazu } from './spieleDazu';
 import { spieleMehr } from './spieleMehr';
 import { spieleNeu } from './spieleNeu';
@@ -34,6 +35,8 @@ export type Spiel = {
 	abends?: boolean;
 	/** Gegenstand im Stimmungsbild (drinnen); ohne Angabe wählt die ID einen. */
 	motiv?: 'ball' | 'zeichnen' | 'karten' | 'sessel';
+	/** Eigenes Bild statt der erzeugten Szene (Entscheidung 0028). */
+	bild?: EigenesBild;
 	/** Woher die Idee stammt (User 30.11.); Beschreibungen immer in eigenen Worten. */
 	quelle?: string;
 	/**

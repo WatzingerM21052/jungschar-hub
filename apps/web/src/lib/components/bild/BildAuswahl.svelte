@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import type { Snippet } from 'svelte';
 	import { bildSrc, type BildVorlage } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -17,7 +18,8 @@
 		wert = $bindable(),
 		vorlagen,
 		bezeichnung,
-		quadrat = false
+		quadrat = false,
+		gemalt
 	}: {
 		wert: T | EigenesBild;
 		vorlagen: readonly BildVorlage<T>[];
@@ -25,6 +27,8 @@
 		bezeichnung: string;
 		/** Quadratische Bilder statt 3:2. */
 		quadrat?: boolean;
+		/** Malt Vorlagen, die keine Datei sind (Szenen der Ideenkiste). */
+		gemalt?: Snippet<[T]>;
 	} = $props();
 
 	const eigenes = (id: EigenesBild): BildVorlage<EigenesBild> => ({
@@ -57,7 +61,11 @@
 </script>
 
 <div class="auswahl">
-	<img class:quadrat src={aktuell.bild} alt="" width="600" height={quadrat ? 600 : 400} />
+	{#if gemalt && !istEigenesBild(aktuell.id)}
+		<div class="gemalt">{@render gemalt(aktuell.id)}</div>
+	{:else}
+		<img class:quadrat src={aktuell.bild} alt="" width="600" height={quadrat ? 600 : 400} />
+	{/if}
 	<div class="worte">
 		<span class="name">{aktuell.name}</span>
 		<Knopf aria-label="Bild auswählen: {bezeichnung}" onclick={oeffnen}>Bild auswählen</Knopf>
@@ -85,7 +93,7 @@
 			/>
 			<h3 class="oder">{hochgeladen ? 'Deine Auswahl' : 'Oder eine Vorlage'}</h3>
 		{/if}
-		<BildVorlagen bind:wert={entwurf} vorlagen={auswahl} {bezeichnung} {quadrat} />
+		<BildVorlagen bind:wert={entwurf} vorlagen={auswahl} {bezeichnung} {quadrat} {gemalt} />
 	{/if}
 </Bestaetigung>
 
@@ -96,13 +104,15 @@
 		gap: var(--abstand-3);
 		min-width: 0;
 	}
-	img {
+	img,
+	.gemalt {
 		flex: 0 1 126px;
 		min-width: 72px;
 		width: 126px;
 		height: auto;
 		aspect-ratio: 3 / 2;
 		object-fit: cover;
+		overflow: hidden;
 		border-radius: var(--radius-mittel);
 		box-shadow: 0 0 0 1px var(--farbe-linie);
 	}

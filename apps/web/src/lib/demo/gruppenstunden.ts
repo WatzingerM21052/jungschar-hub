@@ -177,6 +177,8 @@ export type Gruppenstunde = {
 	/** Nur eigene Hinweise; die der Spiele kommen automatisch dazu. */
 	achtung?: string[];
 	varianten?: string[];
+	/** Eigenes Bild statt der erzeugten Szene (Entscheidung 0028). */
+	bild?: import('../eigenesBild').EigenesBild;
 	/** Wann die Leitung die Idee angelegt hat (JJJJ-MM-TT); mitgelieferte haben keins. */
 	angelegt?: string;
 };

@@ -977,6 +977,7 @@ export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
 		dauer: Math.max(1, Math.round(daten.dauer) || 15)
 	};
 	if (!sauber.motiv) delete sauber.motiv;
+	if (!sauber.bild) delete sauber.bild;
 	if (!sauber.abends) delete sauber.abends;
 	if (!sauber.varianten?.length) delete sauber.varianten;
 	if (!sauber.achtung?.length) delete sauber.achtung;
@@ -984,6 +985,7 @@ export function spielSpeichern(daten: SpielDaten, id?: string): string | null {
 		const spiel = demo.spiele.find((x) => x.id === id);
 		if (!spiel) return null;
 		delete spiel.motiv;
+		delete spiel.bild;
 		delete spiel.abends;
 		delete spiel.varianten;
 		delete spiel.achtung;
@@ -1054,12 +1056,14 @@ export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): 
 		dauer: phasen.reduce((summe, p) => summe + p.minuten, 0)
 	};
 	if (!sauber.abends) delete sauber.abends;
+	if (!sauber.bild) delete sauber.bild;
 	if (!sauber.achtung?.length) delete sauber.achtung;
 	if (!sauber.varianten?.length) delete sauber.varianten;
 	if (id) {
 		const g = demo.gruppenstunden.find((x) => x.id === id);
 		if (!g) return null;
 		delete g.abends;
+		delete g.bild;
 		delete g.achtung;
 		delete g.varianten;
 		Object.assign(g, sauber);
@@ -1177,6 +1181,7 @@ export function spielgeschichteSpeichern(daten: SpielgeschichteDaten, id?: strin
 		else delete sauber[k];
 	}
 	if (!sauber.abends) delete sauber.abends;
+	if (!sauber.bild) delete sauber.bild;
 	// Block D: Rituale nur, wenn es sie in der Bibliothek gibt.
 	for (const k of [
 		sauber.einstieg,
