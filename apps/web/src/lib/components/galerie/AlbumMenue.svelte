@@ -1,21 +1,27 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
-	import Feld from '#lib/components/Feld.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import AlbumFormular from './AlbumFormular.svelte';
 	import {
-		sichtbarkeiten,
 		sichtbarkeitKinder,
 		sichtbarkeitKurz,
 		type Album,
 		type Sichtbarkeit
 	} from '#lib/demo/galerie.ts';
-	import { albumLoeschen, albumSichtbarkeit, albumUmbenennen } from '#lib/demo/zustand.svelte.ts';
+	import {
+		brauchtAktion,
+		loeschen,
+		sichtbarkeitSetzen,
+		waehlbareStufen,
+		type Erledigt
+	} from '#lib/galerie.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	/*
 	 * ⋯-Menü eines Albums für die Leitung (User 30.11.): „Wer darf es sehen?“
-	 * als Auswahl im Menü, dazu Umbenennen und Löschen. Sichtbarkeit wirkt
+	 * als Auswahl im Menü, dazu Bearbeiten und Löschen. Sichtbarkeit wirkt
 	 * sofort mit Rückgängig (Spez. §4.1); nur „Öffentlich“ und Löschen fragen
 	 * nach. Gleich auf der Galerie und auf der Albumseite.
 	 */
@@ -29,36 +35,43 @@
 	} = $props();
 
 	let oeffentlichOffen = $state(false);
-	let umbenennenOffen = $state(false);
+	let formularOffen = $state(false);
+	/** Erst ab dem ersten Öffnen, sonst lädt jedes Album der Liste ein Formular mit. */
+	let formularDa = $state(false);
+	let formularStufe = $state<Sichtbarkeit | undefined>();
 	let loeschenOffen = $state(false);
-	let neuerTitel = $state('');
-	let titelFehler = $state('');
 
-	function waehlen(neu: Sichtbarkeit) {
+	function bearbeiten(stufe?: Sichtbarkeit) {
+		formularStufe = stufe;
+		formularDa = true;
+		formularOffen = true;
+	}
+	/** Meldet, was geklappt hat, sonst kommt der Grund zurück. */
+	function fertig(e: Erledigt, text: string): string | undefined {
+		if (e.fehler !== undefined) return e.fehler;
+		melden(text, e.umkehr ? { rueckgaengig: e.umkehr } : {});
+	}
+	async function waehlen(neu: Sichtbarkeit) {
 		if (neu === album.sichtbarkeit) return;
 		if (neu === 'oeffentlich') {
 			oeffentlichOffen = true;
 			return;
 		}
-		uebernehmen(neu);
+		// Erst die Aktion sagt, wer dabei war: im Formular dazu wählen.
+		if (brauchtAktion(neu, album.aktion)) return bearbeiten(neu);
+		const grund = await uebernehmen(neu);
+		if (grund) melden(grund);
 	}
-	function uebernehmen(neu: Sichtbarkeit) {
-		const umkehr = albumSichtbarkeit(album.id, neu);
-		if (umkehr)
-			melden(`„${album.titel}“ ist jetzt sichtbar für: ${sichtbarkeitKurz(neu)}.`, {
-				rueckgaengig: umkehr
-			});
-	}
-	function umbenennen() {
-		const umkehr = albumUmbenennen(album.id, neuerTitel);
-		if (umkehr) melden('Album umbenannt.', { rueckgaengig: umkehr });
-	}
-	function loeschen() {
+	const uebernehmen = async (neu: Sichtbarkeit) =>
+		fertig(
+			await sichtbarkeitSetzen(album, neu),
+			`„${album.titel}“ ist jetzt sichtbar für: ${sichtbarkeitKurz(neu)}.`
+		);
+	async function weg() {
 		const titel = album.titel;
-		const umkehr = albumLoeschen(album.id);
-		if (!umkehr) return;
-		melden(`„${titel}“ gelöscht.`, { rueckgaengig: umkehr });
-		ongeloescht?.();
+		const grund = fertig(await loeschen(album.id), `„${titel}“ gelöscht.`);
+		if (!grund) ongeloescht?.();
+		return grund;
 	}
 </script>
 
@@ -67,7 +80,7 @@
 	abschnitte={[
 		{
 			abschnitt: 'Wer darf es sehen?',
-			wahl: sichtbarkeiten.map((st) => ({
+			wahl: waehlbareStufen().map((st) => ({
 				text: st.titel,
 				gewaehlt: album.sichtbarkeit === st.id,
 				aktion: () => waehlen(st.id)
@@ -75,14 +88,7 @@
 		}
 	]}
 	eintraege={[
-		{
-			text: 'Umbenennen',
-			aktion: () => {
-				neuerTitel = album.titel;
-				titelFehler = '';
-				umbenennenOffen = true;
-			}
-		},
+		{ text: 'Bearbeiten', aktion: () => bearbeiten() },
 		{ text: 'Album löschen', gefahr: true, aktion: () => (loeschenOffen = true) }
 	]}
 />
@@ -93,30 +99,16 @@
 	titel="„{album.titel}“ öffentlich machen?"
 	bestaetigenText="Ja, öffentlich"
 	gefaehrlich
-	onbestaetigen={() => uebernehmen('oeffentlich')}
+	absenden={() => uebernehmen('oeffentlich')}
 >
 	<InfoBox art="achtung" titel="Öffentlich heißt: für alle im Internet">
 		{sichtbarkeitKinder('oeffentlich')} Alle anderen werden automatisch ausgeblendet.
 	</InfoBox>
 </Bestaetigung>
 
-<Bestaetigung
-	bind:offen={umbenennenOffen}
-	titel="Album umbenennen"
-	bestaetigenText="Speichern"
-	rueckmeldung="speichern"
-	pruefen={() => {
-		titelFehler = neuerTitel.trim() ? '' : 'Das Album braucht einen Namen.';
-		return !titelFehler;
-	}}
-	onbestaetigen={umbenennen}
->
-	<Feld id="album-titel-{album.id}" label="Name" pflicht fehler={titelFehler || undefined}>
-		{#snippet children(a)}
-			<input {...a} type="text" maxlength="50" bind:value={neuerTitel} autocomplete="off" />
-		{/snippet}
-	</Feld>
-</Bestaetigung>
+{#if formularDa}
+	<AlbumFormular bind:offen={formularOffen} {album} stufe={formularStufe} />
+{/if}
 
 <Bestaetigung
 	bind:offen={loeschenOffen}
@@ -124,8 +116,8 @@
 	bestaetigenText="Ja, löschen"
 	gefaehrlich
 	rueckmeldung="loeschen"
-	onbestaetigen={loeschen}
+	absenden={weg}
 >
-	Das Album mit {album.anzahl} Fotos verschwindet für alle Familien. Gleich danach kannst du es noch rückgängig
-	machen.
+	Das Album{album.anzahl ? ` mit ${mehrzahl(album.anzahl, 'Foto', 'Fotos')}` : ''} verschwindet für alle.
+	Gleich danach kannst du es noch rückgängig machen.
 </Bestaetigung>

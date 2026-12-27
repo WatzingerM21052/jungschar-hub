@@ -7,7 +7,7 @@
 import { zeitraumText } from '#lib/aktionDatum.ts';
 import type { ArchivBereich } from '../archiv';
 import { formatTag } from '../format';
-import { albumAlsNeuigkeitErlaubt } from '../neuigkeiten';
+import { alben } from '../galerie.svelte';
 import { aktionArchiv, albumImArchiv, fundArchiv, infoArchiv, terminArchiv } from './archiv.svelte';
 import { gruppenMarke } from './gruppenNamen.svelte';
 import { demo } from './zustand.svelte';
@@ -88,19 +88,16 @@ function infos(): ArchivEintrag[] {
 }
 
 function galerie(): ArchivEintrag[] {
-	return demo.alben
-		.filter((a) => albumAlsNeuigkeitErlaubt(a, demo.rolle))
-		.filter(albumImArchiv)
-		.map((a) => ({
-			id: `g-${a.id}`,
-			bereich: 'galerie',
-			datum: tag(a.veroeffentlicht),
-			titel: a.titel,
-			unter: `${a.datum} · ${a.anzahl} Fotos`,
-			marken: [],
-			link: { pfad: '/galerie/[id]', id: a.id },
-			farbe: a.farbe
-		}));
+	return (alben() ?? []).filter(albumImArchiv).map((a) => ({
+		id: `g-${a.id}`,
+		bereich: 'galerie',
+		datum: tag(a.veroeffentlicht),
+		titel: a.titel,
+		unter: `${a.datum} · ${a.anzahl} Fotos`,
+		marken: [],
+		link: { pfad: '/galerie/[id]', id: a.id },
+		farbe: a.farbe
+	}));
 }
 
 function fundbuero(): ArchivEintrag[] {

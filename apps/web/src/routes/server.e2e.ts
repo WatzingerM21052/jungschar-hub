@@ -1271,6 +1271,8 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/einstellungen',
 		'/entdecken',
 		'/fundbuero',
+		'/galerie',
+		'/galerie/[id]',
 		'/gruppenstunden',
 		'/gruppenstunden/[id]',
 		'/hilfe',
@@ -1748,6 +1750,102 @@ test('Echter Betrieb: Fundbüro, Familie meldet sich, nur die Leitung sieht den 
 	await a.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
 	await a.getByRole('button', { name: /^Haube/ }).click();
 	await expect(dialog.getByRole('listitem')).toHaveCount(2);
+});
+
+test('Echter Betrieb: Galerie, „Nur wer dabei war“ sieht nur die Familie mit festem Platz', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	const aktion = {
+		id: 'a-see',
+		titel: 'Probe-Seelager',
+		art: 'lager',
+		beginn: '2026-07-10T09:00',
+		ende: '2026-07-12T16:00',
+		ort: 'See',
+		plaetze: 1,
+		anmeldeschluss: '2026-07-01',
+		ausgeschrieben: '2026-06-01T08:00:00.000Z',
+		motiv: 'zeltlager'
+	};
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-see', 'betrieb', 'Seesterne', '', 1)"
+		),
+		db.prepare(
+			"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES ('Ida', 'betrieb', 'Ida', 'Echt', 0)"
+		),
+		db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES ('Ida', 'g-see')"),
+		db
+			.prepare(
+				"INSERT INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'aktionen', 'a-see', ?1, 0, 1, 0)"
+			)
+			.bind(JSON.stringify(aktion))
+	]);
+
+	await a.goto('/galerie');
+	await expect(a.getByText('Noch keine Alben')).toBeVisible();
+	await a.getByRole('button', { name: 'Album anlegen' }).click();
+	const dialog = a.getByRole('dialog', { name: 'Neues Album' });
+	await expect(dialog.getByText('Öffentlich')).toHaveCount(0);
+	await dialog.getByText('Nur wer dabei war').click();
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(dialog.getByText('Wähle die Aktion.')).toBeVisible();
+	await dialog.getByLabel('Zu welcher Aktion?').click();
+	await dialog.getByRole('option', { name: /^Probe-Seelager/ }).click();
+	await expect(dialog.getByLabel('Name')).toHaveValue('Probe-Seelager');
+	await expect(dialog.getByLabel('Datum')).toHaveValue('2026-07-10');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await a.getByRole('link', { name: 'Probe-Seelager' }).click();
+	await expect(a.getByText('Noch keine Fotos', { exact: true })).toBeVisible();
+	await a.reload();
+	await expect(a.getByRole('heading', { level: 1, name: 'Probe-Seelager' })).toBeVisible();
+	const adresse = a.url();
+
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await c.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await c.getByLabel('Dein Name').fill('Eva');
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await c.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await c.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+
+	// Ida war nicht dabei: weder in der Liste noch über die Adresse.
+	await c.goto('/galerie');
+	await expect(c.getByText('Noch keine Alben für euch')).toBeVisible();
+	await expect(c.getByRole('button', { name: 'Album anlegen' })).toHaveCount(0);
+	await c.goto(adresse);
+	await expect(c.getByText('Dieses Album ist nicht für dich freigegeben')).toBeVisible();
+
+	await db
+		.prepare(
+			"INSERT INTO aktion_anmeldungen (raum, aktion, kind, zugang, am) VALUES ('betrieb', 'a-see', 'Ida', 'x', 1)"
+		)
+		.run();
+	await c.goto('/galerie');
+	await c.getByRole('link', { name: 'Probe-Seelager' }).click();
+	await expect(c.getByRole('heading', { level: 1, name: 'Probe-Seelager' })).toBeVisible();
+	await expect(c.getByRole('button', { name: /^Weitere Aktionen/ })).toHaveCount(0);
+
+	await a.goto('/galerie');
+	await a.getByRole('button', { name: 'Weitere Aktionen: Probe-Seelager' }).click();
+	await a.getByRole('menuitem', { name: 'Album löschen' }).click();
+	await a.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(a.getByText('Noch keine Alben')).toBeVisible();
+	await a.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(a.getByRole('link', { name: 'Probe-Seelager' })).toBeVisible();
 });
 
 test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', async ({ welt }) => {

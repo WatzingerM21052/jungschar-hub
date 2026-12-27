@@ -1,4 +1,5 @@
 import { asset } from '$app/paths';
+import { aktionsMotive, type AktionsMotiv } from './aktionsMotive';
 import type { BildArt } from './demo/rezepte';
 import { fundBilder, type FundBild } from './fundBilder';
 
@@ -15,18 +16,8 @@ export type BildVorlage<T extends string = string> = { id: T; name: string; bild
  * Später können echte, freigegebene Fotos dieselben Flächen füllen (Brief §4):
  * Dann kommt der Pfad aus den Daten, und diese Zuordnung ist nur noch Ersatz.
  */
-/** Titelbilder für Aktionen, wählbar im Formular. */
-export const aktionsMotive = [
-	{ id: 'wandern', name: 'Wandern', datei: 'aktionen/aktion' },
-	{ id: 'tierpark', name: 'Tierpark', datei: 'aktionen/herbstausflug' },
-	{ id: 'baden', name: 'Badetag', datei: 'alben/album' },
-	{ id: 'zeltlager', name: 'Zeltlager', datei: 'aktionen/lager-2027' },
-	{ id: 'lagerfeuer', name: 'Lagerfeuer', datei: 'alben/lager-2026' },
-	{ id: 'fest', name: 'Fest', datei: 'alben/start' },
-	{ id: 'erntedank', name: 'Erntedank', datei: 'alben/erntedank' },
-	{ id: 'sternsingen', name: 'Sternsingen', datei: 'aktionen/sternsingen-2027' }
-] as const;
-export type AktionsMotiv = (typeof aktionsMotive)[number]['id'];
+/** Titelbilder für Aktionen und Alben, wählbar im Formular. */
+export { aktionsMotive, type AktionsMotiv };
 const alben = ['erntedank', 'start', 'lager-2026'] as const;
 const abzeichen = [
 	'lager-1',
@@ -63,8 +54,9 @@ export function aktionsBild(motiv?: AktionsMotiv) {
 export const aktionsVorlagen = (): BildVorlage<AktionsMotiv>[] =>
 	aktionsMotive.map((m) => ({ id: m.id, name: m.name, bild: asset(aktionsBild(m.id)) }));
 
-/** Cover eines Albums (16:10), sonst eine Lichtung. */
-export function albumBild(id: string) {
+/** Cover eines Albums: das gewählte Bild, sonst das zur Kennung (Testversion), sonst der Badetag. */
+export function albumBild({ id, bild }: { id: string; bild?: AktionsMotiv }) {
+	if (bild) return aktionsBild(bild);
 	return `bilder/alben/${kennt(alben, id) ? id : 'album'}.svg` as const;
 }
 

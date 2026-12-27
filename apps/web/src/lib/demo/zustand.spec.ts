@@ -15,7 +15,7 @@ import {
 	spielLoeschen,
 	spielSpeichern,
 	albumLoeschen,
-	albumUmbenennen,
+	albumSpeichern,
 	fundMeldungZurueckziehen,
 	infoGelesen,
 	infoIstGelesen,
@@ -270,11 +270,35 @@ describe('Demo-Zustand: Leitung', () => {
 		expect(demo.spiele[0]).not.toHaveProperty('varianten');
 	});
 
-	it('Galerie: Leitung benennt Alben um und löscht sie, mit Rückgängig (User 30.11.)', () => {
-		const umkehr = albumUmbenennen('start', '  Start 2026 ')!;
-		expect(demo.alben.find((a) => a.id === 'start')?.titel).toBe('Start 2026');
+	it('Galerie: Leitung legt Alben an, Familien nicht', () => {
+		const daten = { titel: 'Badetag', tag: '2026-08-01', sichtbarkeit: 'jungschar' } as const;
+		const umkehr = albumSpeichern(daten)!;
+		expect(demo.alben[0]).toMatchObject({ titel: 'Badetag', datum: '1. August 2026', anzahl: 0 });
 		umkehr();
-		expect(albumUmbenennen('start', '   ')).toBeNull();
+		expect(demo.alben).toHaveLength(3);
+		demo.rolle = 'eltern';
+		expect(albumSpeichern(daten)).toBeNull();
+	});
+
+	it('Galerie: Leitung ändert Alben und löscht sie, mit Rückgängig (User 30.11.)', () => {
+		const album = (id: string) => demo.alben.find((a) => a.id === id)!;
+		const daten = {
+			titel: '  Lager am See ',
+			tag: '2026-07-12',
+			sichtbarkeit: 'jungschar'
+		} as const;
+		const umkehr = albumSpeichern({ ...daten, bild: 'baden' }, 'lager-2026')!;
+		// Derselbe Tag: „Juli 2026“ bleibt stehen.
+		expect(album('lager-2026')).toMatchObject({ titel: 'Lager am See', datum: 'Juli 2026' });
+		umkehr();
+		expect(album('lager-2026')).toMatchObject({
+			titel: 'Lager 2026',
+			sichtbarkeit: 'teilnehmende'
+		});
+		expect(album('lager-2026').bild).toBeUndefined();
+		albumSpeichern({ ...daten, tag: '2026-07-14' }, 'lager-2026');
+		expect(album('lager-2026').datum).toBe('14. Juli 2026');
+		expect(albumSpeichern({ ...daten, titel: '   ' }, 'start')).toBeNull();
 		const zurueck = albumLoeschen('start')!;
 		expect(demo.alben.some((a) => a.id === 'start')).toBe(false);
 		zurueck();

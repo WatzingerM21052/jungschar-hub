@@ -15,6 +15,7 @@ import {
 	minisStatus
 } from '../echt/minis.svelte';
 import { fundLaden } from '../echt/fund.svelte';
+import { galerieLaden } from '../echt/galerie.svelte';
 import { postLaden } from '../echt/post.svelte';
 import { ausloggenAmServer, kontoMerken, ohneTestraumMerken } from './konto';
 import { kontoLaden, kontoStand } from './kontoStand.svelte';
@@ -411,7 +412,13 @@ async function echtStarten(): Promise<void> {
 	const konto = kontoStand.wert;
 	if (!konto) return void (server.status = 'nicht-geladen');
 	// Fehlen nur Anmeldungen oder Post, läuft die App trotzdem: Die Seiten bieten einen neuen Versuch an.
-	const anmeldungen = Promise.all([aktionenLaden(), postLaden(), minisLaden(), fundLaden()]);
+	const anmeldungen = Promise.all([
+		aktionenLaden(),
+		postLaden(),
+		minisLaden(),
+		fundLaden(),
+		galerieLaden()
+	]);
 	if (verwaltet(konto)) {
 		try {
 			if (!(await gruppenLaden())) throw new ServerFehler('server');

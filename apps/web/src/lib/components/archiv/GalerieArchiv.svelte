@@ -1,16 +1,13 @@
 <script lang="ts">
 	import ArchivAbschnitt from '#lib/components/ArchivAbschnitt.svelte';
 	import { albumImArchiv } from '#lib/demo/archiv.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { albumAlsNeuigkeitErlaubt } from '#lib/neuigkeiten.ts';
+	import { alben } from '#lib/galerie.svelte.ts';
 
 	/*
 	 * Archiv der Galerie (Entscheidung 28.11.): Alben, die älter als ein Jahr
 	 * sind. Es gilt dieselbe Sichtregel wie auf der Seite „Galerie“.
 	 */
-	const zeilen = $derived(
-		demo.alben.filter((a) => albumAlsNeuigkeitErlaubt(a, demo.rolle)).filter(albumImArchiv)
-	);
+	const zeilen = $derived((alben() ?? []).filter(albumImArchiv));
 </script>
 
 <ArchivAbschnitt

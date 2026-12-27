@@ -14,7 +14,7 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			null
 		])
 			expect(seiteFertig(ja, true), String(ja)).toBe(true);
-		for (const nein of ['/leitung/gruppe/[kind]', '/galerie', '/feedback', '/einloggen', '/muster'])
+		for (const nein of ['/leitung/gruppe/[kind]', '/archiv', '/feedback', '/einloggen', '/muster'])
 			expect(seiteFertig(nein, true), nein).toBe(false);
 	});
 	it('öffnet der Verwaltung die ganze App, außer den Seiten der Testversion', () => {
@@ -22,13 +22,15 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			expect(seiteOffen(ja, true), String(ja)).toBe(true);
 		for (const nein of ['/einloggen', '/anmelden', '/muster', '/muster/tageszeit'])
 			expect(seiteOffen(nein, true), nein).toBe(false);
-		expect(seiteOffen('/galerie', false)).toBe(false);
+		expect(seiteOffen('/archiv', false)).toBe(false);
 	});
 	it('gibt Termine und Leitungsraum nur der Verwaltung', () => {
 		for (const ja of [
 			'/aktionen',
 			'/aktionen/[id]',
 			'/fundbuero',
+			'/galerie',
+			'/galerie/[id]',
 			'/leitung/gruppe',
 			'/mehr/pass',
 			'/minis',
@@ -57,7 +59,8 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 		expect(wegFuer('/leitung/verwaltung', false)).toBeNull();
 		expect(wegFuer('/mehr/kinder', false)).toBe('/konto/kinder');
 		expect(wegFuer('/kalender?neu', true)).toBe('/kalender?neu');
-		expect(wegFuer('/galerie', true)).toBe('/galerie');
-		expect(wegFuer('/galerie', false)).toBeNull();
+		expect(wegFuer('/galerie', false)).toBe('/galerie');
+		expect(wegFuer('/archiv', true)).toBe('/archiv');
+		expect(wegFuer('/archiv', false)).toBeNull();
 	});
 });

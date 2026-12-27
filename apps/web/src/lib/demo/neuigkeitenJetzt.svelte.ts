@@ -3,6 +3,7 @@
  * gemeinsame Quelle für die Startseite und `/neuigkeiten`. Liest den Zustand,
  * darum in einem `$derived` aufrufen.
  */
+import { alben } from '../galerie.svelte';
 import { neuigkeitenFuer, type Neuigkeit } from '../neuigkeiten';
 import { alleAktionen } from './aktionenJetzt.svelte';
 import { demo } from './zustand.svelte';
@@ -43,7 +44,7 @@ export function meineNeuigkeiten(heute: string): Neuigkeit[] {
 		infos,
 		briefe: briefeFuerNeuigkeiten(),
 		aktionen: alleAktionen(),
-		alben: demo.alben,
+		alben: alben() ?? [],
 		heute
 	});
 }

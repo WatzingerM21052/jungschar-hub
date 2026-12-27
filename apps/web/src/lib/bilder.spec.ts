@@ -44,7 +44,7 @@ describe('Zuordnung der Bilder', () => {
 	});
 
 	it('jedes Album, jedes Abzeichen und jedes Fundstück der Testdaten hat ein Bild', () => {
-		for (const a of albenAm('2026-11-11')) expect(albumBild(a.id)).toBe(`bilder/alben/${a.id}.svg`);
+		for (const a of albenAm('2026-11-11')) expect(albumBild(a)).toBe(`bilder/alben/${a.id}.svg`);
 		for (const a of abzeichenKatalog)
 			expect(abzeichenBild(a.id)).toBe(`bilder/abzeichen/${a.id}.svg`);
 		for (const f of fundstuecke) expect(fundBilder as readonly string[]).toContain(f.bild);
@@ -52,13 +52,14 @@ describe('Zuordnung der Bilder', () => {
 
 	it('Unbekanntes bekommt das Ersatzbild, und auch das gibt es', () => {
 		expect(aktionsBild(undefined)).toBe('bilder/aktionen/aktion.svg');
-		expect(albumBild('neu')).toBe('bilder/alben/album.svg');
+		expect(albumBild({ id: 'neu' })).toBe('bilder/alben/album.svg');
+		expect(albumBild({ id: 'erntedank', bild: 'fest' })).toBe(aktionsBild('fest'));
 		expect(abzeichenBild('neu')).toBe('bilder/abzeichen/frei.svg');
 		expect(fundBild(undefined)).toBe('bilder/fundstuecke/sonst.svg');
 		expect(fundBild('regenschirm')).toBe('bilder/fundstuecke/sonst.svg');
 		for (const pfad of [
 			aktionsBild(),
-			albumBild('x'),
+			albumBild({ id: 'x' }),
 			abzeichenBild('x'),
 			fundBild('x'),
 			leerBild('lagerfeuer'),

@@ -21,6 +21,17 @@ export const kennungen = (x: unknown): string[] | null =>
 		? (x as string[])
 		: null;
 
+/** Getrimmter Text, `null` wenn es keiner ist oder er zu lang ist. */
+export const text = (x: unknown, max: number): string | null => {
+	const t = typeof x === 'string' ? x.trim() : null;
+	return t !== null && t.length <= max ? t : null;
+};
+/** Ein Tag, den es wirklich gibt, als JJJJ-MM-TT. */
+export const istTag = (x: unknown): x is string =>
+	typeof x === 'string' &&
+	/^\d{4}-\d{2}-\d{2}$/.test(x) &&
+	new Date(`${x}T12:00Z`).toJSON()?.slice(0, 10) === x;
+
 /** Neue Wege, die nur mit Login gehen; das Konto steht in `c.get('ich')`. */
 export function eingeloggt(maxBytes = 8_000) {
 	const wege = new Hono<MitIch>();

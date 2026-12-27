@@ -14,6 +14,9 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	'/entdecken',
 	// Wer eintragen darf und wer Namen sieht, entscheidet der Server (Entscheidung 0023).
 	'/fundbuero',
+	// Welche Alben jemand sieht, entscheidet der Server (Entscheidung 0024).
+	'/galerie',
+	'/galerie/[id]',
 	'/aktionen',
 	'/aktionen/[id]',
 	'/profil',

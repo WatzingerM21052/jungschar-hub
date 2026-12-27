@@ -36,7 +36,8 @@
 	import { offeneVertretungen } from '#lib/leitung.ts';
 	import { relativeZeit } from '#lib/meldungen.ts';
 	import { dran as dranVon } from '#lib/minis/dran.ts';
-	import { albumAlsNeuigkeitErlaubt, neuigkeitArtText, neuigkeitIcon } from '#lib/neuigkeiten.ts';
+	import { alben } from '#lib/galerie.svelte.ts';
+	import { neuigkeitArtText, neuigkeitIcon } from '#lib/neuigkeiten.ts';
 	import { erlebnisKarten, type ErlebnisId } from '#lib/startseite.ts';
 	import { volljaehrigFuerEltern } from '#lib/verwaltung/hinweise.ts';
 
@@ -156,9 +157,7 @@
 		).length
 	);
 	const neuesAlbum = $derived(neuigkeiten.find((n) => n.art === 'album'));
-	const sichtbareAlben = $derived(
-		demo.alben.filter((a) => albumAlsNeuigkeitErlaubt(a, demo.rolle)).length
-	);
+	const sichtbareAlben = $derived(alben()?.length ?? 0);
 	const abzeichen = $derived(
 		familie.kinder.reduce((summe, k) => summe + (demo.abzeichen[k.id]?.length ?? 0), 0)
 	);

@@ -291,10 +291,12 @@ test('Gruppenstunden: Leitung legt an, verknüpft Spiele, bearbeitet und löscht
 	await expect(page.getByRole('link', { name: 'Kastanienfiguren' })).toBeVisible();
 });
 
-test('Galerie: Album umbenennen und löschen mit Rückgängig (User 30.11.)', async ({ page }) => {
+test('Galerie: Album anlegen, bearbeiten und löschen mit Rückgängig (User 30.11.)', async ({
+	page
+}) => {
 	await ueberMehrAlsLeitung(page, 'Galerie');
 	await page.getByRole('button', { name: 'Weitere Aktionen: Lager 2026' }).click();
-	await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
+	await page.getByRole('menuitem', { name: 'Bearbeiten' }).click();
 	await page.getByRole('dialog').getByLabel('Name').fill('Sommerlager 2026');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('link', { name: 'Sommerlager 2026' })).toBeVisible();
@@ -304,6 +306,13 @@ test('Galerie: Album umbenennen und löschen mit Rückgängig (User 30.11.)', as
 	await expect(page.getByRole('link', { name: 'Sommerlager 2026' })).toHaveCount(0);
 	await page.getByRole('status').getByRole('button', { name: 'Rückgängig' }).last().click();
 	await expect(page.getByRole('link', { name: 'Sommerlager 2026' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Album anlegen' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Neues Album' });
+	await dialog.getByLabel('Name').fill('Badetag');
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await page.getByRole('link', { name: 'Badetag' }).click();
+	await expect(page.getByText('Noch keine Fotos', { exact: true })).toBeVisible();
 });
 
 test('Fundbüro: nur die Leitung trägt aus, sofort und mit Rückgängig', async ({ page }) => {
