@@ -16,6 +16,10 @@ export const VERWALTUNG = `(?3 = 1 AND EXISTS (
 export const IST_LEITUNG = `(?3 = 1 AND EXISTS (
 	SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art IN ('admin', 'verantwortlich', 'gl')))`;
 
+/** Wie `IST_LEITUNG`, dazu Minis-Verantwortliche: für Sachen ohne Kinderdaten (Fundbüro). */
+export const JEDE_LEITUNG = `(?3 = 1 AND EXISTS (
+	SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art IN ('admin', 'verantwortlich', 'gl', 'minis')))`;
+
 /** Verwaltung oder Leitung einer Gruppe des Kindes. Gesperrte Kinder sieht nur die Verwaltung. */
 export const LEITET = `(k.raum = ?1 AND (${VERWALTUNG} OR (?3 = 1 AND k.status = 'aktiv' AND EXISTS (
 	SELECT 1 FROM rollen r JOIN kind_gruppen kg ON kg.gruppe = r.gruppe

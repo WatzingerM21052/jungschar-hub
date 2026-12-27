@@ -12,7 +12,7 @@ Technik, Befehle, Arbeitsweise und bekannte Stolperfallen. Der Ablauf für Beitr
 | Design   | Theme „Wald“: Tokens in `apps/web/src/lib/design/tokens.css` (seit B1 verbindlich: Status `--erfolg*`/`--warnung*`/`--hinweis-*`, Gruppenfarben `--gruppe-*` über `lib/gruppenFarben.ts`, Kinderpalette, Radien `--radius-gross/-mittel/-klein/-pille`, Schriftstufen `--text-*`, Abstände `--abstand-1…6`, Knöpfe und Felder 44 px), Schriften DM Serif Display und DM Sans über `@fontsource` (lokal) | Entscheidung 0003                           |
 | Tests    | Vitest mit den Projekten **server** (Node) und **client** (Browser-Komponententests), Playwright mit den Projekten **handy** (Pixel 7) und **pc** (1440×900)                                                                                                                                                                                                                                            | `*.spec.ts`, `*.svelte.spec.ts`, `*.e2e.ts` |
 | CI       | nur an PRs: `ci.yml` (Typen, Lint, Unit, Client, API), `datenschutz-guard.yml` (gitleaks, keine Datendateien); E2E nur lokal vor jedem Push oder von Hand über `e2e.yml`                                                                                                                                                                                                                                | `.github/workflows`                         |
-| Deploy   | `deploy-pages.yml`: auf `main` Typen und Build, dann veröffentlichen (Tests liefen schon am PR)                                                                                                                                                                                                                                                                                                         |                                             |
+| Deploy   | `deploy-app.yml`: auf `main` Typen und Build, dann zu Cloudflare ausliefern (Tests liefen schon am PR); `deploy-pages.yml` stellt nur die Umleitung bereit                                                                                                                                                                                                                                                                                                         |                                             |
 
 ### Wichtige Dateien
 
@@ -54,7 +54,7 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --project client <datei>` (Komponenten im Browser), `npx playwright test <datei>` (einzelne E2E-Datei).
 
-**Teststand (12.12.2026):** 3317 Unit-Tests (server), rund 1070 Komponententests (client), API-Tests, 509 E2E-Tests (Handy und PC, lokal), alle grün.
+**Teststand (27.12.2026):** 4295 Unit-Tests (server), 1381 Komponententests (client), 296 API-Tests, 725 E2E-Tests (Handy und PC, lokal), alle grün. Im vollen Lauf scheitern einzelne Komponententests manchmal am Zeitlimit; die betroffenen Dateien dann einzeln wiederholen.
 
 ## Arbeitsweise
 
@@ -66,7 +66,7 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
   - Prettier, ESLint, `svelte-check` und `icons.spec` (keine Pfeil-, Haken- oder ⋯-Zeichen außerhalb von Kommentaren).
   - Nach CSS-Änderungen `npm run build`, denn der Dev-Server verschluckt kaputtes CSS.
   - Vitest mit `--maxWorkers=2`. Vitest und Playwright nie gleichzeitig laufen lassen.
-  - **E2E lokal ist Pflicht** (`npm run test:e2e` in `apps/web`, etwa 30 Minuten, zuletzt 509 grün). Die CI prüft sie seit 6.12. nicht mehr. Bricht der Lauf wegen Speichermangels ab, nicht pushen, sondern neu starten, wenn genug Speicher frei ist.
+  - **E2E lokal ist Pflicht** (`npm run test:e2e` in `apps/web`, gut eine Stunde). Die CI prüft sie seit 6.12. nicht mehr. Bricht der Lauf wegen Speichermangels ab, nicht pushen, sondern neu starten, wenn genug Speicher frei ist.
   - **Bildvergleich:** `bildvergleich.e2e.ts` vergleicht zehn Seiten mit den Bildern in `apps/web/bildvergleich/`. Ist die Änderung gewollt: Unterschiede ansehen, dann `npx playwright test bildvergleich --update-snapshots`. Läuft nur unter Windows (Schriften sehen sonst anders aus).
   - **Actions-Minuten sparen:** erst lokal alles grün, dann pro PR nur einmal pushen, keine Nachbesserungs-Pushes; mehrere Pakete in einem PR bündeln.
   - Datumsabhängige Tests immer relativ zu `demoJetzt()` schreiben, nie mit festen Tagen wie „Rorate“.

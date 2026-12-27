@@ -245,7 +245,8 @@ function startzustand() {
 		/** Archiv (28.11.): ausgetragene Fundstücke (ohne Bild). */
 		fundErledigt: [] as ErledigtesFundstueck[],
 		/** Archiv (28.11.): wer „Das gehört uns!“ gemeldet hat (Fundstück → Konto). */
-		fundGemeldetVon: {} as Record<string, string>,
+		/** Alle Konten, die sich gemeldet haben. Bis 27.12. stand hier nur eines. */
+		fundGemeldetVon: {} as Record<string, string | string[]>,
 		/** Archiv (28.11.): gelöschte Termine samt Anwesenheit. */
 		termineGeloescht: [] as GeloeschterTermin[],
 		/** Archiv (28.11.): zurückgezogene Gruppen-Infos. */
@@ -812,17 +813,30 @@ export function infoSenden(
 	return id;
 }
 
-/** Familie: „Das gehört uns!“ */
+/** Konten, die sich für ein Fundstück gemeldet haben, das erste zuerst. */
+export function fundMelder(id: string): string[] {
+	const wer = demo.fundGemeldetVon[id] ?? [];
+	return typeof wer === 'string' ? [wer] : wer;
+}
+
+/** Familie: „Das gehört uns!“, auch wenn sich schon eine andere gemeldet hat. */
 export function fundMelden(id: string): Umkehr | null {
 	if (demo.rolle === 'leitung') return null;
-	if (demo.fundGemeldet.includes(id) || !demo.fundstuecke.some((f) => f.id === id)) return null;
-	demo.fundGemeldet.push(id);
-	if (demo.kontoId) demo.fundGemeldetVon[id] = demo.kontoId;
+	const [ich, bisher] = [demo.kontoId ?? 'gast', fundMelder(id)];
+	if (bisher.includes(ich) || !demo.fundstuecke.some((f) => f.id === id)) return null;
+	if (!demo.fundGemeldet.includes(id)) demo.fundGemeldet.push(id);
+	demo.fundGemeldetVon[id] = [...bisher, ich];
 	return () => fundMeldungZurueckziehen(id);
 }
 
 export function fundMeldungZurueckziehen(id: string): void {
-	if (demo.rolle === 'leitung') return;
+	const [ich, bisher] = [demo.kontoId ?? 'gast', fundMelder(id)];
+	if (demo.rolle === 'leitung' || !bisher.includes(ich)) return;
+	const andere = bisher.filter((x) => x !== ich);
+	if (andere.length) {
+		demo.fundGemeldetVon[id] = andere;
+		return;
+	}
 	demo.fundGemeldet = demo.fundGemeldet.filter((x) => x !== id);
 	delete demo.fundGemeldetVon[id];
 }

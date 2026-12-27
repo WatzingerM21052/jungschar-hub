@@ -30,6 +30,14 @@ export async function alteAnfragenLoeschen(db: D1Database, jetzt = Date.now()): 
 	]);
 }
 
+/** Gelöschte Fundstücke lassen sich kurz zurückholen, danach verschwinden sie ganz, samt Meldungen. */
+export async function alteFundeLoeschen(db: D1Database, jetzt = Date.now()): Promise<void> {
+	await db
+		.prepare("DELETE FROM fundstuecke WHERE weg = 'geloescht' AND weg_am <= ?1")
+		.bind(jetzt - ANFRAGE_MS)
+		.run();
+}
+
 /** Bis wann eine Zeile gilt: der Tag ihres Kalendertermins, sonst ihr eigener. Termine verschieben sich. */
 const giltBis = (t: string) => `coalesce((SELECT substr(s.json ->> '$.start', 1, 10) FROM saetze s
 	WHERE s.raum = ${t}.raum AND s.sammlung = 'termine' AND s.id = ${t}.id), ${t}.tag)`;

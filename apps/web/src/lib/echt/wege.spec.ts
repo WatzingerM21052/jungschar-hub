@@ -14,14 +14,7 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			null
 		])
 			expect(seiteFertig(ja, true), String(ja)).toBe(true);
-		for (const nein of [
-			'/leitung/gruppe/[kind]',
-			'/galerie',
-			'/fundbuero',
-			'/feedback',
-			'/einloggen',
-			'/muster'
-		])
+		for (const nein of ['/leitung/gruppe/[kind]', '/galerie', '/feedback', '/einloggen', '/muster'])
 			expect(seiteFertig(nein, true), nein).toBe(false);
 	});
 	it('öffnet der Verwaltung die ganze App, außer den Seiten der Testversion', () => {
@@ -35,6 +28,7 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 		for (const ja of [
 			'/aktionen',
 			'/aktionen/[id]',
+			'/fundbuero',
 			'/leitung/gruppe',
 			'/mehr/pass',
 			'/minis',

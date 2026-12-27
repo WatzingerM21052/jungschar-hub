@@ -140,14 +140,16 @@ export type FundArchivZeile = {
 /** Leitung: alle ausgetragenen; Familie: nur die, die sie als „gehört uns“ gemeldet hatte. */
 export function fundArchiv(): FundArchivZeile[] {
 	const grenze = vorTagen(ARCHIV_TAGE);
+	const eigenes = (f: (typeof demo.fundErledigt)[number]) =>
+		!!demo.kontoId && [f.gemeldetVon ?? []].flat().includes(demo.kontoId);
 	return demo.fundErledigt
 		.filter((f) => f.am.slice(0, 10) >= grenze)
-		.filter((f) => leitung() || (!!demo.kontoId && f.gemeldetVon === demo.kontoId))
+		.filter((f) => leitung() || eigenes(f))
 		.map((f) => ({
 			stueck: f.stueck,
 			am: f.am,
 			von: werName(f.vonId),
-			eigenes: !!demo.kontoId && f.gemeldetVon === demo.kontoId
+			eigenes: eigenes(f)
 		}))
 		.sort((a, b) => b.am.localeCompare(a.am));
 }

@@ -27,8 +27,8 @@ export type ZurueckgezogeneInfo = ArchivVermerk & { info: GruppenInfo };
 export type ErledigtesFundstueck = ArchivVermerk & {
 	stueck: Omit<Fundstueck, 'bild'>;
 	art: 'abgeholt';
-	/** Konto, das „Das gehört uns!“ gemeldet hatte. */
-	gemeldetVon?: string;
+	/** Konten, die „Das gehört uns!“ gemeldet hatten. */
+	gemeldetVon?: string | string[];
 };
 
 /** Suchtext normalisiert (Groß/Klein, Leerraum). */

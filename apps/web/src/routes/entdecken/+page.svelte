@@ -5,6 +5,7 @@
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
+	import { funde } from '#lib/fundbuero.svelte.ts';
 	import { albumAlsNeuigkeitErlaubt } from '#lib/neuigkeiten.ts';
 
 	/*
@@ -14,6 +15,7 @@
 	 */
 	const kategorie = $derived(meineKategorie('entdecken'));
 
+	const fundstuecke = $derived(funde());
 	const vorschau = $derived({
 		// Wie `/galerie`: nur Alben, die das Konto sieht (Review F2, endgültig mit Backend #38).
 		galerie: mehrzahl(
@@ -26,7 +28,9 @@
 			mehrzahl(demo.gruppenstunden.length, 'Stunde', 'Stunden'),
 			mehrzahl(demo.spielgeschichten.length, 'Geschichte', 'Geschichten')
 		].join(' · '),
-		fundbuero: mehrzahl(demo.fundstuecke.length, 'Fundstück', 'Fundstücke')
+		...(fundstuecke && {
+			fundbuero: mehrzahl(fundstuecke.length, 'Fundstück', 'Fundstücke')
+		})
 	});
 </script>
 

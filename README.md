@@ -7,7 +7,7 @@ Eine mobile Web-App (PWA) für die Jungschar- und Ministrant*innen-Arbeit der Pf
 
 **Testversion:** https://app.jungschar-hub.workers.dev/
 
-> **Projektstatus:** Phase 1 (MVP) in Entwicklung. Die Testversion arbeitet ausschließlich mit erfundenen Daten. Vor dem Betrieb mit echten Daten werden Pfarre und diözesanes Datenschutzreferat eingebunden (Phase 0, siehe Roadmap).
+> **Projektstatus:** Phase 1 (MVP) in Entwicklung. Die Testversion arbeitet ausschließlich mit erfundenen Daten. Der davon getrennte echte Betrieb wird Bereich für Bereich angeschlossen und enthält noch keine Daten von Kindern und Familien ([Projektstand](docs/STAND.md)). Bevor sie dazukommen, werden Pfarre und diözesanes Datenschutzreferat eingebunden (Phase 0, siehe Roadmap).
 
 ## Funktionen
 
