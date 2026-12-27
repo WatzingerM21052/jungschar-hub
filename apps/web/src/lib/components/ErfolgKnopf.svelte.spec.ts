@@ -352,7 +352,13 @@ describe('ErfolgKnopf', () => {
 			try {
 				await render(ErfolgKnopf, {
 					target: form,
-					props: { type: 'submit', art: 'senden', dauer: 2000, onaktion, children: text('Ich kann') }
+					props: {
+						type: 'submit',
+						art: 'senden',
+						dauer: 2000,
+						onaktion,
+						children: text('Ich kann')
+					}
 				});
 				const feld = form.querySelector('input')!;
 				feld.focus();
