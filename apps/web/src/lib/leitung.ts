@@ -151,6 +151,8 @@ export function aufgaben(eingabe: {
 	/** F1: gemeldete Abschiede, die die Leitung noch entscheidet. */
 	abschied?: number;
 	fundGemeldet: number;
+	/** Offenes aus „Feedback & Kontakt“, nur für Admin und Verantwortliche. */
+	rueckmeldungen?: number;
 	anwesenheitOffen?: number;
 	anmeldungenWartend?: number;
 	wechselOffen?: number;
@@ -323,6 +325,17 @@ export function aufgaben(eingabe: {
 					: `${eingabe.fundGemeldet} Fundstücke übergeben`,
 			pfad: '/fundbuero'
 		});
+	const rueckmeldungen = eingabe.rueckmeldungen ?? 0;
+	if (rueckmeldungen > 0) {
+		const text =
+			rueckmeldungen === 1 ? '1 Rückmeldung lesen' : `${rueckmeldungen} Rückmeldungen lesen`;
+		liste.push({
+			id: 'rueckmeldungen',
+			text,
+			kurz: rueckmeldungen === 1 ? 'Rückmeldung lesen' : text,
+			pfad: '/leitung/verwaltung#rueckmeldungen'
+		});
+	}
 	const jahreswechsel = eingabe.jahreswechsel ?? 0;
 	if (jahreswechsel > 0)
 		liste.push({
@@ -425,6 +438,7 @@ export function aufgaben(eingabe: {
 		gewand,
 		abschied,
 		fund: eingabe.fundGemeldet,
+		rueckmeldungen,
 		jahreswechsel,
 		'loeschanfragen-ueberfaellig': ueberfaellig,
 		loeschanfragen,

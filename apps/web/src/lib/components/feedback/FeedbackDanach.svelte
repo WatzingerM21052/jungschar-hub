@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { NOCH_NICHTS_VERSCHICKT } from '#lib/feedback.ts';
+	import { nachDemSenden } from '#lib/feedback.ts';
 
 	/*
 	 * „So geht's“ unter den Feedback-Formen (Design-Runde 13.12.). Beschreibt
@@ -15,7 +15,7 @@
 	</li>
 	<li>
 		<strong>Absenden</strong>
-		{NOCH_NICHTS_VERSCHICKT}
+		{nachDemSenden()}
 	</li>
 </ol>
 

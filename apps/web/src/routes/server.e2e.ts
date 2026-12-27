@@ -16,7 +16,7 @@ import { START_REZEPTE, START_SAMMLUNGEN } from '#lib/demo/rezepte.ts';
 import { startSpielgeschichten } from '#lib/demo/spielgeschichten.ts';
 import { startKinder, startKonten, startPersonen } from '#lib/demo/verwaltung.ts';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
-import { glocke } from '#lib/e2e-hilfen.ts';
+import { glocke, profilMenueOeffnen, profilPunkt } from '#lib/e2e-hilfen.ts';
 
 /*
  * Testraum am Server (Entscheidung 0005): mehrere Geräte gegen die echte API
@@ -1271,6 +1271,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/einrichten',
 		'/einstellungen',
 		'/entdecken',
+		'/feedback',
 		'/fundbuero',
 		'/galerie',
 		'/galerie/[id]',
@@ -1777,6 +1778,68 @@ test('Echter Betrieb: Fundbüro, Familie meldet sich, nur die Leitung sieht den 
 	await a.goto('/archiv?bereich=fundbuero');
 	await expect(a.getByText('weitergegeben, ausgetragen von Chef')).toBeVisible();
 	await expect(a.getByText('noch da', { exact: true })).toHaveCount(0);
+});
+
+test('Echter Betrieb: Feedback, Familie schreibt, nur die Verwaltung liest es', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-see', 'betrieb', 'Seesterne', '', 1)"
+		),
+		db.prepare(
+			"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES ('Ida', 'betrieb', 'Ida', 'Echt', 0)"
+		),
+		db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES ('Ida', 'g-see')")
+	]);
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await c.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await c.getByLabel('Dein Name').fill('Eva');
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await c.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await c.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+
+	// Von einer Seite mit Kennung: Mitgeschickt wird nur ihr Muster.
+	await c.goto('/spiele/pinguinspiel');
+	await profilMenueOeffnen(c);
+	await profilPunkt(c, 'Feedback & Kontakt').click();
+	await expect(c.getByText(/Deine Nachricht geht an das Team/)).toBeVisible();
+	await c.getByRole('button', { name: /^Fehler melden/ }).click();
+	const formular = c.getByRole('dialog', { name: 'Fehler melden' });
+	await expect(formular.getByRole('checkbox', { name: 'Seite: /spiele/…' })).toBeChecked();
+	await formular.getByLabel('Betreff').fill('Spiel ohne Bild');
+	await formular.getByLabel('Nachricht').fill('Beim Spiel fehlt das Bild.');
+	await formular.getByRole('button', { name: 'Senden' }).click();
+	await expect(c.getByText('Danke, deine Nachricht ist da.')).toBeVisible();
+	await c.goto('/leitung/verwaltung#rueckmeldungen');
+	await expect(c.getByText('Spiel ohne Bild')).toHaveCount(0);
+
+	await a.goto('/leitung/aufgaben');
+	await expect(a.getByText('Spiel ohne Bild · von Eva')).toBeVisible();
+	await a.goto('/leitung/verwaltung#rueckmeldungen');
+	const nachricht = a.getByRole('listitem').filter({ hasText: 'Spiel ohne Bild' });
+	await expect(nachricht).toContainText('Beim Spiel fehlt das Bild.');
+	await expect(nachricht).toContainText('Seite /spiele/…');
+	await expect(nachricht).toContainText('Von Eva, eva@example.org');
+	await a.getByRole('button', { name: 'Erledigt: Spiel ohne Bild' }).click();
+	await expect(a.getByText('Keine offenen Rückmeldungen')).toBeVisible();
+	await a.goto('/leitung/aufgaben');
+	await expect(a.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(a.getByText('Spiel ohne Bild')).toHaveCount(0);
 });
 
 test('Echter Betrieb: Galerie, „Nur wer dabei war“ sieht nur die Familie mit festem Platz', async ({

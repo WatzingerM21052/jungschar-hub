@@ -76,9 +76,18 @@ self.addEventListener('activate', (ereignis) => {
 	);
 });
 
+/** Nur mit einem einzigen Tab: Andere könnten noch die alte Version offen haben und ihre Dateien brauchen. */
+async function leiseUebernehmen(): Promise<void> {
+	const offen = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+	if (offen.length <= 1) await self.skipWaiting();
+}
+
 // Die Seite bittet nach dem Klick auf „Aktualisieren“ um die Übernahme (E-P9e2-3).
 self.addEventListener('message', (ereignis) => {
-	if ((ereignis.data as { art?: string } | null)?.art === 'uebernehmen') void self.skipWaiting();
+	const art = (ereignis.data as { art?: string } | null)?.art;
+	if (art === 'uebernehmen') void self.skipWaiting();
+	else if (art === 'version') ereignis.ports[0]?.postMessage(version);
+	else if (art === 'leise') ereignis.waitUntil(leiseUebernehmen());
 });
 
 async function ausSpeicher(pfad: string, anfrage: Request): Promise<Response> {

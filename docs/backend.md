@@ -19,6 +19,7 @@ Plan für das Backend (`apps/api`, Hono auf Cloudflare Workers). Stand 27.12.202
 - **Das Fundbüro** hat ebenfalls eigene Tabellen, weil jedes Konto sich melden kann und Namen nur die Leitung sieht ([0023](entscheidungen/0023-fundbuero.md)).
 - **Alben der Galerie** auch: Der Server schickt jedem Konto nur, was für es freigegeben ist, „Nur wer dabei war“ über die Anmeldungen der Aktion ([0024](entscheidungen/0024-galerie.md)).
 - **Archiv:** kein eigener Speicher, nur ausgetragene Fundstücke kommen über `/api/fundbuero/archiv` dazu ([0025](entscheidungen/0025-archiv.md)).
+- **Feedback & Kontakt:** `/api/feedback`, schreiben darf jedes Konto, lesen nur Admin und Verantwortliche ([0026](entscheidungen/0026-feedback.md)).
 - Welche Bereiche schon angeschlossen sind, steht in [STAND.md](STAND.md).
 - Die Regeln in `lib/verwaltung/` und die Prüfungen in `lib/eingaben.ts` gelten im Backend genauso.
 

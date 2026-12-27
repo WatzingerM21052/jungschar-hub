@@ -27,11 +27,14 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 | Fundbüro | ja | ja, für alle Konten, Bilder nur aus den Vorlagen ([0023](entscheidungen/0023-fundbuero.md)) |
 | Galerie | ja | ja, Alben noch ohne Fotos ([0024](entscheidungen/0024-galerie.md)) |
 | Archiv | ja | ja, Termine nur für Admin und Verantwortliche ([0025](entscheidungen/0025-archiv.md)) |
+| Feedback & Kontakt | ja, ohne Versand | ja, Antwort per E-Mail ([0026](entscheidungen/0026-feedback.md)) |
 | Verwaltung: Gruppen, Leitung, Anfragen, Konten, Ursprungs-Admin | ja | ja, ohne Papierkorb, Übergabe-Antrag und Protokoll-Ansicht ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md)) |
 | Alles Übrige (Marke „Speichert noch nicht“, Liste in `lib/echt/wege.ts`)       | ja        | noch nicht                                                                                                                     |
 
 ## Zuletzt erledigt
 
+- **27.12. (Feedback):** Rückmeldungen aus echten Konten kommen bei Admin und Verantwortlichen an, unter „Verwaltung“ und „Bitte erledigen“ ([0026](entscheidungen/0026-feedback.md)).
+- **27.12. (Neue Version):** Die Meldung erscheint nur noch, wenn die offene Seite wirklich alt ist, und einmal „Aktualisieren“ genügt.
 - **27.12. (Archiv):** Familien sehen ihre vergangenen Aktionen, alte Infos und was sie im Fundbüro abgeholt haben. Fundstücke, die seit über einem Jahr niemand vermisst, findet die Leitung im Archiv als „noch da“. Namen verschwinden nach einem Jahr ([0025](entscheidungen/0025-archiv.md)).
 - **27.12. (Galerie):** Die Leitung legt Alben an, am besten gleich zu einer Aktion. „Nur wer dabei war“ stimmt jetzt wirklich: Der Server schaut nach, wer einen festen Platz hatte. Fotos folgen mit den Dateien ([0024](entscheidungen/0024-galerie.md)).
 - **27.12. (Fundbüro):** Das Fundbüro läuft im echten Betrieb. Alle sehen, ob sich schon jemand gemeldet hat, den Namen sieht nur die Leitung ([0023](entscheidungen/0023-fundbuero.md)).
@@ -49,7 +52,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Als Nächstes
 
-1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: Feedback und Protokoll, dazu der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
+1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: Protokoll, dazu der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
 2. **Eigene Bilder und Dateien** (R2): hochladen, hineinziehen oder mit der Kamera aufnehmen, immer mit Vorlage als Alternative.
 3. **Suche für alle** und kleinere Verbesserungen der Bedienung.
 4. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).

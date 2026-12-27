@@ -3,20 +3,27 @@
 	import Bestaetigung from './Bestaetigung.svelte';
 	import Feld from './Feld.svelte';
 	import {
+		BETREFF_MAX,
 		feedbackArten,
 		feedbackBetreff,
 		geraetKurz,
 		NACHRICHT_MAX,
+		seiteLesbar,
 		type FeedbackArt
 	} from '#lib/feedback.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
+	import { geraet as konto } from '#lib/testraum/art.ts';
+	import { rueckmeldungSenden } from '#lib/testraum/feedback.ts';
+	import { fehlerText } from '#lib/testraum/konto.ts';
 
 	/*
 	 * Formular für Feedback, Fehler und Kontakt (Rework P4, Spez. §5), im
 	 * Muster `Bestaetigung.svelte`. Betreff ist vorbelegt und änderbar, die
 	 * Nachricht ist Pflicht (höchstens 2000 Zeichen, mit Zähler). Bei „Fehler
 	 * melden“ zusätzlich abwählbar die Seite, von der man kam, und das Gerät.
-	 * Die Testversion verschickt und speichert nichts, sie meldet das nur.
+	 * Aus echten Konten geht die Nachricht an den Server (Entscheidung 0026),
+	 * klappt das nicht, bleibt der Dialog mit dem Text offen. Die Testversion
+	 * verschickt und speichert nichts, sie meldet das nur.
 	 */
 	let {
 		art,
@@ -25,7 +32,7 @@
 	}: {
 		art: FeedbackArt;
 		offen?: boolean;
-		/** Pfad ohne Basis, von dem man auf /feedback kam. */
+		/** Muster der Seite, von der man auf /feedback kam, ohne Kennungen. */
 		seite?: string;
 	} = $props();
 
@@ -35,6 +42,8 @@
 
 	let betreff = $state('');
 	let nachricht = $state('');
+	/** Bleibt bei einem zweiten Versuch gleich, damit nichts doppelt ankommt. */
+	let id = '';
 	let seiteMit = $state(true);
 	let geraetMit = $state(true);
 	let fehler = $state<{ betreff?: string; nachricht?: string }>({});
@@ -47,6 +56,7 @@
 			if (jetzt && !warOffen) {
 				betreff = feedbackBetreff(art);
 				nachricht = '';
+				id = crypto.randomUUID();
 				seiteMit = true;
 				geraetMit = true;
 				fehler = {};
@@ -63,10 +73,23 @@
 		return !fehler.betreff && !fehler.nachricht;
 	}
 
-	function senden() {
-		// Testversion: nichts verschicken, nichts speichern (Backend #38).
-		melden('Noch wird nichts verschickt.');
+	async function absenden(): Promise<string | undefined> {
+		if (!konto.echt) return;
+		const e = await rueckmeldungSenden({
+			id,
+			art,
+			betreff,
+			nachricht,
+			...(art === 'fehler' && seiteMit ? { seite } : {}),
+			...(art === 'fehler' && geraetMit ? { geraet } : {})
+		});
+		if (e.art === 'ok') return;
+		if (e.art === 'warten') return 'Das waren schon viele Nachrichten. Morgen geht es wieder.';
+		if (e.art === 'ausgeloggt') return fehlerText(e);
+		return 'Das hat gerade nicht geklappt. Dein Text bleibt hier, versuch es gleich noch einmal.';
 	}
+	const fertig = () =>
+		melden(konto.echt ? 'Danke, deine Nachricht ist da.' : 'Noch wird nichts verschickt.');
 </script>
 
 <Bestaetigung
@@ -76,12 +99,13 @@
 	bestaetigenText="Senden"
 	abbrechenText="Abbrechen"
 	{pruefen}
-	onbestaetigen={senden}
+	{absenden}
+	onbestaetigen={fertig}
 >
 	<div class="formular">
 		<Feld id="betreff-{uid}" label="Betreff" pflicht fehler={fehler.betreff}>
 			{#snippet children(a)}
-				<input {...a} type="text" bind:value={betreff} />
+				<input {...a} type="text" maxlength={BETREFF_MAX} bind:value={betreff} />
 			{/snippet}
 		</Feld>
 		<Feld
@@ -99,7 +123,7 @@
 		{#if art === 'fehler'}
 			<fieldset class="mit">
 				<legend>Wird mitgeschickt</legend>
-				<label><input type="checkbox" bind:checked={seiteMit} /> Seite: {seite}</label>
+				<label><input type="checkbox" bind:checked={seiteMit} /> Seite: {seiteLesbar(seite)}</label>
 				<label><input type="checkbox" bind:checked={geraetMit} /> Gerät: {geraet}</label>
 			</fieldset>
 		{/if}

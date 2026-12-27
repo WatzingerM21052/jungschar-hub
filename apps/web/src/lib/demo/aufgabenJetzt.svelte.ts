@@ -8,6 +8,7 @@ import { familienInfos, familienPostBriefe, gelesenVon, istGelesen } from '../po
 import { geraet } from '../testraum/art';
 import { infoAufgaben, kindAufgaben, type Aufgabe as StartAufgabe } from '../aufgaben';
 import { formatTag, formatUhrzeit, mehrzahl } from '../format';
+import { offeneRueckmeldungen } from '../echt/feedback.svelte';
 import { funde } from '../fundbuero.svelte';
 import { aufgaben, tagPlus, type Aufgabe as LeitungsAufgabe } from '../leitung';
 import { erledigenSchluessel, type Erledigen } from '../minis/leitung';
@@ -229,6 +230,17 @@ export function leitungsEinzelAufgaben(heute: string): EinzelAufgabe[] {
 		});
 	}
 
+	// Nur Admin und Verantwortliche bekommen welche vom Server (Entscheidung 0026).
+	for (const r of offeneRueckmeldungen())
+		liste.push({
+			id: `rueckmeldung:${r.id}`,
+			art: 'rueckmeldungen',
+			bereich: 'verwaltung',
+			titel: 'Rückmeldung lesen',
+			unter: `${r.betreff} · von ${r.name}`,
+			pfad: '/leitung/verwaltung#rueckmeldungen'
+		});
+
 	/*
 	 * Paket 5a: Löschanfragen und Massen-Löschungs-Hinweise nur für
 	 * Verantwortliche und Admin, Auflösungen bestätigen nur der Admin.
@@ -357,6 +369,7 @@ export function leitungsraumAufgaben(heute: string): LeitungsAufgabe[] {
 		gewand: anzahl('gewand'),
 		abschied: anzahl('abschied'),
 		fundGemeldet: anzahl('fund'),
+		rueckmeldungen: anzahl('rueckmeldungen'),
 		anwesenheitOffen: anzahl('anwesenheit'),
 		programmFehlt: anzahl('programm'),
 		anmeldungenWartend: anzahl('anmeldungen'),

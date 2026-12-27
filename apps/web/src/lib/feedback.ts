@@ -1,11 +1,25 @@
 /**
  * Feedback & Kontakt (Rework P4, Spez. §5): drei Arten mit vorbelegtem
- * Betreff. Noch wird nichts verschickt und nichts gespeichert, mit Backend #38
- * geht es dann wirklich raus.
+ * Betreff. Aus echten Konten geht die Nachricht an Admin und Verantwortliche
+ * (Entscheidung 0026), die Testversion verschickt und speichert nichts.
  */
 import type { IconName } from './icons';
+import { geraet } from './testraum/art';
 
 export const NOCH_NICHTS_VERSCHICKT = 'Noch wird nichts verschickt und nichts gespeichert.';
+
+/** Was nach dem Absenden passiert. */
+export const nachDemSenden = (): string =>
+	geraet.echt
+		? 'Deine Nachricht geht an das Team der Jungschar. Braucht sie eine Antwort, kommt die per E-Mail.'
+		: NOCH_NICHTS_VERSCHICKT;
+
+/** `/spiele/[id]` → `/spiele/…` */
+export const seiteLesbar = (muster: string): string => muster.replace(/\[[^\]]+\]/g, '…');
+
+/** Öffnet das eigene E-Mail-Programm mit Adresse und Betreff. */
+export const antwortLink = (email: string, betreff: string): string =>
+	`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`Re: ${betreff}`)}`;
 
 export type FeedbackArt = 'feedback' | 'fehler' | 'kontakt';
 
@@ -45,6 +59,9 @@ const betreffe: Record<FeedbackArt, string> = {
 export function feedbackBetreff(art: FeedbackArt): string {
 	return betreffe[art];
 }
+
+/** Längster Betreff in Zeichen. */
+export const BETREFF_MAX = 120;
 
 /** Längste Nachricht in Zeichen. */
 export const NACHRICHT_MAX = 2000;

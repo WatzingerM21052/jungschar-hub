@@ -19,6 +19,8 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	'/galerie/[id]',
 	// Zeigt nur, was das Konto in den Bereichen auch sonst sieht (Entscheidung 0025).
 	'/archiv',
+	// Schreiben darf jedes Konto, lesen nur die Verwaltung (Entscheidung 0026).
+	'/feedback',
 	'/aktionen',
 	'/aktionen/[id]',
 	'/profil',
@@ -88,7 +90,7 @@ const EIGENER_HINWEIS: Readonly<Record<string, string>> = {
 	'/konto/gruppen': 'Gruppen, Kinder, Notfallkarten',
 	'/mehr/kinder': 'Daten und Notfallkarte',
 	// Einen Papierkorb gibt es am Server noch nicht.
-	'/leitung/verwaltung': 'Gruppen, Leitung und Anfragen'
+	'/leitung/verwaltung': 'Gruppen, Leitung, Anfragen und Rückmeldungen'
 };
 export const hinweisFuer = (pfad: string): string | undefined =>
 	Object.hasOwn(EIGENER_HINWEIS, pfad) ? EIGENER_HINWEIS[pfad] : undefined;

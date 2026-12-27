@@ -66,6 +66,13 @@ describe('Leitung: Kennzahlen', () => {
 		expect(offeneAnmeldungen(startAktionen, '2026-11-15')).toBe(14 + 23);
 	});
 
+	it('Rückmeldungen aus „Feedback & Kontakt“ in einer Zeile', () => {
+		const zeile = (rueckmeldungen: number) =>
+			aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0, rueckmeldungen })[0];
+		expect(zeile(1).text).toBe('1 Rückmeldung lesen');
+		expect(zeile(3)).toMatchObject({ text: '3 Rückmeldungen lesen', anzahl: 3 });
+	});
+
 	it('baut die Aufgabenliste mit Einzahl und Mehrzahl', () => {
 		expect(aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0 })).toEqual([]);
 		expect(aufgaben({ wartend: 0, frei: 0, fundGemeldet: 0, anwesenheitOffen: 1 })[0].text).toBe(

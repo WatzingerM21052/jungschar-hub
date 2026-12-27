@@ -3,9 +3,9 @@
  * Installation. `pwaStarten()` läuft einmal im Wurzel-Layout und gibt eine
  * Funktion zum Aufräumen zurück. Im Dev-Server gibt es keinen Service Worker.
  */
-import { dev } from '$app/env';
+import { dev, version } from '$app/env';
 import { asset } from '$app/paths';
-import { installLage, type InstallLage } from './strategie';
+import { installLage, wartendeVersion, type InstallLage } from './strategie';
 
 /** Das Ereignis, mit dem Chromium die Installation anbietet (nicht in den DOM-Typen). */
 type InstallAngebot = Event & { prompt: () => Promise<void> };
@@ -24,6 +24,7 @@ export const pwa = $state({
 let registrierung: ServiceWorkerRegistration | undefined;
 let angebot: InstallAngebot | null = null;
 let uebernahme = false;
+let frist: ReturnType<typeof setTimeout> | undefined;
 let zuletztGeprueft = 0;
 const STUNDE = 3_600_000;
 
@@ -46,15 +47,37 @@ export async function installieren(): Promise<void> {
 	pwa.angebot = false;
 }
 
+/** So lange darf die Übernahme dauern, dann lädt die Seite trotzdem neu (Seiten kommen zuerst aus dem Netz). */
+const UEBERNAHME_FRIST = 4000;
+
 /** Die wartende Version übernehmen; danach lädt die Seite einmal neu. */
 export function aktualisieren(): void {
+	const wartet = registrierung?.waiting;
+	// Ein anderer Tab war schneller: Hier läuft nur noch die alte Seite.
+	if (!wartet) return window.location.reload();
 	uebernahme = true;
-	registrierung?.waiting?.postMessage({ art: 'uebernehmen' });
+	wartet.postMessage({ art: 'uebernehmen' });
+	frist = setTimeout(() => window.location.reload(), UEBERNAHME_FRIST);
 }
 
-function wartendeVersionMerken(): void {
+/** Version eines Service Workers. `null`: keine Antwort, so alt sind nur Versionen vor dem 27.12. */
+function versionVon(arbeiter: ServiceWorker): Promise<string | null> {
+	return new Promise((fertig) => {
+		const { port1, port2 } = new MessageChannel();
+		port1.onmessage = (e) => fertig(String(e.data));
+		setTimeout(() => fertig(null), 5000);
+		arbeiter.postMessage({ art: 'version' }, [port2]);
+	});
+}
+
+async function wartendeVersionMerken(): Promise<void> {
+	const wartet = registrierung?.waiting;
 	// Ohne bisherigen Service Worker ist es der erste Besuch, keine „neue Version“.
-	if (registrierung?.waiting && navigator.serviceWorker.controller) pwa.neueVersion = true;
+	if (!wartet || !navigator.serviceWorker.controller) return;
+	const was = wartendeVersion(await versionVon(wartet), version);
+	if (was === 'neuer') pwa.neueVersion = true;
+	// Die Seite kam schon neu aus dem Netz: ohne Meldung und ohne Neuladen übernehmen.
+	else if (was === 'gleich') wartet.postMessage({ art: 'leise' });
 }
 
 async function serviceWorkerAnmelden(): Promise<void> {
@@ -70,11 +93,11 @@ async function serviceWorkerAnmelden(): Promise<void> {
 	// Gesperrte Service Worker (z. B. in Tests) melden sich ohne Fehler, aber ohne Ergebnis an.
 	if (!registrierung) return;
 	zuletztGeprueft = Date.now();
-	wartendeVersionMerken();
+	void wartendeVersionMerken();
 	registrierung.addEventListener('updatefound', () => {
 		const neu = registrierung?.installing;
 		neu?.addEventListener('statechange', () => {
-			if (neu.state === 'installed') wartendeVersionMerken();
+			if (neu.state === 'installed') void wartendeVersionMerken();
 		});
 	});
 }
@@ -119,6 +142,7 @@ export function pwaStarten(): () => void {
 			() => {
 				if (!uebernahme) return;
 				uebernahme = false;
+				clearTimeout(frist);
 				window.location.reload();
 			},
 			optionen
