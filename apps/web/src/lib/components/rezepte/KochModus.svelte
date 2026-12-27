@@ -13,8 +13,9 @@
 	let {
 		rezept,
 		personen,
+		fuer,
 		offen = $bindable(false)
-	}: { rezept: Rezept; personen: number; offen?: boolean } = $props();
+	}: { rezept: Rezept; personen: number; fuer?: string; offen?: boolean } = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 	let schritt = $state(0);
@@ -85,7 +86,9 @@
 	<header class="oben">
 		<div class="titel">
 			<strong>{rezept.name}</strong>
-			<span class="leise">für {personen} Personen{wach ? ' · Bildschirm bleibt an' : ''}</span>
+			<span class="leise"
+				>für {fuer ?? `${personen} Personen`}{wach ? ' · Bildschirm bleibt an' : ''}</span
+			>
 		</div>
 		<button
 			type="button"

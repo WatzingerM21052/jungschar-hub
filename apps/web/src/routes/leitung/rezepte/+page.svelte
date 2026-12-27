@@ -37,6 +37,7 @@
 	import { herunterladen } from '#lib/herunterladen.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { rezepteAlsDatei, type Erkannt } from '#lib/rezepte/erkennen.ts';
+	import { rezepteSuchen } from '#lib/rezepte/suche.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 
 	// Karten gleiten beim Filtern an ihren Platz; bei „weniger Bewegung“ nicht.
@@ -102,29 +103,29 @@
 	);
 	const imArchiv = $derived(demo.rezepte.filter((r) => r.archiviert).length);
 	const imBereich = $derived(demo.rezepte.filter((r) => !!r.archiviert === archiv));
-	const treffer = $derived.by(() => {
-		const s = suche.trim().toLowerCase();
+	const gefunden = $derived.by(() => {
 		const liste = imBereich.filter(
 			(r) =>
-				(!s ||
-					r.name.toLowerCase().includes(s) ||
-					r.zutaten.some((z) => z.name.toLowerCase().includes(s))) &&
 				(!mahlzeit || r.mahlzeiten.includes(mahlzeit)) &&
 				(ernaehrung !== 'vegetarisch' || r.vegetarisch) &&
 				(ernaehrung !== 'vegan' || r.vegan) &&
 				(!ohne || !r.allergene.includes(ohne as Rezept['allergene'][number]))
 		);
 		const name = (a: Rezept, b: Rezept) => a.name.localeCompare(b.name, 'de');
-		return liste.sort((a, b) =>
+		liste.sort((a, b) =>
 			sortierung === 'neu'
 				? b.geaendert.localeCompare(a.geaendert) || name(a, b)
 				: sortierung === 'geplant'
 					? (verwendet[b.id] ?? 0) - (verwendet[a.id] ?? 0) || name(a, b)
 					: name(a, b)
 		);
+		return rezepteSuchen(liste, suche);
 	});
+	const treffer = $derived(gefunden.treffer);
 	const anzahlJe = (m: MahlzeitArt) => imBereich.filter((r) => r.mahlzeiten.includes(m)).length;
-	const sichtbar = $derived(treffer.slice(seite * PRO_SEITE, (seite + 1) * PRO_SEITE));
+	const ab = $derived(seite * PRO_SEITE);
+	const mitName = $derived(treffer.slice(ab, Math.min(ab + PRO_SEITE, gefunden.imNamen)));
+	const mitZutat = $derived(treffer.slice(Math.max(ab, gefunden.imNamen), ab + PRO_SEITE));
 	// Jeder Filter springt auf Seite 1.
 	$effect(() => {
 		void [suche, mahlzeit, ernaehrung, ohne, archiv, sortierung];
@@ -310,7 +311,7 @@
 					aria-pressed={!mahlzeit}
 					onclick={() => (mahlzeit = '')}>Alle</button
 				>
-				{#each MAHLZEIT_ARTEN as m (m)}
+				{#each MAHLZEIT_ARTEN.filter((m) => m === mahlzeit || anzahlJe(m)) as m (m)}
 					<button
 						type="button"
 						class="filterchip"
@@ -369,13 +370,20 @@
 		{/snippet}
 	</Leer>
 {:else}
-	<ul class="rezepte">
-		{#each sichtbar as r (r.id)}
-			<li animate:flip={{ duration: DAUER }} in:fade={{ duration: DAUER }}>
-				<RezeptKarte rezept={r} geplant={verwendet[r.id] ?? 0} aktionen={kartenMenue(r)} />
-			</li>
-		{/each}
-	</ul>
+	{#snippet karten(liste: Rezept[])}
+		<ul class="rezepte">
+			{#each liste as r (r.id)}
+				<li animate:flip={{ duration: DAUER }} in:fade={{ duration: DAUER }}>
+					<RezeptKarte rezept={r} geplant={verwendet[r.id] ?? 0} aktionen={kartenMenue(r)} />
+				</li>
+			{/each}
+		</ul>
+	{/snippet}
+	{#if mitName.length}{@render karten(mitName)}{/if}
+	{#if mitZutat.length}
+		<h2 class="zwischen">Mit „{suche.trim()}“ in den Zutaten</h2>
+		{@render karten(mitZutat)}
+	{/if}
 	{#if treffer.length > PRO_SEITE}
 		<Blaettern
 			{seite}
@@ -562,6 +570,10 @@
 	}
 	.archiv-link:hover {
 		background: color-mix(in srgb, var(--akzent) 8%, transparent);
+	}
+	.zwischen {
+		margin: var(--abstand-5) 0 var(--abstand-3);
+		font-size: 1.05rem;
 	}
 	.rezepte {
 		list-style: none;

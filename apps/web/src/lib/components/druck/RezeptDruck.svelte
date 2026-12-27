@@ -11,7 +11,12 @@
 	 * Rezept für die Lagerküche (H8 Runde 2): Mengen groß und zum Abhaken,
 	 * schon auf die gewählte Personenzahl umgerechnet.
 	 */
-	let { rezept: r, personen, bunt }: { rezept: Rezept; personen: number; bunt: boolean } = $props();
+	let {
+		rezept: r,
+		personen,
+		fuer,
+		bunt
+	}: { rezept: Rezept; personen: number; fuer?: string; bunt: boolean } = $props();
 	const enthaelt = $derived(r.allergene.map((id) => `${allergenName(id)}, ${id}`).join('; '));
 	const bild = $derived(bunt && r.bild ? r.bild : null);
 </script>
@@ -26,8 +31,8 @@
 	{#if r.beschreibung}<p class="kurz">{r.beschreibung}</p>{/if}
 	<ul class="fakten">
 		<li>
-			<Icon name="users" groesse={18} />Für {personen}
-			{personen === 1 ? 'Person' : 'Personen'}
+			<Icon name="users" groesse={18} />Für {fuer ??
+				`${personen} ${personen === 1 ? 'Person' : 'Personen'}`}
 		</li>
 		{#if r.dauer}<li><Icon name="clock" groesse={18} />Etwa {r.dauer} Minuten</li>{/if}
 		{#if r.vegan || r.vegetarisch}<li>

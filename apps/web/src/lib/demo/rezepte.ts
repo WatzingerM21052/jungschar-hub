@@ -1,8 +1,8 @@
 /*
  * Rezeptsammlung (Block E2b, 19.12.2026): übergreifend für alle Lager und
  * Anlässe, verwaltet unter „Anmeldungen & Küche“ → Rezepte. Mengen je
- * Kinderportion in g, ml oder Stück; die Lager-Organisation verweist nur auf
- * die Rezept-IDs. Nicht mehr gebrauchte Rezepte kommen ins Archiv (Wunsch
+ * Person (Kinder und Erwachsene zählen gleich) in g, ml oder Stück; die
+ * Lager-Organisation verweist nur auf die Rezept-IDs. Nicht mehr gebrauchte Rezepte kommen ins Archiv (Wunsch
  * 20.11.: Archiv statt Löschen), damit geplante Mahlzeiten lesbar bleiben.
  * Keine Personendaten.
  */
@@ -36,7 +36,7 @@ export type Gericht = {
 	vegetarisch: boolean;
 	vegan: boolean;
 	allergene: AllergenId[];
-	/** Menge je Person (Kinderportion); 0 = nach Bedarf, nicht auf der Einkaufsliste. */
+	/** Menge je Person, egal ob Kind oder Erwachsene; 0 = nach Bedarf, nicht auf der Einkaufsliste. */
 	zutaten: Zutat[];
 };
 // ---------- Startrezepte ----------
@@ -186,7 +186,16 @@ const START_GERICHTE: Gericht[] = [
 
 // ---------- Rezept ----------
 
-export const MAHLZEIT_ARTEN = ['Frühstück', 'Mittag', 'Abend', 'Jause', 'Nachspeise'] as const;
+export const MAHLZEIT_ARTEN = [
+	'Frühstück',
+	'Mittag',
+	'Abend',
+	'Beilage',
+	'Jause',
+	'Nachspeise',
+	'Kekse',
+	'Getränk'
+] as const;
 export type MahlzeitArt = (typeof MAHLZEIT_ARTEN)[number];
 
 /**
@@ -223,6 +232,62 @@ export const BILD_NAMEN: Record<BildArt, string> = {
 export const SCHWIERIGKEITEN = ['einfach', 'mittel', 'aufwendig'] as const;
 export type Schwierigkeit = (typeof SCHWIERIGKEITEN)[number];
 
+/**
+ * Was die Vorlage ergibt, wenn es nicht „Personen“ sind: „40 Stück“,
+ * „2 Laibe“, „1 Blech (ca. 40 Stück)“. Die Einheit ist freier Text. Gerechnet
+ * wird weiter je Person (`portionen`), sonst stimmt der Lager-Einkauf nicht.
+ */
+export type Ergibt = { menge: number; einheit: string };
+export const PERSONEN = 'Personen';
+export const ERGIBT_VORSCHLAEGE = [
+	PERSONEN,
+	'Stück',
+	'Laibe',
+	'Blech',
+	'Kuchen',
+	'Torte',
+	'Gläser',
+	'Flaschen',
+	'Liter'
+] as const;
+
+/** „40 Stück“, „1,5 Liter“. */
+export const ergibtText = (e: Ergibt): string =>
+	`${e.menge.toLocaleString('de-AT', { maximumFractionDigits: 1 })} ${e.einheit}`;
+
+/** Übliches Gewicht je Person in g, die erste passende Art zählt. */
+const GRAMM_JE_PERSON: [MahlzeitArt, number][] = [
+	['Kekse', 60],
+	['Mittag', 400],
+	['Abend', 400],
+	['Getränk', 250],
+	['Beilage', 200],
+	['Nachspeise', 120],
+	['Jause', 120],
+	['Frühstück', 120]
+];
+/**
+ * Grobe Schätzung, für wie viele Personen eine Vorlage reicht: Gesamtgewicht
+ * der Zutaten durch die übliche Portion. Nur ein Vorschlag zum Ändern.
+ * `null`, wenn Art oder Mengen fehlen.
+ */
+export function personenSchaetzen(
+	zutaten: readonly Zutat[],
+	mahlzeiten: readonly MahlzeitArt[]
+): number | null {
+	const je = GRAMM_JE_PERSON.find(([m]) => mahlzeiten.includes(m))?.[1];
+	if (!je) return null;
+	let g = 0;
+	for (const z of zutaten) {
+		const menge = Number(z.menge) || 0;
+		if (z.einheit !== 'Stk') g += menge;
+		else if (/dotter|eigelb/i.test(z.name)) g += menge * 20;
+		else if (/\bei(?:er)?\b/i.test(z.name)) g += menge * 55;
+		else if (z.abteilung === 'Obst & Gemüse') g += menge * 100;
+	}
+	return g >= je ? Math.min(500, Math.round(g / je)) : null;
+}
+
 export type Rezept = Gericht & {
 	/** Ein Satz, worum es geht. */
 	beschreibung?: string;
@@ -233,6 +298,8 @@ export type Rezept = Gericht & {
 	mahlzeiten: MahlzeitArt[];
 	/** Für wie viele Personen die Vorlage gedacht war (nur Anzeige; intern je Portion). */
 	portionen: number;
+	/** Fehlt, wenn die Vorlage einfach für Personen gedacht ist. */
+	ergibt?: Ergibt;
 	/** Arbeitsschritte, je Eintrag ein Schritt. */
 	zubereitung: string[];
 	/** Minuten, ungefähr. */
@@ -395,7 +462,7 @@ export function rezeptBild(r: Pick<Rezept, 'name' | 'mahlzeiten'> & { bild?: Bil
 	for (const [re, art] of passt) if (re.test(n)) return art;
 	const m = r.mahlzeiten;
 	if (m.includes('Frühstück')) return 'fruehstueck';
-	if (m.includes('Nachspeise')) return 'suess';
+	if (m.includes('Nachspeise') || m.includes('Kekse')) return 'suess';
 	if (m.includes('Jause')) return 'jause';
 	return 'topf';
 }

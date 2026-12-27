@@ -546,9 +546,14 @@
 	.karte {
 		background: var(--flaeche);
 		border-radius: var(--radius-gross);
-		overflow: hidden;
 		display: flex;
 		flex-direction: column;
+	}
+	/* Runde Ecken oben statt `overflow` an der Karte: sonst bleibt das ⋯-Menü darin gefangen. */
+	.karte > .bild,
+	.karte > .band {
+		overflow: hidden;
+		border-radius: var(--radius-gross) var(--radius-gross) 0 0;
 	}
 	.bild {
 		position: relative;
@@ -565,6 +570,10 @@
 		z-index: 2;
 		top: 4px;
 		right: 52px;
+	}
+	/* Offen: über den ⋯-Knöpfen der Karten darunter. */
+	.menueplatz:has(:global([aria-expanded='true'])) {
+		z-index: 5;
 	}
 	.menueplatz :global(.ausloeser) {
 		/* Im Dunkeln dunkles Glas statt weißem Kreis (12.12.). */
