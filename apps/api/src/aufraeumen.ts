@@ -38,6 +38,14 @@ export async function alteFundeLoeschen(db: D1Database, jetzt = Date.now()): Pro
 		.run();
 }
 
+/** Gelöschte Alben lassen sich gleich lang zurückholen. */
+export async function alteAlbenLoeschen(db: D1Database, jetzt = Date.now()): Promise<void> {
+	await db
+		.prepare('DELETE FROM alben WHERE weg_am <= ?1')
+		.bind(jetzt - ANFRAGE_MS)
+		.run();
+}
+
 /** Bis wann eine Zeile gilt: der Tag ihres Kalendertermins, sonst ihr eigener. Termine verschieben sich. */
 const giltBis = (t: string) => `coalesce((SELECT substr(s.json ->> '$.start', 1, 10) FROM saetze s
 	WHERE s.raum = ${t}.raum AND s.sammlung = 'termine' AND s.id = ${t}.id), ${t}.tag)`;

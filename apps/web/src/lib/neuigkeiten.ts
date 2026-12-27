@@ -7,7 +7,7 @@
  * keine Nachnamen, kein Text der Info selbst.
  */
 import { zeitraumText } from '#lib/aktionDatum.ts';
-import { aktionsBild } from './bilder';
+import { aktionsBild, albumBild } from './bilder';
 import { anmeldeStatus, statusText, type AktionDetail } from './demo/aktionen';
 import type { Album } from './demo/galerie';
 import { gruppenName } from './demo/gruppenNamen.svelte';
@@ -79,7 +79,7 @@ function tagBeginn(heute: string, tage = 0): number {
  * - **Elternbriefe** (Block F1): schon passend gefiltert und mit gefülltem
  *   Betreff vom Aufrufer (`neuigkeitenJetzt`), weil das den Zustand braucht.
  * - **Aktionen** mit noch offener Anmeldung, ab ihrer Ausschreibung.
- * - **Alben**, die das Konto sehen darf (`albumAlsNeuigkeitErlaubt`).
+ * - **Alben** mit Fotos, die das Konto sehen darf (`albumAlsNeuigkeitErlaubt`).
  *
  * Nur Inhalte der letzten 30 Tage und nichts aus der Zukunft.
  */
@@ -146,14 +146,15 @@ export function neuigkeitenFuer(e: {
 		}));
 
 	const alben: Neuigkeit[] = e.alben
-		.filter((a) => albumAlsNeuigkeitErlaubt(a, e.rolle))
+		.filter((a) => a.anzahl > 0 && albumAlsNeuigkeitErlaubt(a, e.rolle))
 		.map((a) => ({
 			id: `album:${a.id}`,
 			art: 'album',
 			titel: `Neues Album: ${a.titel}`,
 			unter: mehrzahl(a.anzahl, 'Foto', 'Fotos'),
 			pfad: '/galerie',
-			zeit: a.veroeffentlicht
+			zeit: a.veroeffentlicht,
+			bild: albumBild(a)
 		}));
 
 	return [...infos, ...briefe, ...aktionen, ...alben]

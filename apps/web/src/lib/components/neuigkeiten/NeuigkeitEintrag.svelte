@@ -26,7 +26,7 @@
 	} = $props();
 
 	const roh = $derived(n.id.slice(n.id.indexOf(':') + 1));
-	const bild = $derived(asset((n.bild ?? albumBild(roh)) as Parameters<typeof asset>[0]));
+	const bild = $derived(asset((n.bild ?? albumBild({ id: roh })) as Parameters<typeof asset>[0]));
 	const artText = $derived(
 		n.art === 'aktion' ? 'Neue Aktion' : n.art === 'brief' ? 'Elternbrief' : 'Neues Album'
 	);

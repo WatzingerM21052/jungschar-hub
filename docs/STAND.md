@@ -25,11 +25,13 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 | Minis-Dienstplan | ja | ja, Familien nur fürs eigene Kind, Anhänge noch nicht ([0020](entscheidungen/0020-minis-dienstplan.md)) |
 | Lagerplanung (Programm, Organisation) | ja | ja, für Admin und Verantwortliche ([0022](entscheidungen/0022-lagerplanung.md)) |
 | Fundbüro | ja | ja, für alle Konten, Bilder nur aus den Vorlagen ([0023](entscheidungen/0023-fundbuero.md)) |
+| Galerie | ja | ja, Alben noch ohne Fotos ([0024](entscheidungen/0024-galerie.md)) |
 | Verwaltung: Gruppen, Leitung, Anfragen, Konten, Ursprungs-Admin | ja | ja, ohne Papierkorb, Übergabe-Antrag und Protokoll-Ansicht ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md)) |
 | Alles Übrige (Marke „Speichert noch nicht“, Liste in `lib/echt/wege.ts`)       | ja        | noch nicht                                                                                                                     |
 
 ## Zuletzt erledigt
 
+- **27.12. (Galerie):** Die Leitung legt Alben an, am besten gleich zu einer Aktion. „Nur wer dabei war“ stimmt jetzt wirklich: Der Server schaut nach, wer einen festen Platz hatte. Fotos folgen mit den Dateien ([0024](entscheidungen/0024-galerie.md)).
 - **27.12. (Fundbüro):** Das Fundbüro läuft im echten Betrieb. Alle sehen, ob sich schon jemand gemeldet hat, den Namen sieht nur die Leitung ([0023](entscheidungen/0023-fundbuero.md)).
 - **26.12. (Verwaltung):** Gruppen, Leitung, Anfragen und Konten stehen auch im echten Betrieb unter „Verwaltung“. Ein Ursprungs-Admin ist vor anderen Admins geschützt ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md)).
 - **26.12. (Minis):** Der Minis-Dienstplan läuft im echten Betrieb: Plan, Vertretungen, Extra-Dienste, Proben, Ferien, Gewand, Abschied und „Wer war da?“. Reine Minis-Verantwortliche haben einen eigenen Zugang ([0020](entscheidungen/0020-minis-dienstplan.md)).
@@ -45,7 +47,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Als Nächstes
 
-1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: Galerie, Archiv, Feedback und Protokoll, dazu der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
+1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: Archiv, Feedback und Protokoll, dazu der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
 2. **Eigene Bilder und Dateien** (R2): hochladen, hineinziehen oder mit der Kamera aufnehmen, immer mit Vorlage als Alternative.
 3. **Suche für alle** und kleinere Verbesserungen der Bedienung.
 4. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).

@@ -3,6 +3,7 @@
  * fest, wer es sehen darf. Fotos bleiben dauerhaft. Ein Kind ist aber nur zu
  * sehen, solange die passende Zustimmung der Familie besteht.
  */
+import type { AktionsMotiv } from '../aktionsMotive';
 import { tagSchluessel } from '../kalender';
 import type { AlbumStufe } from '../verwaltung/fotos';
 import { demoStichtag, zeitVor } from './termine';
@@ -49,7 +50,14 @@ export const sichtbarkeiten: {
 export type Album = {
 	id: string;
 	titel: string;
+	/** Als Text, z. B. „4. Oktober 2026“ oder „Juli 2026“. */
 	datum: string;
+	/** Der Tag dazu (JJJJ-MM-TT). Fehlt in älteren Ständen der Testversion. */
+	tag?: string;
+	/** Zu welcher Aktion das Album gehört. */
+	aktion?: string;
+	/** Gewähltes Titelbild. */
+	bild?: AktionsMotiv;
 	anzahl: number;
 	farbe: string; // für das Platzhalter-Cover
 	sichtbarkeit: Sichtbarkeit;
@@ -57,11 +65,29 @@ export type Album = {
 	veroeffentlicht: string;
 };
 
+/** Was die Leitung beim Anlegen und Bearbeiten eingibt. */
+export type AlbumDaten = {
+	titel: string;
+	tag: string;
+	sichtbarkeit: Sichtbarkeit;
+	aktion?: string;
+	bild?: AktionsMotiv;
+};
+
+const tagLang = new Intl.DateTimeFormat('de-AT', {
+	day: 'numeric',
+	month: 'long',
+	year: 'numeric'
+});
+/** „2026-10-04“ → „4. Oktober 2026“. */
+export const albumTagText = (tag: string): string => tagLang.format(new Date(`${tag}T12:00`));
+
 const grunddaten: Omit<Album, 'veroeffentlicht'>[] = [
 	{
 		id: 'erntedank',
 		titel: 'Erntedank',
 		datum: '4. Oktober 2026',
+		tag: '2026-10-04',
 		anzahl: 18,
 		farbe: '#a17d49',
 		// Bis D2 „Familien der Pfarre“: wird zu „Alle Familien der Jungschar“.
@@ -71,6 +97,7 @@ const grunddaten: Omit<Album, 'veroeffentlicht'>[] = [
 		id: 'start',
 		titel: 'Jungschar-Start',
 		datum: '26. September 2026',
+		tag: '2026-09-26',
 		anzahl: 32,
 		farbe: '#007883',
 		sichtbarkeit: 'teilnehmende'
@@ -79,6 +106,7 @@ const grunddaten: Omit<Album, 'veroeffentlicht'>[] = [
 		id: 'lager-2026',
 		titel: 'Lager 2026',
 		datum: 'Juli 2026',
+		tag: '2026-07-12',
 		anzahl: 124,
 		farbe: '#3b7a3f',
 		sichtbarkeit: 'teilnehmende'

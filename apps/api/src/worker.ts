@@ -1,5 +1,10 @@
 import app, { type Env } from './index';
-import { alteAnfragenLoeschen, alteDiensteLoeschen, alteFundeLoeschen } from './aufraeumen';
+import {
+	alteAlbenLoeschen,
+	alteAnfragenLoeschen,
+	alteDiensteLoeschen,
+	alteFundeLoeschen
+} from './aufraeumen';
 
 /** Einstieg für Cloudflare: Anfragen beantwortet `app`, einmal in der Nacht wird aufgeräumt. */
 export default {
@@ -8,5 +13,6 @@ export default {
 		await alteAnfragenLoeschen(env.DB);
 		await alteDiensteLoeschen(env.DB);
 		await alteFundeLoeschen(env.DB);
+		await alteAlbenLoeschen(env.DB);
 	}
 };

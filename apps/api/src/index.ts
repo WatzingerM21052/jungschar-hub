@@ -9,6 +9,7 @@ import { abzeichen } from './abzeichen';
 import { aktionen } from './aktionen';
 import { anwesenheit } from './anwesenheit';
 import { fundbuero } from './fundbuero';
+import { galerie } from './galerie';
 import { kinder } from './kinder';
 import { kueche } from './kueche';
 import { minis } from './minis';
@@ -114,6 +115,9 @@ app.route('/api/minis', minis);
 
 app.use('/api/fundbuero/*', bremse);
 app.route('/api/fundbuero', fundbuero);
+
+app.use('/api/galerie/*', bremse);
+app.route('/api/galerie', galerie);
 
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);

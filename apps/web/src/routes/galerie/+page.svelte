@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { albumImArchiv } from '#lib/demo/archiv.svelte.ts';
@@ -14,29 +15,25 @@
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { sichtbarkeitKurz, type Album } from '#lib/demo/galerie.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { istJungscharLeitung } from '#lib/verwaltung/rechte.ts';
-	import { albumAlsNeuigkeitErlaubt } from '#lib/neuigkeiten.ts';
+	import { galerieErreichbar, galerieLaden } from '#lib/echt/galerie.svelte.ts';
+	import { alben as alleAlben, galerieLeitung } from '#lib/galerie.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
+	import AlbumFormular from '#lib/components/galerie/AlbumFormular.svelte';
+	import GalerieFehlt from '#lib/components/galerie/GalerieFehlt.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
-	// Testversion: bewusst keine Fotos. Alben zeigen nur Titel, Anzahl und Sichtbarkeit.
-	// P0b: nicht für reine Minis-Verantwortliche.
-	const ichPerson = $derived(demo.personen.find((p) => p.id === demo.ichId));
-	const leitung = $derived(
-		demo.rolle === 'leitung' && !!ichPerson && istJungscharLeitung(ichPerson)
-	);
-
-	/*
-	 * Welche Alben das Konto sieht (Entscheidung 11.11.2026, Review F2): Familien,
-	 * Jugendliche und Mitglieder nur Alben für alle Familien der Jungschar und
-	 * öffentliche. Wer bei einer Aktion dabei war, weiß erst das Backend (#38),
-	 * darum bleiben Alben „Nur wer dabei war“ bis dahin bei ihnen ausgeblendet.
-	 * Dieselbe Regel wie bei den Neuigkeiten der Startseite. Die Leitung sieht alle.
-	 */
-	const erlaubt = $derived(demo.alben.filter((a) => albumAlsNeuigkeitErlaubt(a, demo.rolle)));
+	// Welche Alben das Konto sieht, steht in `alben()`; die Leitung sieht alle.
+	const leitung = $derived(galerieLeitung());
+	const erlaubt = $derived(alleAlben());
 	// Archiv (28.11.): Alben, die älter als ein Jahr sind, stehen auf der Seite „Archiv“.
-	const alben = $derived(erlaubt.filter((a) => !albumImArchiv(a)));
+	const alben = $derived((erlaubt ?? []).filter((a) => !albumImArchiv(a)));
+	onMount(() => {
+		if (geraet.echt) void galerieLaden();
+	});
+	let neuOffen = $state(false);
 
 	/*
 	 * Paket 4 (Designplan 29.11.): Alben nach Jahr, neueste zuerst. Das Jahr
@@ -61,9 +58,16 @@
 	const imJahr = $derived(jahre.find((j) => j.jahr === jahr)?.alben ?? []);
 	// Steht nur ein Album da, wartet daneben ein Platz für die nächste Aktion.
 	const naechste = $derived(
-		naechsteAktion(alleAktionen(), demoStichtag(tagSchluessel(new Date())))
+		naechsteAktion(
+			alleAktionen().filter((x) => !alben.some((a) => a.aktion === x.id)),
+			demoStichtag(tagSchluessel(new Date()))
+		)
 	);
-	const legende = `Das Symbol am Album zeigt, wer es sieht: Schloss für ${sichtbarkeitKurz('teilnehmende')}, Gruppe für ${sichtbarkeitKurz('jungschar')}, Kompass für „${sichtbarkeitKurz('oeffentlich')}“.`;
+	const legende = `Das Symbol am Album zeigt, wer es sieht: Schloss für ${sichtbarkeitKurz('teilnehmende')}, Gruppe für ${sichtbarkeitKurz('jungschar')}${geraet.echt ? '' : `, Kompass für „${sichtbarkeitKurz('oeffentlich')}“`}.`;
+	// Freigabe und Widerruf je Foto gibt es am Server erst mit den Fotos.
+	const schutz = geraet.echt
+		? 'Die Leitung legt bei jedem Album fest, wer es sehen darf. Fotos kommen später dazu.'
+		: wortschatz.fotoSchutz.erklaerung;
 	/*
 	 * Design „Pinnwand“ (Entwurfsrunde 30.11., wählbar seit 6.12.): die Alben
 	 * eines Jahres als Polaroids auf einer Korkwand. Standard bleibt das
@@ -76,18 +80,28 @@
 
 <SeitenKopf archiv="galerie" titel="Galerie" untertitel="Fotos von Aktionen und Gruppenstunden.">
 	<!-- Design-Runde B2 (F-53): „So schützen wir die Fotos“ steht im ⓘ. -->
-	{#snippet info()}<Erklaerung
-			begriff="fotoSchutz"
-			text="{wortschatz.fotoSchutz.erklaerung} {legende}"
-		/>{/snippet}
+	{#snippet info()}<Erklaerung begriff="fotoSchutz" text="{schutz} {legende}" />{/snippet}
+	{#snippet aktionen()}
+		{#if leitung}
+			<Knopf variante="haupt" onclick={() => (neuOffen = true)}
+				><Icon name="plus" groesse={18} /> Album anlegen</Knopf
+			>
+		{/if}
+	{/snippet}
 </SeitenKopf>
+<AlbumFormular bind:offen={neuOffen} />
 
-{#if alben.length === 0}
+{#if !galerieErreichbar()}<div class="abstand"><GalerieFehlt /></div>{/if}
+{#if erlaubt === null}
+	{#if galerieErreichbar()}<div class="abstand"><Ladegeruest /></div>{/if}
+{:else if alben.length === 0}
 	<div class="abstand">
 		<Leer
 			bild="lichtung"
-			titel="Noch keine Alben für euch"
-			text="Sobald die Leitung ein Album für alle Familien freigibt, steht es hier."
+			titel={leitung ? 'Noch keine Alben' : 'Noch keine Alben für euch'}
+			text={leitung
+				? 'Leg für eine Aktion das erste Album an.'
+				: 'Sobald die Leitung ein Album für euch freigibt, steht es hier.'}
 		/>
 	</div>
 {/if}
@@ -125,8 +139,9 @@
 					<!-- Fotostapel: zwei Abzüge liegen schräg hinter dem Titelbild (ruhend, keine Bewegung). -->
 					<div class="stapel">
 						<!-- Illustriertes Cover, bis es echte, freigegebene Fotos gibt (Brief §13.1). -->
-						<img class="cover" src={asset(albumBild(a.id))} alt="" width="800" height="500" />
-						<span class="zahl"><Icon name="galerie" groesse={14} />{a.anzahl}</span>
+						<img class="cover" src={asset(albumBild(a))} alt="" width="800" height="500" />
+						{#if a.anzahl}<span class="zahl"><Icon name="galerie" groesse={14} />{a.anzahl}</span
+							>{/if}
 						<!-- Sichtbarkeit als Symbol (Entwurfsrunde 30.11.), erklärt im ⓘ der Seite. -->
 						<span class="sicht" title="Sichtbar für: {sichtbarkeitKurz(a.sichtbarkeit)}">
 							<Icon name={SICHT_ICON[a.sichtbarkeit]} groesse={16} />
@@ -136,9 +151,9 @@
 					<div class="text">
 						<div>
 							<h2><a href={resolve('/galerie/[id]', { id: a.id })}>{a.titel}</a></h2>
-							<p>{a.datum}</p>
+							<p>{a.datum}{a.anzahl ? '' : ' · noch keine Fotos'}</p>
 						</div>
-						<!-- User 30.11.: Sichtbarkeit, Umbenennen, Löschen im ⋯ statt einer Auswahl unter jedem Album. -->
+						<!-- User 30.11.: Sichtbarkeit, Bearbeiten, Löschen im ⋯ statt einer Auswahl unter jedem Album. -->
 						{#if leitung}<div class="menue"><AlbumMenue album={a} /></div>{/if}
 					</div>
 				</li>
@@ -154,7 +169,9 @@
 	</div>
 {/if}
 <!-- Ausnahme zu Design-Runde B2 §2.3/18: ohne den Satz wären die grauen Kacheln unverständlich. -->
-{#if alben.length > 0}<p class="hinweis">Noch sind es Platzhalter statt echter Fotos.</p>{/if}
+{#if alben.some((a) => a.anzahl)}<p class="hinweis">
+		Noch sind es Platzhalter statt echter Fotos.
+	</p>{/if}
 
 <style>
 	.abstand {

@@ -3,16 +3,20 @@
 	import { resolve } from '$app/paths';
 	import AlbumMenue from '#lib/components/galerie/AlbumMenue.svelte';
 	import { fotoUrl } from '#lib/components/galerie/fotoUrl.ts';
-	import { flushSync } from 'svelte';
+	import { flushSync, onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import GalerieFehlt from '#lib/components/galerie/GalerieFehlt.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Bildbetrachter from '#lib/components/galerie/Bildbetrachter.svelte';
 	import { SICHT_ICON } from '#lib/components/galerie/sichtbarkeit.ts';
 	import { albumFotos, sichtbarkeitKurz } from '#lib/demo/galerie.ts';
-	import { albenVerwaltbar, demo } from '#lib/demo/zustand.svelte.ts';
-	import { albumAlsNeuigkeitErlaubt } from '#lib/neuigkeiten.ts';
+	import { galerieErreichbar, galerieLaden } from '#lib/echt/galerie.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
+	import { alben, galerieLeitung } from '#lib/galerie.svelte.ts';
+	import { geraet } from '#lib/testraum/art.ts';
 	import { ruhig } from '#lib/rueckmeldung.ts';
 	import type { PageProps } from './$types';
 
@@ -24,9 +28,11 @@
 	 * das Konto das Album auch in der Galerie sieht.
 	 */
 	let { data }: PageProps = $props();
-	const album = $derived(
-		demo.alben.find((a) => a.id === data.id && albumAlsNeuigkeitErlaubt(a, demo.rolle))
-	);
+	const liste = $derived(alben());
+	const album = $derived(liste?.find((a) => a.id === data.id));
+	onMount(() => {
+		if (geraet.echt) void galerieLaden();
+	});
 	const fotos = $derived(album ? albumFotos(album) : []);
 	let index = $state(0);
 	let offen = $state(false);
@@ -53,7 +59,10 @@
 
 <RueckLink href={resolve('/galerie')} text="Galerie" bezeichnung="Zurück zur Galerie" />
 
-{#if !album}
+{#if liste === null}
+	<SeitenKopf titel="Album" />
+	{#if galerieErreichbar()}<Ladegeruest />{:else}<GalerieFehlt />{/if}
+{:else if !album}
 	<SeitenKopf titel="Album" />
 	<Leer
 		bild="lichtung"
@@ -61,9 +70,12 @@
 		text="Die Leitung legt bei jedem Album fest, wer es sehen darf."
 	/>
 {:else}
-	<SeitenKopf titel={album.titel} untertitel="{album.datum} · {album.anzahl} Fotos">
+	<SeitenKopf
+		titel={album.titel}
+		untertitel="{album.datum}{album.anzahl ? ` · ${mehrzahl(album.anzahl, 'Foto', 'Fotos')}` : ''}"
+	>
 		{#snippet aktionen()}
-			{#if albenVerwaltbar()}
+			{#if galerieLeitung()}
 				<AlbumMenue {album} ongeloescht={() => goto(resolve('/galerie'))} />
 			{/if}
 		{/snippet}
@@ -73,21 +85,29 @@
 		Sichtbar für {sichtbarkeitKurz(album.sichtbarkeit)}
 	</p>
 
-	<ul class="fotos">
-		{#each fotos as f, i (i)}
-			<li>
-				<button
-					type="button"
-					class="kachel"
-					aria-label="Foto {i + 1} von {fotos.length} öffnen{f.text ? `: ${f.text}` : ''}"
-					onclick={(e) => oeffnen(i, e)}
-				>
-					<img src={fotoUrl(f.src)} alt="" loading="lazy" width={f.breite} height={f.hoehe} />
-				</button>
-			</li>
-		{/each}
-	</ul>
-	<p class="hinweis">Noch sind es Platzhalter statt echter Fotos.</p>
+	{#if fotos.length === 0}
+		<Leer
+			bild="lichtung"
+			titel="Noch keine Fotos"
+			text="Das Album ist angelegt, die Fotos kommen noch."
+		/>
+	{:else}
+		<ul class="fotos">
+			{#each fotos as f, i (i)}
+				<li>
+					<button
+						type="button"
+						class="kachel"
+						aria-label="Foto {i + 1} von {fotos.length} öffnen{f.text ? `: ${f.text}` : ''}"
+						onclick={(e) => oeffnen(i, e)}
+					>
+						<img src={fotoUrl(f.src)} alt="" loading="lazy" width={f.breite} height={f.hoehe} />
+					</button>
+				</li>
+			{/each}
+		</ul>
+		<p class="hinweis">Noch sind es Platzhalter statt echter Fotos.</p>
+	{/if}
 
 	<Bildbetrachter {fotos} titel={album.titel} bind:index bind:offen />
 {/if}

@@ -37,7 +37,13 @@ import type { MerkmalAenderung } from '../minis/verlauf';
 import { ooeFerien, type FerienAbfrage } from '../minis/ferien';
 import type { MinisAnwesenheit } from '../minis/gerechtigkeit';
 import { fundstuecke as startfunde, type Fundstueck } from './fundbuero';
-import { alben as startalben, type Album, type Sichtbarkeit } from './galerie';
+import {
+	albumTagText,
+	alben as startalben,
+	type Album,
+	type AlbumDaten,
+	type Sichtbarkeit
+} from './galerie';
 import { spiele as startspiele, type Spiel } from './spiele';
 import { startGruppenstunden, type Gruppenstunde } from './gruppenstunden';
 import { sollDauer, startSpielgeschichten, type Spielgeschichte } from './spielgeschichten';
@@ -1235,15 +1241,33 @@ export function albenVerwaltbar(): boolean {
 	return !!ich && istJungscharLeitung(ich);
 }
 
-/** Leitung: Album umbenennen (User 30.11., ⋯-Menü der Galerie). */
-export function albumUmbenennen(id: string, titel: string): Umkehr | null {
-	const neu = titel.trim();
+/** Leitung: Album anlegen (ohne `id`) oder ändern, mit Rückgängig. */
+export function albumSpeichern(daten: AlbumDaten, id?: string): Umkehr | null {
+	const titel = daten.titel.trim();
+	if (!albenVerwaltbar() || !titel || !daten.tag) return null;
+	if (!id) {
+		const neu: Album = {
+			...daten,
+			id: neueKennung('album'),
+			titel,
+			datum: albumTagText(daten.tag),
+			anzahl: 0,
+			farbe: '#007883',
+			veroeffentlicht: demoJetzt().toISOString()
+		};
+		demo.alben.unshift(neu);
+		return () => {
+			demo.alben = demo.alben.filter((a) => a.id !== neu.id);
+		};
+	}
 	const album = demo.alben.find((a) => a.id === id);
-	if (!albenVerwaltbar() || !album || !neu || neu === album.titel) return null;
-	const vorher = album.titel;
-	album.titel = neu;
+	if (!album) return null;
+	const vorher = { ...album };
+	// „Juli 2026“ bleibt stehen, solange niemand den Tag ändert.
+	const datum = daten.tag === album.tag ? album.datum : albumTagText(daten.tag);
+	Object.assign(album, { ...daten, titel, datum });
 	return () => {
-		album.titel = vorher;
+		Object.assign(album, { aktion: undefined, bild: undefined, ...vorher });
 	};
 }
 

@@ -1,6 +1,6 @@
 import { fundBilder } from '../../web/src/lib/fundBilder';
 import { JEDE_LEITUNG, tagVor, wer } from './kindrechte';
-import { daten, eingeloggt, kennung, ungueltig, weg } from './mitKonto';
+import { daten, eingeloggt, istTag, kennung, text, ungueltig, weg } from './mitKonto';
 
 /*
  * Fundbüro (Entscheidung 0023). Alle Konten des Raums sehen, was da liegt und
@@ -52,15 +52,6 @@ fundbuero.get('/', async (c) => {
 		}))
 	});
 });
-
-const text = (x: unknown, max: number): string | null => {
-	const t = typeof x === 'string' ? x.trim() : null;
-	return t !== null && t.length <= max ? t : null;
-};
-const istTag = (x: unknown): x is string =>
-	typeof x === 'string' &&
-	/^\d{4}-\d{2}-\d{2}$/.test(x) &&
-	new Date(`${x}T12:00Z`).toJSON()?.slice(0, 10) === x;
 
 /**
  * Leitung: eintragen oder ändern. Die Kennung kommt von der App, ein zweiter

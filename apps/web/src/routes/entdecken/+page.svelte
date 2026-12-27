@@ -6,7 +6,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import { funde } from '#lib/fundbuero.svelte.ts';
-	import { albumAlsNeuigkeitErlaubt } from '#lib/neuigkeiten.ts';
+	import { alben } from '#lib/galerie.svelte.ts';
 
 	/*
 	 * Kategorieübersicht „Entdecken“ (Rework P3, Spez. §5) nach dem Muster von
@@ -16,13 +16,10 @@
 	const kategorie = $derived(meineKategorie('entdecken'));
 
 	const fundstuecke = $derived(funde());
+	const sichtbar = $derived(alben());
 	const vorschau = $derived({
-		// Wie `/galerie`: nur Alben, die das Konto sieht (Review F2, endgültig mit Backend #38).
-		galerie: mehrzahl(
-			demo.alben.filter((a) => albumAlsNeuigkeitErlaubt(a, demo.rolle)).length,
-			'Album',
-			'Alben'
-		),
+		// Wie `/galerie`: nur Alben, die das Konto sieht.
+		...(sichtbar && { galerie: mehrzahl(sichtbar.length, 'Album', 'Alben') }),
 		ideen: [
 			mehrzahl(demo.spiele.length, 'Spiel', 'Spiele'),
 			mehrzahl(demo.gruppenstunden.length, 'Stunde', 'Stunden'),

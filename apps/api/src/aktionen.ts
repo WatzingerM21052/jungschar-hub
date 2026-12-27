@@ -23,7 +23,7 @@ export const WARTET = `${anzahl('(n.am, n.kind) <= (a.am, a.kind)')} > coalesce(
 const offenAm = (heute: string) =>
 	`(s.json ->> '$.anmeldeschluss' GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND s.json ->> '$.anmeldeschluss' >= ${heute})`;
 /** Bestätigte Konten: mit Rolle oder verbundenem Kind. Wer noch wartet, sieht nichts. */
-const DABEI = `(EXISTS (SELECT 1 FROM rollen r WHERE r.zugang = ?2)
+export const DABEI = `(EXISTS (SELECT 1 FROM rollen r WHERE r.zugang = ?2)
 	OR EXISTS (SELECT 1 FROM kinder k WHERE ${FAMILIE}))`;
 
 export const aktionen = eingeloggt();
