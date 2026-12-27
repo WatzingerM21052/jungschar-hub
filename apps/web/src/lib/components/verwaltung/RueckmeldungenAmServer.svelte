@@ -70,12 +70,14 @@
 			</p>
 		{/if}
 		<div class="knoepfe">
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- öffnet das E-Mail-Programm, keine Seite -->
 			<a
 				class="antwort"
 				href={antwortLink(r.email, r.betreff)}
 				aria-label="Per E-Mail antworten: {r.name}, {r.betreff}"
 				><Icon name="mail" groesse={18} /> Antworten</a
 			>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{#if r.erledigt === null}
 				<Knopf variante="haupt" aria-label="Erledigt: {r.betreff}" onclick={() => setzen(r, true)}
 					>Erledigt</Knopf
