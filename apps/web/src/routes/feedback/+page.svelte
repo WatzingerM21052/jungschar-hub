@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import FeedbackDialog from '#lib/components/FeedbackDialog.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import FeedbackBriefkasten from '#lib/components/feedback/FeedbackBriefkasten.svelte';
@@ -9,17 +8,17 @@
 	import FeedbackVordrucke from '#lib/components/feedback/FeedbackVordrucke.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import type { FeedbackArt } from '#lib/feedback.ts';
-	import { ohneBasis } from '#lib/navigation.ts';
 
 	/*
 	 * Feedback & Kontakt (Rework P4, Spez. §5): drei Wege, jeder öffnet ein
 	 * Formular im Dialog. Die Form wählt das Design `feedback` (13.12.).
-	 * Keine Adresse erfinden, nichts speichern. Für „Fehler melden“ merkt sich
-	 * die Seite den Pfad, von dem man kam (Ergänzung T4), die URL bleibt sauber. Beim Direktaufruf gilt `/feedback`.
+	 * Für „Fehler melden“ merkt sich die Seite, von wo man kam (Ergänzung T4),
+	 * als Muster ohne Kennungen, z. B. `/leitung/gruppe/[kind]`. Beim
+	 * Direktaufruf gilt `/feedback`.
 	 */
 	let herkunft = $state('/feedback');
 	afterNavigate(({ from }) => {
-		if (from?.url) herkunft = ohneBasis(from.url.pathname, resolve('/'));
+		if (from?.route.id) herkunft = from.route.id;
 	});
 
 	let art = $state<FeedbackArt>('feedback');

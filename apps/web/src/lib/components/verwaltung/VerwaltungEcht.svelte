@@ -9,6 +9,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
+	import { offeneRueckmeldungen } from '#lib/echt/feedback.svelte.ts';
 	import { gruppenBestand } from '#lib/echt/gruppenBestand.svelte.ts';
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { ANFRAGE_TAGE } from '#lib/testraum/anfragen.ts';
@@ -17,14 +18,15 @@
 	import AnfragenAmServer from './AnfragenAmServer.svelte';
 	import GruppenAmServer from './GruppenAmServer.svelte';
 	import KontenAmServer from './KontenAmServer.svelte';
+	import RueckmeldungenAmServer from './RueckmeldungenAmServer.svelte';
 
 	/*
 	 * „Verwaltung“ für echte Konten (Entscheidung 0021): derselbe Aufbau wie in der
 	 * Testversion, Gruppen, Leitung und Anfragen kommen vom Server. „Konten“ mit
 	 * den Familien sieht nur der Admin. Papierkorb und Protokoll folgen.
 	 */
-	type Teil = 'gruppen' | 'leitung' | 'anfragen' | 'konten';
-	const TEILE: Teil[] = ['gruppen', 'leitung', 'anfragen', 'konten'];
+	type Teil = 'gruppen' | 'leitung' | 'anfragen' | 'rueckmeldungen' | 'konten';
+	const TEILE: Teil[] = ['gruppen', 'leitung', 'anfragen', 'rueckmeldungen', 'konten'];
 	const ausHash = page.url.hash.slice(1) as Teil;
 	let gewaehlt = $state<Teil>(TEILE.includes(ausHash) ? ausHash : 'gruppen');
 
@@ -58,7 +60,7 @@
 					onclick={() => void goto(resolve('/konto/einladen?rolle=gl' as '/konto/einladen'))}
 					><Icon name="plus" groesse={18} /> Person hinzufügen</Knopf
 				>
-			{:else if teil !== 'leitung'}
+			{:else if teil === 'anfragen' || teil === 'konten'}
 				<Knopf variante="haupt" onclick={() => void goto(resolve('/konto/einladen'))}
 					><Icon name="plus" groesse={18} /> Einladen</Knopf
 				>
@@ -89,6 +91,7 @@
 				{ id: 'gruppen', label: 'Gruppen' },
 				{ id: 'leitung', label: 'Leitung' },
 				{ id: 'anfragen', label: `Anfragen (${daten.anfragen.length})` },
+				{ id: 'rueckmeldungen', label: `Rückmeldungen (${offeneRueckmeldungen().length})` },
 				...(daten.admin ? [{ id: 'konten' as const, label: 'Konten' }] : [])
 			]}
 			bind:wert={() => teil, (w) => (gewaehlt = w)}
@@ -111,6 +114,8 @@
 				text="Wer einen Gruppen-Code verwendet, erscheint hier."
 			/>
 		{/if}
+	{:else if teil === 'rueckmeldungen'}
+		<RueckmeldungenAmServer />
 	{:else}
 		<KontenAmServer {daten} {laden} />
 	{/if}

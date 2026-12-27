@@ -14,6 +14,7 @@ import {
 	minisLaden,
 	minisStatus
 } from '../echt/minis.svelte';
+import { rueckmeldungenLaden } from '../echt/feedback.svelte';
 import { fundLaden } from '../echt/fund.svelte';
 import { galerieLaden } from '../echt/galerie.svelte';
 import { postLaden } from '../echt/post.svelte';
@@ -417,7 +418,8 @@ async function echtStarten(): Promise<void> {
 		postLaden(),
 		minisLaden(),
 		fundLaden(),
-		galerieLaden()
+		galerieLaden(),
+		...(verwaltet(konto) ? [rueckmeldungenLaden()] : [])
 	]);
 	if (verwaltet(konto)) {
 		try {

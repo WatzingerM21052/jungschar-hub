@@ -248,6 +248,10 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 						text: 'Wer wann was bei wem getan oder angesehen hat, zum Beispiel das Öffnen einer Notfallkarte. Nie der Inhalt selbst.'
 					},
 					{
+						titel: 'Feedback & Kontakt',
+						text: 'Deine Nachricht mit Name und E-Mail-Adresse deines Kontos. Lesen können sie nur Verantwortliche und Admin, eine Antwort kommt per E-Mail. Bei Fehlern gehen auf Wunsch die Art der Seite und eine grobe Gerätebezeichnung mit, nie, um welches Kind es auf der Seite ging.'
+					},
+					{
 						titel: 'Technische Zugriffsdaten',
 						text: 'Beim Abruf der App die IP-Adresse und technische Angaben des Geräts, beim Anbieter, der die App ausliefert.'
 					}
@@ -367,6 +371,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Gruppen-Code und Einladungs-Link: 14 Tage',
 					'Fotos: bis zum Widerruf oder bis das Album gelöscht wird',
 					'Fundstücke: bis die Leitung sie austrägt',
+					'Feedback und Anfragen: ein Jahr, nachdem sie erledigt sind',
 					'Konto: Löschst du es selbst, ist es 90 Tage stillgelegt und wiederherstellbar, dann endgültig gelöscht. Löscht es der Admin oder lehnt die Leitung eine Anfrage ab, ist es sofort weg',
 					'Stammblatt eines Kindes: bis zur Löschung [[prüfen: Frist nach dem Austritt aus der Jungschar]]',
 					'Technische Zugriffsdaten beim Anbieter: [[fehlt: Frist laut GitHub und Cloudflare]]'

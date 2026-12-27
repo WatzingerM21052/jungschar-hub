@@ -51,6 +51,18 @@ export async function alteFundNamenLoeschen(db: D1Database, jetzt = Date.now()):
 		.run();
 }
 
+/** So lange bleibt eine erledigte Rückmeldung (Entscheidung 0026). Offenes verschwindet nie von selbst. */
+export const RUECKMELDUNG_MS = 365 * 24 * 60 * 60_000;
+export async function alteRueckmeldungenLoeschen(
+	db: D1Database,
+	jetzt = Date.now()
+): Promise<void> {
+	await db
+		.prepare('DELETE FROM rueckmeldungen WHERE erledigt_am <= ?1')
+		.bind(jetzt - RUECKMELDUNG_MS)
+		.run();
+}
+
 /** Gelöschte Alben lassen sich gleich lang zurückholen. */
 export async function alteAlbenLoeschen(db: D1Database, jetzt = Date.now()): Promise<void> {
 	await db

@@ -24,6 +24,7 @@ export const pwa = $state({
 let registrierung: ServiceWorkerRegistration | undefined;
 let angebot: InstallAngebot | null = null;
 let uebernahme = false;
+let frist: ReturnType<typeof setTimeout> | undefined;
 let zuletztGeprueft = 0;
 const STUNDE = 3_600_000;
 
@@ -56,7 +57,7 @@ export function aktualisieren(): void {
 	if (!wartet) return window.location.reload();
 	uebernahme = true;
 	wartet.postMessage({ art: 'uebernehmen' });
-	setTimeout(() => window.location.reload(), UEBERNAHME_FRIST);
+	frist = setTimeout(() => window.location.reload(), UEBERNAHME_FRIST);
 }
 
 /** Version eines Service Workers. `null`: keine Antwort, so alt sind nur Versionen vor dem 27.12. */
@@ -141,6 +142,7 @@ export function pwaStarten(): () => void {
 			() => {
 				if (!uebernahme) return;
 				uebernahme = false;
+				clearTimeout(frist);
 				window.location.reload();
 			},
 			optionen
