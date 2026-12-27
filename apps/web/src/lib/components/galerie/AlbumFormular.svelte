@@ -50,8 +50,12 @@
 	let neueId = '';
 	let gesendet = $state(false);
 
-	// Die neueste Aktion zuerst: Meist geht es um die letzte.
-	const aktionen = $derived(alleAktionen().toReversed());
+	// Meist geht es um die letzte Aktion: Vergangenes zuerst, dann was noch kommt.
+	const hatBegonnen = (a: { beginn: string }) => a.beginn.slice(0, 10) <= heute;
+	const aktionen = $derived([
+		...alleAktionen().filter(hatBegonnen).toReversed(),
+		...alleAktionen().filter((a) => !hatBegonnen(a))
+	]);
 	const fehler = $derived({
 		titel: gesendet && !form.titel.trim() ? 'Das Album braucht einen Namen.' : undefined,
 		tag: gesendet && !form.tag ? 'Von wann ist das Album?' : undefined,

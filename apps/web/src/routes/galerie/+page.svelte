@@ -58,7 +58,10 @@
 	const imJahr = $derived(jahre.find((j) => j.jahr === jahr)?.alben ?? []);
 	// Steht nur ein Album da, wartet daneben ein Platz für die nächste Aktion.
 	const naechste = $derived(
-		naechsteAktion(alleAktionen(), demoStichtag(tagSchluessel(new Date())))
+		naechsteAktion(
+			alleAktionen().filter((x) => !alben.some((a) => a.aktion === x.id)),
+			demoStichtag(tagSchluessel(new Date()))
+		)
 	);
 	const legende = `Das Symbol am Album zeigt, wer es sieht: Schloss für ${sichtbarkeitKurz('teilnehmende')}, Gruppe für ${sichtbarkeitKurz('jungschar')}${geraet.echt ? '' : `, Kompass für „${sichtbarkeitKurz('oeffentlich')}“`}.`;
 	// Freigabe und Widerruf je Foto gibt es am Server erst mit den Fotos.

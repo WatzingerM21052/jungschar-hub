@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { waehle } from '#lib/klappwahl-test.ts';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
 import type { Ansicht } from '#lib/demo/konten.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
@@ -92,6 +93,16 @@ describe('Galerie: Jahresleiste (User 30.11.)', () => {
 		await expect.poll(titel).toEqual(['Album 2022']);
 		await page.getByRole('button', { name: '2025' }).click();
 		await expect.poll(titel).toEqual(['Album 2025']);
+	});
+
+	it('„Bald hier“ nennt keine Aktion, die schon ein Album hat', async () => {
+		demo.alben = demo.alben.slice(0, 1);
+		await zeigen('leitung');
+		const bald = () => document.querySelector('.bald strong')?.textContent ?? '';
+		await expect.poll(bald).toMatch(/^Bald hier: /);
+		const titel = bald().replace('Bald hier: ', '');
+		demo.alben[0].aktion = alleAktionen().find((a) => a.titel === titel)!.id;
+		await expect.poll(bald).not.toContain(titel);
 	});
 
 	it('jedes Album führt zur eigenen Seite', async () => {

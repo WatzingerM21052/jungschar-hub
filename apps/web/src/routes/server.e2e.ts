@@ -1796,7 +1796,7 @@ test('Echter Betrieb: Galerie, „Nur wer dabei war“ sieht nur die Familie mit
 	await a.getByRole('button', { name: 'Album anlegen' }).click();
 	const dialog = a.getByRole('dialog', { name: 'Neues Album' });
 	await expect(dialog.getByText('Öffentlich')).toHaveCount(0);
-	await dialog.getByText('Nur wer dabei war').click();
+	await dialog.getByRole('radio', { name: 'Nur wer dabei war' }).check();
 	await dialog.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(dialog.getByText('Wähle die Aktion.')).toBeVisible();
 	await dialog.getByLabel('Zu welcher Aktion?').click();
