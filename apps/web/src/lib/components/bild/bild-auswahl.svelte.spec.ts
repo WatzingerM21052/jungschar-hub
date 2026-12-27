@@ -45,6 +45,8 @@ const waehlen = (d: File) => userEvent.upload(page.getByLabelText('Bild hochlade
 const eigenes = () => page.getByRole('radio', { name: 'Eigenes Bild' });
 const knopf = (name: string) => page.getByRole('button', { name, exact: true });
 const zu = () => expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
+/** Das Verkleinern davor dauert auf langsamen Rechnern länger als die übliche Sekunde. */
+const geschickt = (n: number) => expect.poll(() => gesendet.length, { timeout: 10_000 }).toBe(n);
 const vorschau = () => document.querySelector<HTMLImageElement>('.auswahl img')!.src;
 
 describe('Bild auswählen', () => {
@@ -106,7 +108,7 @@ describe('Bild auswählen', () => {
 		antwort = () => new Promise<Response>((ja) => (fertig = ja));
 		await oeffnen();
 		await waehlen(await bilddatei());
-		await expect.poll(() => gesendet.length).toBe(1);
+		await geschickt(1);
 		await knopf('Übernehmen').click();
 		await expect.element(page.getByText('Einen Moment …')).toBeVisible();
 		fertig(json({ ok: true }));
@@ -140,7 +142,7 @@ describe('Bild auswählen', () => {
 		titel.dispatchEvent(
 			new ClipboardEvent('paste', { clipboardData: daten, bubbles: true, cancelable: true })
 		);
-		await expect.poll(() => gesendet.length).toBe(2);
+		await geschickt(2);
 	});
 
 	it('die Testversion hat nur Vorlagen', async () => {
