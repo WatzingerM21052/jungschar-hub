@@ -6,6 +6,7 @@
 	import {
 		sichtbarkeitKinder,
 		sichtbarkeitKurz,
+		sichtbarkeiten,
 		type Album,
 		type Sichtbarkeit
 	} from '#lib/demo/galerie.ts';
@@ -13,7 +14,6 @@
 		brauchtAktion,
 		loeschen,
 		sichtbarkeitSetzen,
-		waehlbareStufen,
 		type Erledigt
 	} from '#lib/galerie.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
@@ -80,7 +80,7 @@
 	abschnitte={[
 		{
 			abschnitt: 'Wer darf es sehen?',
-			wahl: waehlbareStufen().map((st) => ({
+			wahl: sichtbarkeiten.map((st) => ({
 				text: st.titel,
 				gewaehlt: album.sichtbarkeit === st.id,
 				aktion: () => waehlen(st.id)

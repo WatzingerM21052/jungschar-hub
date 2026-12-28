@@ -10,15 +10,9 @@
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { SICHT_ICON } from '#lib/components/galerie/sichtbarkeit.ts';
 	import { alleAktionen } from '#lib/demo/aktionenJetzt.svelte.ts';
-	import type { Album, Sichtbarkeit } from '#lib/demo/galerie.ts';
+	import { sichtbarkeiten, type Album, type Sichtbarkeit } from '#lib/demo/galerie.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
-	import {
-		aendern,
-		albumDaten,
-		anlegen,
-		brauchtAktion,
-		waehlbareStufen
-	} from '#lib/galerie.svelte.ts';
+	import { aendern, albumDaten, anlegen, brauchtAktion } from '#lib/galerie.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
@@ -165,7 +159,7 @@
 			<KachelWahl
 				bezeichnung="Wer darf es sehen?"
 				bind:wert={form.sichtbarkeit}
-				optionen={waehlbareStufen()
+				optionen={sichtbarkeiten
 					.filter((s) => s.id !== 'oeffentlich')
 					.map((s) => ({ wert: s.id, text: s.titel, icon: SICHT_ICON[s.id] }))}
 			/>

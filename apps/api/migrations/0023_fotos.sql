@@ -1,5 +1,28 @@
 -- Fotos in Alben, Foto-Zustimmung und Anhänge (Entscheidung 0029). Die Dateien selbst liegen in R2.
 
+-- Alben noch einmal, jetzt auch mit der Stufe „Öffentlich“. Noch verweist nichts auf sie.
+CREATE TABLE alben_neu (
+	id TEXT PRIMARY KEY,
+	raum TEXT NOT NULL,
+	titel TEXT NOT NULL,
+	tag TEXT NOT NULL,
+	sichtbarkeit TEXT NOT NULL CHECK (sichtbarkeit IN ('teilnehmende', 'jungschar', 'oeffentlich')),
+	-- Nur über die Aktion ist bekannt, wer dabei war.
+	aktion TEXT,
+	bild TEXT NOT NULL,
+	erstellt INTEGER NOT NULL,
+	-- Gelöscht: lässt sich zurücknehmen, darum bleibt die Zeile vorerst da.
+	weg_am INTEGER,
+	weg_von TEXT REFERENCES zugaenge (id) ON DELETE SET NULL,
+	CHECK (sichtbarkeit <> 'teilnehmende' OR aktion IS NOT NULL)
+) WITHOUT ROWID;
+INSERT INTO alben_neu (id, raum, titel, tag, sichtbarkeit, aktion, bild, erstellt, weg_am, weg_von)
+	SELECT id, raum, titel, tag, sichtbarkeit, aktion, bild, erstellt, weg_am, weg_von FROM alben;
+DROP TABLE alben;
+ALTER TABLE alben_neu RENAME TO alben;
+CREATE INDEX alben_raum ON alben (raum, tag);
+CREATE INDEX alben_weg_von ON alben (weg_von);
+
 -- Schalter des Admins. Fehlt die Zeile, ist er aus.
 CREATE TABLE schalter (
 	raum TEXT NOT NULL,
@@ -18,6 +41,8 @@ CREATE TABLE foto_zustimmungen (
 	fassung TEXT NOT NULL,
 	am INTEGER NOT NULL,
 	von TEXT REFERENCES zugaenge (id) ON DELETE SET NULL,
+	-- 1: von der Leitung nach dem unterschriebenen Zettel eingetragen.
+	papier INTEGER NOT NULL DEFAULT 0,
 	PRIMARY KEY (kind, seite)
 ) WITHOUT ROWID;
 CREATE INDEX foto_zustimmungen_von ON foto_zustimmungen (von);

@@ -21,7 +21,7 @@ const WAR_DABEI = `EXISTS (SELECT 1 FROM aktion_anmeldungen a
 	JOIN saetze s ON ${AKTION} AND s.id = a.aktion
 	WHERE a.raum = ?1 AND a.aktion = al.aktion AND ${FAMILIE} AND NOT (${WARTET}))`;
 /** Einzige Stelle, die entscheidet, wer das Album `al` sieht. */
-export const SIEHT = `(${IST_LEITUNG} OR (al.sichtbarkeit = 'jungschar' AND ${DABEI})
+export const SIEHT = `(${IST_LEITUNG} OR (al.sichtbarkeit IN ('jungschar', 'oeffentlich') AND ${DABEI})
 	OR (al.sichtbarkeit = 'teilnehmende' AND ${WAR_DABEI}))`;
 
 galerie.get('/', async (c) => {
@@ -39,7 +39,7 @@ galerie.get('/', async (c) => {
 					(SELECT count(*) FROM fotos f WHERE f.album = al.id AND f.fertig = 1 AND f.weg_am IS NULL
 						AND (${IST_LEITUNG} OR ${FOTO_SICHTBAR})) AS anzahl,
 					(SELECT count(*) FROM fotos f WHERE f.album = al.id AND f.fertig = 1 AND f.weg_am IS NULL
-						AND f.frei_am IS NULL AND ${IST_LEITUNG}) AS offen
+						AND f.frei_am IS NULL AND ${IST_LEITUNG} AND (${IST_ADMIN} OR f.von IS NOT ?2)) AS offen
 				FROM alben al WHERE al.raum = ?1 AND al.weg_am IS NULL AND ${SIEHT}
 				ORDER BY al.tag DESC, al.erstellt DESC, al.id`
 			)
@@ -66,7 +66,11 @@ galerie.post('/speichern', async (c) => {
 	const aktion = d.aktion === null ? null : kennung(d.aktion);
 	if (!id || !titel || !istTag(d.tag) || typeof d.neu !== 'boolean') return ungueltig(c);
 	if (d.aktion !== null && !aktion) return ungueltig(c);
-	if (d.sichtbarkeit !== 'jungschar' && !(d.sichtbarkeit === 'teilnehmende' && aktion))
+	if (
+		d.sichtbarkeit !== 'jungschar' &&
+		d.sichtbarkeit !== 'oeffentlich' &&
+		!(d.sichtbarkeit === 'teilnehmende' && aktion)
+	)
 		return ungueltig(c);
 	if (!istEigenesBild(d.bild) && !aktionsMotive.some((m) => m.id === d.bild)) return ungueltig(c);
 	const werte = [

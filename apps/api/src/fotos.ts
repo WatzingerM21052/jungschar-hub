@@ -207,7 +207,7 @@ fotos.post('/:id', async (c: C) => {
 		.bind(...wer(ich), album, id)
 		.first<{ n: number }>();
 	if (!darf) return weg(c);
-	if (darf.n >= JE_ALBUM) return c.json({ fehler: 'album-voll' }, 409);
+	if (darf.n >= JE_ALBUM) return c.json({ fehler: 'voll' }, 409);
 	const form = await c.req.formData().catch(() => null);
 	const unterschrift = text(form?.get('text') ?? '', FOTO_TEXT_MAX);
 	const gross = await teil(form?.get('gross'), GROSS_MAX);

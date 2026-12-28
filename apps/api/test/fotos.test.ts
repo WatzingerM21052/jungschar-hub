@@ -3,7 +3,7 @@ import { ANFRAGE_MS, alteAlbenLoeschen } from '../src/aufraeumen';
 import { alteBilderLoeschen } from '../src/bilder';
 import { alteFotosLoeschen } from '../src/fotos';
 import app from '../src/index';
-import { FOTO_FASSUNG } from '../src/kinder';
+import { FOTO_FASSUNG } from '../../web/src/lib/verwaltung/fotoZustimmung';
 import { tagVor } from '../src/kindrechte';
 import { jpeg, segment } from './testbild';
 import { testWelt, type Person } from './welt';
@@ -22,7 +22,14 @@ const F = (n: number) => `11111111-1111-4111-8111-11111111111${n}`;
 const anfrage = (p: Person, pfad: string, init: RequestInit = {}) =>
 	app.request(
 		`${B}/api${pfad}`,
-		{ ...init, headers: { Origin: B, Cookie: `__Host-sitzung=${p.id.slice(2)}`, ...init.headers } },
+		{
+			...init,
+			headers: {
+				Origin: B,
+				Cookie: `__Host-sitzung=${p.id.slice(2)}`,
+				...init.headers
+			}
+		},
 		w.env
 	);
 const json = (p: Person, pfad: string, d: object) =>
@@ -108,10 +115,21 @@ describe('Hochladen', () => {
 		const { gl, familie } = await welt();
 		const minis = await person('minis', [['minis']]);
 		for (const p of [familie, minis]) expect(await laden(p)).toBe(404);
-		const mitOrt = jpeg({ breite: 800, hoehe: 500, zusatz: [segment(0xe1, 'Exif GPS')] });
+		const mitOrt = jpeg({
+			breite: 800,
+			hoehe: 500,
+			zusatz: [segment(0xe1, 'Exif GPS')]
+		});
 		expect(await laden(gl, F(1), { gross: mitOrt, text: ' Am See ' })).toBe(200);
 		expect(await liste(gl)).toMatchObject([
-			{ id: F(1), breite: 800, hoehe: 500, text: 'Am See', frei: false, kinder: [] }
+			{
+				id: F(1),
+				breite: 800,
+				hoehe: 500,
+				text: 'Am See',
+				frei: false,
+				kinder: []
+			}
 		]);
 		const da = await (await anfrage(gl, `/fotos/${F(1)}/gross`)).text();
 		expect(da).not.toContain('GPS');
@@ -167,7 +185,10 @@ describe('Zustimmung', () => {
 		await frei(admin);
 		expect(await holen(familie)).toBe(404);
 		expect(await liste(admin)).toMatchObject([
-			{ sichtbar: false, kinder: [{ id: 'Ida', name: 'Ida Muster', erlaubt: false }] }
+			{
+				sichtbar: false,
+				kinder: [{ id: 'Ida', name: 'Ida Muster', erlaubt: false }]
+			}
 		]);
 		expect(await zustimmen(familie, 'Ida')).toBe(200);
 		expect(await holen(familie)).toBe(200);
@@ -181,6 +202,37 @@ describe('Zustimmung', () => {
 			alben: { anzahl: number }[];
 		};
 		expect(g.alben[0].anzahl).toBe(0);
+	});
+
+	it('ohne Eltern-Konto trägt die Leitung den Zettel ein, mit Konto entscheiden die Eltern', async () => {
+		const { admin, gl, familie } = await welt();
+		const zettel = async (p: Person, id: string, mehr = {}) =>
+			(
+				await json(p, '/kinder/fotos/papier', {
+					...{ id, zugestimmt: true, anmerkung: 'nur Gruppenfotos', fassung: FOTO_FASSUNG },
+					...mehr
+				})
+			).status;
+		expect(await zettel(admin, 'Ida')).toBe(404);
+		await kind('Zoe', 'zwei');
+		// Weder die Familie noch die Leitung einer anderen Gruppe.
+		for (const p of [familie, gl]) expect(await zettel(p, 'Zoe')).toBe(404);
+		expect(await zettel(admin, 'Zoe', { fassung: 'alt' })).toBe(409);
+		expect(await zettel(admin, 'Zoe')).toBe(200);
+		const zeile = () =>
+			w.db
+				.prepare("SELECT zugestimmt, anmerkung, papier FROM foto_zustimmungen WHERE kind = 'Zoe'")
+				.first();
+		expect(await zeile()).toEqual({ zugestimmt: 1, anmerkung: 'nur Gruppenfotos', papier: 1 });
+		// Verbindet sich später ein Elternteil, gilt dessen Wahl.
+		await w.db
+			.prepare(
+				"INSERT INTO kind_konten (kind, zugang, art, erstellt) SELECT 'Zoe', zugang, 'eltern', 0 FROM kind_konten WHERE kind = 'Ida'"
+			)
+			.run();
+		expect(await zettel(admin, 'Zoe')).toBe(404);
+		expect(await zustimmen(familie, 'Zoe', false)).toBe(200);
+		expect(await zeile()).toEqual({ zugestimmt: 0, anmerkung: '', papier: 0 });
 	});
 
 	it('ein gelöschtes Kind hat keine Zustimmung mehr', async () => {
@@ -233,7 +285,12 @@ describe('Zustimmung', () => {
 		expect(await zustimmen(familie, 'Ida', true, { fassung: 'alt' })).toBe(409);
 		await zustimmen(familie, 'Ida', true, { anmerkung: 'nur Gruppenfotos' });
 		expect((await gl.ruf('/kinder')).d.kinder).toEqual([
-			{ id: 'Ida', name: 'Ida Muster', erlaubt: true, anmerkung: 'nur Gruppenfotos' }
+			{
+				id: 'Ida',
+				name: 'Ida Muster',
+				erlaubt: true,
+				anmerkung: 'nur Gruppenfotos'
+			}
 		]);
 		expect((await gl2.ruf('/kinder')).d.kinder).toEqual([]);
 		expect((await familie.ruf('/kinder')).d.kinder).toEqual([]);
@@ -307,5 +364,72 @@ describe('Aufräumen', () => {
 		expect(await zahl('alben')).toBe(0);
 		expect((await w.env.DATEIEN!.list({ prefix: 'fotos/' })).objects).toHaveLength(0);
 		expect(await w.db.prepare('SELECT bytes FROM speicher').first('bytes')).toBe(0);
+	});
+});
+
+describe('Öffentlich, ohne Konto', () => {
+	const offen = (pfad = '') => app.request(`${B}/api/alben${pfad}`, {}, w.env);
+	const bild = async (id = F(1)) => (await offen(`/foto/${id}/gross`)).status;
+	const stufe = (s: string) =>
+		w.db.prepare("UPDATE alben SET sichtbarkeit = ?1 WHERE id = 'a1'").bind(s).run();
+
+	it('zeigt nur öffentliche Alben und darin nur, was Familien sehen dürfen', async () => {
+		const { admin, familie } = await welt();
+		await laden(admin, F(1), { text: 'Am See' });
+		await laden(admin, F(2));
+		await frei(admin);
+		// „Alle Familien“ ist nicht öffentlich, auch nicht über die Adresse des Bildes.
+		expect(await (await offen()).json()).toEqual({ alben: [] });
+		expect((await offen('/a1')).status).toBe(404);
+		expect(await bild()).toBe(404);
+
+		await stufe('oeffentlich');
+		expect(await (await offen()).json()).toEqual({
+			alben: [{ id: 'a1', titel: 'Lager', tag: '2026-07-10', anzahl: 1, titelfoto: F(1) }]
+		});
+		const fotos = ((await (await offen('/a1')).json()) as { fotos: object[] }).fotos;
+		expect(fotos).toHaveLength(1);
+		expect(Object.keys(fotos[0]).sort()).toEqual(['breite', 'hoehe', 'id', 'text']);
+		const r = await offen(`/foto/${F(1)}/gross`);
+		expect(r.status).toBe(200);
+		expect(r.headers.get('X-Robots-Tag')).toContain('noindex');
+		expect(r.headers.get('Cache-Control')).toBe('private, no-cache');
+		// Noch nicht freigegeben.
+		expect(await bild(F(2))).toBe(404);
+		expect(await holen(familie)).toBe(200);
+	});
+
+	it('Zustimmung, Schalter und Löschen wirken sofort', async () => {
+		const { admin, familie } = await welt();
+		await laden(admin);
+		await frei(admin);
+		await stufe('oeffentlich');
+		expect(await bild()).toBe(200);
+		await markieren(admin, ['Ida']);
+		expect(await bild()).toBe(404);
+		expect(await (await offen()).json()).toEqual({ alben: [] });
+		await zustimmen(familie, 'Ida');
+		expect(await bild()).toBe(200);
+		await zustimmen(familie, 'Ida', false);
+		expect(await bild()).toBe(404);
+		await zustimmen(familie, 'Ida');
+		await admin.ruf('/schalter', { an: false });
+		expect(await bild()).toBe(404);
+		await admin.ruf('/schalter', { an: true });
+		await json(admin, '/galerie/weg', { id: 'a1', weg: true });
+		expect(await bild()).toBe(404);
+	});
+
+	it('Fremde Räume bleiben draußen', async () => {
+		const { admin } = await welt();
+		await laden(admin);
+		await frei(admin);
+		await stufe('oeffentlich');
+		await w.db.batch([
+			w.db.prepare("UPDATE alben SET raum = 'test'"),
+			w.db.prepare("UPDATE fotos SET raum = 'test'")
+		]);
+		expect(await bild()).toBe(404);
+		expect(await (await offen()).json()).toEqual({ alben: [] });
 	});
 });

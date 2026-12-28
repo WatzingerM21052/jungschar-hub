@@ -9,6 +9,9 @@ const VIERZEHN = `((substr(?4, 1, 4) + 4) || substr(?4, 5))`;
 const SELBST_KONTO = `EXISTS (SELECT 1 FROM kind_konten e WHERE e.kind = k.id AND e.art = 'selbst')`;
 export const ELTERN_ZAEHLEN = `(NOT ${SELBST_KONTO} OR k.geburtsdatum IS NULL OR k.geburtsdatum > ?4)`;
 export const SELBST_ZAEHLT = `(${SELBST_KONTO} AND (k.geburtsdatum IS NULL OR k.geburtsdatum <= ${VIERZEHN}))`;
+/** Ohne verbundene Eltern trägt die Leitung ein, was auf dem unterschriebenen Zettel steht. */
+export const AUF_PAPIER = `(${ELTERN_ZAEHLEN} AND NOT EXISTS (
+	SELECT 1 FROM kind_konten e WHERE e.kind = k.id AND e.art = 'eltern'))`;
 const JA = (seite: string) => `EXISTS (SELECT 1 FROM foto_zustimmungen z
 	WHERE z.kind = k.id AND z.seite = '${seite}' AND z.zugestimmt = 1)`;
 /** Darf das Kind auf Fotos zu sehen sein? */

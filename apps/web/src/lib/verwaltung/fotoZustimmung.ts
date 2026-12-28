@@ -11,6 +11,9 @@
  * Mehraufwand für die Leitung). Schon Gedrucktes oder Veröffentlichtes wird
  * nicht zurückgeholt; nur die Galerie im Hub blendet das Kind von selbst aus.
  */
+/** Welchem Text die Familie zustimmt. Ändert sich `umfang`, braucht es einen neuen Wert. */
+export const FOTO_FASSUNG = 'fotos-2026-12';
+
 export const FOTO_ZUSTIMMUNG = {
 	titel: 'Fotos in der Jungschar',
 	einleitung:

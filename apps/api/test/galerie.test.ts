@@ -82,14 +82,14 @@ describe('Anlegen und ändern', () => {
 		expect((await gl.ruf('/speichern', A({ id: 'nix', neu: false }))).status).toBe(404);
 	});
 
-	it('lehnt Unvollständiges ab, auch „Öffentlich“ und „Nur wer dabei war“ ohne Aktion', async () => {
+	it('lehnt Unvollständiges ab, auch „Nur wer dabei war“ ohne Aktion', async () => {
 		const gl = await person('gl', [['gl', 'eins']]);
 		for (const mehr of [
 			{ titel: ' ' },
 			{ titel: 'x'.repeat(51) },
 			{ tag: '2026-02-30' },
 			{ bild: 'https://boese.example/x.png' },
-			{ sichtbarkeit: 'oeffentlich' },
+			{ sichtbarkeit: 'alle' },
 			{ sichtbarkeit: 'teilnehmende' },
 			{ aktion: 5 },
 			{ aktion: undefined },

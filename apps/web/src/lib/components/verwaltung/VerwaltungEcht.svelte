@@ -11,12 +11,14 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { offeneRueckmeldungen } from '#lib/echt/feedback.svelte.ts';
+	import { galerieLaden, serverGalerie } from '#lib/echt/galerie.svelte.ts';
 	import { gruppenBestand } from '#lib/echt/gruppenBestand.svelte.ts';
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { ANFRAGE_TAGE } from '#lib/testraum/anfragen.ts';
 	import { uebersichtHolen, type Uebersicht } from '#lib/testraum/einladungen.ts';
 	import { fehlerText } from '#lib/testraum/konto.ts';
 	import AnfragenAmServer from './AnfragenAmServer.svelte';
+	import FotosSchalter from './FotosSchalter.svelte';
 	import GruppenAmServer from './GruppenAmServer.svelte';
 	import KontenAmServer from './KontenAmServer.svelte';
 	import RueckmeldungenAmServer from './RueckmeldungenAmServer.svelte';
@@ -39,7 +41,12 @@
 		if (e.art === 'ok') daten = e.daten;
 		absage = e.art === 'ok' ? b.absage : fehlerText(e);
 	}
-	onMount(laden);
+	onMount(() => {
+		void laden();
+		// Steht der Schalter „Fotos in Alben“ auf ein?
+		void galerieLaden();
+	});
+	let fotosOffen = $state(false);
 
 	const teil = $derived(gewaehlt === 'konten' && !daten?.admin ? 'gruppen' : gewaehlt);
 	const kinder = $derived(b.daten?.kinder.filter((k) => k.leitung && k.status === 'aktiv') ?? []);
@@ -48,6 +55,7 @@
 
 <svelte:head><title>Verwaltung · Leitungsraum · Jungschar-Hub</title></svelte:head>
 
+<FotosSchalter bind:offen={fotosOffen} />
 <SeitenKopf titel="Verwaltung" untertitel="Gruppen, Leitung und Anfragen für die ganze Jungschar.">
 	{#snippet aktionen()}
 		{#if daten?.verwaltet && b.daten}
@@ -73,7 +81,18 @@
 						text: 'Protokoll ansehen',
 						icon: 'history',
 						aktion: () => void goto(resolve('/leitung/verwaltung/protokoll'))
-					}
+					},
+					...(serverGalerie()?.admin
+						? [
+								{
+									text: serverGalerie()?.fotos
+										? 'Fotos in Alben ausschalten'
+										: 'Fotos in Alben einschalten',
+									icon: 'galerie' as const,
+									aktion: () => (fotosOffen = true)
+								}
+							]
+						: [])
 				]}
 			/>
 		{/if}

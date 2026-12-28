@@ -126,7 +126,7 @@ anhaenge.post('/:sammlung/:ziel/:id', async (c) => {
 		.bind(...werte, id)
 		.first<{ n: number }>();
 	if (!da) return weg(c);
-	if (da.n >= JE_ZIEL) return c.json({ fehler: 'zu-viele' }, 409);
+	if (da.n >= JE_ZIEL) return c.json({ fehler: 'voll' }, 409);
 	const form = await c.req.formData().catch(() => null);
 	const name = dateiname(form?.get('name'));
 	const datei = await pruefen(form?.get('datei'));

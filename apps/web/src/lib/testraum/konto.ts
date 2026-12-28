@@ -117,6 +117,7 @@ type Absage =
 	| 'passkey-geraet'
 	/** Für eigene Bilder ist kein Platz mehr (Entscheidung 0028). */
 	| 'speicher-voll'
+	| 'voll'
 	| 'netz'
 	| 'geraet';
 const VOM_SERVER: readonly string[] = [
@@ -147,7 +148,8 @@ const VOM_SERVER: readonly string[] = [
 	'letzter-ursprung',
 	'passkey-noetig',
 	'passkey-falsch',
-	'speicher-voll'
+	'speicher-voll',
+	'voll'
 ] satisfies Absage[];
 export type Ergebnis =
 	| { art: 'ok'; email: string }
@@ -406,6 +408,7 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 	}
 	return {
 		'speicher-voll': 'Der Speicher für Bilder ist voll. Nimm vorerst eine Vorlage.',
+		voll: 'Hier ist kein Platz mehr.',
 		falsch: 'E-Mail oder Passwort stimmt nicht.',
 		'code-falsch': 'Dieser Code stimmt nicht.',
 		'code-verbraucht': 'Dieser Code wurde schon verwendet. Warte auf den nächsten in deiner App.',

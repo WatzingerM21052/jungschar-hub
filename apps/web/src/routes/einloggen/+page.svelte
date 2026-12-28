@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { offeneAlbenHolen } from '#lib/testraum/alben.ts';
 	import { geraet } from '#lib/testraum/art.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -32,6 +34,12 @@
 		'verantwortlich2',
 		'admin'
 	];
+
+	/** Der Link steht nur da, wenn es öffentlich etwas zu sehen gibt. */
+	let fotosOffen = $state(false);
+	onMount(async () => {
+		if (hatServer) fotosOffen = !!(await offeneAlbenHolen())?.alben.length;
+	});
 
 	function los(ansicht: Ansicht) {
 		if (abgelaufen) {
@@ -119,6 +127,9 @@
 					</section>
 				{/if}
 
+				{#if fotosOffen}
+					<a class="hilfe" href={resolve('/alben')}>Fotos ansehen, ohne Einloggen</a>
+				{/if}
 				<a class="hilfe" href={resolve('/hilfe')}>{wortschatz.hilfe.name}, ohne Einloggen</a>
 			</div>
 		</main>

@@ -5,6 +5,7 @@ import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { geraet } from '#lib/testraum/art.ts';
 import { server } from '#lib/testraum/abgleich.svelte.ts';
 import GruppeEcht from './GruppeEcht.svelte';
+import KinderAmServer from './KinderAmServer.svelte';
 
 vi.mock('$app/state', () => ({
 	page: { url: new URL('http://localhost/leitung/gruppe#abzeichen'), route: { id: null } }
@@ -21,12 +22,14 @@ const kind = (id: string, mehr = {}) => ({
 	stand: 1,
 	gruppen: ['g'],
 	karte: false,
+	fotos: { gilt: false, zaehlt: ['eltern'], seiten: {} },
 	familie: false,
 	leitung: true,
 	eltern: 0,
 	...mehr
 });
 let rufe: string[];
+let gesendet: object[];
 let gruppen: object[];
 let kinder: object[];
 beforeEach(() => {
@@ -47,7 +50,9 @@ beforeEach(() => {
 			vergaben: [{ kind: 'Max', id: 'lager', datum: '2026-08-01' }]
 		})
 	};
-	vi.stubGlobal('fetch', async (url: string) => {
+	gesendet = [];
+	vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+		if (init?.body) gesendet.push(JSON.parse(String(init.body)));
 		const pfad = new URL(url, location.href).pathname;
 		rufe.push(pfad);
 		return Response.json(antwort[pfad]?.() ?? {});
@@ -108,4 +113,30 @@ it('eine Gruppe ohne Kinder: jeder Teil geht auf und rechnet nichts Falsches', a
 		const text = document.body.innerText;
 		expect(text, name).not.toMatch(/NaN|undefined|Infinity|0 von 0/);
 	}
+});
+
+it('trägt die Foto-Zustimmung vom Zettel nur ein, solange kein Elternteil verbunden ist', async () => {
+	kinder = [
+		kind('Ida', {
+			fotos: { gilt: false, zaehlt: ['eltern'], seiten: {}, aufPapier: true }
+		}),
+		kind('Max', { eltern: 1 })
+	];
+	const laden = vi.fn(async () => {});
+	await render(KinderAmServer, {
+		daten: { gruppen, kinder, weiter: null } as never,
+		verwaltet: false,
+		laden
+	});
+	await page.getByRole('button', { name: 'Verwalten: Max Test' }).click();
+	await expect.element(page.getByRole('button', { name: 'Speichern' })).toBeVisible();
+	expect(page.getByRole('button', { name: 'Foto-Zustimmung vom Zettel' }).query()).toBeNull();
+	await page.getByRole('button', { name: 'Abbrechen' }).click();
+	await page.getByRole('button', { name: 'Verwalten: Ida Test' }).click();
+	await page.getByRole('button', { name: 'Foto-Zustimmung vom Zettel' }).click();
+	await page.getByRole('switch').click();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect.poll(() => gesendet.length).toBe(1);
+	expect(gesendet[0]).toMatchObject({ id: 'Ida', zugestimmt: true, anmerkung: '' });
+	await expect.poll(() => laden.mock.calls.length).toBe(1);
 });

@@ -88,8 +88,11 @@
 		gefaehrlich?: boolean;
 		/** Gibt false zurück, wenn die Eingaben im Dialog nicht passen: Er bleibt dann offen. */
 		pruefen?: () => boolean;
-		/** Schickt an den Server. Ergebnis: Fehlertext, oder nichts, wenn es geklappt hat. */
-		absenden?: () => Promise<string | undefined>;
+		/**
+		 * Schickt an den Server. Ergebnis: Fehlertext, oder nichts, wenn es geklappt
+		 * hat. `false`: geklappt, aber der Dialog bleibt für das Nächste offen.
+		 */
+		absenden?: () => Promise<string | false | undefined>;
 		onbestaetigen?: () => void;
 		/**
 		 * P9f2b Review W4: wenn der Dialog ohne den Hauptknopf zugeht (Abbrechen,
@@ -202,7 +205,7 @@
 		if (absenden) {
 			wartet = true;
 			absage = undefined;
-			let e: string | undefined;
+			let e: string | false | undefined;
 			try {
 				e = await absenden();
 			} catch {
@@ -210,6 +213,7 @@
 			} finally {
 				wartet = false;
 			}
+			if (e === false) return;
 			if (e) {
 				absage = e;
 				return;

@@ -10,6 +10,9 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import FotoZustimmungWahl, {
+		type FotoVergleich
+	} from '#lib/components/meinkind/FotoZustimmungWahl.svelte';
 	import NotfallkarteFelder from '#lib/components/meinkind/NotfallkarteFelder.svelte';
 	import { allergene, type AllergenId } from '#lib/allergene.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
@@ -17,6 +20,8 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		absageText,
+		fotosEntscheiden,
+		fotoStandVon,
 		karteOeffnen,
 		karteSpeichern,
 		karteWiderrufen,
@@ -140,6 +145,48 @@
 		await fertig('Notfallkarte gespeichert.');
 	}
 
+	/* Foto-Zustimmung: Jede Seite entscheidet nur für sich. */
+	let fotosOffen = $state(false);
+	let fotosJa = $state(false);
+	let fotosAnmerkung = $state('');
+	const fotoWer = $derived(kind?.fotos.seite ?? 'eltern');
+	const darfFotos = (k: EchtesKind) => !!k.fotos.seite && k.fotos.zaehlt.includes(k.fotos.seite);
+	const FOTO_TEXT = { ja: 'Erlaubt', nein: 'Keine Fotos', offen: 'Noch offen' } as const;
+	function fotosOeffnen(k: EchtesKind) {
+		kind = k;
+		const meine = k.fotos.seite && k.fotos.seiten[k.fotos.seite];
+		fotosJa = meine?.zugestimmt ?? false;
+		fotosAnmerkung = meine?.anmerkung ?? '';
+		fotosOffen = true;
+	}
+	/** Zwischen 14 und 17 zählen beide. */
+	const fotoVergleich = $derived.by((): FotoVergleich | undefined => {
+		if (!kind || kind.fotos.zaehlt.length < 2) return undefined;
+		const stand = (s: 'eltern' | 'selbst') => {
+			const ja = s === fotoWer ? fotosJa : kind?.fotos.seiten[s]?.zugestimmt;
+			return ja === undefined ? 'offen' : ja ? 'ja' : 'nein';
+		};
+		const eltern = stand('eltern');
+		const selbst = stand('selbst');
+		const gilt = eltern === 'ja' && selbst === 'ja';
+		return {
+			kind: selbst,
+			eltern,
+			gilt,
+			text: gilt
+				? 'Beide haben zugestimmt, die Zustimmung gilt.'
+				: 'Die Zustimmung gilt erst, wenn beide zustimmen.'
+		};
+	});
+	async function fotosSenden() {
+		if (!kind) return;
+		const e = await fotosEntscheiden(kind.id, fotosJa, fotosJa ? fotosAnmerkung.trim() : '');
+		if (e.art === 'inzwischen-geaendert')
+			return 'Der Text zur Zustimmung ist neu. Lade die Seite neu und lies ihn bitte noch einmal.';
+		if (e.art !== 'ok') return absageText(e);
+		await fertig('Gespeichert.');
+	}
+
 	let widerrufOffen = $state(false);
 	async function widerrufen() {
 		if (!kind) return;
@@ -197,6 +244,14 @@
 							<span class="marke" class:offen={!k.karte}>{k.karte ? 'Ausgefüllt' : 'Fehlt'}</span>
 						</dd>
 					</div>
+					<div>
+						<dt>Fotos</dt>
+						<dd>
+							<span class="marke" class:offen={fotoStandVon(k.fotos) !== 'ja'}
+								>{FOTO_TEXT[fotoStandVon(k.fotos)]}</span
+							>
+						</dd>
+					</div>
 				</dl>
 				<div class="knoepfe">
 					<Knopf aria-label="Daten ändern: {k.vorname}" onclick={() => datenOeffnen(k)}
@@ -209,6 +264,11 @@
 						onclick={() => void karteZeigen(k)}
 						>{k.karte ? 'Notfallkarte öffnen' : 'Notfallkarte ausfüllen'}</Knopf
 					>
+					{#if darfFotos(k)}
+						<Knopf aria-label="Foto-Zustimmung: {k.vorname}" onclick={() => fotosOeffnen(k)}
+							>Foto-Zustimmung</Knopf
+						>
+					{/if}
 					{#if k.karte}
 						<Knopf
 							variante="gefahr"
@@ -310,6 +370,24 @@
 				</p>{/if}
 		{/if}
 	</div>
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={fotosOffen}
+	groesse="mittel"
+	titel="Fotos von {fotoWer === 'selbst' ? 'dir' : kind?.vorname}"
+	bestaetigenText="Speichern"
+	absenden={fotosSenden}
+>
+	{#if kind}
+		<FotoZustimmungWahl
+			bind:zugestimmt={fotosJa}
+			bind:anmerkung={fotosAnmerkung}
+			wer={fotoWer}
+			vorname={kind.vorname}
+			vergleich={fotoVergleich}
+		/>
+	{/if}
 </Bestaetigung>
 
 <Bestaetigung

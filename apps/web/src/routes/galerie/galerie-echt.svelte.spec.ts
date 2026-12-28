@@ -40,6 +40,7 @@ beforeEach(() => {
 		kinder: []
 	});
 	vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+		if (url.includes('/fotos/album/')) return json({ fotos: [] });
 		if (init?.method !== 'POST') return da ? json(da) : json({}, 503);
 		gesendet.push([url.split('/').at(-1)!, JSON.parse(init.body as string)]);
 		return antwort();
@@ -93,12 +94,21 @@ describe('Leitung', () => {
 		await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
 	});
 
-	it('„Nur wer dabei war“ fragt nach der Aktion, „Öffentlich“ gibt es noch nicht', async () => {
+	it('„Öffentlich“ fragt nach, bevor etwas passiert', async () => {
 		await render(Seite, {} as never);
 		await page.getByRole('button', { name: 'Weitere Aktionen: Seelager' }).click();
-		await expect
-			.element(page.getByRole('menuitemradio', { name: 'Öffentlich' }))
-			.not.toBeInTheDocument();
+		await page.getByRole('menuitemradio', { name: 'Öffentlich' }).click();
+		await expect.element(page.getByText('Öffentlich heißt: für alle im Internet')).toBeVisible();
+		expect(gesendet).toEqual([]);
+		await page.getByRole('button', { name: 'Ja, öffentlich' }).click();
+		await expect.poll(() => gesendet.length).toBe(1);
+		expect(gesendet[0][1]).toMatchObject({ neu: false, sichtbarkeit: 'oeffentlich' });
+		await expect.poll(() => document.querySelector('dialog[open]')).toBeNull();
+	});
+
+	it('„Nur wer dabei war“ fragt nach der Aktion', async () => {
+		await render(Seite, {} as never);
+		await page.getByRole('button', { name: 'Weitere Aktionen: Seelager' }).click();
 		await page.getByRole('menuitemradio', { name: 'Nur wer dabei war' }).click();
 		await expect.element(page.getByText(/^Wähle die Aktion/)).toBeVisible();
 		await page.getByRole('button', { name: 'Speichern' }).click();
@@ -146,7 +156,7 @@ it('Albumseite: noch keine Fotos, und Fremdes bleibt verborgen', async () => {
 		params: { id: 'a1' }
 	} as never);
 	await expect.element(page.getByText('Noch keine Fotos', { exact: true })).toBeVisible();
-	expect(document.querySelectorAll('.kachel')).toHaveLength(0);
+	expect(document.querySelectorAll('.fotos .kachel')).toHaveLength(0);
 	await unmount();
 	await render(Albumseite, { data: { id: 'zz' }, params: { id: 'zz' } } as never);
 	await expect.element(page.getByText('Dieses Album ist nicht für dich freigegeben')).toBeVisible();

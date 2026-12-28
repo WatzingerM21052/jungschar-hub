@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Anhaenge from '#lib/components/Anhaenge.svelte';
+	import { geraet } from '#lib/testraum/art.ts';
+	import { DOKUMENT_VORLAGEN } from '#lib/vorlagen.ts';
 	import MaterialMarke from '#lib/components/material/MaterialMarke.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -187,6 +190,21 @@
 							<li>{v}</li>
 						{/each}
 					</ul>
+				</section>
+			{/if}
+			{#if geraet.echt && demo.rolle === 'leitung'}
+				<section class="teil" aria-labelledby="s-anhaenge">
+					<h2 id="s-anhaenge">Anhänge</h2>
+					<!-- Wechselt man auf derselben Seite zur nächsten Idee, beginnt alles neu. -->
+					{#key spiel.id}
+						<Anhaenge
+							sammlung="spiele"
+							ziel={spiel.id}
+							aendern
+							erklaerung="Zu sehen für die ganze Leitung."
+							vorlagen={DOKUMENT_VORLAGEN}
+						/>
+					{/key}
 				</section>
 			{/if}
 		</div>

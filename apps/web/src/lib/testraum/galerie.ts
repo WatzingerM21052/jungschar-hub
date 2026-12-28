@@ -1,6 +1,6 @@
 /** Galerie am Server (Entscheidung 0024). */
 import type { AktionsMotiv } from '../aktionsMotive';
-import type { AlbumDaten } from '../demo/galerie';
+import type { AlbumDaten, Sichtbarkeit } from '../demo/galerie';
 import type { EigenesBild } from '../eigenesBild';
 import { holen, ruf } from './konto';
 
@@ -9,16 +9,25 @@ export type ServerAlbum = {
 	titel: string;
 	/** JJJJ-MM-TT */
 	tag: string;
-	/** „Öffentlich“ gibt es am Server erst mit echten Fotos. */
-	sichtbarkeit: 'teilnehmende' | 'jungschar';
+	sichtbarkeit: Sichtbarkeit;
 	aktion?: string;
 	bild: AktionsMotiv | EigenesBild;
 	/** Seit wann es das Album gibt, in Millisekunden. */
 	erstellt: number;
+	/** Für die Leitung alle, für Familien nur die, die sie sehen. */
 	anzahl: number;
+	/** Fotos, die dieses Konto freigeben kann. */
+	offen?: number;
 };
 /** Nur Alben, die das Konto sehen darf. */
-export type ServerGalerie = { leitung: boolean; alben: ServerAlbum[] };
+export type ServerGalerie = {
+	leitung: boolean;
+	/** Darf den Schalter „Fotos in Alben“ bedienen. */
+	admin?: boolean;
+	/** Steht der Schalter auf ein? */
+	fotos?: boolean;
+	alben: ServerAlbum[];
+};
 
 const anGalerie = (pfad: string, daten: unknown) => ruf<unknown>(pfad, daten, 'galerie');
 export const galerieHolen = () => holen<ServerGalerie>('/galerie');

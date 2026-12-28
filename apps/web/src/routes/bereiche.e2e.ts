@@ -192,6 +192,7 @@ for (const pfad of [
 	'/impressum',
 	'/datenschutz',
 	'/nutzungsbedingungen',
+	'/alben',
 	'/feedback'
 ]) {
 	test(`kein seitliches Scrollen auf ${pfad}`, async ({ page }) => {

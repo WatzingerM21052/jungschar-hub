@@ -7,6 +7,7 @@ import { einladung, leitung } from './einladungen';
 import { einrichtung } from './einrichtung';
 import { abzeichen } from './abzeichen';
 import { aktionen } from './aktionen';
+import { alben } from './alben';
 import { anwesenheit } from './anwesenheit';
 import { anhaenge } from './anhaenge';
 import { bilder } from './bilder';
@@ -132,6 +133,10 @@ app.route('/api/bilder', bilder);
 
 app.use('/api/galerie/*', bremse);
 app.route('/api/galerie', galerie);
+
+// Ohne Konto: nur öffentliche Alben.
+app.use('/api/alben/*', bremse);
+app.route('/api/alben', alben);
 
 app.use('/api/fotos/*', bremse);
 app.route('/api/fotos', fotos);

@@ -212,7 +212,7 @@ export const wortschatz = {
 	fotoSchutz: {
 		name: 'So schützen wir die Fotos',
 		erklaerung:
-			'Die Leitung legt bei jedem Album fest, wer es sehen darf, und zwei Leiter*innen geben jedes Foto frei. Die Fotos bleiben im Album, ein Kind ist darauf aber nur zu sehen, solange seine Familie zustimmt. Ein Widerruf blendet es sofort aus.'
+			'Die Leitung legt bei jedem Album fest, wer es sehen darf, und jedes Foto wird vor dem Zeigen freigegeben. Die Fotos bleiben im Album, ein Kind ist darauf aber nur zu sehen, solange seine Familie zustimmt. Ein Widerruf blendet es sofort aus.'
 	},
 
 	// Leitung

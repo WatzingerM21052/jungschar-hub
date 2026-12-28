@@ -3,6 +3,7 @@
 	import { familieErfaehrt } from '#lib/echt/minis.svelte.ts';
 	import { tick, untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import Anhaenge from '#lib/components/Anhaenge.svelte';
 	import Ablagefeld from '#lib/components/Ablagefeld.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -254,8 +255,7 @@
 					{/snippet}
 				</Feld>
 			</section>
-			<!-- Dateien speichert der Server noch nicht. -->
-			{#if !geraet.echt || (!v && sichtbar.length)}
+			{#if !geraet.echt || v || sichtbar.length}
 				<section class="spalte" aria-labelledby="dazu-{uid}">
 					{#if !v && sichtbar.length}
 						<h3 class="ueberzeile" id="dazu-{uid}">
@@ -295,7 +295,7 @@
 								nicht“ sagen.</span
 							>
 						</fieldset>
-					{:else if !geraet.echt}
+					{:else}
 						<h3 class="ueberzeile" id="dazu-{uid}">Anhang</h3>
 					{/if}
 					{#if !geraet.echt}<Ablagefeld
@@ -307,7 +307,15 @@
 							vorhanden={behalten && anhangVorher ? anhangVorher : undefined}
 							onentfernen={entfernen}
 							fehler={fehler.datei}
-						/>{/if}
+						/>{:else if v}
+						<Anhaenge
+							sammlung="extras"
+							ziel={v.termin.id}
+							aendern
+							erklaerung="Zu sehen für alle Minis und ihre Familien, bis drei Tage nach dem Dienst."
+						/>{:else}
+						<p class="hilfe">Einen Anhang gibst du nach dem Speichern unter „Bearbeiten“ dazu.</p>
+					{/if}
 				</section>
 			{/if}
 		</div>

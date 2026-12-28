@@ -191,7 +191,8 @@ export const AUFGABEN_BEREICHE: {
 	{ id: 'minis', titel: 'Minis', icon: 'minisplan', ton: 'gelb' },
 	{ id: 'verwaltung', titel: 'Verwaltung', icon: 'folder-cog', ton: 'dunkel' },
 	{ id: 'uebergabe', titel: 'Admin-Übergabe', icon: 'shield-check', ton: 'dunkel' },
-	{ id: 'fundbuero', titel: 'Fundbüro', icon: 'fundbuero', ton: 'gruen' }
+	{ id: 'fundbuero', titel: 'Fundbüro', icon: 'fundbuero', ton: 'gruen' },
+	{ id: 'galerie', titel: 'Galerie', icon: 'galerie', ton: 'gruen' }
 ];
 
 /** Gruß passend zum Himmel (auch bei fest gewählter Tageszeit). */
