@@ -4,9 +4,10 @@ import { AKTION, DABEI, WARTET } from './aktionen';
 import { bildPasst } from './bilder';
 import { FAMILIE, IST_LEITUNG, wer } from './kindrechte';
 import { daten, eingeloggt, istTag, kennung, protokoll, text, ungueltig, weg } from './mitKonto';
+import { FOTO_SICHTBAR, FOTOS_AN, IST_ADMIN } from './zustimmung';
 
 /*
- * Galerie (Entscheidung 0024): Alben, vorerst ohne Fotos. Die Leitung der
+ * Galerie (Entscheidung 0024): Alben, ihre Fotos stehen in `fotos.ts`. Die Leitung der
  * Jungschar verwaltet sie und sieht alle. Familien bekommen nur, was für sie
  * freigegeben ist.
  */
@@ -20,7 +21,7 @@ const WAR_DABEI = `EXISTS (SELECT 1 FROM aktion_anmeldungen a
 	JOIN saetze s ON ${AKTION} AND s.id = a.aktion
 	WHERE a.raum = ?1 AND a.aktion = al.aktion AND ${FAMILIE} AND NOT (${WARTET}))`;
 /** Einzige Stelle, die entscheidet, wer das Album `al` sieht. */
-const SIEHT = `(${IST_LEITUNG} OR (al.sichtbarkeit = 'jungschar' AND ${DABEI})
+export const SIEHT = `(${IST_LEITUNG} OR (al.sichtbarkeit IN ('jungschar', 'oeffentlich') AND ${DABEI})
 	OR (al.sichtbarkeit = 'teilnehmende' AND ${WAR_DABEI}))`;
 
 galerie.get('/', async (c) => {
@@ -28,11 +29,17 @@ galerie.get('/', async (c) => {
 	const werte = wer(c.get('ich'));
 	const [ich, liste] = await db.batch<Record<string, unknown>>([
 		db
-			.prepare(`SELECT ${IST_LEITUNG} AS leitung WHERE ?1 IS NOT NULL AND ?4 IS NOT NULL`)
+			.prepare(
+				`SELECT ${IST_LEITUNG} AS leitung, ${IST_ADMIN} AS admin, ${FOTOS_AN} AS fotos WHERE ?1 IS NOT NULL AND ?4 IS NOT NULL`
+			)
 			.bind(...werte),
 		db
 			.prepare(
-				`SELECT al.id, al.titel, al.tag, al.sichtbarkeit, al.aktion, al.bild, al.erstellt
+				`SELECT al.id, al.titel, al.tag, al.sichtbarkeit, al.aktion, al.bild, al.erstellt,
+					(SELECT count(*) FROM fotos f WHERE f.album = al.id AND f.fertig = 1 AND f.weg_am IS NULL
+						AND (${IST_LEITUNG} OR ${FOTO_SICHTBAR})) AS anzahl,
+					(SELECT count(*) FROM fotos f WHERE f.album = al.id AND f.fertig = 1 AND f.weg_am IS NULL
+						AND f.frei_am IS NULL AND ${IST_LEITUNG} AND (${IST_ADMIN} OR f.von IS NOT ?2)) AS offen
 				FROM alben al WHERE al.raum = ?1 AND al.weg_am IS NULL AND ${SIEHT}
 				ORDER BY al.tag DESC, al.erstellt DESC, al.id`
 			)
@@ -40,11 +47,13 @@ galerie.get('/', async (c) => {
 	]);
 	return c.json({
 		leitung: !!ich.results[0]?.leitung,
-		alben: liste.results.map(({ aktion, ...a }) => ({
+		/** Darf dieses Konto den Schalter „Fotos in Alben“ bedienen, und wie steht er? */
+		admin: !!ich.results[0]?.admin,
+		fotos: !!ich.results[0]?.fotos,
+		alben: liste.results.map(({ aktion, offen, ...a }) => ({
 			...a,
 			...(aktion ? { aktion } : {}),
-			// Fotos kommen mit den Dateien.
-			anzahl: 0
+			...(offen ? { offen } : {})
 		}))
 	});
 });
@@ -57,7 +66,11 @@ galerie.post('/speichern', async (c) => {
 	const aktion = d.aktion === null ? null : kennung(d.aktion);
 	if (!id || !titel || !istTag(d.tag) || typeof d.neu !== 'boolean') return ungueltig(c);
 	if (d.aktion !== null && !aktion) return ungueltig(c);
-	if (d.sichtbarkeit !== 'jungschar' && !(d.sichtbarkeit === 'teilnehmende' && aktion))
+	if (
+		d.sichtbarkeit !== 'jungschar' &&
+		d.sichtbarkeit !== 'oeffentlich' &&
+		!(d.sichtbarkeit === 'teilnehmende' && aktion)
+	)
 		return ungueltig(c);
 	if (!istEigenesBild(d.bild) && !aktionsMotive.some((m) => m.id === d.bild)) return ungueltig(c);
 	const werte = [

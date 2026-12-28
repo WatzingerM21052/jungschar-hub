@@ -1276,6 +1276,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/aktionen/[id]/organisation',
 		'/aktionen/[id]/programm',
 		'/aktivitaeten',
+		'/alben',
 		'/anleitung',
 		'/archiv',
 		'/datenschutz',
@@ -2115,6 +2116,203 @@ test('Echter Betrieb: Galerie, „Nur wer dabei war“ sieht nur die Familie mit
 	await expect(a.getByText('Noch keine Alben')).toBeVisible();
 	await a.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
 	await expect(a.getByRole('link', { name: 'Probe-Seelager' })).toBeVisible();
+});
+
+test('Echter Betrieb: Fotos in Alben, Schalter, Freigabe und Zustimmung der Familie', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-see', 'betrieb', 'Seesterne', '', 1)"
+		),
+		db.prepare(
+			"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES ('Ida', 'betrieb', 'Ida', 'Echt', 0)"
+		),
+		db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES ('Ida', 'g-see')")
+	]);
+	await a.goto('/galerie');
+	await a.getByRole('button', { name: 'Album anlegen' }).click();
+	const neu = a.getByRole('dialog', { name: 'Neues Album' });
+	await neu.getByLabel('Name').fill('Badetag');
+	await neu.getByRole('button', { name: 'Anlegen' }).click();
+	await a.getByRole('link', { name: 'Badetag' }).click();
+
+	// Solange der Admin nicht einschaltet, lädt niemand Fotos hoch.
+	await expect(a.getByText(/^Fotos in Alben sind ausgeschaltet/)).toBeVisible();
+	await expect(a.getByRole('button', { name: 'Fotos hinzufügen' })).toHaveCount(0);
+	const adresse = a.url();
+	const schalten = async (wie: string) => {
+		await a.goto('/leitung/verwaltung');
+		await a.getByRole('button', { name: 'Weitere Aktionen: Verwaltung' }).click();
+		await a.getByRole('button', { name: `Fotos in Alben ${wie}` }).click();
+		await a
+			.getByRole('dialog')
+			.getByRole('button', { name: new RegExp(`^${wie}$`, 'i') })
+			.click();
+		await expect(
+			a.getByText(`Fotos in Alben sind ${wie.replace('schalten', 'geschaltet')}.`)
+		).toBeVisible();
+	};
+	await schalten('einschalten');
+
+	await a.goto(adresse);
+	await a.getByRole('button', { name: 'Fotos hinzufügen' }).click();
+	const laden = a.getByRole('dialog', { name: 'Fotos hinzufügen' });
+	const buffer = await foto(a);
+	await laden.getByLabel('Fotos wählen').setInputFiles([
+		{ name: 'IMG_1.png', mimeType: 'image/png', buffer },
+		{ name: 'IMG_2.png', mimeType: 'image/png', buffer },
+		{ name: 'IMG_3.png', mimeType: 'image/png', buffer }
+	]);
+	await laden.getByLabel('Bildunterschrift: IMG_1.png').fill('Am Steg');
+	await laden.getByRole('button', { name: 'Herausnehmen: IMG_3.png' }).click();
+	const axe = await new AxeBuilder({ page: a }).include('dialog[open]').analyze();
+	expect(axe.violations).toEqual([]);
+	await laden.getByRole('button', { name: '2 Fotos hochladen' }).click();
+	await expect(laden).toHaveCount(0, { timeout: 30_000 });
+	await expect(a.getByText('2 Fotos warten auf die Freigabe')).toBeVisible();
+	await geladen(a.locator('.kachel img').first()).toBe(480);
+
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await c.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await c.getByLabel('Dein Name').fill('Eva');
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await c.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await c.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	await c.goto(adresse);
+	await expect(c.getByText('Noch keine Fotos', { exact: true })).toBeVisible();
+
+	// Der Admin gibt auch eigene Fotos frei. Auf dem ersten ist Ida, noch ohne Zustimmung.
+	await a.goto(adresse);
+	await a.getByRole('button', { name: 'Durchsehen' }).click();
+	const pruefen = a.getByRole('dialog', { name: 'Foto 1 von 2' });
+	await expect(pruefen.getByLabel(/^Bildunterschrift/)).toHaveValue('Am Steg');
+	await pruefen.getByLabel('Wer ist einzeln zu erkennen?').fill('ida');
+	await pruefen.getByRole('button', { name: /^Ida Echt/ }).click();
+	await expect(pruefen.getByText(/^Familien sehen dieses Foto nicht/)).toBeVisible();
+	const axe2 = await new AxeBuilder({ page: a }).include('dialog[open]').analyze();
+	expect(axe2.violations).toEqual([]);
+	await pruefen.getByRole('button', { name: 'Freigeben & weiter' }).click();
+	await a
+		.getByRole('dialog', { name: 'Foto 2 von 2' })
+		.getByRole('button', { name: 'Freigeben', exact: true })
+		.click();
+	await expect(a.getByText('Alles durchgesehen.')).toBeVisible();
+	await expect(a.getByText('verborgen')).toHaveCount(1);
+	await c.reload();
+	await expect(c.getByRole('button', { name: 'Foto 1 von 1 öffnen' })).toBeVisible();
+
+	// Mit der Zustimmung ist auch das andere da, ohne dass jemand etwas tun muss.
+	await c.goto('/konto/kinder');
+	await c.getByRole('button', { name: 'Foto-Zustimmung: Ida' }).click();
+	const zustimmung = c.getByRole('dialog', { name: 'Fotos von Ida' });
+	await zustimmung.getByRole('switch').check();
+	await zustimmung.getByLabel(/^Anmerkung/).fill('Bitte keine Nahaufnahmen');
+	await zustimmung.getByRole('button', { name: 'Speichern' }).click();
+	await expect(c.getByText('Erlaubt', { exact: true })).toBeVisible();
+	await c.goto(adresse);
+	await c.getByRole('button', { name: 'Foto 1 von 2 öffnen: Am Steg' }).click();
+	const gross = c.getByRole('img', { name: 'Am Steg' });
+	await geladen(gross).toBe(1600);
+	await expect(c.getByRole('button', { name: 'Foto löschen' })).toHaveCount(0);
+	const bild = (await gross.getAttribute('src'))!;
+	const status = () => c.evaluate(async (u) => (await fetch(u)).status, bild);
+	expect(await status()).toBe(200);
+
+	// Löschen und zurückholen.
+	await a.reload();
+	await a.getByRole('button', { name: /^Foto 1 von 2/ }).click();
+	await a.getByRole('button', { name: 'Foto löschen' }).click();
+	await expect(a.getByText('1 von 1', { exact: true })).toBeVisible();
+	await a.getByRole('button', { name: 'Bildbetrachter schließen' }).click();
+	await a.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(a.getByRole('button', { name: /^Foto 1 von 2/ })).toBeVisible();
+
+	// Öffentlich gestellt sehen es auch Besucher ohne Konto, vorher nicht.
+	const { page: d } = await welt.geraet(2);
+	await d.goto('/alben');
+	await expect(d.getByText('Noch keine öffentlichen Alben')).toBeVisible({ timeout: 15_000 });
+	await a.getByRole('button', { name: 'Weitere Aktionen: Badetag' }).click();
+	await a.getByRole('menuitemradio', { name: 'Öffentlich' }).click();
+	await a.getByRole('dialog').getByRole('button', { name: 'Ja, öffentlich' }).click();
+	await expect(a.getByRole('link', { name: 'So sehen es Besucher' })).toBeVisible();
+	await d.goto('/einloggen');
+	await d.getByRole('link', { name: 'Fotos ansehen, ohne Einloggen' }).click();
+	await geladen(d.locator('.alben img')).toBe(480);
+	const axe3 = await new AxeBuilder({ page: d }).analyze();
+	expect(axe3.violations).toEqual([]);
+	await d.getByRole('link', { name: 'Badetag' }).click();
+	await d.getByRole('button', { name: /^Foto 1 von 2 öffnen/ }).click();
+	await expect(d.getByRole('button', { name: 'Bildbetrachter schließen' })).toBeVisible();
+	await expect(d.getByRole('button', { name: 'Foto löschen' })).toHaveCount(0);
+
+	// Ausgeschaltet ist sofort alles weg, auch über die Adresse des Bildes.
+	await schalten('ausschalten');
+	expect(await status()).toBe(404);
+	await c.reload();
+	await expect(c.getByText('Noch keine Fotos', { exact: true })).toBeVisible();
+});
+
+test('Echter Betrieb: Anhänge beim Spiel, eigene Datei und Vorlage, umbenennen und löschen', async ({
+	welt
+}) => {
+	test.setTimeout(180_000);
+	const { page: a } = await welt.geraet(0);
+	await erstenAdminAusfuellen(a, welt, 'k');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await a.goto('/spiele');
+	await a.locator('a[href^="/spiele/"]').first().click();
+	await a.getByRole('button', { name: 'Datei anhängen' }).click();
+	const d = a.getByRole('dialog', { name: 'Dateien anhängen' });
+	await d.getByLabel('Datei wählen').setInputFiles({
+		name: 'regeln.pdf',
+		mimeType: 'application/pdf',
+		buffer: Buffer.from('%PDF-1.4\n%%EOF')
+	});
+	await d.getByRole('button', { name: /^Punkteliste/ }).click();
+	await expect(d.getByText('2 Dateien', { exact: true })).toBeVisible();
+	const axe = await new AxeBuilder({ page: a }).include('dialog[open]').analyze();
+	expect(axe.violations).toEqual([]);
+	await d.getByRole('button', { name: '2 Dateien hochladen' }).click();
+	await expect(d).toHaveCount(0);
+	const datei = (name: string) => a.getByRole('link', { name: new RegExp(`^${name}`) });
+	await a.reload();
+	await expect(datei('Punkteliste')).toBeVisible();
+	const kopf = await a.evaluate(
+		async (u) => (await fetch(u)).headers.get('content-disposition'),
+		(await datei('regeln').getAttribute('href'))!
+	);
+	expect(kopf).toContain('regeln.pdf');
+
+	await a.getByRole('button', { name: 'Weitere Aktionen: regeln' }).click();
+	await a.getByRole('button', { name: 'Umbenennen' }).click();
+	const um = a.getByRole('dialog', { name: 'Anhang umbenennen' });
+	await um.getByLabel('Name').fill('Spielregeln');
+	await um.getByRole('button', { name: 'Speichern' }).click();
+	await expect(datei('Spielregeln')).toBeVisible();
+	await a.getByRole('button', { name: 'Weitere Aktionen: Spielregeln' }).click();
+	await a.getByRole('button', { name: 'Löschen', exact: true }).click();
+	await expect(datei('Spielregeln')).toHaveCount(0);
+	await a.getByRole('status').getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(datei('Spielregeln')).toBeVisible();
 });
 
 test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', async ({ welt }) => {

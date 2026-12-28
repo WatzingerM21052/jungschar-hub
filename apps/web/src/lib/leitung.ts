@@ -153,6 +153,8 @@ export function aufgaben(eingabe: {
 	fundGemeldet: number;
 	/** Offenes aus „Feedback & Kontakt“, nur für Admin und Verantwortliche. */
 	rueckmeldungen?: number;
+	/** Alben mit Fotos, die auf die Freigabe warten. */
+	fotos?: number;
 	anwesenheitOffen?: number;
 	anmeldungenWartend?: number;
 	wechselOffen?: number;
@@ -325,6 +327,11 @@ export function aufgaben(eingabe: {
 					: `${eingabe.fundGemeldet} Fundstücke übergeben`,
 			pfad: '/fundbuero'
 		});
+	const fotos = eingabe.fotos ?? 0;
+	if (fotos > 0) {
+		const text = fotos === 1 ? 'Fotos in 1 Album freigeben' : `Fotos in ${fotos} Alben freigeben`;
+		liste.push({ id: 'fotos', text, kurz: 'Fotos freigeben', pfad: '/galerie' });
+	}
 	const rueckmeldungen = eingabe.rueckmeldungen ?? 0;
 	if (rueckmeldungen > 0) {
 		const text =
@@ -438,6 +445,7 @@ export function aufgaben(eingabe: {
 		gewand,
 		abschied,
 		fund: eingabe.fundGemeldet,
+		fotos,
 		rueckmeldungen,
 		jahreswechsel,
 		'loeschanfragen-ueberfaellig': ueberfaellig,

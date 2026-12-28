@@ -9,6 +9,7 @@ import { geraet } from '../testraum/art';
 import { infoAufgaben, kindAufgaben, type Aufgabe as StartAufgabe } from '../aufgaben';
 import { formatTag, formatUhrzeit, mehrzahl } from '../format';
 import { offeneRueckmeldungen } from '../echt/feedback.svelte';
+import { serverGalerie } from '../echt/galerie.svelte';
 import { funde } from '../fundbuero.svelte';
 import { aufgaben, tagPlus, type Aufgabe as LeitungsAufgabe } from '../leitung';
 import { erledigenSchluessel, type Erledigen } from '../minis/leitung';
@@ -73,7 +74,7 @@ export const PROGRAMM_WOCHEN = 4;
 
 /** Bereiche, nach denen der Leitungsraum bündelt und die Aufgaben-Seite filtert (H9). */
 export type AufgabenBereich =
-	'gruppen' | 'stunden' | 'minis' | 'verwaltung' | 'uebergabe' | 'fundbuero';
+	'gruppen' | 'stunden' | 'minis' | 'verwaltung' | 'uebergabe' | 'fundbuero' | 'galerie';
 
 /**
  * Eine einzelne offene Sache (H9): „Anwesenheit eintragen · Füchse, 27. Nov.“.
@@ -230,6 +231,18 @@ export function leitungsEinzelAufgaben(heute: string): EinzelAufgabe[] {
 		});
 	}
 
+	if (geraet.echt && serverGalerie()?.fotos)
+		for (const a of serverGalerie()?.alben ?? [])
+			if (a.offen)
+				liste.push({
+					id: `fotos:${a.id}`,
+					art: 'fotos',
+					bereich: 'galerie',
+					titel: 'Fotos freigeben',
+					unter: `${a.titel} · ${mehrzahl(a.offen, 'Foto', 'Fotos')}`,
+					pfad: `/galerie/${a.id}`
+				});
+
 	// Nur Admin und Verantwortliche bekommen welche vom Server (Entscheidung 0026).
 	for (const r of offeneRueckmeldungen())
 		liste.push({
@@ -369,6 +382,7 @@ export function leitungsraumAufgaben(heute: string): LeitungsAufgabe[] {
 		gewand: anzahl('gewand'),
 		abschied: anzahl('abschied'),
 		fundGemeldet: anzahl('fund'),
+		fotos: anzahl('fotos'),
 		rueckmeldungen: anzahl('rueckmeldungen'),
 		anwesenheitOffen: anzahl('anwesenheit'),
 		programmFehlt: anzahl('programm'),

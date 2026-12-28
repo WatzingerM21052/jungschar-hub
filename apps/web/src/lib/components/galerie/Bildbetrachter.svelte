@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { fotoUrl } from '#lib/components/galerie/fotoUrl.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { AlbumFoto } from '#lib/demo/galerie.ts';
@@ -16,12 +17,25 @@
 		fotos,
 		titel,
 		index = $bindable(0),
-		offen = $bindable(false)
-	}: { fotos: AlbumFoto[]; titel: string; index?: number; offen?: boolean } = $props();
+		offen = $bindable(false),
+		werkzeuge
+	}: {
+		fotos: AlbumFoto[];
+		titel: string;
+		index?: number;
+		offen?: boolean;
+		/** Was die Leitung mit dem gezeigten Foto tun kann, oben neben dem Kreuz. */
+		werkzeuge?: Snippet<[number]>;
+	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 	let streifen = $state<HTMLElement>();
 	const foto = $derived(fotos[index]);
+	// Nach dem Löschen rückt das nächste nach, beim letzten das davor.
+	$effect(() => {
+		if (index > 0 && index >= fotos.length) index = Math.max(0, fotos.length - 1);
+		if (offen && !fotos.length) offen = false;
+	});
 
 	$effect(() => {
 		if (!dialog) return;
@@ -63,6 +77,7 @@
 	{#if foto}
 		<div class="oben">
 			<p class="stand" aria-live="polite">{index + 1} von {fotos.length}</p>
+			{#if werkzeuge}<div class="werkzeuge">{@render werkzeuge(index)}</div>{/if}
 			<button
 				type="button"
 				class="rund"
@@ -121,7 +136,7 @@
 						aria-current={i === index ? 'true' : undefined}
 						onclick={() => (index = i)}
 					>
-						<img src={fotoUrl(f.src)} alt="" loading="lazy" />
+						<img src={fotoUrl(f.klein ?? f.src)} alt="" loading="lazy" />
 					</button>
 				{/each}
 			</div>
@@ -159,6 +174,12 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
+	}
+	.werkzeuge {
+		display: flex;
+		gap: var(--abstand-2);
+		margin-left: auto;
+		margin-right: var(--abstand-2);
 	}
 	.stand {
 		margin: 0;

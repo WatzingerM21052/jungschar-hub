@@ -241,7 +241,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					},
 					{
 						titel: 'Fotos',
-						text: 'Nur mit Einwilligung, je Punkt getrennt wählbar. Vor dem Zeigen gibt eine zweite Person jedes Foto frei, Ortsangaben im Foto werden entfernt.'
+						text: 'Nur mit Einwilligung, dazu eine freiwillige Anmerkung. Vor dem Zeigen gibt ein Admin oder eine zweite Person der Leitung jedes Foto frei, Ortsangaben im Foto werden entfernt. Alben der Stufe „Öffentlich“ sieht man auch ohne Einloggen.'
 					},
 					{
 						titel: 'Protokoll',

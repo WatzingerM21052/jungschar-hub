@@ -22,6 +22,7 @@ const kind = (i: number, mehr: Partial<EchtesKind> = {}): EchtesKind => ({
 	familie: false,
 	karte: true,
 	datumFest: false,
+	fotos: { gilt: false, zaehlt: ['eltern'], seiten: {} },
 	...mehr
 });
 const gruppe = { id: 'g1', name: 'Füchse', symbol: '', alterVon: 6, alterBis: 8, stand: 1 };

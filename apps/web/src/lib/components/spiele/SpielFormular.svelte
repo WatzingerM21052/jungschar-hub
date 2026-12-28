@@ -1,5 +1,6 @@
 <script lang="ts">
-	import Klappwahl from '#lib/components/Klappwahl.svelte';
+	import IdeenBildWahl, { type IdeenBildWert } from '#lib/components/IdeenBildWahl.svelte';
+	import { istEigenesBild } from '#lib/eigenesBild.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import type { Spiel } from '#lib/demo/spiele.ts';
@@ -57,7 +58,7 @@
 		varianten: string;
 		achtung: string;
 		abends: boolean;
-		motiv: '' | NonNullable<Spiel['motiv']>;
+		bild: IdeenBildWert;
 		klassiker: KlassikerOrt[];
 	};
 	const leer = (): Form => ({
@@ -73,12 +74,13 @@
 		varianten: '',
 		achtung: '',
 		abends: false,
-		motiv: '',
+		bild: '',
 		klassiker: []
 	});
 	let form = $state<Form>(leer());
 	let fehler = $state<{ titel?: string; ablauf?: string }>({});
 	let weitereOffen = $state(false);
+	let neuerOrt = $state('');
 
 	// Beim Öffnen mit den Werten des Spiels (oder leer) füllen.
 	let warOffen = false;
@@ -98,7 +100,7 @@
 						varianten: (spiel.varianten ?? []).join('\n'),
 						achtung: (spiel.achtung ?? []).join('\n'),
 						abends: !!spiel.abends,
-						motiv: spiel.motiv ?? '',
+						bild: spiel.bild ?? spiel.motiv ?? '',
 						klassiker: klassikerOrte(spiel.klassiker)
 					}
 				: leer();
@@ -110,7 +112,6 @@
 	});
 
 	/* Neuer Ort: freies Feld, Vorschläge ohne die schon gewählten. */
-	let neuerOrt = $state('');
 	const ortVorschlaege = $derived(
 		alleOrte(demo.spiele)
 			.filter((o) => !form.klassiker.some((k) => k.ort === o.ort))
@@ -148,7 +149,7 @@
 				varianten: form.varianten.split('\n'),
 				achtung: form.achtung.split('\n'),
 				abends: form.abends,
-				motiv: form.motiv || undefined,
+				...(istEigenesBild(form.bild) ? { bild: form.bild } : { motiv: form.bild || undefined }),
 				klassikerOrte: form.klassiker
 			},
 			spiel?.id
@@ -300,24 +301,17 @@
 
 			<section class="spalte" aria-labelledby="sp-bild-{uid}">
 				<h3 class="ueberzeile" id="sp-bild-{uid}">Bild und Klassiker</h3>
-				<Feld id="sp-motiv-{uid}" label="Bild">
-					{#snippet children(a)}
-						<Klappwahl
-							{...a}
-							art="feld"
-							icon="palette"
-							wert={form.motiv}
-							optionen={[
-								{ wert: '', text: 'Passend zum Spiel' },
-								{ wert: 'ball', text: 'Ball' },
-								{ wert: 'zeichnen', text: 'Zeichnen' },
-								{ wert: 'karten', text: 'Karten' },
-								{ wert: 'sessel', text: 'Sesselkreis' }
-							]}
-							onwahl={(w) => (form.motiv = w as typeof form.motiv)}
-						/>
-					{/snippet}
-				</Feld>
+				<IdeenBildWahl
+					bind:wert={form.bild}
+					idee={{
+						id: spiel?.id ?? 'neu',
+						ort: form.ort,
+						abends: form.abends,
+						titel: form.titel,
+						kurz: form.kurz
+					}}
+					motive
+				/>
 				<div class="klassiker" role="group" aria-labelledby="sp-klassiker-{uid}">
 					<span class="titel" id="sp-klassiker-{uid}"
 						>Klassiker <span class="freiwillig">(freiwillig)</span></span

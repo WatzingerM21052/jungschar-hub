@@ -1,7 +1,10 @@
 import { PFEFFER_FASSUNG } from './konto';
+import { FOTO_FASSUNG } from '../../web/src/lib/verwaltung/fotoZustimmung';
+import { FOTO_ANMERKUNG_MAX } from '../../web/src/lib/verwaltung/fotos';
 import { FAMILIE, LEITET, leitetGruppe, tagVor, VERWALTUNG, wer } from './kindrechte';
 import { entschluesseln, verschluesseln } from './krypto';
 import { daten, eingeloggt, protokoll, ungueltig, weg, type C } from './mitKonto';
+import { AUF_PAPIER, ELTERN_ZAEHLEN, SELBST_ZAEHLT, WIRKSAM } from './zustimmung';
 
 /*
  * Gruppen und Kinder (Entscheidung 0011). Jede Aktion nimmt nur die Felder an,
@@ -96,12 +99,22 @@ kinder.get('/', async (c) => {
 				`SELECT k.id, k.vorname, k.nachname, k.rufname, k.geburtsdatum, k.tshirt, k.status, k.stand,
 					${LEITET} AS leitung, ${FAMILIE} AS familie, NOT ${DARF_DATUM} AS datumFest,
 					(SELECT json_group_array(gruppe) FROM kind_gruppen WHERE kind = k.id) AS gruppen,
-					EXISTS (SELECT 1 FROM notfallkarten n WHERE n.kind = k.id) AS karte
+					EXISTS (SELECT 1 FROM notfallkarten n WHERE n.kind = k.id) AS karte,
+					${WIRKSAM} AS fotosGelten, ${ELTERN_ZAEHLEN} AS elternZaehlen, ${SELBST_ZAEHLT} AS selbstZaehlt, ${AUF_PAPIER} AS aufPapier,
+					(SELECT art FROM kind_konten m WHERE m.kind = k.id AND m.zugang = ?2) AS seite,
+					(SELECT json_group_object(z.seite, json_object('zugestimmt', json(iif(z.zugestimmt, 'true', 'false')),
+						'anmerkung', z.anmerkung, 'am', z.am)) FROM foto_zustimmungen z WHERE z.kind = k.id) AS fotoSeiten
 				FROM kinder k WHERE k.id > ?5 AND (${LEITET} OR ${FAMILIE})
 				ORDER BY k.id LIMIT ${KINDER_SEITE}`
 			)
 			.bind(...wer(ich), c.req.query('nach') ?? '')
-			.all<Record<string, unknown> & { id: string; gruppen: string }>(),
+			.all<
+				Record<string, unknown> & {
+					id: string;
+					gruppen: string;
+					fotoSeiten: string;
+				}
+			>(),
 		db
 			.prepare(
 				`SELECT gr.id, gr.name, gr.symbol, gr.alter_von AS alterVon, gr.alter_bis AS alterBis, gr.stand, gr.minis,
@@ -119,14 +132,23 @@ kinder.get('/', async (c) => {
 			leitung: !!g.leitung,
 			minis: !!g.minis
 		})),
-		kinder: liste.results.map((k) => ({
-			...k,
-			gruppen: JSON.parse(k.gruppen) as string[],
-			leitung: !!k.leitung,
-			familie: !!k.familie,
-			karte: !!k.karte,
-			datumFest: !!k.datumFest
-		})),
+		kinder: liste.results.map(
+			({ fotosGelten, elternZaehlen, selbstZaehlt, aufPapier, seite, fotoSeiten, ...k }) => ({
+				...k,
+				fotos: {
+					gilt: !!fotosGelten,
+					zaehlt: [...(elternZaehlen ? ['eltern'] : []), ...(selbstZaehlt ? ['selbst'] : [])],
+					...(k.familie ? { seite } : {}),
+					...(k.leitung && aufPapier ? { aufPapier: true } : {}),
+					seiten: JSON.parse(fotoSeiten) as Record<string, unknown>
+				},
+				gruppen: JSON.parse(k.gruppen) as string[],
+				leitung: !!k.leitung,
+				familie: !!k.familie,
+				karte: !!k.karte,
+				datumFest: !!k.datumFest
+			})
+		),
 		weiter: liste.results.length === KINDER_SEITE ? liste.results.at(-1)!.id : null
 	});
 });
@@ -349,6 +371,66 @@ kinder.post('/karte/widerrufen', async (c) => {
 				AND EXISTS (SELECT 1 FROM kinder k WHERE k.id = ?5 AND ${FAMILIE})`
 		).bind(...wer(c.get('ich')), id),
 		protokoll(c, 'einwilligung-widerrufen', id)
+	]);
+	return r.meta.changes ? c.json({ ok: true }) : weg(c);
+});
+
+/**
+ * Zustimmung auf Papier: nur solange kein Elternteil verbunden ist. Danach
+ * entscheiden die Eltern selbst und können das Eingetragene ändern.
+ */
+kinder.post('/fotos/papier', async (c) => {
+	const d = await daten(c);
+	const anmerkung = textForm(d.anmerkung, FOTO_ANMERKUNG_MAX);
+	if (typeof d.zugestimmt !== 'boolean' || anmerkung === null) return ungueltig(c);
+	if (d.fassung !== FOTO_FASSUNG) return c.json({ fehler: 'inzwischen-geaendert' }, 409);
+	const id = String(d.id);
+	const [r] = await c.env.DB.batch([
+		c.env.DB.prepare(
+			`INSERT INTO foto_zustimmungen (kind, seite, zugestimmt, anmerkung, fassung, am, von, papier)
+			SELECT k.id, 'eltern', ?6, ?7, ?8, ?9, ?2, 1 FROM kinder k
+			WHERE k.id = ?5 AND ?4 IS NOT NULL AND ${LEITET} AND ${AUF_PAPIER}
+			ON CONFLICT (kind, seite) DO UPDATE SET zugestimmt = excluded.zugestimmt,
+				anmerkung = excluded.anmerkung, fassung = excluded.fassung, am = excluded.am,
+				von = excluded.von, papier = 1`
+		).bind(
+			...wer(c.get('ich')),
+			id,
+			d.zugestimmt ? 1 : 0,
+			d.zugestimmt ? anmerkung : '',
+			FOTO_FASSUNG,
+			Date.now()
+		),
+		protokoll(c, 'foto-zustimmung', id)
+	]);
+	return r.meta.changes ? c.json({ ok: true }) : weg(c);
+});
+
+/** Foto-Zustimmung (Entscheidung 0029): Jede Seite entscheidet nur für sich, und nur wenn sie zählt. */
+kinder.post('/fotos', async (c) => {
+	const d = await daten(c);
+	const anmerkung = textForm(d.anmerkung, FOTO_ANMERKUNG_MAX);
+	if (typeof d.zugestimmt !== 'boolean' || anmerkung === null) return ungueltig(c);
+	if (d.fassung !== FOTO_FASSUNG) return c.json({ fehler: 'inzwischen-geaendert' }, 409);
+	const id = String(d.id);
+	const [r] = await c.env.DB.batch([
+		c.env.DB.prepare(
+			`INSERT INTO foto_zustimmungen AS z (kind, seite, zugestimmt, anmerkung, fassung, am, von)
+			SELECT k.id, m.art, ?6, ?7, ?8, ?9, ?2 FROM kinder k
+				JOIN kind_konten m ON m.kind = k.id AND m.zugang = ?2
+			WHERE k.id = ?5 AND ${FAMILIE}
+				AND CASE m.art WHEN 'selbst' THEN ${SELBST_ZAEHLT} ELSE ${ELTERN_ZAEHLEN} END
+			ON CONFLICT (kind, seite) DO UPDATE SET zugestimmt = excluded.zugestimmt,
+				anmerkung = excluded.anmerkung, fassung = excluded.fassung, am = excluded.am, von = excluded.von, papier = 0`
+		).bind(
+			...wer(c.get('ich')),
+			id,
+			d.zugestimmt ? 1 : 0,
+			d.zugestimmt ? anmerkung : '',
+			FOTO_FASSUNG,
+			Date.now()
+		),
+		protokoll(c, 'foto-zustimmung', id)
 	]);
 	return r.meta.changes ? c.json({ ok: true }) : weg(c);
 });

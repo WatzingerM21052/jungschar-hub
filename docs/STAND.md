@@ -1,6 +1,6 @@
 # Projektstand
 
-**Stand:** 27. Dezember 2026 · `main` = live.
+**Stand:** 28. Dezember 2026 · `main` = live.
 
 Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in [funktionen.md](funktionen.md), wie entwickelt wird in [entwicklung.md](entwicklung.md), einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
@@ -22,10 +22,10 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 | Anmeldungen zu Aktionen                                                  | ja               | ja, Familien melden an, die Leitung sieht ihre Kinder ([0016](entscheidungen/0016-anmeldungen.md)), dazu die Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md)) |
 | Anwesenheit, Abzeichen, Abenteuer-Pass                                   | ja               | ja, mit Rechten je Kind ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md))                                                                                              |
 | Elternbriefe, Infos, Elternabende                                        | ja               | ja, an ganze Gruppen, mit Lesestand und Zusagen ([0019](entscheidungen/0019-elternbriefe-und-infos.md))                                                                         |
-| Minis-Dienstplan                                                         | ja               | ja, Familien nur fürs eigene Kind, Anhänge noch nicht ([0020](entscheidungen/0020-minis-dienstplan.md))                                                                         |
+| Minis-Dienstplan                                                         | ja               | ja, Familien nur fürs eigene Kind ([0020](entscheidungen/0020-minis-dienstplan.md))                                                                         |
 | Lagerplanung (Programm, Organisation)                                    | ja               | ja, für Admin und Verantwortliche ([0022](entscheidungen/0022-lagerplanung.md))                                                                                                 |
 | Fundbüro                                                                 | ja               | ja, für alle Konten, mit Vorlage oder eigenem Foto ([0023](entscheidungen/0023-fundbuero.md))                                                                                   |
-| Galerie                                                                  | ja               | ja, Alben noch ohne Fotos ([0024](entscheidungen/0024-galerie.md))                                                                                                              |
+| Galerie                                                                  | ja               | ja, Fotos hinter einem Schalter des Admins ([0029](entscheidungen/0029-fotos-und-anhaenge.md))                                                                                                              |
 | Archiv                                                                   | ja               | ja, Termine nur für Admin und Verantwortliche ([0025](entscheidungen/0025-archiv.md))                                                                                           |
 | Feedback & Kontakt                                                       | ja, ohne Versand | ja, Antwort per E-Mail ([0026](entscheidungen/0026-feedback.md))                                                                                                                |
 | Verwaltung: Gruppen, Leitung, Anfragen, Konten, Ursprungs-Admin          | ja               | ja, ohne Papierkorb und Übergabe-Antrag ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md))                                                                         |
@@ -34,6 +34,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Zuletzt erledigt
 
+- **28.12. (Fotos und Anhänge):** Alben nehmen echte Fotos auf, mit Freigabe, Foto-Zustimmung der Familie (oder vom Zettel) und öffentlicher Seite für Besucher. Am Anfang ist das ausgeschaltet, ein Admin schaltet es nach dem Okay des Datenschutzreferats ein. Dazu Anhänge mit Vorlagen und eigene Bilder in der Ideenkiste ([0029](entscheidungen/0029-fotos-und-anhaenge.md)).
 - **27.12. (Rezepte):** Beim Bearbeiten steht neben der Zahl eine freie Einheit („Vorlage ergibt“: Personen, Stück, Blech …), die Personen dazu schätzt die App aus dem Gewicht der Zutaten. Die Suche zeigt Treffer im Namen vor Treffern in den Zutaten, große Sammlungen haben Suche und Seiten, der Import erkennt mehr Schreibweisen.
 - **27.12. (Eigene Bilder):** Aktionen, Alben und Fundstücke nehmen im echten Konto ein eigenes Bild: hineinziehen, auswählen, einfügen oder fotografieren. Alle Dateifelder der App haben dieselbe Ablagefläche ([0028](entscheidungen/0028-eigene-bilder.md)).
 - **27.12. (Protokoll):** Admin und Verantwortliche sehen auch im echten Betrieb, wer wann was bei wem gemacht hat, mit Filtern nach Person, Kind, Gruppe und Zeitraum. Der Server hält jetzt auch Gruppen, Einladungen und Löschungen fest ([0027](entscheidungen/0027-protokoll.md)).
@@ -57,11 +58,10 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 ## Als Nächstes
 
 1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
-2. **Bilder und Dateien, nächster Teil:** eigene Bilder in der Ideenkiste, dann Fotos in der Galerie (Einwilligung und Freigabe vorher klären) und Anhänge. Auch bei Dokumenten gibt es dann immer Vorlagen zur Wahl.
-3. **Suche für alle** und kleinere Verbesserungen der Bedienung.
-4. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).
-5. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.
-6. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung, unabhängig vom Programmieren.
+2. **Suche für alle** und kleinere Verbesserungen der Bedienung.
+3. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).
+4. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.
+5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung, unabhängig vom Programmieren.
 
 ## Offene Fragen an die Projektleitung
 
@@ -75,7 +75,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 - Impressum, Datenschutzinformation, Nutzungsbedingungen (#39): Die Seiten stehen, die Texte werden vor dem Go-live mit Pfarre und Datenschutzreferat abgestimmt.
 - PWA: Grundgerüst steht (P9e2); offen sind Push und der Speicher für Server-Daten (#40, #38).
-- Später, nach DSFA-Freigabe (Phase 2): Anmeldung mit Notfalldaten, Lager-Modus offline, Galerie mit echten Fotos.
+- Später, nach DSFA-Freigabe (Phase 2): Anmeldung mit Notfalldaten, Lager-Modus offline.
 - Mögliche Erweiterungen aus dem Leitungsbereich: PDF-Export der Anmeldelisten.
 
 ## Für später gesammelt

@@ -7,7 +7,7 @@ import { echtbetrieb } from '#lib/betrieb.ts';
  * Anleitung und die Rechtstexte (Impressum, Datenschutz, Nutzungsbedingungen
  * müssen vor dem Einloggen lesbar sein, E8). Seit D1 auch die nicht verlinkte
  * Musterseite `/muster` (nur Fantasiedaten, zur Sichtung ohne Rollenwechsel).
- * Alle sind statisch, ohne Daten. Eine Stelle für den Wächter (+layout.ts) und den
+ * Alle sind statisch, ohne Daten, bis auf die öffentlichen Alben. Eine Stelle für den Wächter (+layout.ts) und den
  * Rahmen (+layout.svelte), damit beide dieselbe Vorstellung von „frei" haben.
  *
  * Vergleich über die Routen-ID (z. B. `/hilfe`), nicht über den Pfad: Routen-
@@ -22,6 +22,8 @@ const FREIE_ROUTEN: ReadonlySet<string> = new Set([
 	'/neues-passwort',
 	'/einrichten',
 	'/hilfe',
+	// Nur Alben der Stufe „Öffentlich“ (Entscheidung 0029).
+	'/alben',
 	'/anleitung',
 	'/impressum',
 	'/datenschutz',

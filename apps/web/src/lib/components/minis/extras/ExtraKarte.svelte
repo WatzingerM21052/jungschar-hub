@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
+	import Anhaenge from '#lib/components/Anhaenge.svelte';
+	import { geraet } from '#lib/testraum/art.ts';
 	import Datumsmarke from '#lib/components/Datumsmarke.svelte';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -161,7 +163,9 @@
 	</div>
 
 	{#if extra.notiz}<p class="notiz">{extra.notiz}</p>{/if}
-	{#if extra.anhang && !sicht.abgesagt}
+	{#if geraet.echt && !sicht.abgesagt}
+		<Anhaenge sammlung="extras" ziel={termin.id} />
+	{:else if extra.anhang && !sicht.abgesagt}
 		{#if url}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Objekt-URL der Datei im Tab -->
 			<a class="anhang" href={url} target="_blank" rel="noopener"

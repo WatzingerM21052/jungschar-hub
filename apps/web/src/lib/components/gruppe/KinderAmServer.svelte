@@ -17,6 +17,9 @@
 	import {
 		absageText,
 		gruppeSetzen,
+		fotoAnmerkung,
+		fotosVomZettel,
+		fotoStandVon,
 		karteOeffnen,
 		kindAnlegen,
 		name,
@@ -27,6 +30,8 @@
 		type Gruppe,
 		type Karte
 	} from '#lib/testraum/kinder.ts';
+	import FotoZustimmungWahl from '#lib/components/meinkind/FotoZustimmungWahl.svelte';
+	import { fotosMarke } from '#lib/verwaltung/fotos.ts';
 	import GruppeDialog from './GruppeDialog.svelte';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 
@@ -159,6 +164,23 @@
 		await fertig('Gespeichert.');
 	}
 
+	/* Ohne verbundene Eltern: die Foto-Zustimmung vom unterschriebenen Zettel. */
+	let zettelOffen = $state(false);
+	let zettelJa = $state(false);
+	let zettelText = $state('');
+	function zettelOeffnen(k: EchtesKind) {
+		verwaltenOffen = false;
+		zettelJa = k.fotos.seiten.eltern?.zugestimmt ?? false;
+		zettelText = k.fotos.seiten.eltern?.anmerkung ?? '';
+		zettelOffen = true;
+	}
+	async function zettelSenden() {
+		if (!kind) return;
+		const e = await fotosVomZettel(kind.id, zettelJa, zettelJa ? zettelText.trim() : '');
+		if (e.art !== 'ok') return absageText(e);
+		await fertig('Gespeichert.');
+	}
+
 	let wegOffen = $state(false);
 	async function statusSetzen(k: EchtesKind, gesperrt: boolean) {
 		const e = await sperren({ id: k.id, stand: k.stand, gesperrt });
@@ -220,6 +242,11 @@
 							k.geburtsdatum ? `${alterAm(k.geburtsdatum, heute)} Jahre` : 'Alter offen',
 							gruppennamen(k) || 'ohne Gruppe'
 						].join(' · ')}</span
+					>
+					<span class="leise"
+						>{fotosMarke(fotoStandVon(k.fotos))}{fotoAnmerkung(k.fotos)
+							? ` · „${fotoAnmerkung(k.fotos)}“`
+							: ''}</span
 					>
 				</div>
 				<div class="knoepfe">
@@ -336,6 +363,9 @@
 					>Protokoll ansehen</a
 				>
 			{/if}
+			{#if kind?.fotos.aufPapier}
+				<Knopf onclick={() => kind && zettelOeffnen(kind)}>Foto-Zustimmung vom Zettel</Knopf>
+			{/if}
 			<Knopf
 				variante="gefahr"
 				onclick={() => {
@@ -345,6 +375,24 @@
 			>
 		</div>
 	</div>
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={zettelOffen}
+	groesse="mittel"
+	titel="Fotos von {kind?.vorname}"
+	erklaerung="Trag ein, was die Eltern unterschrieben haben, und heb den Zettel auf."
+	bestaetigenText="Speichern"
+	absenden={zettelSenden}
+>
+	{#if kind}
+		<FotoZustimmungWahl
+			bind:zugestimmt={zettelJa}
+			bind:anmerkung={zettelText}
+			wer="eltern"
+			vorname={kind.vorname}
+		/>
+	{/if}
 </Bestaetigung>
 
 <Bestaetigung

@@ -475,6 +475,14 @@ export type ProtokollAktion =
 	| 'album-geloescht'
 	| 'album-zurueckgeholt'
 	| 'anfrage-gestellt'
+	| 'anhang-geloescht'
+	| 'anhang-zurueckgeholt'
+	| 'fotos-ausgeschaltet'
+	| 'fotos-eingeschaltet'
+	| 'fotos-freigabe-zurueck'
+	| 'fotos-freigegeben'
+	| 'fotos-geloescht'
+	| 'fotos-zurueckgeholt'
 	| 'einladung-zurueckgezogen'
 	| 'elternbrief-geschickt'
 	| 'fundstueck-geloescht'
@@ -539,6 +547,8 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'minis-vergeben',
 	'minis-entzogen',
 	// Echte Konten (Entscheidung 0027): wer hinein darf und wer was darf.
+	'fotos-ausgeschaltet',
+	'fotos-eingeschaltet',
 	'konto-entfernt',
 	'leitung-beigetreten',
 	'leitung-eingeladen',

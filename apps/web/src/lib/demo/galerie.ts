@@ -136,10 +136,16 @@ export const sichtbarkeitKinder = (id: Sichtbarkeit) =>
 
 /**
  * Ein Foto im Album (Entwurfsrunde 30.11.): Pfad, Seitenverhältnis für das
- * Raster und den Betrachter, optional eine Bildunterschrift. Echte Fotos
- * kommen mit dem Backend (#38).
+ * Raster und den Betrachter, optional eine Bildunterschrift. `klein` ist das
+ * Vorschaubild echter Fotos (Entscheidung 0029).
  */
-export type AlbumFoto = { src: string; breite: number; hoehe: number; text?: string };
+export type AlbumFoto = {
+	src: string;
+	breite: number;
+	hoehe: number;
+	text?: string;
+	klein?: string;
+};
 
 /** Illustrationen als Platzhalter-Fotos der Testversion (Bildwelt, keine echten Personen). */
 const PLATZHALTER: AlbumFoto[] = [

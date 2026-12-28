@@ -1,6 +1,8 @@
 <script lang="ts" generics="T extends string">
+	import type { Snippet } from 'svelte';
 	import type { BildVorlage } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import { istEigenesBild, type EigenesBild } from '#lib/eigenesBild.ts';
 
 	/*
 	 * Fertige Bilder als kleine Vorschauen. Echte Radios liegen unsichtbar
@@ -10,12 +12,14 @@
 		wert = $bindable(),
 		vorlagen,
 		bezeichnung,
-		quadrat = false
+		quadrat = false,
+		gemalt
 	}: {
 		wert: T;
 		vorlagen: readonly BildVorlage<T>[];
 		bezeichnung: string;
 		quadrat?: boolean;
+		gemalt?: Snippet<[Exclude<T, EigenesBild>]>;
 	} = $props();
 	const uid = $props.id();
 </script>
@@ -26,14 +30,18 @@
 			<label class="bild">
 				<input type="radio" name="bild-{uid}" value={v.id} bind:group={wert} />
 				<span class="rahmen">
-					<img
-						class:quadrat
-						src={v.bild}
-						alt=""
-						width="600"
-						height={quadrat ? 600 : 400}
-						loading="lazy"
-					/>
+					{#if gemalt && !istEigenesBild(v.id)}
+						<span class="gemalt">{@render gemalt(v.id as Exclude<T, EigenesBild>)}</span>
+					{:else}
+						<img
+							class:quadrat
+							src={v.bild}
+							alt=""
+							width="600"
+							height={quadrat ? 600 : 400}
+							loading="lazy"
+						/>
+					{/if}
 					<span class="haken" aria-hidden="true"><Icon name="check" groesse={14} /></span>
 				</span>
 				<span class="name">{v.name}</span>
@@ -83,7 +91,8 @@
 		border-radius: var(--radius-mittel);
 		box-shadow: 0 0 0 1px var(--farbe-linie);
 	}
-	img {
+	img,
+	.gemalt {
 		display: block;
 		width: 100%;
 		height: auto;

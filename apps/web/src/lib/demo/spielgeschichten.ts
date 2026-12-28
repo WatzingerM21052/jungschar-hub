@@ -103,6 +103,8 @@ type Basis = {
 	anlass: Anlass;
 	ort: Ort;
 	abends?: boolean;
+	/** Eigenes Bild statt der erzeugten Szene (Entscheidung 0028). */
+	bild?: import('../eigenesBild').EigenesBild;
 	alterVon: number;
 	alterBis: number;
 	/** Minuten; Reise: Summe der Kapitel, Posten: Einstieg + Spielzeit + Abschluss. */

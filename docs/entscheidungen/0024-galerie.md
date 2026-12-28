@@ -1,14 +1,14 @@
-# 0024: Galerie für echte Konten, vorerst ohne Fotos
+# 0024: Galerie für echte Konten
 
-Stand: 27.12.2026. Baut auf 0010 (Rollen), 0015 (dieselbe App) und 0016 (Anmeldungen) auf.
+Stand: 28.12.2026, die Fotos stehen in [0029](0029-fotos-und-anhaenge.md). Baut auf 0010 (Rollen), 0015 (dieselbe App) und 0016 (Anmeldungen) auf.
 
 ## Entscheidung
 
 - **Alben anlegen, ändern und löschen darf die Leitung der Jungschar** in einer starken Sitzung: Admin, Verantwortliche und Gruppenleitungen. Reine Minis-Verantwortliche nicht, wie in der Testversion.
 - **Wer ein Album sieht, entscheidet der Server.** Die Leitung sieht alle. „Alle Familien der Jungschar“ sehen bestätigte Konten, also mit Rolle oder verbundenem Kind.
 - **„Nur wer dabei war“ gilt für Familien, deren Kind bei der Aktion einen festen Platz hatte.** Die Warteliste zählt nicht. Darum braucht diese Stufe eine Aktion am Album.
-- **„Öffentlich“ gibt es noch nicht.** Sonst wären Fotos, die später dazukommen, ohne neue Entscheidung im Internet. Die Stufe kommt mit den Fotos, samt Freigabe.
-- **Noch keine Fotos.** Das steht so am Album, Platzhalterbilder gibt es nur in der Testversion. Ein Album ohne Fotos ist auch keine Neuigkeit. Das Titelbild kommt aus denselben Vorlagen wie bei Aktionen oder ist ein eigenes Bild ohne Personen ([0028](0028-eigene-bilder.md)).
+- **„Öffentlich“** gibt es seit 28.12. zusammen mit den Fotos ([0029](0029-fotos-und-anhaenge.md)).
+- Platzhalterbilder gibt es nur in der Testversion. Ein Album ohne Fotos ist auch keine Neuigkeit. Das Titelbild kommt aus denselben Vorlagen wie bei Aktionen oder ist ein eigenes Bild ohne Personen ([0028](0028-eigene-bilder.md)).
 - Löschen geht mit Rückgängig, nach 30 Tagen ist das Album ganz weg.
 
 ## Folgen

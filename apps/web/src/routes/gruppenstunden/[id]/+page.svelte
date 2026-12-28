@@ -1,4 +1,7 @@
 <script lang="ts">
+	import Anhaenge from '#lib/components/Anhaenge.svelte';
+	import { geraet } from '#lib/testraum/art.ts';
+	import { DOKUMENT_VORLAGEN } from '#lib/vorlagen.ts';
 	import IdeenBild from '#lib/components/IdeenBild.svelte';
 	import MaterialMarke from '#lib/components/material/MaterialMarke.svelte';
 	import { goto } from '$app/navigation';
@@ -183,6 +186,21 @@
 					<ul class="liste">
 						{#each g.varianten as v (v)}<li>{v}</li>{/each}
 					</ul>
+				</section>
+			{/if}
+			{#if geraet.echt && demo.rolle === 'leitung'}
+				<section class="teil" aria-labelledby="gs-anhaenge">
+					<h2 id="gs-anhaenge">Anhänge</h2>
+					<!-- Wechselt man auf derselben Seite zur nächsten Idee, beginnt alles neu. -->
+					{#key g.id}
+						<Anhaenge
+							sammlung="gruppenstunden"
+							ziel={g.id}
+							aendern
+							erklaerung="Zu sehen für die ganze Leitung."
+							vorlagen={DOKUMENT_VORLAGEN}
+						/>
+					{/key}
 				</section>
 			{/if}
 		</div>

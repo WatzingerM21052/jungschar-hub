@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import app from '../src/index';
-import { alteBilderLoeschen, FREI_MS, SPEICHER_MAX } from '../src/bilder';
+import { alteBilderLoeschen, FREI_MS } from '../src/bilder';
+import { SPEICHER_MAX } from '../src/lager';
 import { tagVor } from '../src/kindrechte';
 import { jpeg, segment } from './testbild';
 import { testWelt, type Person } from './welt';

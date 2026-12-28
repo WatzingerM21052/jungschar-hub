@@ -5,6 +5,7 @@
  */
 import type { AllergenId } from '../allergene';
 import type { KindErnaehrung, Kontaktperson } from '../verwaltung/modell';
+import { FOTO_FASSUNG } from '../verwaltung/fotoZustimmung';
 import { fehlerText, ruf, type Antwort } from './konto';
 import { API } from './verbindung';
 
@@ -18,6 +19,18 @@ export type Gruppe = {
 	leitung: boolean;
 	/** Die Minis der Pfarre, für sie gibt es den Dienstplan. */
 	minis?: boolean;
+};
+type FotoSeite = 'eltern' | 'selbst';
+/** Foto-Zustimmung (Entscheidung 0029). */
+export type FotoStand = {
+	/** Haben alle zugestimmt, auf die es ankommt? */
+	gilt: boolean;
+	zaehlt: FotoSeite[];
+	/** Für wen dieses Konto entscheidet, nur in der Familie. */
+	seite?: FotoSeite;
+	/** Kein Elternteil verbunden: Die Leitung trägt ein, was auf dem Zettel steht. */
+	aufPapier?: boolean;
+	seiten: Partial<Record<FotoSeite, { zugestimmt: boolean; anmerkung: string; am: number }>>;
 };
 export type EchtesKind = {
 	id: string;
@@ -36,7 +49,17 @@ export type EchtesKind = {
 	karte: boolean;
 	/** Das Geburtsdatum ändern nur die Eltern. */
 	datumFest: boolean;
+	fotos: FotoStand;
 };
+export const fotoStandVon = (f: FotoStand): 'ja' | 'nein' | 'offen' =>
+	f.gilt ? 'ja' : f.zaehlt.some((s) => f.seiten[s]?.zugestimmt === false) ? 'nein' : 'offen';
+export const fotoAnmerkung = (f: FotoStand): string =>
+	f.gilt
+		? f.zaehlt
+				.map((s) => f.seiten[s]?.anmerkung)
+				.filter(Boolean)
+				.join(' · ')
+		: '';
 export type Karte = {
 	kontakte: Kontaktperson[];
 	allergene: AllergenId[];
@@ -94,6 +117,10 @@ export const karteOeffnen = (id: string) =>
 	kinder<Stand & { karte: Karte | null }>('/karte', { id });
 export const karteSpeichern = (d: { id: string; stand: number; karte: Karte }) =>
 	kinder<Stand>('/karte/speichern', { ...d, einwilligung: 'notfall-und-essen' });
+export const fotosVomZettel = (id: string, zugestimmt: boolean, anmerkung: string) =>
+	kinder<{ ok: true }>('/fotos/papier', { id, zugestimmt, anmerkung, fassung: FOTO_FASSUNG });
+export const fotosEntscheiden = (id: string, zugestimmt: boolean, anmerkung: string) =>
+	kinder<{ ok: true }>('/fotos', { id, zugestimmt, anmerkung, fassung: FOTO_FASSUNG });
 export const karteWiderrufen = (id: string) => kinder<{ ok: true }>('/karte/widerrufen', { id });
 
 /** Fehlertext oder nichts, wenn es geklappt hat (für `absenden` am Dialog). */

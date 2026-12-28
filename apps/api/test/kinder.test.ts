@@ -2,6 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import app, { type Env } from '../src/index';
+import { FOTO_FASSUNG } from '../../web/src/lib/verwaltung/fotoZustimmung';
 import { KINDER_SEITE } from '../src/kinder';
 import { tagVor } from '../src/kindrechte';
 import { alsBase64, abdruck } from '../src/krypto';
@@ -142,7 +143,9 @@ beforeEach(async () => {
 		person('verantwortlich', [['verantwortlich']]),
 		person('admin', [['admin']]),
 		person('adminSchwach', [['admin']], { stark: false }),
-		person('fremderAdmin', [['admin'], ['gl', 'fuechse']], { raum: 'anderer' }),
+		person('fremderAdmin', [['admin'], ['gl', 'fuechse']], {
+			raum: 'anderer'
+		}),
 		kind('anna', ['fuechse']),
 		kind('ben', ['fuechse']),
 		kind('cleo', ['wichtel'])
@@ -253,7 +256,17 @@ const MATRIX: Record<string, { daten: () => unknown; darf: (keyof Wer)[] }[]> = 
 			darf: ['mutter']
 		}
 	],
-	'/karte/widerrufen': [{ daten: () => ({ id: 'anna' }), darf: ['mutter'] }]
+	'/karte/widerrufen': [{ daten: () => ({ id: 'anna' }), darf: ['mutter'] }],
+	'/fotos/papier': [
+		// Anna hat schon eine verbundene Mutter: Dann trägt die Leitung nichts mehr ein.
+		{ daten: () => ({ id: 'anna', zugestimmt: true, fassung: FOTO_FASSUNG }), darf: [] }
+	],
+	'/fotos': [
+		{
+			daten: () => ({ id: 'anna', zugestimmt: true, fassung: FOTO_FASSUNG }),
+			darf: ['mutter']
+		}
+	]
 };
 
 describe('Wer darf was', () => {
@@ -266,9 +279,15 @@ describe('Wer darf was', () => {
 	const abbild = async () =>
 		JSON.stringify(
 			await Promise.all(
-				['kinder', 'gruppen', 'kind_gruppen', 'kind_konten', 'notfallkarten', 'zugriffe'].map(
-					async (t) => (await db.prepare(`SELECT * FROM ${t}`).all()).results
-				)
+				[
+					'kinder',
+					'gruppen',
+					'kind_gruppen',
+					'kind_konten',
+					'notfallkarten',
+					'foto_zustimmungen',
+					'zugriffe'
+				].map(async (t) => (await db.prepare(`SELECT * FROM ${t}`).all()).results)
 			)
 		);
 	for (const [pfad, faelle] of Object.entries(MATRIX))
@@ -515,7 +534,12 @@ describe('Notfallkarte', () => {
 		});
 	});
 	it('zwei gleichzeitige Änderungen: nur eine gilt', async () => {
-		const d = { id: 'anna', stand: 1, einwilligung: 'notfall-und-essen', karte: KARTE };
+		const d = {
+			id: 'anna',
+			stand: 1,
+			einwilligung: 'notfall-und-essen',
+			karte: KARTE
+		};
 		const r = await Promise.all(
 			[1, 2, 3].map(() => w.mutter.ruf('/api/kinder/karte/speichern', d))
 		);
@@ -532,7 +556,12 @@ describe('Notfallkarte', () => {
 			{ kontakte: Array(3).fill(KARTE.kontakte[0]) }
 		]) {
 			const karte = { ...KARTE, ...mehr };
-			const d = { id: 'anna', stand: 1, einwilligung: 'notfall-und-essen', karte };
+			const d = {
+				id: 'anna',
+				stand: 1,
+				einwilligung: 'notfall-und-essen',
+				karte
+			};
 			expect((await w.mutter.ruf('/api/kinder/karte/speichern', d)).status).toBe(400);
 		}
 	});
@@ -617,7 +646,9 @@ describe('Einladung für ein Kind', () => {
 		await db.prepare("UPDATE kinder SET geburtsdatum = NULL WHERE id = 'ohne'").run();
 		const code = (await link(w.gl, 'ohne', 'jugend')).d.code;
 		expect((await annehmen(w.ohneRolle, code)).status).toBe(400);
-		const jung = await annehmen(w.ohneRolle, code, { geburtsdatum: tagVor(13) });
+		const jung = await annehmen(w.ohneRolle, code, {
+			geburtsdatum: tagVor(13)
+		});
 		expect([jung.status, jung.d.fehler]).toEqual([409, 'zu-jung']);
 		expect((await annehmen(w.ohneRolle, code, { geburtsdatum: tagVor(15) })).status).toBe(200);
 		expect(await zahl(`kinder WHERE id = 'ohne' AND geburtsdatum = '${tagVor(15)}'`)).toBe(1);
@@ -660,7 +691,13 @@ describe('Einladung für ein Kind', () => {
 				(x: { vorname: string }) => x.vorname === id
 			);
 			expect(
-				(await w.gl.ruf('/api/leitung/anfrage', { id: a.id, annehmen: true, kind: id })).status
+				(
+					await w.gl.ruf('/api/leitung/anfrage', {
+						id: a.id,
+						annehmen: true,
+						kind: id
+					})
+				).status
 			).toBe(200);
 		}
 		expect(await zahl(`kinder WHERE id = 'mitdatum' AND geburtsdatum = '${tagVor(15)}'`)).toBe(1);

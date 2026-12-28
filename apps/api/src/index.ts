@@ -7,9 +7,12 @@ import { einladung, leitung } from './einladungen';
 import { einrichtung } from './einrichtung';
 import { abzeichen } from './abzeichen';
 import { aktionen } from './aktionen';
+import { alben } from './alben';
 import { anwesenheit } from './anwesenheit';
+import { anhaenge } from './anhaenge';
 import { bilder } from './bilder';
 import { feedback } from './feedback';
+import { fotos } from './fotos';
 import { fundbuero } from './fundbuero';
 import { galerie } from './galerie';
 import { kinder } from './kinder';
@@ -130,6 +133,16 @@ app.route('/api/bilder', bilder);
 
 app.use('/api/galerie/*', bremse);
 app.route('/api/galerie', galerie);
+
+// Ohne Konto: nur öffentliche Alben.
+app.use('/api/alben/*', bremse);
+app.route('/api/alben', alben);
+
+app.use('/api/fotos/*', bremse);
+app.route('/api/fotos', fotos);
+
+app.use('/api/anhaenge/*', bremse);
+app.route('/api/anhaenge', anhaenge);
 
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);

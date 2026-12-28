@@ -63,11 +63,7 @@
 			demoStichtag(tagSchluessel(new Date()))
 		)
 	);
-	const legende = `Das Symbol am Album zeigt, wer es sieht: Schloss für ${sichtbarkeitKurz('teilnehmende')}, Gruppe für ${sichtbarkeitKurz('jungschar')}${geraet.echt ? '' : `, Kompass für „${sichtbarkeitKurz('oeffentlich')}“`}.`;
-	// Freigabe und Widerruf je Foto gibt es am Server erst mit den Fotos.
-	const schutz = geraet.echt
-		? 'Die Leitung legt bei jedem Album fest, wer es sehen darf. Fotos kommen später dazu.'
-		: wortschatz.fotoSchutz.erklaerung;
+	const legende = `Das Symbol am Album zeigt, wer es sieht: Schloss für ${sichtbarkeitKurz('teilnehmende')}, Gruppe für ${sichtbarkeitKurz('jungschar')}, Kompass für „${sichtbarkeitKurz('oeffentlich')}“.`;
 	/*
 	 * Design „Pinnwand“ (Entwurfsrunde 30.11., wählbar seit 6.12.): die Alben
 	 * eines Jahres als Polaroids auf einer Korkwand. Standard bleibt das
@@ -80,7 +76,10 @@
 
 <SeitenKopf archiv="galerie" titel="Galerie" untertitel="Fotos von Aktionen und Gruppenstunden.">
 	<!-- Design-Runde B2 (F-53): „So schützen wir die Fotos“ steht im ⓘ. -->
-	{#snippet info()}<Erklaerung begriff="fotoSchutz" text="{schutz} {legende}" />{/snippet}
+	{#snippet info()}<Erklaerung
+			begriff="fotoSchutz"
+			text="{wortschatz.fotoSchutz.erklaerung} {legende}"
+		/>{/snippet}
 	{#snippet aktionen()}
 		{#if leitung}
 			<Knopf variante="haupt" onclick={() => (neuOffen = true)}
@@ -175,7 +174,7 @@
 	</div>
 {/if}
 <!-- Ausnahme zu Design-Runde B2 §2.3/18: ohne den Satz wären die grauen Kacheln unverständlich. -->
-{#if alben.some((a) => a.anzahl)}<p class="hinweis">
+{#if !geraet.echt && alben.some((a) => a.anzahl)}<p class="hinweis">
 		Noch sind es Platzhalter statt echter Fotos.
 	</p>{/if}
 

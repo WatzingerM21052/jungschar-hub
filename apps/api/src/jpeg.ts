@@ -15,6 +15,19 @@ const istRahmen = (m: number) => m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].i
 const istZusatz = (m: number) =>
 	(m >= 0xe0 && m <= 0xef && m !== 0xe0 && m !== 0xe2) || m === KOMMENTAR;
 
+/** Breite und Höhe eines schon geprüften JPEG. */
+export function jpegMasse(datei: Uint8Array): { breite: number; hoehe: number } | null {
+	for (let i = 2; i + 9 <= datei.length && datei[i] === 0xff;) {
+		if (istRahmen(datei[i + 1]))
+			return {
+				hoehe: (datei[i + 5] << 8) | datei[i + 6],
+				breite: (datei[i + 7] << 8) | datei[i + 8]
+			};
+		i += 2 + ((datei[i + 2] << 8) | datei[i + 3]);
+	}
+	return null;
+}
+
 /** Die Datei ohne Zusatzdaten, `null` wenn es kein brauchbares JPEG ist. */
 export function jpegPutzen(datei: Uint8Array): Uint8Array<ArrayBuffer> | null {
 	const n = datei.length;

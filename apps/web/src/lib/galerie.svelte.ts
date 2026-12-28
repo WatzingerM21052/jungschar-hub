@@ -1,10 +1,4 @@
-import {
-	albumTagText,
-	sichtbarkeiten,
-	type Album,
-	type AlbumDaten,
-	type Sichtbarkeit
-} from './demo/galerie';
+import { albumTagText, type Album, type AlbumDaten, type Sichtbarkeit } from './demo/galerie';
 import {
 	albenVerwaltbar,
 	albumLoeschen,
@@ -30,11 +24,17 @@ export type Erledigt = { fehler: string } | { fehler?: undefined; umkehr?: () =>
 
 const NICHT_DA = 'Das hat nicht geklappt. Vielleicht gibt es das Album nicht mehr.';
 
-const vomServer = ({ erstellt, ...a }: ServerAlbum): Album => ({
-	...a,
+const vomServer = (a: ServerAlbum): Album => ({
+	id: a.id,
+	titel: a.titel,
+	tag: a.tag,
+	sichtbarkeit: a.sichtbarkeit,
+	...(a.aktion ? { aktion: a.aktion } : {}),
+	bild: a.bild,
+	anzahl: a.anzahl,
 	datum: albumTagText(a.tag),
 	farbe: '#007883',
-	veroeffentlicht: new Date(erstellt).toISOString()
+	veroeffentlicht: new Date(a.erstellt).toISOString()
 });
 
 /** Alle Alben, die das Konto sehen darf. `null`: noch nicht geladen. */
@@ -47,9 +47,6 @@ export const alben = (): Album[] | null =>
 export const galerieLeitung = (): boolean =>
 	geraet.echt ? !!serverGalerie()?.leitung : albenVerwaltbar();
 
-/** „Öffentlich“ gibt es im echten Konto erst mit echten Fotos. */
-export const waehlbareStufen = () =>
-	sichtbarkeiten.filter((s) => !geraet.echt || s.id !== 'oeffentlich');
 /** Am Server ist nur über die Aktion bekannt, wer dabei war. */
 export const brauchtAktion = (stufe: Sichtbarkeit, aktion?: string): boolean =>
 	geraet.echt && stufe === 'teilnehmende' && !aktion;
