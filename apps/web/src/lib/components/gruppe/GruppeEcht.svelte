@@ -155,6 +155,7 @@
 					verwaltet={b.verwaltet}
 					laden={b.laden}
 					fest={auswahl}
+					start={page.url.searchParams.get('kind') ?? undefined}
 					ongruppe={(id) => (gewaehlt = id)}
 				>
 					{#snippet zusatz(kind)}

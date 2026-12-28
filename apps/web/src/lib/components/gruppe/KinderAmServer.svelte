@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
@@ -45,6 +45,7 @@
 		verwaltet,
 		laden,
 		fest,
+		start,
 		ongruppe,
 		zusatz
 	}: {
@@ -54,6 +55,8 @@
 		laden: () => Promise<void>;
 		/** Nur diese Auswahl zeigen, ohne eigene Gruppenwahl. */
 		fest?: string;
+		/** Kennung eines Kindes aus der Suche: Die Liste zeigt am Anfang nur dieses. */
+		start?: string;
 		/** Eine Gruppe wurde gerade angelegt. */
 		ongruppe?: (id: string) => void;
 		/** Weitere Knöpfe je Kind. */
@@ -88,7 +91,8 @@
 	]);
 	const gruppe = $derived(gruppen.find((g) => g.id === auswahl));
 	const HOECHSTENS = 60;
-	let suche = $state('');
+	const gesucht = untrack(() => start && daten.kinder.find((k) => k.id === start));
+	let suche = $state(gesucht ? name(gesucht) : '');
 	let mehr = $state(HOECHSTENS);
 	const klein = (t: string) => t.toLocaleLowerCase('de');
 	const treffer = $derived(

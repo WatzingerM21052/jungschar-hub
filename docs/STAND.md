@@ -34,6 +34,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Zuletzt erledigt
 
+- **28.12. (Suche):** Im Kopf jeder Seite findet man Seiten, Termine, Aktionen, Infos und Briefe, Alben und Ideen, die Leitung dazu Kinder, Werkzeuge und Rezepte. Am PC auch mit Strg + K. Das Suchwort bleibt am Gerät ([0030](entscheidungen/0030-suche.md)).
 - **28.12. (Fotos und Anhänge):** Alben nehmen echte Fotos auf, mit Freigabe, Foto-Zustimmung der Familie (oder vom Zettel) und öffentlicher Seite für Besucher. Am Anfang ist das ausgeschaltet, ein Admin schaltet es nach dem Okay des Datenschutzreferats ein. Dazu Anhänge mit Vorlagen und eigene Bilder in der Ideenkiste ([0029](entscheidungen/0029-fotos-und-anhaenge.md)).
 - **27.12. (Rezepte):** Beim Bearbeiten steht neben der Zahl eine freie Einheit („Vorlage ergibt“: Personen, Stück, Blech …), die Personen dazu schätzt die App aus dem Gewicht der Zutaten. Die Suche zeigt Treffer im Namen vor Treffern in den Zutaten, große Sammlungen haben Suche und Seiten, der Import erkennt mehr Schreibweisen.
 - **27.12. (Eigene Bilder):** Aktionen, Alben und Fundstücke nehmen im echten Konto ein eigenes Bild: hineinziehen, auswählen, einfügen oder fotografieren. Alle Dateifelder der App haben dieselbe Ablagefläche ([0028](entscheidungen/0028-eigene-bilder.md)).
@@ -58,7 +59,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 ## Als Nächstes
 
 1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
-2. **Suche für alle** und kleinere Verbesserungen der Bedienung.
+2. **Bedienung:** als Elternteil ansehen, lange Formulare in Schritten.
 3. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).
 4. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.
 5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung, unabhängig vom Programmieren.

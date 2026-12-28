@@ -76,3 +76,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0027](0027-protokoll.md) | Protokoll für echte Konten | angenommen |
 | [0028](0028-eigene-bilder.md) | Eigene Bilder | angenommen |
 | [0029](0029-fotos-und-anhaenge.md) | Fotos in Alben und Anhänge | angenommen |
+| [0030](0030-suche.md) | Suche im Kopf jeder Seite | angenommen |

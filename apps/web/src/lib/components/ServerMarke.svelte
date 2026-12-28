@@ -27,7 +27,7 @@
 		{#snippet ausloeser(oeffnen)}
 			<button
 				type="button"
-				class="marke"
+				class="marke server-marke"
 				aria-haspopup="dialog"
 				aria-label="{wortschatz[begriff].name}. Was heißt das?"
 				onclick={oeffnen}
@@ -74,7 +74,7 @@
 		outline-offset: 2px;
 	}
 	/* Schmale Kopfleiste: nur das Icon, damit Wortmarke, Glocke und Profil Platz behalten. */
-	@media (max-width: 479px) {
+	@media (max-width: 719px) {
 		.wort {
 			position: absolute;
 			width: 1px;

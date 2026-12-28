@@ -37,7 +37,8 @@ Die App startet auf `/einloggen` (`/anmelden` leitet um). Dort wählt man, als w
 ## Querschnitt
 
 - **Navigation:**
-  - Handy: Kopfleiste oben (Badge „Testdaten ⓘ“, Glocke, Profilmenü), untere Leiste mit 4 Punkten: Start (Leitung: **Leitungsraum**) · Kalender · Aktivitäten · Menü.
+  - Suche im Kopf jeder Seite ([0030](entscheidungen/0030-suche.md)): am PC ein Feld (Strg + K), am Handy eine Lupe.
+  - Handy: Kopfleiste oben (Badge „Testdaten“, Lupe, Glocke, Profilmenü), untere Leiste mit 4 Punkten: Start (Leitung: **Leitungsraum**) · Kalender · Aktivitäten · Menü.
   - PC ab 960 px: Seitenleiste links mit Start, Kalender und den Gruppen Aktivitäten, Mein Bereich, Entdecken und (Leitung) Organisation, einklappbar zur Icon-Leiste. Aufgeklappt ist nur die Gruppe der aktuellen Seite. Profilmenü oben rechts (Profil, Einstellungen, Anleitung, Hilfe & Kinderschutz, Feedback, Konto & Sicherheit), Fußzeile mit Anleitung, Hilfe und den Rechtstexten.
   - Logik in `lib/navigation.ts`. **Nie ein Menüpunkt pro Termin oder Aktion**, ein Test prüft das. **Keine zweite Navigationsleiste** innerhalb eines Bereichs.
 - **Rückgängig statt Rückfrage** (UX-Spezifikation §4):

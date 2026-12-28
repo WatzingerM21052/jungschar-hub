@@ -28,6 +28,7 @@
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { pwaStarten } from '#lib/pwa/zustand.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
+	import { seitenAufbau } from '#lib/suche/oeffnen.svelte.ts';
 	import type { LayoutProps } from './$types';
 	import { bildErsetzen } from '#lib/bilder.ts';
 	import { druckBeobachten } from '#lib/drucken.svelte.ts';
@@ -213,7 +214,7 @@
 			<EchtStart />
 		{:else}
 			{#if speichertNochNicht(page.route.id)}<SpeichertNochNicht />{/if}
-			{@render children()}
+			{#key seitenAufbau()}{@render children()}{/key}
 		{/if}
 	</AppRahmen>
 {/if}

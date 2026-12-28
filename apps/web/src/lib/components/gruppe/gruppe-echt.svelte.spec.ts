@@ -140,3 +140,12 @@ it('trägt die Foto-Zustimmung vom Zettel nur ein, solange kein Elternteil verbu
 	expect(gesendet[0]).toMatchObject({ id: 'Ida', zugestimmt: true, anmerkung: '' });
 	await expect.poll(() => laden.mock.calls.length).toBe(1);
 });
+
+it('kommt jemand über die Suche, steht nur das gesuchte Kind da', async () => {
+	const daten = { gruppen, kinder, weiter: null } as never;
+	await render(KinderAmServer, { daten, verwaltet: false, laden: async () => {}, start: 'Max' });
+	await expect.element(page.getByText('Max Test')).toBeVisible();
+	expect(page.getByText('Ida Test').query()).toBeNull();
+	await page.getByRole('searchbox', { name: 'Name suchen' }).fill('');
+	await expect.element(page.getByText('Ida Test')).toBeVisible();
+});

@@ -88,12 +88,17 @@ const test = basis.extend<{ welt: Welt }>({
 						},
 						env
 					);
-					await route.fulfill({
-						status: antwort.status,
-						headers: Object.fromEntries(antwort.headers),
-						// Bilder sind kein Text.
-						body: Buffer.from(await antwort.arrayBuffer())
-					});
+					await route
+						.fulfill({
+							status: antwort.status,
+							headers: Object.fromEntries(antwort.headers),
+							// Bilder sind kein Text.
+							body: Buffer.from(await antwort.arrayBuffer())
+						})
+						.catch((e: unknown) => {
+							// Der Tab ging zu, während die Antwort unterwegs war.
+							if (!String(e).includes('has been closed')) throw e;
+						});
 				});
 				const page = await kontext.newPage();
 				await page.clock.setFixedTime(new Date(2026, 11, 12, 10, minute));
@@ -1180,7 +1185,7 @@ const starkMachen = (welt: Welt) =>
 		.run();
 
 test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({ welt }) => {
-	test.setTimeout(300_000);
+	test.setTimeout(480_000);
 	const { page } = await welt.geraet(0);
 	await verbinden(page);
 	await verbunden(page);
@@ -1247,7 +1252,8 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 			.or(p.locator('main .leer[role=status]'))
 			.or(p.getByText('Diesen Verlauf kannst du nicht sehen.'))
 			.first();
-		await kopf.waitFor({ timeout: 20_000 }).catch(async () => {
+		// Vier Tabs ohne Zwischenspeicher: gemessen 6 bis 19 Sekunden je Seite, je nach Last.
+		await kopf.waitFor({ timeout: 60_000 }).catch(async () => {
 			const da = (await p.locator('body').innerText()).slice(0, 300);
 			throw new Error(`${seite} ohne Überschrift (${p.url()}): ${da}`);
 		});
