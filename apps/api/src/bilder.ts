@@ -1,6 +1,7 @@
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { jpegPutzen } from './jpeg';
 import { JEDE_LEITUNG, wer } from './kindrechte';
+import { ablegen, ABGEBROCHEN_MS, ausliefern, KENNUNG, passtNoch, speicherZaehlen } from './lager';
 import { eingeloggt, ungueltig, weg } from './mitKonto';
 import { BETRIEB } from './rollen';
 
@@ -13,19 +14,14 @@ import { BETRIEB } from './rollen';
  */
 export const GROSS_MAX = 1_500_000;
 export const KLEIN_MAX = 200_000;
-/** Gratis sind 10 GB. Etwas Luft bleibt, damit nie Kosten entstehen. */
-export const SPEICHER_MAX = 8_000_000_000;
 /** So lange bleibt ein Bild, das niemand mehr verwendet: Gelöschtes lässt sich zurückholen. */
 export const FREI_MS = 40 * 24 * 60 * 60_000;
-/** Ein Hochladen, das so lange nicht fertig wurde, kommt nicht mehr. */
-const ABGEBROCHEN_MS = 24 * 60 * 60_000;
 /** Höchstens so viele Bilder je Nacht, zwei Dateien je Bild. */
 const JE_NACHT = 400;
 
 const GROESSEN = ['klein', 'gross'] as const;
 type Groesse = (typeof GROESSEN)[number];
 const schluessel = (id: string, g: Groesse) => `bilder/${id}/${g}.jpg`;
-const KENNUNG = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 /** SQL: `wert` ist kein eigenes Bild oder eines, das es im Raum ?1 gibt. */
 export const bildPasst = (
@@ -35,7 +31,7 @@ export const bildPasst = (
 
 export const bilder = eingeloggt(GROSS_MAX + KLEIN_MAX + 10_000);
 
-const teil = async (x: unknown, max: number) =>
+export const teil = async (x: unknown, max: number) =>
 	x instanceof File && x.size <= max ? jpegPutzen(new Uint8Array(await x.arrayBuffer())) : null;
 
 /** Die Kennung kommt von der App: Ein zweiter Versuch nach einem Netzfehler belegt nichts doppelt. */
@@ -58,35 +54,23 @@ bilder.post('/:id', async (c) => {
 	const klein = await teil(form?.get('klein'), KLEIN_MAX);
 	if (!gross || !klein) return ungueltig(c);
 
-	// Platz reservieren, bevor etwas gespeichert wird. Prüfen und Zählen in einem Zug.
-	const bytes = gross.length + klein.length;
-	const [neu, , da] = await db.batch<{ fertig: number }>([
+	return ablegen(
+		c,
+		lager,
+		'bilder',
+		id,
 		db
 			.prepare(
 				`INSERT INTO bilder (id, raum, von, bytes, erstellt)
-				SELECT ?5, ?1, ?2, ?6, ?7 WHERE ?4 IS NOT NULL AND ${JEDE_LEITUNG}
-					AND (SELECT bytes FROM speicher WHERE id = 1) + ?6 <= ?8
+				SELECT ?5, ?1, ?2, ?6, ?7 WHERE ?4 IS NOT NULL AND ${JEDE_LEITUNG} AND ${passtNoch('?6')}
 				ON CONFLICT (id) DO NOTHING`
 			)
-			.bind(...wer(ich), id, bytes, Date.now(), SPEICHER_MAX),
-		db.prepare('UPDATE speicher SET bytes = bytes + ?1 WHERE id = 1 AND changes() > 0').bind(bytes),
-		db
-			.prepare('SELECT fertig FROM bilder WHERE id = ?1 AND raum = ?2 AND von = ?3 AND bytes = ?4')
-			.bind(id, ich.raum, ich.id, bytes)
-	]);
-	const zeile = da.results[0];
-	if (!zeile) {
-		const vergeben = await db.prepare('SELECT 1 FROM bilder WHERE id = ?1').bind(id).first();
-		return vergeben ? weg(c) : c.json({ fehler: 'speicher-voll' }, 507);
-	}
-	if (!neu.meta.changes && zeile.fertig) return c.json({ ok: true });
-	const art = { httpMetadata: { contentType: 'image/jpeg' } };
-	await Promise.all([
-		lager.put(schluessel(id, 'gross'), gross, art),
-		lager.put(schluessel(id, 'klein'), klein, art)
-	]);
-	await db.prepare('UPDATE bilder SET fertig = 1 WHERE id = ?1').bind(id).run();
-	return c.json({ ok: true });
+			.bind(...wer(ich), id, gross.length + klein.length, Date.now()),
+		[
+			{ schluessel: schluessel(id, 'gross'), inhalt: gross, typ: 'image/jpeg' },
+			{ schluessel: schluessel(id, 'klein'), inhalt: klein, typ: 'image/jpeg' }
+		]
+	);
 });
 
 bilder.get('/:id/:groesse', async (c) => {
@@ -98,17 +82,8 @@ bilder.get('/:id/:groesse', async (c) => {
 		.bind(id, c.get('ich').raum)
 		.first();
 	if (!da) return weg(c);
-	// Der Inhalt zu einer Kennung ändert sich nie. Gefragt wird trotzdem jedes Mal, wegen des Kontos.
-	const etag = `"${id}-${groesse}"`;
-	const kopf = { 'Cache-Control': 'private, no-cache', ETag: etag };
-	if (c.req.header('If-None-Match')?.includes(etag)) return c.body(null, 304, kopf);
-	const datei = await c.env.DATEIEN?.get(schluessel(id, groesse as Groesse));
-	if (!datei) return weg(c);
-	return c.body(datei.body as unknown as ReadableStream, 200, {
-		...kopf,
-		'Content-Type': 'image/jpeg',
-		'Content-Length': String(datei.size),
-		'Content-Security-Policy': "default-src 'none'; sandbox"
+	return ausliefern(c, schluessel(id, groesse as Groesse), {
+		typ: 'image/jpeg'
 	});
 });
 
@@ -158,8 +133,6 @@ export async function alteBilderLoeschen(
 		db
 			.prepare('DELETE FROM bilder WHERE id IN (SELECT value FROM json_each(?1))')
 			.bind(JSON.stringify(ids)),
-		db.prepare(
-			'UPDATE speicher SET bytes = (SELECT coalesce(sum(bytes), 0) FROM bilder) WHERE id = 1'
-		)
+		speicherZaehlen(db)
 	]);
 }

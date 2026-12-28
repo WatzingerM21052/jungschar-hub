@@ -2,7 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import app, { type Env } from '../src/index';
-import { KINDER_SEITE } from '../src/kinder';
+import { FOTO_FASSUNG, KINDER_SEITE } from '../src/kinder';
 import { tagVor } from '../src/kindrechte';
 import { alsBase64, abdruck } from '../src/krypto';
 import { tabellenAnlegen } from './datenbank';
@@ -253,7 +253,10 @@ const MATRIX: Record<string, { daten: () => unknown; darf: (keyof Wer)[] }[]> = 
 			darf: ['mutter']
 		}
 	],
-	'/karte/widerrufen': [{ daten: () => ({ id: 'anna' }), darf: ['mutter'] }]
+	'/karte/widerrufen': [{ daten: () => ({ id: 'anna' }), darf: ['mutter'] }],
+	'/fotos': [
+		{ daten: () => ({ id: 'anna', zugestimmt: true, fassung: FOTO_FASSUNG }), darf: ['mutter'] }
+	]
 };
 
 describe('Wer darf was', () => {
@@ -266,9 +269,15 @@ describe('Wer darf was', () => {
 	const abbild = async () =>
 		JSON.stringify(
 			await Promise.all(
-				['kinder', 'gruppen', 'kind_gruppen', 'kind_konten', 'notfallkarten', 'zugriffe'].map(
-					async (t) => (await db.prepare(`SELECT * FROM ${t}`).all()).results
-				)
+				[
+					'kinder',
+					'gruppen',
+					'kind_gruppen',
+					'kind_konten',
+					'notfallkarten',
+					'foto_zustimmungen',
+					'zugriffe'
+				].map(async (t) => (await db.prepare(`SELECT * FROM ${t}`).all()).results)
 			)
 		);
 	for (const [pfad, faelle] of Object.entries(MATRIX))

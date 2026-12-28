@@ -75,16 +75,20 @@ export async function altesProtokollLoeschen(db: D1Database, jetzt = Date.now())
 	]);
 }
 
-/** Gelöschte Alben lassen sich gleich lang zurückholen. */
+/** Gelöschte Alben lassen sich gleich lang zurückholen. Solange noch Fotos da sind, warten sie auf `alteFotosLoeschen`. */
 export async function alteAlbenLoeschen(db: D1Database, jetzt = Date.now()): Promise<void> {
 	await db
-		.prepare('DELETE FROM alben WHERE weg_am <= ?1')
+		.prepare(
+			'DELETE FROM alben WHERE weg_am <= ?1 AND NOT EXISTS (SELECT 1 FROM fotos WHERE album = alben.id)'
+		)
 		.bind(jetzt - ANFRAGE_MS)
 		.run();
 }
 
 /** Bis wann eine Zeile gilt: der Tag ihres Kalendertermins, sonst ihr eigener. Termine verschieben sich. */
-const giltBis = (t: string) => `coalesce((SELECT substr(s.json ->> '$.start', 1, 10) FROM saetze s
+export const giltBis = (
+	t: string
+) => `coalesce((SELECT substr(s.json ->> '$.start', 1, 10) FROM saetze s
 	WHERE s.raum = ${t}.raum AND s.sammlung = 'termine' AND s.id = ${t}.id), ${t}.tag)`;
 
 /**
