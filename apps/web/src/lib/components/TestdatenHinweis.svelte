@@ -22,13 +22,13 @@
 			aria-haspopup="dialog"
 			class:dunkel
 			aria-label="Was heißt „Testdaten“?"
-			onclick={oeffnen}>Testdaten</button
+			onclick={oeffnen}><span>Test<span class="lang">daten</span></span></button
 		>
 	{/snippet}
 </Erklaerung>
 
 <style>
-	/* Sichtbar ein kleines Badge, die Trefferfläche ist 44 px hoch. */
+	/* `.lang` fällt in der schmalen Kopfleiste weg (`Kopfleiste`). Sichtbar ein kleines Badge, die Trefferfläche ist 44 px hoch. */
 	.badge {
 		position: relative;
 		display: inline-flex;

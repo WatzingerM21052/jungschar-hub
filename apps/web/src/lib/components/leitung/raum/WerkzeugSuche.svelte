@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { werkzeugSuche, type SuchTreffer } from '#lib/demo/werkzeuge.svelte.ts';
+	import SuchListe from '#lib/components/suche/SuchListe.svelte';
+	import { werkzeugSuche } from '#lib/demo/werkzeuge.svelte.ts';
+	import { trefferOeffnen } from '#lib/suche/oeffnen.svelte.ts';
+	import type { SuchTreffer } from '#lib/suche/treffer.ts';
 	import { sichtOben, sichtUnten } from '#lib/sichtbereich.ts';
 
 	/*
@@ -30,16 +31,7 @@
 	const bloecke = $derived(werkzeugSuche(wert));
 	const treffer = $derived(bloecke.flatMap((b) => b.treffer));
 	const zeigen = $derived(offen && wert.trim() !== '');
-	const nummer = (t: SuchTreffer) => treffer.indexOf(t);
 	const optionId = (i: number) => `${uid}-o${i}`;
-
-	/** Gesuchtes im Titel hervorheben (nur Anzeige). */
-	function teile(titel: string): [string, string, string] {
-		const s = wert.trim().toLocaleLowerCase('de');
-		const i = titel.toLocaleLowerCase('de').indexOf(s);
-		if (!s || i < 0) return [titel, '', ''];
-		return [titel.slice(0, i), titel.slice(i, i + s.length), titel.slice(i + s.length)];
-	}
 
 	function messen() {
 		if (!feld) return;
@@ -66,7 +58,7 @@
 		wert = '';
 		schliessen();
 		if (t.dialog && ondialog) ondialog(t.dialog);
-		else void goto(resolve(t.pfad as '/'));
+		else void trefferOeffnen(t.pfad);
 	}
 	async function bewegen(schritt: number) {
 		if (treffer.length === 0) return;
@@ -165,34 +157,7 @@
 		style:max-height="{lage.hoehe}px"
 	>
 		{#if zeigen}
-			{#each bloecke as b, n (b.titel)}
-				<div role="group" aria-labelledby="{uid}-g{n}">
-					<div class="block" id="{uid}-g{n}" role="presentation">{b.titel}</div>
-					{#each b.treffer as t (t.id)}
-						{@const [vor, mitte, nach] = teile(t.titel)}
-						{@const i = nummer(t)}
-						<div
-							id={optionId(i)}
-							data-nr={i}
-							class={['option', { aktiv: i === aktiv }]}
-							role="option"
-							tabindex="-1"
-							aria-selected={i === aktiv}
-							onpointerdown={(e) => e.preventDefault()}
-							onpointermove={() => (aktiv = i)}
-							onclick={() => oeffnen(t)}
-							onkeydown={() => {}}
-						>
-							<Icon name={t.icon} groesse={20} />
-							<span class="text"
-								><strong
-									>{vor}{#if mitte}<mark>{mitte}</mark>{/if}{nach}</strong
-								><span>{t.unter}</span></span
-							>
-						</div>
-					{/each}
-				</div>
-			{/each}
+			<SuchListe {bloecke} wort={wert} bind:aktiv {uid} onwahl={oeffnen} />
 		{/if}
 		{#if zeigen && treffer.length === 0}
 			<p class="nichts" role="presentation">
@@ -282,53 +247,6 @@
 	}
 	.liste:not(.sichtbar) {
 		display: none;
-	}
-	.block {
-		padding: var(--abstand-2) var(--abstand-3) 2px;
-		font-size: var(--text-ueberzeile);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--text-leise);
-	}
-	.option {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-3);
-		min-height: 48px;
-		padding: 2px var(--abstand-3);
-		border-radius: var(--radius-klein);
-		cursor: pointer;
-	}
-	.option :global(svg) {
-		flex: none;
-		color: var(--akzent);
-	}
-	.option.aktiv {
-		background: var(--akzent-hell);
-	}
-	.text {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		font-size: var(--text-klein);
-		line-height: 1.3;
-		color: var(--text-leise);
-		overflow-wrap: anywhere;
-	}
-	.text strong {
-		font-size: var(--text-lesen);
-		font-weight: 500;
-		color: var(--text);
-	}
-	mark {
-		background: none;
-		color: inherit;
-		font-weight: 700;
-		text-decoration: underline;
-		text-decoration-color: var(--farbe-petrol-500);
-		text-decoration-thickness: 2px;
-		text-underline-offset: 3px;
 	}
 	.nichts {
 		margin: 0;

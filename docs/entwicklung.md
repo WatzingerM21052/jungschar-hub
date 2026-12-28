@@ -54,7 +54,7 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --project client <datei>` (Komponenten im Browser), `npx playwright test <datei>` (einzelne E2E-Datei).
 
-**Teststand (27.12.2026):** 4295 Unit-Tests (server), 1381 Komponententests (client), 296 API-Tests, 725 E2E-Tests (Handy und PC, lokal), alle grün. Im vollen Lauf scheitern einzelne Komponententests manchmal am Zeitlimit; die betroffenen Dateien dann einzeln wiederholen.
+**Teststand (28.12.2026):** 4408 Unit-Tests (server), 1436 Komponententests (client), 369 API-Tests, 751 E2E-Tests (Handy und PC, lokal), alle grün. Im vollen Lauf scheitern einzelne Komponententests manchmal am Zeitlimit; die betroffenen Dateien dann einzeln wiederholen.
 
 ## Arbeitsweise
 

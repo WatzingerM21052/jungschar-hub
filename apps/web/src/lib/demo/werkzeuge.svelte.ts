@@ -17,6 +17,7 @@ import { eigeneGruppen, ich, sichtbareGruppen } from './auswahl.svelte';
 import { lagerAktionen } from './lagerplanAktionen.svelte';
 import { kistenGruppe } from './materialkiste.svelte';
 import { startRituale } from './rituale';
+import { suchBlock, suchWoerter, type Suchbar, type SuchBlock } from '../suche/treffer';
 import { geraet } from '../testraum/art';
 import { demo } from './zustand.svelte';
 
@@ -317,43 +318,6 @@ export function werkzeugKacheln(): (Werkzeug & { kurz: string; ton: WerkzeugTon 
 		.slice(0, 4);
 }
 
-export type SuchTreffer = {
-	id: string;
-	titel: string;
-	unter: string;
-	icon: IconName;
-	pfad: string;
-	dialog?: 'info' | 'kiste';
-};
-export type SuchBlock = { titel: string; treffer: SuchTreffer[] };
-
-/** Klein, ohne Umlaute und Akzente: „Küche“ findet man auch mit „kuche“ oder „kueche“. */
-const einfach = (s: string): string =>
-	s
-		.toLocaleLowerCase('de')
-		.replaceAll('ä', 'ae')
-		.replaceAll('ö', 'oe')
-		.replaceAll('ü', 'ue')
-		.replaceAll('ß', 'ss')
-		.normalize('NFD')
-		.replace(/[\u0300-\u036f]/g, '');
-
-/** 0 = passt nicht; höher ist besser. Jedes gesuchte Wort muss vorkommen. */
-function guete(woerter: string[], titel: string, auch: string): number {
-	const t = einfach(titel);
-	const a = einfach(auch);
-	const anfang = (text: string, w: string) => text.split(/[^a-z0-9]+/).some((x) => x.startsWith(w));
-	let summe = 0;
-	for (const w of woerter) {
-		if (t.startsWith(w)) summe += 4;
-		else if (anfang(t, w)) summe += 3;
-		else if (w.length > 2 && t.includes(w)) summe += 2;
-		else if (anfang(a, w)) summe += 1;
-		else return 0;
-	}
-	return summe;
-}
-
 const JE_BLOCK = 5;
 
 /**
@@ -361,56 +325,60 @@ const JE_BLOCK = 5;
  * aus der Ideenkiste. Höchstens fünf je Block, damit die Liste kurz bleibt.
  */
 export function werkzeugSuche(eingabe: string): SuchBlock[] {
-	const woerter = einfach(eingabe).split(/\s+/).filter(Boolean);
+	const woerter = suchWoerter(eingabe);
 	if (woerter.length === 0) return [];
-	const beste = <T>(liste: readonly T[], wert: (x: T) => number): T[] =>
-		liste
-			.map((x) => ({ x, g: wert(x) }))
-			.filter(({ g }) => g > 0)
-			.sort((a, b) => b.g - a.g)
-			.slice(0, JE_BLOCK)
-			.map(({ x }) => x);
+	const { direkt, werkzeuge: weitere } = suchbareWerkzeuge();
+	return [
+		suchBlock('Direkt erledigen', woerter, direkt, JE_BLOCK),
+		suchBlock('Werkzeuge', woerter, weitere, JE_BLOCK),
+		suchBlock(
+			'Ideenkiste',
+			woerter,
+			weitere.some((w) => w.id === 'spiele') ? suchbareIdeen() : [],
+			JE_BLOCK
+		)
+	].filter((b) => b.treffer.length > 0);
+}
+
+/** Alle Werkzeuge der Person, getrennt nach „legt gleich los“ und dem Rest. */
+export function suchbareWerkzeuge(): { direkt: Suchbar[]; werkzeuge: Suchbar[] } {
 	const alle = werkzeuge();
 	const direkt = (w: Werkzeug) => !!w.nurSuche || !!w.dialog || w.pfad.includes('?neu');
-	const alsTreffer = (w: Werkzeug): SuchTreffer => ({
+	const alsSuchbar = (w: Werkzeug): Suchbar => ({
 		id: w.id,
 		titel: w.titel,
 		unter: WERKZEUG_GRUPPEN.find((g) => g.id === w.gruppe)!.titel,
 		icon: w.icon,
 		pfad: w.pfad,
+		auch: w.auch,
 		...(w.dialog ? { dialog: w.dialog } : {})
 	});
-	const werkzeugTreffer = (liste: Werkzeug[]) =>
-		beste(liste, (w) => guete(woerter, w.titel, w.auch ?? '')).map(alsTreffer);
-	const ideen: SuchTreffer[] = alle.some((w) => w.id === 'spiele')
-		? [
-				...demo.spiele.map((s) => ({ art: 'Spiel', icon: 'spiele', weg: 'spiele', ...kern(s) })),
-				...demo.gruppenstunden.map((s) => ({
-					art: 'Gruppenstunde',
-					icon: 'notebook-pen',
-					weg: 'gruppenstunden',
-					...kern(s)
-				})),
-				...demo.spielgeschichten.map((s) => ({
-					art: 'Spielgeschichte',
-					icon: 'book-open',
-					weg: 'spielgeschichten',
-					...kern(s)
-				})),
-				...startRituale.map((s) => ({ art: 'Ritual', icon: 'flame', weg: 'rituale', ...kern(s) }))
-			].map((i) => ({
-				id: `${i.weg}-${i.id}`,
-				titel: i.titel,
-				unter: i.art,
-				icon: i.icon as IconName,
-				pfad: `/${i.weg}/${i.id}`
-			}))
-		: [];
-	return [
-		{ titel: 'Direkt erledigen', treffer: werkzeugTreffer(alle.filter(direkt)) },
-		{ titel: 'Werkzeuge', treffer: werkzeugTreffer(alle.filter((w) => !direkt(w))) },
-		{ titel: 'Ideenkiste', treffer: beste(ideen, (i) => guete(woerter, i.titel, i.unter)) }
-	].filter((b) => b.treffer.length > 0);
+	return {
+		direkt: alle.filter(direkt).map(alsSuchbar),
+		werkzeuge: alle.filter((w) => !direkt(w)).map(alsSuchbar)
+	};
 }
 
-const kern = ({ id, titel }: { id: string; titel: string }) => ({ id, titel });
+/** Spiele, Gruppenstunden, Spielgeschichten und Rituale. */
+export function suchbareIdeen(): Suchbar[] {
+	const art = (
+		weg: string,
+		unter: string,
+		icon: IconName,
+		liste: readonly { id: string; titel: string }[]
+	): Suchbar[] =>
+		liste.map(({ id, titel }) => ({
+			id: `${weg}-${id}`,
+			titel,
+			unter,
+			icon,
+			pfad: `/${weg}/${id}`,
+			auch: unter
+		}));
+	return [
+		...art('spiele', 'Spiel', 'spiele', demo.spiele),
+		...art('gruppenstunden', 'Gruppenstunde', 'notebook-pen', demo.gruppenstunden),
+		...art('spielgeschichten', 'Spielgeschichte', 'book-open', demo.spielgeschichten),
+		...art('rituale', 'Ritual', 'flame', startRituale)
+	];
+}

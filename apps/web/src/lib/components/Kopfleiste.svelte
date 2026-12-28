@@ -3,6 +3,7 @@
 	import Glocke from './Glocke.svelte';
 	import Icon from './Icon.svelte';
 	import ProfilMenue from './ProfilMenue.svelte';
+	import AppSuche from './suche/AppSuche.svelte';
 	import { pwa } from '#lib/pwa/zustand.svelte.ts';
 	import OfflineMarke from './OfflineMarke.svelte';
 	import { serverStoerung } from '#lib/testraum/abgleich.svelte.ts';
@@ -20,7 +21,7 @@
 
 <!--
 	Gemeinsame Kopfleiste (Brief §5.3, Rework P2–P5): kein Kontoname. Rechts
-	die Glocke (P5) und das Profilbild, es öffnet das Profilmenü (P4). Hilfe & Kinderschutz steht nur im Profilmenü und im Footer. Die
+	die Suche (Entscheidung 0030), die Glocke (P5) und das Profilbild, es öffnet das Profilmenü (P4). Hilfe & Kinderschutz steht nur im Profilmenü und im Footer. Die
 	Wortmarke führt wie in der Seitenleiste zur Startseite des Kontos (Leitung:
 	Leitungsraum).
 	Am PC sitzt links der Knopf „Navigation“, der die Seitenleiste aus- und
@@ -30,29 +31,34 @@
 	sie direkt im Fluss steht und wirklich klebt.
 -->
 <header class="kopfleiste" data-kopfleiste class:pc class:handy={!pc}>
-	{#if pc}
-		<button
-			type="button"
-			class="icon-knopf"
-			aria-label={aus ? 'Navigation einblenden' : 'Navigation ausblenden'}
-			title={aus ? 'Navigation einblenden' : 'Navigation ausblenden'}
-			aria-expanded={!aus}
-			aria-controls={aus ? undefined : 'hauptnavigation'}
-			onclick={leisteUmschalten}
-		>
-			<Icon name="panel-left" groesse={24} />
-		</button>
-	{/if}
-	<div class="marke" class:offline={!pwa.online} class:stoerung={serverStoerung()}>
-		{#if !pc || aus}
-			<a class="wortmarke" href={resolve(meinKonto().start)}>Jungschar-Hub</a>
+	<div class="links">
+		{#if pc}
+			<button
+				type="button"
+				class="icon-knopf"
+				aria-label={aus ? 'Navigation einblenden' : 'Navigation ausblenden'}
+				title={aus ? 'Navigation einblenden' : 'Navigation ausblenden'}
+				aria-expanded={!aus}
+				aria-controls={aus ? undefined : 'hauptnavigation'}
+				onclick={leisteUmschalten}
+			>
+				<Icon name="panel-left" groesse={24} />
+			</button>
 		{/if}
-		{#if !geraet.echt}<TestdatenHinweis />{/if}
-		<OfflineMarke />
-		<ServerMarke />
+		<div class="marke" class:offline={!pwa.online} class:stoerung={serverStoerung()}>
+			{#if !pc || aus}
+				<a class="wortmarke" href={resolve(meinKonto().start)}>Jungschar-Hub</a>
+			{/if}
+			{#if !geraet.echt}<TestdatenHinweis />{/if}
+			<OfflineMarke />
+			<ServerMarke />
+		</div>
 	</div>
-	<Glocke fuer={pc ? 'pc' : 'handy'} />
-	<ProfilMenue fuer={pc ? 'pc' : 'handy'} />
+	<AppSuche fuer={pc ? 'pc' : 'handy'} />
+	<div class="rechts">
+		<Glocke fuer={pc ? 'pc' : 'handy'} />
+		<ProfilMenue fuer={pc ? 'pc' : 'handy'} />
+	</div>
 </header>
 
 <style>
@@ -81,6 +87,27 @@
 			display: flex;
 		}
 	}
+	/* PC: Beide Seiten gleich breit, so sitzt die Suche in der Mitte. */
+	.links,
+	.rechts {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+	}
+	.pc :is(.links, .rechts) {
+		flex: 1 1 0;
+	}
+	/* Handy: Lupe, Glocke und Profil dicht beisammen, die Marke nimmt den Rest. */
+	.handy {
+		gap: 2px;
+	}
+	.handy .links {
+		flex: 1;
+		min-width: 0;
+	}
+	.handy .rechts {
+		gap: 2px;
+	}
 	/*
 	 * Wortmarke und Testdaten-Badge nebeneinander (Review P2, I2). Der Abstand von
 	 * 12 px ist größer als die Trefferfläche des Badges nach links (4 px), so
@@ -94,50 +121,56 @@
 		min-width: 0;
 	}
 	/*
-	 * Schmale Kopfleiste ohne Verbindung (P9e2): Die Marke „Offline“ braucht Platz
-	 * vor der Glocke. Das Testdaten-Badge zeigt solange kein ⓘ, der Abstand ist 8 px;
-	 * so überlappen sich weder die Marken noch ihre Trefferflächen.
+	 * Die Grenzen richten sich nach der breitesten Wortmarke (Alm, Sternenlager).
+	 * Schmale Kopfleiste (P9e2): Suche, Glocke und Profil brauchen
+	 * den Platz. Das Testdaten-Badge zeigt kein ⓘ, der Abstand ist 8 px; so überlappen sich weder die Marken noch ihre Trefferflächen.
 	 */
-	@media (max-width: 479px) {
-		.marke.offline {
-			gap: var(--abstand-2);
-		}
-		.marke.offline :global(.badge::after) {
-			display: none;
-		}
-	}
-	/* Kommt nichts am Server an, ist das am Handy wichtiger als das Testdaten-Badge. */
-	@media (max-width: 479px) {
-		.marke.stoerung :global(.badge) {
-			display: none;
-		}
-	}
-	/* Schmale Geräte: enger stellen, sonst liegt die Glocke auf dem Testdaten-Badge (H4). */
-	@media (max-width: 379px) {
-		.kopfleiste.handy {
-			gap: 2px;
-			padding-inline: 12px;
-		}
+	@media (max-width: 539px) {
 		.marke {
-			flex: 1;
 			gap: var(--abstand-2);
 		}
-		.marke :global(.badge::after) {
+		.marke :global(.badge::after),
+		.marke.offline :global(.badge .lang) {
 			display: none;
 		}
-		/* Wie das Logo: gleich groß, sonst liegt es bei großer Schrift auf der Glocke. */
+		/* Wie das Logo: gleich groß, sonst liegt es bei großer Schrift auf der Lupe. */
 		.marke :global(.badge) {
 			--schrift: 1;
 			font-size: 12px;
 		}
 	}
-	@media (max-width: 339px) {
-		.handy .wortmarke {
-			font-size: 18px;
+	/* Ohne Netz und mit wartenden Änderungen genügt am Handy deren Marke, für beide ist kein Platz. */
+	.handy .marke:has(:global(.server-marke)) :global(.offline-marke) {
+		display: none;
+	}
+	/* Kommt nichts am Server an, ist das am Handy wichtiger als das Testdaten-Badge. */
+	@media (max-width: 539px) {
+		.marke.stoerung :global(.badge) {
+			display: none;
 		}
 	}
-	/* Sehr schmale Geräte (unter 375 px): Ohne Verbindung weicht das Testdaten-Badge der Marke. */
-	@media (max-width: 374px) {
+	/* Schmale Geräte: enger stellen, sonst liegt die Lupe auf dem Testdaten-Badge (H4). */
+	@media (max-width: 409px) {
+		.kopfleiste.handy {
+			padding-inline: 8px;
+		}
+		.marke :global(.badge .lang) {
+			display: none;
+		}
+		.marke :global(.badge) {
+			padding: 3px 5px;
+		}
+	}
+	@media (max-width: 345px) {
+		.marke {
+			gap: var(--abstand-1);
+		}
+		.handy .wortmarke {
+			font-size: 17px;
+		}
+	}
+	/* Schmale Geräte (unter 390 px): Ohne Verbindung weicht das Testdaten-Badge der Marke. */
+	@media (max-width: 389px) {
 		.marke.offline :global(.badge) {
 			display: none;
 		}

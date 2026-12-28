@@ -101,6 +101,8 @@ test.describe('PC-Seitenleiste (Rework P3)', () => {
 			page.getByRole('banner').getByRole('button', { name: 'Was heißt „Testdaten“?' })
 		).toBeFocused();
 		await page.keyboard.press('Tab');
+		await expect(page.getByRole('combobox', { name: 'Suchen', exact: true })).toBeFocused();
+		await page.keyboard.press('Tab');
 		await expect(
 			page.getByRole('banner').getByRole('button', { name: /^Benachrichtigungen/ })
 		).toBeFocused();
