@@ -102,7 +102,8 @@
 	<p class="zeile">
 		<Icon name="eye-off" groesse={18} />
 		<span
-			>Fotos in Alben sind ausgeschaltet. Ein Admin schaltet sie unter „Verwaltung“ im ⋯-Menü ein.</span
+			>Fotos in Alben sind ausgeschaltet. Ein Admin schaltet sie unter „Verwaltung“ rechts oben im
+			Menü ein.</span
 		>
 	</p>
 {/if}
