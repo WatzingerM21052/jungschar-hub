@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Materialkiste from '#lib/components/material/Materialkiste.svelte';
-import { kistenGruppeWaehlen } from '#lib/demo/materialkiste.svelte.ts';
+import {
+	aktuelleKiste,
+	kistenGruppen,
+	kistenGruppeWaehlen
+} from '#lib/demo/materialkiste.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import {
 	darfKistePflegen,
@@ -48,6 +52,30 @@ describe('Block D: Materialkiste im Zustand', () => {
 	});
 });
 
+describe('Materialkiste der Verwaltung', () => {
+	it('Admin ohne eigene Gruppe beginnt bei der Pfarre und kann jede Gruppe wählen', async () => {
+		anmelden('admin');
+		kistenGruppeWaehlen('');
+		expect(kistenGruppen()[0].name).toBe('Ganze Pfarre');
+		expect(kistenGruppen()).toHaveLength(demo.gruppen.length + 1);
+		// Wie im echten Konto: Die Gruppe hat noch keine Kiste.
+		delete demo.materialkiste.fuechse;
+		await render(Materialkiste, { offen: true });
+		const dialog = page.getByRole('dialog');
+		await dialog.getByRole('combobox', { name: 'Welche Kiste' }).click();
+		await page.getByRole('option', { name: 'Gruppe Füchse' }).click();
+		await expect.element(dialog.getByText('0 Dinge in der Kiste')).toBeVisible();
+		expect(kisteEntfernen('fuechse', 'ball')).toBeNull();
+		await dialog.getByRole('combobox', { name: 'Material hinzufügen' }).fill('Luftb');
+		await page.getByRole('option', { name: 'Luftballons' }).click();
+		await expect.poll(() => demo.materialkiste.fuechse).toEqual(['luftballon']);
+		expect(meldungen.liste.at(-1)!.text).toContain('Gruppe Füchse');
+		// Was die ganze Pfarre hat, gilt für die Gruppe mit.
+		expect(aktuelleKiste()).toEqual(expect.arrayContaining(['luftballon', 'ball']));
+		expect(kisteHinzufuegen('gibt-es-nicht', 'ball')).toBe(false);
+	});
+});
+
 describe('Block D: Materialkiste-Dialog', () => {
 	it('gemeinsame Kiste der Pfarre wählbar und pflegbar (User 15.12.)', async () => {
 		anmelden('leitung');
@@ -90,7 +118,9 @@ describe('Block D: Materialkiste-Dialog', () => {
 describe('Block D: Kennzeichen am Material', () => {
 	it('Leitung sieht „haben wir“ und „fehlt“, Familien nichts', async () => {
 		anmelden('leitung');
+		// Erst wenn auch die Kiste der ganzen Pfarre keinen hat, fehlt er.
 		kisteEntfernen('fuechse', 'kleber');
+		kisteEntfernen('pfarre', 'kleber');
 		const { unmount } = await render(GsDetail, {
 			data: { id: 'gs-advent-1' },
 			params: { id: 'gs-advent-1' }

@@ -2,17 +2,21 @@ import { demo } from '../demo/zustand.svelte';
 import { sitzung } from '../demo/sitzung.svelte';
 import { kinderHolen, type Bestand, type Gruppe } from '../testraum/kinder';
 import type { KontoStand } from '../testraum/konto';
+import { kontoStand } from '../testraum/kontoStand.svelte';
 import type { Verwaltungsgruppe } from '../verwaltung/modell';
 import { personVon, rolleVon } from './identitaet';
 
-/** Ohne Altersangabe gilt eine Gruppe für alle. */
-const alsGruppe = (g: Gruppe): Verwaltungsgruppe => ({
+/**
+ * Ohne Altersangabe gilt eine Gruppe für alle. Als Leitung steht hier nur das
+ * eigene Konto (`eigeneGruppen`), die der anderen kennt nur die Verwaltung.
+ */
+const alsGruppe = (g: Gruppe, ich: KontoStand | null | undefined): Verwaltungsgruppe => ({
 	id: g.id,
 	name: g.name,
 	symbol: g.symbol || undefined,
 	alterVon: g.alterVon ?? 0,
 	alterBis: g.alterBis ?? 99,
-	leitung: []
+	leitung: ich?.rollen.some((r) => r.art === 'gl' && r.gruppe === g.id) ? [ich.id] : []
 });
 
 /** Nur Zahlen: Namen und Daten der Kinder bleiben auf ihren Seiten. */
@@ -22,7 +26,7 @@ export const kinderInGruppe = (gruppe: string): number => gezaehlt.je[gruppe] ??
 
 /** Merkt sich Gruppen (z. B. für neue Termine) und die Zahl der aktiven Kinder. */
 export function bestandMerken({ gruppen, kinder }: Bestand): void {
-	demo.gruppen = gruppen.map(alsGruppe);
+	demo.gruppen = gruppen.map((g) => alsGruppe(g, kontoStand.wert));
 	const aktiv = kinder.filter((k) => k.leitung && k.status === 'aktiv');
 	gezaehlt.kinder = aktiv.length;
 	gezaehlt.je = Object.fromEntries(

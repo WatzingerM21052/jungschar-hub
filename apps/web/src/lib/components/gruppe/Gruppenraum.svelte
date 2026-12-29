@@ -4,7 +4,13 @@
 	import { abzeichenBild } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
+	import Materialkiste from '#lib/components/material/Materialkiste.svelte';
 	import TerminDetail from '#lib/components/kalender/TerminDetail.svelte';
+	import {
+		kistenGruppen,
+		kistenGruppeWaehlen,
+		kistenInhalt
+	} from '#lib/demo/materialkiste.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import { formatUhrzeit, mehrzahl } from '#lib/format.ts';
@@ -28,7 +34,8 @@
 	 * - Stundenkarte: nächste Gruppenstunde mit Szene, darin die nächsten zwei
 	 *   Wochen als Tagesleiste (Termin öffnet die Details, dort auch Absagen).
 	 * - Gerade wichtig: nur wenn etwas ansteht, je Zeile ein Handlungswort.
-	 * - Vier Kacheln als Wegweiser, je eine Zahl mit kleiner Grafik.
+	 * - Kacheln als Wegweiser, je eine Zahl mit kleiner Grafik. Die Materialkiste
+	 *   öffnet als Dialog, gleich mit der Kiste dieser Gruppe.
 	 * - Zuletzt in der Gruppe: drei jüngste Ereignisse aus vorhandenen Daten
 	 *   (Anwesenheit, Abzeichen, Aufnahmen), Kinder nur mit Vorname + Initial.
 	 */
@@ -172,6 +179,15 @@
 			.sort((a, b) => b.tag.localeCompare(a.tag))
 			.slice(0, 3);
 	});
+
+	/* Materialkiste: nur, wer sie in der App sehen darf (`kistenGruppen`). */
+	const mitKiste = $derived(kistenGruppen().some((g) => g.id === quelle.id));
+	const dinge = $derived(kistenInhalt(quelle.id).length);
+	let kisteOffen = $state(false);
+	function kisteOeffnen() {
+		kistenGruppeWaehlen(quelle.id);
+		kisteOffen = true;
+	}
 
 	/* Termin-Details (dort auch Absagen und Bearbeiten). */
 	let detail = $state<KalenderTermin | null>(null);
@@ -497,6 +513,17 @@
 			<span class="k-weiter">Abzeichen <Icon name="chevron-right" groesse="1em" /></span>
 		</button>
 
+		{#if mitKiste}
+			<button type="button" class="kachel" aria-haspopup="dialog" onclick={kisteOeffnen}>
+				<span class="k-titel">Material</span>
+				<span class="k-zahl">{dinge}<small>{dinge === 1 ? ' Ding' : ' Dinge'}</small></span>
+				<span class="k-bild leise klein"
+					>{dinge ? 'in eurer Kiste' : 'noch nichts eingetragen'}</span
+				>
+				<span class="k-weiter">Materialkiste <Icon name="chevron-right" groesse="1em" /></span>
+			</button>
+		{/if}
+
 		{#if aufnehmen}
 			<button
 				type="button"
@@ -547,6 +574,8 @@
 		</section>
 	{/if}
 </div>
+
+{#if mitKiste}<Materialkiste bind:offen={kisteOffen} />{/if}
 
 {#if detailAktuell}
 	{#key detailAktuell.id}
@@ -1093,6 +1122,7 @@
 		.kacheln:has(> :nth-child(4)) {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
+		.kacheln:has(> :nth-child(5)),
 		.kacheln:not(:has(> :nth-child(4))) {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}

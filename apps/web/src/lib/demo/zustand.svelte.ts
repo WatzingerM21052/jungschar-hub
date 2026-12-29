@@ -1119,15 +1119,18 @@ export function gruppenstundeLoeschen(id: string): Umkehr | null {
 export function darfKistePflegen(gruppeId: string): boolean {
 	return (
 		demo.rolle === 'leitung' &&
-		gruppeId in demo.materialkiste &&
 		!glRechtFehlt('planen') &&
-		(gruppeId === PFARR_KISTE || leitungDarfGruppe(gruppeId))
+		(gruppeId === PFARR_KISTE ||
+			(demo.gruppen.some((g) => g.id === gruppeId) && leitungDarfGruppe(gruppeId)))
 	);
 }
 
 /** Ding in die Kiste legen (Katalog-ID oder `eigen:Name`). */
 export function kisteHinzufuegen(gruppeId: string, ding: string): boolean {
 	if (!darfKistePflegen(gruppeId) || !ding.trim()) return false;
+	// Die Kiste einer Gruppe entsteht mit dem ersten Ding.
+	demo.materialkiste[gruppeId] ??= [];
+	// Erst danach lesen: `??=` gäbe die Liste zurück, die Svelte nicht beobachtet.
 	const kiste = demo.materialkiste[gruppeId];
 	const da = kiste.some((d) => d.toLocaleLowerCase('de') === ding.toLocaleLowerCase('de'));
 	if (!da) kiste.push(ding);
@@ -1138,7 +1141,7 @@ export function kisteHinzufuegen(gruppeId: string, ding: string): boolean {
 export function kisteEntfernen(gruppeId: string, ding: string): Umkehr | null {
 	if (!darfKistePflegen(gruppeId)) return null;
 	const kiste = demo.materialkiste[gruppeId];
-	const index = kiste.indexOf(ding);
+	const index = kiste?.indexOf(ding) ?? -1;
 	if (index < 0) return null;
 	kiste.splice(index, 1);
 	return () => {

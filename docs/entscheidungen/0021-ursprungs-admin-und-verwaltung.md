@@ -13,6 +13,7 @@ Jeder Admin konnte jedem anderen die Rechte nehmen, sein Konto löschen oder mit
 - **Nur Ursprungs-Admins ernennen und entziehen Admins.** Admin wird nur, wer schon verantwortlich ist und einen Passkey oder zweiten Faktor hat. Wer die Rechte verliert, bleibt verantwortlich.
 - **Weitergeben:** beide Namen eintippen und wählen, ob die Person zusätzlich Ursprungs-Admin wird oder einen ersetzt. Abgeben kann jede*r nur selbst, und einer bleibt immer.
 - **Rollen und Gruppen** ändert der Admin. Verantwortliche ändern nur Gruppenleitung und Minis, und nur bei Personen, die schon mitleiten und selbst weder Admin noch verantwortlich sind.
+- **Bei sich selbst** ändert ein Admin nur, welche Gruppen er leitet und ob er für die Minis verantwortlich ist (seit 29.12.2026). Sonst könnte ein Ursprungs-Admin nie eine Gruppe leiten.
 - **Verantwortliche sehen in der Liste nur die Leitung,** ohne E-Mail-Adressen und verbundene Kinder. Alle Konten sieht der Admin.
 - **Jede Änderung wird eigens bestätigt** (0012) und steht im Protokoll am Server. Die Rechte prüft die Datenbank im selben Schritt wie die Änderung, damit zwei gleichzeitige Anfragen nichts aushebeln.
 

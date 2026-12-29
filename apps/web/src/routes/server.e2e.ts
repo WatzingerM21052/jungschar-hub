@@ -1592,6 +1592,12 @@ test('Echter Betrieb: Verwaltung mit Gruppen, Leitung, Anfragen und Ursprungs-Ad
 	await dialog.getByLabel('Delfine').check();
 	await bestaetigen('Speichern');
 	await expect(zeile('Gerda')).toContainText('Delfine');
+	// Auch der Ursprungs-Admin kann eine Gruppe leiten.
+	await menue('Chef', 'Meine Gruppen…');
+	await expect(dialog.getByLabel('Jungschar-Verantwortliche*r')).toHaveCount(0);
+	await dialog.getByLabel('Seesterne').check();
+	await bestaetigen('Speichern');
+	await expect(zeile('Chef (du)')).toContainText('Seesterne');
 
 	await menue('Moni', 'Zum Admin machen…');
 	await bestaetigen('Zum Admin machen');

@@ -27,6 +27,7 @@
 		type UrsprungModus
 	} from '#lib/testraum/einladungen.ts';
 	import { nachweiseHolen, type Beweis, type Nachweise } from '#lib/testraum/konto.ts';
+	import { kontoLaden } from '#lib/testraum/kontoStand.svelte.ts';
 	import type { Aktion } from '#lib/testraum/passkeys.ts';
 
 	/*
@@ -174,9 +175,13 @@
 			}
 			const e = await senden(ziel, server.konto, beweis);
 			if (e.art !== 'ok') return bestaetigung?.absage(e);
-			const text = erfolg(ziel.name);
+			const text =
+				was === 'rollen' && ziel.ich ? 'Deine Gruppen sind gespeichert.' : erfolg(ziel.name);
+			const ich = ziel.ich;
 			dialog?.close();
 			melden(text);
+			// Zuerst das eigene Konto: Beim Laden der Gruppen steht dann schon fest, welche mir gehören.
+			if (ich) await kontoLaden();
 			await laden();
 		} finally {
 			beschaeftigt = false;
@@ -193,7 +198,7 @@
 >
 	{#if ziel}
 		<form class="blatt" onsubmit={ausfuehren} novalidate>
-			<h2 id="t-konto">{TITEL[was]}</h2>
+			<h2 id="t-konto">{was === 'rollen' && ziel.ich ? 'Meine Gruppen' : TITEL[was]}</h2>
 			{#if neuerLink}
 				<p>
 					Schick den Link nur <strong>{ziel.name}</strong> selbst. Er gilt einmal, bis
@@ -267,7 +272,7 @@
 				{:else if was === 'rollen'}
 					<fieldset>
 						<legend>Rollen</legend>
-						{#if daten.admin}
+						{#if daten.admin && !ziel.ich}
 							<label class="haken">
 								<input type="checkbox" bind:checked={verantwortlich} />
 								<span>{ROLLE_TEXT.verantwortlich}</span>

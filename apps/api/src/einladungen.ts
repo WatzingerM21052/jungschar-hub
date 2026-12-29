@@ -876,15 +876,20 @@ leitung.post('/ursprung/abgeben', async (c) => {
 const LEITUNGSROLLE = "art IN ('verantwortlich', 'gl', 'minis')";
 /**
  * Verantwortliche ändern nur, wer schon mitleitet und nicht selbst verantwortlich
- * ist, und machen niemanden dazu. `?1` Ziel, `?2` neue Rollen, `?3` wer es tut.
+ * ist, und machen niemanden dazu. Bei sich selbst ändert ein Admin nur Gruppen und
+ * Minis: Sonst könnte ein Ursprungs-Admin nie eine Gruppe leiten.
+ * `?1` Ziel, `?2` neue Rollen, `?3` wer es tut.
  */
-const DARF_ROLLEN = `(${darfAnfassen('?1', '?3')} OR (${hatRolle('?3', 'verantwortlich')}
+const DARF_ROLLEN = `(${darfAnfassen('?1', '?3')}
+	OR (?1 = ?3 AND ${hatRolle('?3', 'admin')} AND ${hatRolle('?1', 'verantwortlich')} =
+		EXISTS (SELECT 1 FROM json_each(?2) WHERE value ->> '$.art' = 'verantwortlich'))
+	OR (${hatRolle('?3', 'verantwortlich')}
 	AND ${hatRolle('?1', 'gl', 'minis')} AND NOT ${hatRolle('?1', 'admin', 'verantwortlich')}
 	AND NOT EXISTS (SELECT 1 FROM json_each(?2) WHERE value ->> '$.art' = 'verantwortlich')))`;
 
 /**
- * Leitungsrollen eines bestehenden Kontos setzen, nie bei sich selbst. Familien-
- * und Admin-Rollen bleiben, wie sie sind.
+ * Leitungsrollen eines bestehenden Kontos setzen. Familien- und Admin-Rollen
+ * bleiben, wie sie sind.
  */
 leitung.post('/rollen', async (c) => {
 	if (!istVerwaltung(c.get('rollen'))) return nein(c);
@@ -899,7 +904,7 @@ leitung.post('/rollen', async (c) => {
 	const ziel = await db
 		.prepare(
 			`SELECT (SELECT count(*) FROM gruppen WHERE raum = ?4 AND id IN (SELECT value FROM json_each(?5))) AS gruppen
-			FROM zugaenge WHERE id = ?1 AND raum = ?4 AND testkonto = 0 AND id <> ?3 AND ${DARF_ROLLEN}`
+			FROM zugaenge WHERE id = ?1 AND raum = ?4 AND testkonto = 0 AND ${DARF_ROLLEN}`
 		)
 		.bind(id, liste, r.z.id, r.z.raum, gruppen)
 		.first<{ gruppen: number }>();

@@ -86,9 +86,12 @@
 			gefahr
 		});
 		if (k.ich)
-			return k.ursprung && weitererUrsprung
-				? [punkt('Ursprungs-Rolle abgeben…', 'abgeben', true)]
-				: [];
+			return [
+				...(istAdmin(k) && !k.testkonto ? [punkt('Meine Gruppen…', 'rollen')] : []),
+				...(k.ursprung && weitererUrsprung
+					? [punkt('Ursprungs-Rolle abgeben…', 'abgeben', true)]
+					: [])
+			];
 		// An einen Ursprungs-Admin kommt niemand heran, an andere Admins nur er.
 		if (k.testkonto || k.ursprung || (istAdmin(k) && !daten.ursprung)) return [];
 		if (!daten.admin)

@@ -503,7 +503,7 @@ describe('Rollen bestehender Konten', () => {
 		expect(await protokoll()).toBe(3);
 	});
 
-	it('nur der Admin, mit Bestätigung, nie bei sich selbst und nie Admin-Rechte', async () => {
+	it('nur der Admin, mit Bestätigung, bei sich selbst nichts Höheres und nie Admin-Rechte', async () => {
 		const { admin, gast, gruppe } = await raumMit('betrieb');
 		const chef = await konto('betrieb', 'verantwortlich', 'verantwortlich');
 		const fremd = await raumMit('testdaten');
@@ -528,6 +528,52 @@ describe('Rollen bestehender Konten', () => {
 		expect(await abbild()).toBe(vorher);
 		expect(await protokoll()).toBe(0);
 	});
+
+	it('ein Admin teilt sich selbst Gruppen und Minis zu, auch als Ursprungs-Admin, sonst nichts', async () => {
+		const { admin, gast, gruppe } = await raumMit('betrieb');
+		const zweiter = await konto('betrieb', 'anna', 'admin');
+		const chef = await konto('betrieb', 'vera', 'verantwortlich');
+		const meine = [
+			{ art: 'gl', gruppe },
+			{ art: 'minis', gruppe: '' }
+		];
+		const v = { art: 'verantwortlich', gruppe: '' };
+		for (const wer of [admin, zweiter]) {
+			expect((await setzen(wer, wer.id, meine)).status).toBe(200);
+			expect(await rollenVon(wer.id)).toEqual(['admin:', `gl:${gruppe}`, 'minis:']);
+			expect((await setzen(wer, wer.id, [...meine, v])).status).toBe(403);
+		}
+		expect(await protokoll()).toBe(2);
+		const ursprung = () =>
+			db
+				.prepare("SELECT ursprung FROM rollen WHERE zugang = ?1 AND art = 'admin'")
+				.bind(admin.id)
+				.first('ursprung');
+		expect(await ursprung()).toBe(1);
+		// Von außen kommt weiterhin niemand an den Ursprungs-Admin heran.
+		expect((await setzen(zweiter, admin.id, [])).status).toBe(403);
+		expect((await setzen(chef, chef.id, [v, ...meine])).status).toBe(403);
+		expect((await setzen(gast, gast.id, meine)).status).toBe(403);
+		expect((await setzen(admin, admin.id, [])).status).toBe(200);
+		expect(await rollenVon(admin.id)).toEqual(['admin:']);
+		expect(await ursprung()).toBe(1);
+
+		// Wer schon verantwortlich ist, bleibt es dabei.
+		await db
+			.prepare(
+				"INSERT INTO rollen (zugang, art, gruppe, erstellt) VALUES (?1, 'verantwortlich', '', 1)"
+			)
+			.bind(admin.id)
+			.run();
+		expect((await setzen(admin, admin.id, meine)).status).toBe(403);
+		expect((await setzen(admin, admin.id, [v, ...meine])).status).toBe(200);
+		expect(await rollenVon(admin.id)).toEqual([
+			'admin:',
+			`gl:${gruppe}`,
+			'minis:',
+			'verantwortlich:'
+		]);
+	}, 40_000);
 
 	it('Verantwortliche ändern nur Gruppenleitung und Minis, und sehen nur, wer mitleitet', async () => {
 		const { admin, gast, gruppe } = await raumMit('betrieb');

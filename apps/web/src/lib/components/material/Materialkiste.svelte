@@ -6,15 +6,11 @@
 	import {
 		kistenGruppe,
 		kistenGruppen,
-		kistenGruppeWaehlen
+		kistenGruppeWaehlen,
+		kistenInhalt
 	} from '#lib/demo/materialkiste.svelte.ts';
 	import { MATERIAL_KATALOG, dingName, eigenesDing } from '#lib/demo/materialkiste.ts';
-	import {
-		darfKistePflegen,
-		demo,
-		kisteEntfernen,
-		kisteHinzufuegen
-	} from '#lib/demo/zustand.svelte.ts';
+	import { darfKistePflegen, kisteEntfernen, kisteHinzufuegen } from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	/*
@@ -27,8 +23,9 @@
 
 	const gruppen = $derived(kistenGruppen());
 	const gruppe = $derived(kistenGruppe());
+	const kistenName = $derived(gruppen.find((g) => g.id === gruppe)?.name ?? '');
 	const darf = $derived(gruppe ? darfKistePflegen(gruppe) : false);
-	const kiste = $derived(gruppe ? demo.materialkiste[gruppe] : []);
+	const kiste = $derived(gruppe ? kistenInhalt(gruppe) : []);
 
 	let neu = $state('');
 	let suche = $state('');
@@ -50,8 +47,9 @@
 		if (!gruppe || !t) return;
 		const katalog = MATERIAL_KATALOG.find((b) => norm(b.name) === norm(t));
 		const ding = katalog ? katalog.id : eigenesDing(t);
-		if (kisteHinzufuegen(gruppe, ding)) melden(`${dingName(ding)} liegt jetzt in der Kiste.`);
-		else melden(`${dingName(ding)} ist schon in der Kiste.`);
+		if (kisteHinzufuegen(gruppe, ding))
+			melden(`${dingName(ding)} liegt jetzt in der Kiste „${kistenName}“.`);
+		else melden(`${dingName(ding)} ist schon in der Kiste „${kistenName}“.`);
 		neu = '';
 	}
 	function entfernen(id: string) {
@@ -85,6 +83,8 @@
 						onwahl={kistenGruppeWaehlen}
 					/>
 				</div>
+			{:else}
+				<p class="leise">Diese Kiste gilt für: <strong>{kistenName}</strong></p>
 			{/if}
 			{#if darf}
 				<form

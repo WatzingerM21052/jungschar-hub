@@ -51,9 +51,9 @@
 			if (id === gruppe?.id) empfaenger = e;
 		});
 	});
-	/** Die Leitung einer Gruppe kennt nur der Demo-Speicher mit Namen. */
+	/** Alle Namen der Leitung kennt nur der Demo-Speicher, ein echtes Konto höchstens sich selbst. */
 	const namen = $derived.by(() => {
-		const g = gruppe && gruppePerId(gruppe.id);
+		const g = !geraet.echt && gruppe && gruppePerId(gruppe.id);
 		return g ? leitungNamen(g) : [];
 	});
 	const anWen = $derived(
