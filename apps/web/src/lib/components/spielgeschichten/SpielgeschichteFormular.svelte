@@ -1,7 +1,15 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import Teil from '#lib/components/formular/Teil.svelte';
+	import TeileDialog from '#lib/components/formular/TeileDialog.svelte';
+	import Vorschau from '#lib/components/formular/Vorschau.svelte';
+	import { hatFehler, type Fehler } from '#lib/eingaben.ts';
+	import { mehrzahl } from '#lib/format.ts';
+	import { neueKennung } from '#lib/kennung.ts';
+	import { neuerSchluessel } from '#lib/schluessel.ts';
+	import { SchrittLauf } from '#lib/schritte.svelte.ts';
+	import SpielgeschichteKarte from './SpielgeschichteKarte.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import IdeenBildWahl, { type IdeenBildWert } from '#lib/components/IdeenBildWahl.svelte';
 	import { istEigenesBild } from '#lib/eigenesBild.ts';
@@ -18,6 +26,7 @@
 		ANLAESSE,
 		ORT_TEXT,
 		ZEITRAUM_TEXT,
+		anlassText,
 		type Anlass,
 		type Ort
 	} from '#lib/demo/gruppenstunden.ts';
@@ -43,11 +52,11 @@
 	 * Spielgeschichte oder Geländespiel anlegen und bearbeiten (Block B,
 	 * 13.12.), im Stil des Gruppenstunden-Dialogs.
 	 *
-	 * Oben worum es geht und die Eckdaten, dann die Rollen, dann der Ablauf:
+	 * Seit 30.12. in Teilen: worum es geht, Eckdaten, Rollen, dann der Ablauf:
 	 * Reise mit Einstieg, Kapiteln (Spiele und Stichworte je Rolle) und
 	 * Abschluss; Geländespiel mit Zentrale und Postenkarten (Rolle, Bringen,
 	 * Aufgabe, Bekommt, Spiele). Nachts kommen Alternative, Lichtstation und gutes
-	 * Ende dazu. Unten prüft „Passt alles?“ den Aufbau live (Dauer, Leitende,
+	 * Ende dazu. In der Vorschau prüft „Passt alles?“ den Aufbau live (Dauer, Leitende,
 	 * ob man alles, was ein Posten verlangt, irgendwo bekommt).
 	 */
 	let {
@@ -126,7 +135,6 @@
 		varianten: string;
 	};
 
-	let naechster = 0;
 	const zeilen = (l?: string[]) => (l ?? []).join('\n');
 	const ausZeilen = (t: string) =>
 		t
@@ -134,7 +142,7 @@
 			.map((x) => x.trim())
 			.filter(Boolean);
 	const kapitel = (k?: Partial<Kapitel>): FormKapitel => ({
-		schluessel: naechster++,
+		schluessel: neuerSchluessel(),
 		titel: k?.titel ?? '',
 		minuten: k?.minuten ?? 15,
 		text: k?.text ?? '',
@@ -143,17 +151,16 @@
 		stichworte: (k?.ueberleitung ?? []).map((u) => `${u.rolle}: ${u.stichworte}`).join('\n')
 	});
 	const rolle = (r?: Partial<FormRolle>): FormRolle => ({
-		schluessel: naechster++,
+		schluessel: neuerSchluessel(),
 		name: r?.name ?? '',
 		wer: r?.wer ?? 'leitung',
 		aufgabe: r?.aufgabe ?? '',
 		verkleidung: r?.verkleidung ?? ''
 	});
 	const posten = (p?: Posten): FormPosten => {
-		const s = naechster++;
 		return {
-			schluessel: s,
-			id: p?.id ?? `posten-${s}`,
+			schluessel: neuerSchluessel(),
+			id: p?.id ?? neueKennung('posten'),
 			titel: p?.titel ?? '',
 			rolle: p?.rolle ?? '',
 			minuten: p?.minuten ?? 10,
@@ -259,18 +266,7 @@
 	}
 
 	let form = $state<Form>(leer());
-	let fehler = $state<{ titel?: string; ablauf?: string }>({});
 	let weitereOffen = $state(false);
-	let warOffen = false;
-	$effect.pre(() => {
-		if (offen && !warOffen) {
-			form = spielgeschichte ? ausGeschichte(spielgeschichte) : leer();
-			weitereOffen = !!(spielgeschichte?.achtung?.length || spielgeschichte?.varianten?.length);
-			fehler = {};
-		}
-		warOffen = offen;
-	});
-
 	/* Neues Geländespiel: mit drei leeren Posten beginnen. */
 	$effect.pre(() => {
 		if (!spielgeschichte && form.art === 'posten' && form.posten.length === 0)
@@ -388,9 +384,9 @@
 		d.dauer = sollDauer({ ...d, id: '' } as Spielgeschichte);
 		return d;
 	}
-	const vorschau = $derived({ ...daten(), id: spielgeschichte?.id ?? 'neu' } as Spielgeschichte);
-	const befunde = $derived(aufbauPruefen(vorschau).filter((b) => !b.startsWith('Dauer')));
-	const noetig = $derived(leitungNoetig(vorschau));
+	const entwurf = $derived({ ...daten(), id: spielgeschichte?.id ?? 'neu' } as Spielgeschichte);
+	const befunde = $derived(aufbauPruefen(entwurf).filter((b) => !b.startsWith('Dauer')));
+	const noetig = $derived(leitungNoetig(entwurf));
 	const leitungsNamen = $derived(
 		form.rollen.filter((r) => r.wer === 'leitung' && r.name.trim()).map((r) => r.name.trim())
 	);
@@ -464,28 +460,90 @@
 			.map((q) => ({ wert: q.id, text: `Von Posten: ${q.titel.trim()}` }))
 	];
 
-	function pruefen() {
-		const ablaufLeer =
-			form.art === 'reise'
-				? !form.kapitel.some((k) => k.titel.trim() || k.text.trim())
-				: !form.posten.some((p) => p.titel.trim());
-		fehler = {
-			titel: form.titel.trim() ? undefined : 'Wie heißt die Geschichte?',
-			ablauf: ablaufLeer
-				? form.art === 'reise'
-					? 'Beschreib mindestens ein Kapitel.'
-					: 'Leg mindestens einen Posten an.'
-				: undefined
-		};
-		return !fehler.titel && !fehler.ablauf;
-	}
+	const pruefe = (): Fehler<Form> => ({
+		titel: form.titel.trim() ? undefined : 'Wie heißt die Geschichte?',
+		kapitel:
+			form.art === 'posten' || form.kapitel.some((k) => k.titel.trim() || k.text.trim())
+				? undefined
+				: 'Beschreib mindestens ein Kapitel.',
+		posten:
+			form.art === 'reise' || form.posten.some((p) => p.titel.trim())
+				? undefined
+				: 'Leg mindestens einen Posten an.'
+	});
+	const rollenZahl = $derived(form.rollen.filter((r) => r.name.trim()).length);
+	const lauf = new SchrittLauf<Form>({
+		teile: () => [
+			{
+				id: 'was',
+				titel: 'Worum es geht',
+				felder: ['art', 'titel', 'kurz', 'geschichte'],
+				info: form.titel.trim()
+			},
+			{
+				id: 'eck',
+				titel: 'Eckdaten',
+				felder: ['anlass', 'ort', 'alterVon', 'alterBis', 'leitung', 'kinderAb', 'abends', 'bild'],
+				info: `${ORT_TEXT[form.ort]} · ${anlassText(form.anlass)} · ${stunde.alterVon}–${stunde.alterBis} J.`
+			},
+			{
+				id: 'rollen',
+				titel: 'Rollen',
+				felder: ['rollen'],
+				info: mehrzahl(rollenZahl, 'Rolle', 'Rollen')
+			},
+			{
+				id: 'ablauf',
+				titel: 'Ablauf',
+				felder: ['kapitel', 'posten'],
+				info: `${
+					form.art === 'reise'
+						? mehrzahl(form.kapitel.length, 'Kapitel', 'Kapitel')
+						: mehrzahl(form.posten.filter((p) => p.titel.trim()).length, 'Posten', 'Posten')
+				} · ${entwurf.dauer} Min`
+			},
+			...(form.abends
+				? [
+						{
+							id: 'nacht',
+							titel: 'In der Nacht',
+							felder: ['alternative', 'lichtstation', 'happyEnd'] as const,
+							info:
+								form.alternative.trim() && form.lichtstation.trim() && form.happyEnd.trim()
+									? form.lichtstation.trim()
+									: 'Da fehlt noch etwas'
+						}
+					]
+				: []),
+			{
+				id: 'vorbereiten',
+				titel: 'Vorbereiten',
+				felder: ['vorbereitung', 'material', 'passTitel', 'passFeld', 'achtung', 'varianten'],
+				freiwillig: true,
+				info: entwurf.material.length ? `${entwurf.material.length} beim Material` : ''
+			},
+			{
+				id: 'vorschau',
+				titel: 'Vorschau',
+				info: befunde.length ? 'Noch nicht ganz stimmig' : 'Passt alles'
+			}
+		],
+		pruefe,
+		frei: () => !!spielgeschichte
+	});
+	const fehler = $derived(lauf.fehler);
+	const zeigen = $derived(offen && lauf.aktiv.id === 'vorschau');
+	const bereit = $derived(zeigen && !hatFehler(pruefe()));
+	const stationen = $derived(entwurf.art === 'reise' ? entwurf.kapitel : entwurf.posten);
+
 	function speichern() {
 		const id = spielgeschichteSpeichern(daten(), spielgeschichte?.id);
-		if (!id) return;
+		if (!id) return false;
 		melden(
 			spielgeschichte ? 'Gespeichert.' : `„${form.titel.trim()}“ steht jetzt in der Sammlung.`
 		);
 		ongespeichert?.(id);
+		return true;
 	}
 </script>
 
@@ -503,18 +561,33 @@
 	</label>
 {/snippet}
 
-<Bestaetigung
+{#snippet leitungTipp()}
+	{#if zahl(form.leitung, 0) < noetig}
+		<p class="tipp" role="status">
+			<Icon name="user" groesse={14} /> Die Rollen brauchen {noetig} Leitende.
+			<button type="button" class="leise" onclick={() => (form.leitung = noetig)}
+				>Auf {noetig} stellen</button
+			>
+		</p>
+	{/if}
+{/snippet}
+
+<TeileDialog
 	bind:offen
-	groesse="gross"
+	bind:form
+	{lauf}
+	formular="spielgeschichte"
+	anfang={() => (spielgeschichte ? ausGeschichte(spielgeschichte) : leer())}
+	{leer}
+	name={(f) => f.titel}
+	merken={!spielgeschichte}
 	icon="book-open"
 	titel={spielgeschichte ? 'Spielgeschichte bearbeiten' : 'Neue Spielgeschichte'}
-	erklaerung="Rollen, Stationen und Spiele. Material und Hinweise der Spiele kommen automatisch dazu."
 	bestaetigenText={spielgeschichte ? 'Speichern' : 'Anlegen'}
-	rueckmeldung="speichern"
-	{pruefen}
-	onbestaetigen={speichern}
+	onanfang={(f) => (weitereOffen = !!(f.achtung || f.varianten))}
+	onspeichern={speichern}
 >
-	<div class="formular">
+	<Teil {lauf} id="was">
 		{#if !spielgeschichte}
 			<KachelWahl
 				bezeichnung="Form"
@@ -535,586 +608,546 @@
 				]}
 			/>
 		{/if}
-		<div class="dialog-spalten">
-			<section class="spalte" aria-labelledby="sg-was-{uid}">
-				<h3 class="ueberzeile" id="sg-was-{uid}">Worum es geht</h3>
-				<Feld id="sg-titel-{uid}" label="Name" pflicht fehler={fehler.titel}>
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="text"
-							maxlength="40"
-							autocomplete="off"
-							placeholder="z. B. Zirkus Fantastico"
-							bind:value={form.titel}
-						/>
-					{/snippet}
-				</Feld>
-				<Feld
-					id="sg-kurz-{uid}"
-					label="In einem Satz"
-					hilfe="Steht auf der Karte · {form.kurz.length} / {KURZ_MAX}"
-					zaehler={{ laenge: form.kurz.length, max: KURZ_MAX }}
-				>
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="text"
-							maxlength={KURZ_MAX}
-							autocomplete="off"
-							bind:value={form.kurz}
-						/>
-					{/snippet}
-				</Feld>
-				<Feld
-					id="sg-geschichte-{uid}"
-					label="Die Geschichte"
-					hilfe="Zwei bis vier Sätze: Was ist passiert, wofür brauchen wir die Kinder?"
-				>
-					{#snippet children(a)}
-						<textarea {...a} rows="4" maxlength="800" bind:value={form.geschichte}></textarea>
-					{/snippet}
-				</Feld>
-			</section>
-
-			<section class="spalte" aria-labelledby="sg-eck-{uid}">
-				<h3 class="ueberzeile" id="sg-eck-{uid}">Eckdaten</h3>
-				<Feld id="sg-anlass-{uid}" label="Wann im Jahr">
-					{#snippet children(a)}
-						<Klappwahl
-							{...a}
-							art="feld"
-							icon="calendar-days"
-							wert={form.anlass}
-							optionen={anlassOptionen}
-							onwahl={(w) => (form.anlass = w as Anlass)}
-						/>
-					{/snippet}
-				</Feld>
-				<KachelWahl
-					bezeichnung="Wo"
-					bind:wert={form.ort}
-					optionen={[
-						{ wert: 'drinnen', text: ORT_TEXT.drinnen, icon: 'start' },
-						{ wert: 'draussen', text: ORT_TEXT.draussen, icon: 'tree-pine' },
-						{ wert: 'beides', text: 'Beides', icon: 'arrow-left-right' }
-					]}
+		<Feld id="sg-titel-{uid}" label="Name" pflicht fehler={fehler.titel}>
+			{#snippet children(a)}
+				<input
+					{...a}
+					type="text"
+					maxlength="40"
+					autocomplete="off"
+					placeholder="z. B. Zirkus Fantastico"
+					bind:value={form.titel}
 				/>
-				<fieldset class="reihe">
-					<legend>Alter</legend>
-					<div class="reihe-felder">
-						<Stepper
-							id="sg-von-{uid}"
-							bezeichnung="Alter von"
-							min={3}
-							max={99}
-							bind:wert={form.alterVon}
-						/>
-						<span aria-hidden="true">bis</span>
-						<Stepper
-							id="sg-bis-{uid}"
-							bezeichnung="Alter bis"
-							min={3}
-							max={99}
-							bind:wert={form.alterBis}
-						/>
-						<span aria-hidden="true">Jahre</span>
-					</div>
-				</fieldset>
-				<fieldset class="reihe">
-					<legend>Wie viele?</legend>
-					<div class="reihe-felder">
-						<Stepper
-							id="sg-leitung-{uid}"
-							bezeichnung="Leitende mindestens"
-							min={1}
-							max={40}
-							bind:wert={form.leitung}
-						/>
-						<span aria-hidden="true">Leitende</span>
-					</div>
-					<div class="reihe-felder">
-						<span aria-hidden="true">ab</span>
-						<Stepper
-							id="sg-kinder-{uid}"
-							bezeichnung="Kinder ab"
-							min={1}
-							max={200}
-							bind:wert={form.kinderAb}
-						/>
-						<span aria-hidden="true">Kindern</span>
-					</div>
-					{#if zahl(form.leitung, 0) < noetig}
-						<p class="tipp" role="status">
-							<Icon name="user" groesse={14} /> Die Rollen brauchen {noetig} Leitende.
-							<button type="button" class="leise" onclick={() => (form.leitung = noetig)}
-								>Auf {noetig} stellen</button
-							>
-						</p>
-					{/if}
-				</fieldset>
-				<Schalter
-					id="sg-abends-{uid}"
-					label="Spielt in der Nacht"
-					beschreibung="Dann gehören Alternative, Lichtstation und ein gutes Ende dazu."
-					bind:an={form.abends}
+			{/snippet}
+		</Feld>
+		<Feld
+			id="sg-kurz-{uid}"
+			label="In einem Satz"
+			hilfe="Steht auf der Karte · {form.kurz.length} / {KURZ_MAX}"
+			zaehler={{ laenge: form.kurz.length, max: KURZ_MAX }}
+		>
+			{#snippet children(a)}
+				<input {...a} type="text" maxlength={KURZ_MAX} autocomplete="off" bind:value={form.kurz} />
+			{/snippet}
+		</Feld>
+		<Feld
+			id="sg-geschichte-{uid}"
+			label="Die Geschichte"
+			hilfe="Zwei bis vier Sätze: Was ist passiert, wofür brauchen wir die Kinder?"
+		>
+			{#snippet children(a)}
+				<textarea {...a} rows="4" maxlength="800" bind:value={form.geschichte}></textarea>
+			{/snippet}
+		</Feld>
+	</Teil>
+	<Teil {lauf} id="eck">
+		<Feld id="sg-anlass-{uid}" label="Wann im Jahr">
+			{#snippet children(a)}
+				<Klappwahl
+					{...a}
+					art="feld"
+					icon="calendar-days"
+					wert={form.anlass}
+					optionen={anlassOptionen}
+					onwahl={(w) => (form.anlass = w as Anlass)}
 				/>
-				<IdeenBildWahl
-					bind:wert={form.bild}
-					idee={{ id: spielgeschichte?.id ?? 'neu', ort: form.ort, abends: form.abends }}
-					szene={ideenszene({
-						id: spielgeschichte?.id ?? 'neu',
-						art: form.art,
-						anlass: form.anlass,
-						titel: form.titel,
-						kurz: form.kurz
-					})}
+			{/snippet}
+		</Feld>
+		<KachelWahl
+			bezeichnung="Wo"
+			bind:wert={form.ort}
+			optionen={[
+				{ wert: 'drinnen', text: ORT_TEXT.drinnen, icon: 'start' },
+				{ wert: 'draussen', text: ORT_TEXT.draussen, icon: 'tree-pine' },
+				{ wert: 'beides', text: 'Beides', icon: 'arrow-left-right' }
+			]}
+		/>
+		<fieldset class="reihe">
+			<legend>Alter</legend>
+			<div class="reihe-felder">
+				<Stepper
+					id="sg-von-{uid}"
+					bezeichnung="Alter von"
+					min={3}
+					max={99}
+					bind:wert={form.alterVon}
 				/>
-			</section>
-		</div>
-
-		<section class="block" aria-labelledby="sg-rollen-{uid}">
-			<h3 class="ueberzeile" id="sg-rollen-{uid}">Rollen</h3>
-			<ul class="rollen" bind:this={rollenListe}>
-				{#each form.rollen as r, i (r.schluessel)}
-					<li class="rolle">
-						<input
-							type="text"
-							class="eingabe"
-							maxlength="40"
-							placeholder="Name der Rolle"
-							aria-label="Rolle {i + 1}: Name"
-							bind:value={r.name}
-						/>
-						<Klappwahl
-							aria-label="Rolle {i + 1}: Wer spielt sie?"
-							art="feld"
-							wert={r.wer}
-							optionen={[
-								{ wert: 'leitung', text: 'Leitung' },
-								{ wert: 'kinder', text: 'Kinder' }
-							]}
-							onwahl={(w) => (r.wer = w as FormRolle['wer'])}
-						/>
-						<input
-							type="text"
-							class="eingabe breit"
-							maxlength="200"
-							placeholder="Was macht die Rolle?"
-							aria-label="Rolle {i + 1}: Aufgabe"
-							bind:value={r.aufgabe}
-						/>
-						<input
-							type="text"
-							class="eingabe breit"
-							maxlength="120"
-							placeholder="Verkleidung (freiwillig)"
-							aria-label="Rolle {i + 1}: Verkleidung"
-							bind:value={r.verkleidung}
-						/>
-						<button
-							type="button"
-							class="werkzeug-knopf weg"
-							aria-label="Rolle {i + 1} entfernen"
-							title="Entfernen"
-							onclick={() => rolleWeg(i)}><Icon name="trash" groesse={18} /></button
-						>
-					</li>
-				{/each}
-			</ul>
-			<button type="button" class="hinzu" onclick={rolleHinzu}>
-				<Icon name="plus" groesse={18} /> Rolle hinzufügen
-			</button>
-		</section>
-
-		<section class="block" aria-labelledby="sg-ablauf-{uid}">
-			<div class="ablauf-kopf">
-				<h3 class="ueberzeile" id="sg-ablauf-{uid}">Ablauf</h3>
-				<span class="summe"><Icon name="clock" groesse={16} /> {vorschau.dauer} Min</span>
+				<span aria-hidden="true">bis</span>
+				<Stepper
+					id="sg-bis-{uid}"
+					bezeichnung="Alter bis"
+					min={3}
+					max={99}
+					bind:wert={form.alterBis}
+				/>
+				<span aria-hidden="true">Jahre</span>
 			</div>
-			{#if fehler.ablauf}<p class="fehler" role="alert">{fehler.ablauf}</p>{/if}
-			<ol class="phasen">
-				<PhaseBearbeiten
-					bind:phase={form.einstieg}
-					nummer={1}
-					anzahl={1}
-					name="Einstieg"
-					marke="▶"
-					fest
-					stelle="einstieg"
-					{stunde}
-					spiele={demo.spiele}
-					onbewegen={() => {}}
-					onentfernen={() => {}}
-				>
-					{#snippet extra()}{@render stichwortFeld(form.einstieg, 'Einstieg')}{/snippet}
-				</PhaseBearbeiten>
+		</fieldset>
+		<fieldset class="reihe">
+			<legend>Wie viele?</legend>
+			<div class="reihe-felder">
+				<Stepper
+					id="sg-leitung-{uid}"
+					bezeichnung="Leitende mindestens"
+					min={1}
+					max={40}
+					bind:wert={form.leitung}
+				/>
+				<span aria-hidden="true">Leitende</span>
+			</div>
+			<div class="reihe-felder">
+				<span aria-hidden="true">ab</span>
+				<Stepper
+					id="sg-kinder-{uid}"
+					bezeichnung="Kinder ab"
+					min={1}
+					max={200}
+					bind:wert={form.kinderAb}
+				/>
+				<span aria-hidden="true">Kindern</span>
+			</div>
+			{@render leitungTipp()}
+		</fieldset>
+		<Schalter
+			id="sg-abends-{uid}"
+			label="Spielt in der Nacht"
+			beschreibung="Dann gehören Alternative, Lichtstation und ein gutes Ende dazu."
+			bind:an={form.abends}
+		/>
+		<IdeenBildWahl
+			bind:wert={form.bild}
+			idee={{ id: spielgeschichte?.id ?? 'neu', ort: form.ort, abends: form.abends }}
+			szene={ideenszene({
+				id: spielgeschichte?.id ?? 'neu',
+				art: form.art,
+				anlass: form.anlass,
+				titel: form.titel,
+				kurz: form.kurz
+			})}
+		/>
+	</Teil>
+	<Teil {lauf} id="rollen">
+		<ul class="rollen" bind:this={rollenListe}>
+			{#each form.rollen as r, i (r.schluessel)}
+				<li class="rolle">
+					<input
+						type="text"
+						class="eingabe"
+						maxlength="40"
+						placeholder="Name der Rolle"
+						aria-label="Rolle {i + 1}: Name"
+						bind:value={r.name}
+					/>
+					<Klappwahl
+						aria-label="Rolle {i + 1}: Wer spielt sie?"
+						art="feld"
+						wert={r.wer}
+						optionen={[
+							{ wert: 'leitung', text: 'Leitung' },
+							{ wert: 'kinder', text: 'Kinder' }
+						]}
+						onwahl={(w) => (r.wer = w as FormRolle['wer'])}
+					/>
+					<input
+						type="text"
+						class="eingabe breit"
+						maxlength="200"
+						placeholder="Was macht die Rolle?"
+						aria-label="Rolle {i + 1}: Aufgabe"
+						bind:value={r.aufgabe}
+					/>
+					<input
+						type="text"
+						class="eingabe breit"
+						maxlength="120"
+						placeholder="Verkleidung (freiwillig)"
+						aria-label="Rolle {i + 1}: Verkleidung"
+						bind:value={r.verkleidung}
+					/>
+					<button
+						type="button"
+						class="werkzeug-knopf weg"
+						aria-label="Rolle {i + 1} entfernen"
+						title="Entfernen"
+						onclick={() => rolleWeg(i)}><Icon name="trash" groesse={18} /></button
+					>
+				</li>
+			{/each}
+		</ul>
+		<button type="button" class="hinzu" onclick={rolleHinzu}>
+			<Icon name="plus" groesse={18} /> Rolle hinzufügen
+		</button>
+		{@render leitungTipp()}
+	</Teil>
+	<Teil {lauf} id="ablauf">
+		<span class="summe"><Icon name="clock" groesse={16} /> {entwurf.dauer} Min</span>
+		{#if fehler.kapitel || fehler.posten}
+			<p class="fehler" role="alert">{fehler.kapitel ?? fehler.posten}</p>
+		{/if}
+		<ol class="phasen">
+			<PhaseBearbeiten
+				bind:phase={form.einstieg}
+				nummer={1}
+				anzahl={1}
+				name="Einstieg"
+				marke="▶"
+				fest
+				stelle="einstieg"
+				{stunde}
+				spiele={demo.spiele}
+				onbewegen={() => {}}
+				onentfernen={() => {}}
+			>
+				{#snippet extra()}{@render stichwortFeld(form.einstieg, 'Einstieg')}{/snippet}
+			</PhaseBearbeiten>
+		</ol>
+		{#if form.art === 'reise'}
+			<Feld
+				id="sg-ritual-{uid}"
+				label="Ritual nach jedem Kapitel"
+				hilfe="Kehrt immer wieder, z. B. Lied und Stempel im Pass. Gibt Kindern Halt."
+			>
+				{#snippet children(a)}
+					<input {...a} type="text" maxlength="200" bind:value={form.ritual} />
+				{/snippet}
+			</Feld>
+			<ol class="phasen" bind:this={kapitelListe}>
+				{#each form.kapitel as k, i (k.schluessel)}
+					<PhaseBearbeiten
+						bind:phase={form.kapitel[i]}
+						nummer={i + 1}
+						anzahl={form.kapitel.length}
+						name="Kapitel {i + 1}"
+						{stunde}
+						spiele={demo.spiele}
+						onbewegen={(r) => bewegen(i, r)}
+						onentfernen={() => kapitelWeg(i)}
+					>
+						{#snippet extra()}{@render stichwortFeld(form.kapitel[i], `Kapitel ${i + 1}`)}{/snippet}
+					</PhaseBearbeiten>
+				{/each}
 			</ol>
-			{#if form.art === 'reise'}
-				<Feld
-					id="sg-ritual-{uid}"
-					label="Ritual nach jedem Kapitel"
-					hilfe="Kehrt immer wieder, z. B. Lied und Stempel im Pass. Gibt Kindern Halt."
-				>
-					{#snippet children(a)}
-						<input {...a} type="text" maxlength="200" bind:value={form.ritual} />
-					{/snippet}
-				</Feld>
-				<ol class="phasen" bind:this={kapitelListe}>
-					{#each form.kapitel as k, i (k.schluessel)}
-						<PhaseBearbeiten
-							bind:phase={form.kapitel[i]}
-							nummer={i + 1}
-							anzahl={form.kapitel.length}
-							name="Kapitel {i + 1}"
-							{stunde}
-							spiele={demo.spiele}
-							onbewegen={(r) => bewegen(i, r)}
-							onentfernen={() => kapitelWeg(i)}
-						>
-							{#snippet extra()}{@render stichwortFeld(
-									form.kapitel[i],
-									`Kapitel ${i + 1}`
-								)}{/snippet}
-						</PhaseBearbeiten>
-					{/each}
-				</ol>
-				<button type="button" class="hinzu" onclick={kapitelHinzu}>
-					<Icon name="plus" groesse={18} /> Kapitel hinzufügen
-				</button>
-			{:else}
-				<div class="dialog-spalten">
-					<div class="spalte">
-						<Feld id="sg-spielzeit-{uid}" label="Spielzeit für die Posten">
-							{#snippet children(a)}
-								<div class="reihe-felder">
-									<Stepper
-										{...a}
-										bezeichnung="Spielzeit in Minuten"
-										min={10}
-										max={240}
-										schrittweite={5}
-										bind:wert={form.spielzeit}
-									/>
-									<span>Min</span>
-								</div>
-							{/snippet}
-						</Feld>
-						<Feld id="sg-gruppen-{uid}" label="Gruppen" hilfe="Wie groß, wie gemischt?">
-							{#snippet children(a)}
-								<input {...a} type="text" maxlength="40" bind:value={form.gruppenGroesse} />
-							{/snippet}
-						</Feld>
-						<Feld id="sg-wie-{uid}" label="Gruppen einteilen">
-							{#snippet children(a)}
-								<input {...a} type="text" maxlength="120" bind:value={form.gruppenWie} />
-							{/snippet}
-						</Feld>
-						<Feld id="sg-ziel-{uid}" label="Geschafft, wenn …">
-							{#snippet children(a)}
-								<input {...a} type="text" maxlength="200" bind:value={form.ziel} />
-							{/snippet}
-						</Feld>
-					</div>
-					<div class="spalte zentrale">
-						<Feld
-							id="sg-zt-{uid}"
-							label="Zentrale"
-							hilfe="Treffpunkt der Spielleitung, nachts die Lichtstation."
-						>
-							{#snippet children(a)}
-								<input {...a} type="text" maxlength="40" bind:value={form.zentraleTitel} />
-							{/snippet}
-						</Feld>
-						<Feld id="sg-za-{uid}" label="Was passiert dort?">
-							{#snippet children(a)}
-								<input {...a} type="text" maxlength="200" bind:value={form.zentraleAufgabe} />
-							{/snippet}
-						</Feld>
-						<Feld
-							id="sg-zg-{uid}"
-							label="Gibt aus"
-							hilfe="Eine Sache je Zeile, z. B. Antrag, Stifte."
-						>
-							{#snippet children(a)}
-								<textarea {...a} rows="2" maxlength="400" bind:value={form.zentraleGibt}></textarea>
-							{/snippet}
-						</Feld>
-						<Feld id="sg-ve-{uid}" label="Im Gelände versteckt" hilfe="Eine Sache je Zeile.">
-							{#snippet children(a)}
-								<textarea {...a} rows="2" maxlength="400" bind:value={form.versteckt}></textarea>
-							{/snippet}
-						</Feld>
-					</div>
-				</div>
-				<ul class="posten" bind:this={postenListe}>
-					{#each form.posten as p, i (p.schluessel)}
-						<li class="posten-karte">
-							<div class="posten-kopf">
-								<span class="nr" aria-hidden="true">{i + 1}</span>
-								<input
-									type="text"
-									class="eingabe titel"
-									maxlength="40"
-									placeholder="Ort, z. B. Rathaus"
-									aria-label="Posten {i + 1}: Titel"
-									bind:value={p.titel}
+			<button type="button" class="hinzu" onclick={kapitelHinzu}>
+				<Icon name="plus" groesse={18} /> Kapitel hinzufügen
+			</button>
+		{:else}
+			<div class="dialog-spalten">
+				<div class="spalte">
+					<Feld id="sg-spielzeit-{uid}" label="Spielzeit für die Posten">
+						{#snippet children(a)}
+							<div class="reihe-felder">
+								<Stepper
+									{...a}
+									bezeichnung="Spielzeit in Minuten"
+									min={10}
+									max={240}
+									schrittweite={5}
+									bind:wert={form.spielzeit}
 								/>
-								<button
-									type="button"
-									class="werkzeug-knopf weg"
-									aria-label="Posten {i + 1} entfernen"
-									title="Entfernen"
-									onclick={() => postenWeg(i)}><Icon name="trash" groesse={18} /></button
-								>
+								<span>Min</span>
 							</div>
-							<div class="posten-felder">
+						{/snippet}
+					</Feld>
+					<Feld id="sg-gruppen-{uid}" label="Gruppen" hilfe="Wie groß, wie gemischt?">
+						{#snippet children(a)}
+							<input {...a} type="text" maxlength="40" bind:value={form.gruppenGroesse} />
+						{/snippet}
+					</Feld>
+					<Feld id="sg-wie-{uid}" label="Gruppen einteilen">
+						{#snippet children(a)}
+							<input {...a} type="text" maxlength="120" bind:value={form.gruppenWie} />
+						{/snippet}
+					</Feld>
+					<Feld id="sg-ziel-{uid}" label="Geschafft, wenn …">
+						{#snippet children(a)}
+							<input {...a} type="text" maxlength="200" bind:value={form.ziel} />
+						{/snippet}
+					</Feld>
+				</div>
+				<div class="spalte zentrale">
+					<Feld
+						id="sg-zt-{uid}"
+						label="Zentrale"
+						hilfe="Treffpunkt der Spielleitung, nachts die Lichtstation."
+					>
+						{#snippet children(a)}
+							<input {...a} type="text" maxlength="40" bind:value={form.zentraleTitel} />
+						{/snippet}
+					</Feld>
+					<Feld id="sg-za-{uid}" label="Was passiert dort?">
+						{#snippet children(a)}
+							<input {...a} type="text" maxlength="200" bind:value={form.zentraleAufgabe} />
+						{/snippet}
+					</Feld>
+					<Feld
+						id="sg-zg-{uid}"
+						label="Gibt aus"
+						hilfe="Eine Sache je Zeile, z. B. Antrag, Stifte."
+					>
+						{#snippet children(a)}
+							<textarea {...a} rows="2" maxlength="400" bind:value={form.zentraleGibt}></textarea>
+						{/snippet}
+					</Feld>
+					<Feld id="sg-ve-{uid}" label="Im Gelände versteckt" hilfe="Eine Sache je Zeile.">
+						{#snippet children(a)}
+							<textarea {...a} rows="2" maxlength="400" bind:value={form.versteckt}></textarea>
+						{/snippet}
+					</Feld>
+				</div>
+			</div>
+			<ul class="posten" bind:this={postenListe}>
+				{#each form.posten as p, i (p.schluessel)}
+					<li class="posten-karte">
+						<div class="posten-kopf">
+							<span class="nr" aria-hidden="true">{i + 1}</span>
+							<input
+								type="text"
+								class="eingabe titel"
+								maxlength="40"
+								placeholder="Ort, z. B. Rathaus"
+								aria-label="Posten {i + 1}: Titel"
+								bind:value={p.titel}
+							/>
+							<button
+								type="button"
+								class="werkzeug-knopf weg"
+								aria-label="Posten {i + 1} entfernen"
+								title="Entfernen"
+								onclick={() => postenWeg(i)}><Icon name="trash" groesse={18} /></button
+							>
+						</div>
+						<div class="posten-felder">
+							<label>
+								<span>Rolle</span>
+								<Klappwahl
+									aria-label="Posten {i + 1}: Rolle"
+									art="feld"
+									wert={p.rolle}
+									optionen={[
+										{ wert: '', text: 'Rolle wählen …', aus: true },
+										...leitungsNamen.map((n) => ({ wert: n, text: n }))
+									]}
+									onwahl={(w) => (p.rolle = w)}
+								/>
+							</label>
+							<label>
+								<span>Bringen</span>
+								<Klappwahl
+									aria-label="Posten {i + 1}: Woher kommt, was die Gruppe bringt?"
+									art="feld"
+									wert={p.bringenVon}
+									optionen={vonOptionen(p)}
+									onwahl={(w) => (p.bringenVon = w)}
+								/>
+							</label>
+							{#if p.bringenVon}
 								<label>
-									<span>Rolle</span>
-									<Klappwahl
-										aria-label="Posten {i + 1}: Rolle"
-										art="feld"
-										wert={p.rolle}
-										optionen={[
-											{ wert: '', text: 'Rolle wählen …', aus: true },
-											...leitungsNamen.map((n) => ({ wert: n, text: n }))
-										]}
-										onwahl={(w) => (p.rolle = w)}
-									/>
-								</label>
-								<label>
-									<span>Bringen</span>
-									<Klappwahl
-										aria-label="Posten {i + 1}: Woher kommt, was die Gruppe bringt?"
-										art="feld"
-										wert={p.bringenVon}
-										optionen={vonOptionen(p)}
-										onwahl={(w) => (p.bringenVon = w)}
-									/>
-								</label>
-								{#if p.bringenVon}
-									<label>
-										<span>Was?</span>
-										<input
-											type="text"
-											class="eingabe"
-											maxlength="60"
-											aria-label="Posten {i + 1}: Was die Gruppe bringen muss"
-											bind:value={p.bringenWas}
-										/>
-									</label>
-								{/if}
-								<label class="breit">
-									<span>Aufgabe</span>
-									<textarea
-										rows="2"
-										class="eingabe"
-										maxlength="400"
-										aria-label="Posten {i + 1}: Aufgabe"
-										bind:value={p.aufgabe}></textarea>
-								</label>
-								<label>
-									<span>Bekommt</span>
+									<span>Was?</span>
 									<input
 										type="text"
 										class="eingabe"
 										maxlength="60"
-										aria-label="Posten {i + 1}: Bekommt"
-										bind:value={p.belohnung}
+										aria-label="Posten {i + 1}: Was die Gruppe bringen muss"
+										bind:value={p.bringenWas}
 									/>
 								</label>
-								<label>
-									<span>Etwa</span>
-									<span class="reihe-felder">
-										<Stepper
-											id="sg-pm-{uid}-{p.schluessel}"
-											bezeichnung="Posten {i + 1}: Minuten"
-											min={1}
-											max={60}
-											bind:wert={p.minuten}
-										/>
-										Min
-									</span>
-								</label>
-								<label class="breit">
-									<span>Typische Sätze <small>(eine Zeile je Satz)</small></span>
-									<textarea
-										rows="2"
-										class="eingabe"
-										maxlength="400"
-										aria-label="Posten {i + 1}: Typische Sätze"
-										bind:value={p.saetze}></textarea>
-								</label>
-								<label class="breit">
-									<span>Hinweise, wenn es hakt <small>(vom leisesten zum deutlichsten)</small></span
-									>
-									<textarea
-										rows="2"
-										class="eingabe"
-										maxlength="400"
-										aria-label="Posten {i + 1}: Hinweise"
-										bind:value={p.hinweise}></textarea>
-								</label>
-								<label>
-									<span>Material <small>(je Zeile)</small></span>
-									<textarea
-										rows="2"
-										class="eingabe"
-										maxlength="300"
-										aria-label="Posten {i + 1}: Material"
-										bind:value={p.material}></textarea>
-								</label>
-								<label>
-									<span>Gibt weiter <small>(für andere Posten)</small></span>
-									<textarea
-										rows="2"
-										class="eingabe"
-										maxlength="200"
-										aria-label="Posten {i + 1}: Gibt weiter"
-										bind:value={p.gibt}></textarea>
-								</label>
-							</div>
-							<SpieleWahl
-								bind:ids={p.spiele}
-								name="Posten {i + 1}"
-								wer="der Posten"
-								{stunde}
-								spiele={demo.spiele}
-								minuten={zahl(p.minuten, 0)}
-								maxMinuten={60}
-								onminuten={(n) => (p.minuten = n)}
-							/>
-							<Schalter
-								id="sg-letzter-{uid}-{p.schluessel}"
-								label="Kommt zuletzt"
-								beschreibung="Erst, wenn alle anderen Posten geschafft sind."
-								bind:an={p.letzter}
-							/>
-						</li>
-					{/each}
-				</ul>
-				<button type="button" class="hinzu" onclick={postenHinzu}>
-					<Icon name="plus" groesse={18} /> Posten hinzufügen
-				</button>
-			{/if}
-			<ol class="phasen">
-				<PhaseBearbeiten
-					bind:phase={form.abschluss}
-					nummer={1}
-					anzahl={1}
-					name="Abschluss"
-					marke="■"
-					fest
-					stelle="abschluss"
-					{stunde}
-					spiele={demo.spiele}
-					onbewegen={() => {}}
-					onentfernen={() => {}}
-				>
-					{#snippet extra()}{@render stichwortFeld(form.abschluss, 'Abschluss')}{/snippet}
-				</PhaseBearbeiten>
-			</ol>
-		</section>
-
-		{#if form.abends}
-			<section class="block nacht" aria-labelledby="sg-nacht-{uid}">
-				<h3 class="ueberzeile" id="sg-nacht-{uid}">In der Nacht</h3>
-				<div class="dialog-spalten">
-					<Feld
-						id="sg-alt-{uid}"
-						label="Alternative zur gleichen Zeit"
-						pflicht
-						hilfe="Mindestens so lustig wie das Spiel, keine „Angsthasen-Station“. Eine je Zeile."
-					>
-						{#snippet children(a)}
-							<textarea {...a} rows="3" maxlength="400" bind:value={form.alternative}></textarea>
-						{/snippet}
-					</Feld>
-					<div class="spalte">
-						<Feld
-							id="sg-licht-{uid}"
-							label="Lichtstation"
-							pflicht
-							hilfe="Bleibt hell, ist immer leicht zu finden."
-						>
-							{#snippet children(a)}
-								<input {...a} type="text" maxlength="200" bind:value={form.lichtstation} />
-							{/snippet}
-						</Feld>
-						<Feld
-							id="sg-happy-{uid}"
-							label="Gutes Ende"
-							pflicht
-							hilfe="Wie die Geschichte für alle gut ausgeht."
-						>
-							{#snippet children(a)}
-								<input {...a} type="text" maxlength="200" bind:value={form.happyEnd} />
-							{/snippet}
-						</Feld>
-					</div>
-				</div>
-			</section>
+							{/if}
+							<label class="breit">
+								<span>Aufgabe</span>
+								<textarea
+									rows="2"
+									class="eingabe"
+									maxlength="400"
+									aria-label="Posten {i + 1}: Aufgabe"
+									bind:value={p.aufgabe}></textarea>
+							</label>
+							<label>
+								<span>Bekommt</span>
+								<input
+									type="text"
+									class="eingabe"
+									maxlength="60"
+									aria-label="Posten {i + 1}: Bekommt"
+									bind:value={p.belohnung}
+								/>
+							</label>
+							<label>
+								<span>Etwa</span>
+								<span class="reihe-felder">
+									<Stepper
+										id="sg-pm-{uid}-{p.schluessel}"
+										bezeichnung="Posten {i + 1}: Minuten"
+										min={1}
+										max={60}
+										bind:wert={p.minuten}
+									/>
+									Min
+								</span>
+							</label>
+							<label class="breit">
+								<span>Typische Sätze <small>(eine Zeile je Satz)</small></span>
+								<textarea
+									rows="2"
+									class="eingabe"
+									maxlength="400"
+									aria-label="Posten {i + 1}: Typische Sätze"
+									bind:value={p.saetze}></textarea>
+							</label>
+							<label class="breit">
+								<span>Hinweise, wenn es hakt <small>(vom leisesten zum deutlichsten)</small></span>
+								<textarea
+									rows="2"
+									class="eingabe"
+									maxlength="400"
+									aria-label="Posten {i + 1}: Hinweise"
+									bind:value={p.hinweise}></textarea>
+							</label>
+							<label>
+								<span>Material <small>(je Zeile)</small></span>
+								<textarea
+									rows="2"
+									class="eingabe"
+									maxlength="300"
+									aria-label="Posten {i + 1}: Material"
+									bind:value={p.material}></textarea>
+							</label>
+							<label>
+								<span>Gibt weiter <small>(für andere Posten)</small></span>
+								<textarea
+									rows="2"
+									class="eingabe"
+									maxlength="200"
+									aria-label="Posten {i + 1}: Gibt weiter"
+									bind:value={p.gibt}></textarea>
+							</label>
+						</div>
+						<SpieleWahl
+							bind:ids={p.spiele}
+							name="Posten {i + 1}"
+							wer="der Posten"
+							{stunde}
+							spiele={demo.spiele}
+							minuten={zahl(p.minuten, 0)}
+							maxMinuten={60}
+							onminuten={(n) => (p.minuten = n)}
+						/>
+						<Schalter
+							id="sg-letzter-{uid}-{p.schluessel}"
+							label="Kommt zuletzt"
+							beschreibung="Erst, wenn alle anderen Posten geschafft sind."
+							bind:an={p.letzter}
+						/>
+					</li>
+				{/each}
+			</ul>
+			<button type="button" class="hinzu" onclick={postenHinzu}>
+				<Icon name="plus" groesse={18} /> Posten hinzufügen
+			</button>
 		{/if}
-
-		<section class="block" aria-labelledby="sg-vor-{uid}">
-			<h3 class="ueberzeile" id="sg-vor-{uid}">Vorbereiten</h3>
-			<div class="dialog-spalten">
-				<Feld
-					id="sg-vorb-{uid}"
-					label="Vorher erledigen"
-					hilfe="Eine Sache je Zeile, z. B. Raum gestalten, Pässe drucken."
-				>
-					{#snippet children(a)}
-						<textarea {...a} rows="4" maxlength="800" bind:value={form.vorbereitung}></textarea>
-					{/snippet}
-				</Feld>
-				<Feld
-					id="sg-mat-{uid}"
-					label="Material"
-					hilfe="Eine Sache je Zeile. Was Spiele und Posten brauchen, kommt dazu."
-				>
-					{#snippet children(a)}
-						<textarea {...a} rows="4" maxlength="800" bind:value={form.material}></textarea>
-					{/snippet}
-				</Feld>
-				<Feld
-					id="sg-pass-{uid}"
-					label="Pass für die Kinder"
-					hilfe="Ein Feld je {form.art === 'reise'
-						? 'Kapitel'
-						: 'Posten'}, wird automatisch gedruckt."
-				>
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="text"
-							maxlength="40"
-							placeholder="z. B. Zirkuspass"
-							bind:value={form.passTitel}
-						/>
-					{/snippet}
-				</Feld>
-				<Feld id="sg-feld-{uid}" label="Was ins Feld kommt">
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="text"
-							maxlength="30"
-							placeholder="z. B. Stempel"
-							bind:value={form.passFeld}
-						/>
-					{/snippet}
-				</Feld>
-			</div>
-		</section>
-
+		<ol class="phasen">
+			<PhaseBearbeiten
+				bind:phase={form.abschluss}
+				nummer={1}
+				anzahl={1}
+				name="Abschluss"
+				marke="■"
+				fest
+				stelle="abschluss"
+				{stunde}
+				spiele={demo.spiele}
+				onbewegen={() => {}}
+				onentfernen={() => {}}
+			>
+				{#snippet extra()}{@render stichwortFeld(form.abschluss, 'Abschluss')}{/snippet}
+			</PhaseBearbeiten>
+		</ol>
+	</Teil>
+	{#if form.abends}
+		<Teil {lauf} id="nacht">
+			<Feld
+				id="sg-alt-{uid}"
+				label="Alternative zur gleichen Zeit"
+				pflicht
+				hilfe="Mindestens so lustig wie das Spiel, keine „Angsthasen-Station“. Eine je Zeile."
+			>
+				{#snippet children(a)}
+					<textarea {...a} rows="3" maxlength="400" bind:value={form.alternative}></textarea>
+				{/snippet}
+			</Feld>
+			<Feld
+				id="sg-licht-{uid}"
+				label="Lichtstation"
+				pflicht
+				hilfe="Bleibt hell, ist immer leicht zu finden."
+			>
+				{#snippet children(a)}
+					<input {...a} type="text" maxlength="200" bind:value={form.lichtstation} />
+				{/snippet}
+			</Feld>
+			<Feld
+				id="sg-happy-{uid}"
+				label="Gutes Ende"
+				pflicht
+				hilfe="Wie die Geschichte für alle gut ausgeht."
+			>
+				{#snippet children(a)}
+					<input {...a} type="text" maxlength="200" bind:value={form.happyEnd} />
+				{/snippet}
+			</Feld>
+		</Teil>
+	{/if}
+	<Teil {lauf} id="vorbereiten">
+		<Feld
+			id="sg-vorb-{uid}"
+			label="Vorher erledigen"
+			hilfe="Eine Sache je Zeile, z. B. Raum gestalten, Pässe drucken."
+		>
+			{#snippet children(a)}
+				<textarea {...a} rows="4" maxlength="800" bind:value={form.vorbereitung}></textarea>
+			{/snippet}
+		</Feld>
+		<Feld
+			id="sg-mat-{uid}"
+			label="Material"
+			hilfe="Eine Sache je Zeile. Was Spiele und Posten brauchen, kommt dazu."
+		>
+			{#snippet children(a)}
+				<textarea {...a} rows="4" maxlength="800" bind:value={form.material}></textarea>
+			{/snippet}
+		</Feld>
+		<Feld
+			id="sg-pass-{uid}"
+			label="Pass für die Kinder"
+			hilfe="Ein Feld je {form.art === 'reise' ? 'Kapitel' : 'Posten'}, wird automatisch gedruckt."
+		>
+			{#snippet children(a)}
+				<input
+					{...a}
+					type="text"
+					maxlength="40"
+					placeholder="z. B. Zirkuspass"
+					bind:value={form.passTitel}
+				/>
+			{/snippet}
+		</Feld>
+		<Feld id="sg-feld-{uid}" label="Was ins Feld kommt">
+			{#snippet children(a)}
+				<input
+					{...a}
+					type="text"
+					maxlength="30"
+					placeholder="z. B. Stempel"
+					bind:value={form.passFeld}
+				/>
+			{/snippet}
+		</Feld>
 		<details class="weitere" bind:open={weitereOffen}>
 			<summary>
 				<Icon name="chevron-down" groesse={18} />
 				Darauf achten und Varianten
 				<span class="freiwillig">freiwillig</span>
 			</summary>
-			<div class="dialog-spalten">
+			<div class="spalte">
 				<Feld id="sg-achtung-{uid}" label="Darauf achten" hilfe="Ein Hinweis je Zeile.">
 					{#snippet children(a)}
 						<textarea {...a} rows="3" maxlength="600" bind:value={form.achtung}></textarea>
@@ -1127,49 +1160,58 @@
 				</Feld>
 			</div>
 		</details>
-
-		<section
-			class="pruefung"
-			class:gut={befunde.length === 0}
-			aria-labelledby="sg-pruef-{uid}"
-			aria-live="polite"
+	</Teil>
+	<Teil {lauf} id="vorschau">
+		<Vorschau
+			{zeigen}
+			{bereit}
+			satz="So steht es in der Sammlung."
+			zeilen={bereit
+				? [
+						{ name: 'Die Geschichte', text: entwurf.geschichte },
+						{
+							name: 'Rollen',
+							text: entwurf.rollen.map((r) => r.name).join(', ')
+						},
+						{
+							name: entwurf.art === 'reise' ? 'Kapitel' : 'Posten',
+							text: stationen.map(
+								(k, i) => `${i + 1}. ${k.titel || 'ohne Namen'}, ${k.minuten} Min`
+							)
+						},
+						{ name: 'Vorher erledigen', text: entwurf.vorbereitung },
+						{ name: 'Material', text: entwurf.material.join(', ') }
+					]
+				: []}
 		>
-			<h3 id="sg-pruef-{uid}">
-				<Icon name={befunde.length ? 'triangle-alert' : 'circle-check'} groesse={18} />
-				{befunde.length ? 'Noch nicht ganz stimmig' : 'Passt alles'}
-			</h3>
-			{#if befunde.length}
-				<ul>
-					{#each befunde as b (b)}<li>{b}</li>{/each}
-				</ul>
-				<p class="leise-text">Du kannst trotzdem speichern und später weitermachen.</p>
-			{/if}
-		</section>
-	</div>
-</Bestaetigung>
+			{#snippet karte()}<ul><SpielgeschichteKarte spielgeschichte={entwurf} /></ul>{/snippet}
+			<section
+				class="pruefung"
+				class:gut={befunde.length === 0}
+				aria-labelledby="sg-pruef-{uid}"
+				aria-live="polite"
+			>
+				<h4 id="sg-pruef-{uid}">
+					<Icon name={befunde.length ? 'triangle-alert' : 'circle-check'} groesse={18} />
+					{befunde.length ? 'Noch nicht ganz stimmig' : 'Passt alles'}
+				</h4>
+				{#if befunde.length}
+					<ul>
+						{#each befunde as b (b)}<li>{b}</li>{/each}
+					</ul>
+					<p class="leise-text">Du kannst trotzdem speichern und später weitermachen.</p>
+				{/if}
+			</section>
+		</Vorschau>
+	</Teil>
+</TeileDialog>
 
 <style>
-	.formular {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-5);
-		color: var(--text);
-	}
-	.spalte,
-	.block {
+	.spalte {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-3);
 		min-width: 0;
-	}
-	.ueberzeile {
-		margin: 0;
-		font-family: var(--schrift-text);
-		font-size: var(--text-ueberzeile);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--akzent);
 	}
 	textarea {
 		resize: vertical;
@@ -1260,13 +1302,13 @@
 		border-radius: var(--radius-mittel);
 	}
 	.rolle .breit {
-		grid-column: 1 / 3;
+		grid-column: 1 / -1;
 	}
 	.rolle .weg {
 		grid-column: 3;
 		grid-row: 1;
 	}
-	@media (min-width: 900px) {
+	@container (min-width: 720px) {
 		.rolle {
 			grid-template-columns: 12em 9em minmax(0, 1.4fr) minmax(0, 1fr) 44px;
 		}
@@ -1300,13 +1342,8 @@
 		outline: 3px solid var(--farbe-petrol-500);
 		outline-offset: 2px;
 	}
-	.ablauf-kopf {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--abstand-2);
-	}
 	.summe {
+		align-self: flex-start;
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
@@ -1409,11 +1446,6 @@
 		font-size: var(--text-klein);
 		font-weight: 700;
 	}
-	.nacht {
-		padding: var(--abstand-3);
-		border-radius: var(--radius-mittel);
-		background: var(--flaeche-zart);
-	}
 	.weitere {
 		border-top: 1px solid var(--farbe-linie);
 		padding-top: var(--abstand-3);
@@ -1443,7 +1475,7 @@
 		font-size: 13px;
 		color: var(--text-leise);
 	}
-	.weitere > .dialog-spalten {
+	.weitere > .spalte {
 		margin-top: var(--abstand-3);
 	}
 	.pruefung {
@@ -1456,7 +1488,7 @@
 		background: color-mix(in srgb, var(--erfolg) 12%, var(--flaeche));
 		color: var(--erfolg);
 	}
-	.pruefung h3 {
+	.pruefung h4 {
 		display: flex;
 		align-items: center;
 		gap: var(--abstand-2);

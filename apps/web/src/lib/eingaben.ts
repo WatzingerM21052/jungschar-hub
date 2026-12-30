@@ -125,4 +125,4 @@ export function pruefeInfo(e: InfoEingabe): Fehler<InfoEingabe> {
 	return f;
 }
 
-export const hatFehler = (f: object): boolean => Object.keys(f).length > 0;
+export const hatFehler = (f: object): boolean => Object.values(f).some(Boolean);

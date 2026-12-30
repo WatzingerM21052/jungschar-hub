@@ -59,7 +59,10 @@
 						>
 						<span class="worte"
 							>{t.titel}{#if ANSAGE[stand]}<span class="unsichtbar">, {ANSAGE[stand]}</span>{/if}
-							{#if t.info && stand === 'erledigt'}<small>{t.info}</small
+							{#if t.info && stand === 'erledigt'}<small
+									>{#each t.info.split(' · ') as s, n (n)}{n ? ' · ' : ''}<span class="stueck"
+											>{s}</span
+										>{/each}</small
 								>{:else if t.freiwillig}<small>alles freiwillig</small>{/if}</span
 						>
 					</button>
@@ -150,6 +153,11 @@
 		overflow-wrap: anywhere;
 	}
 	/* Kurzinfo: höchstens zwei Zeilen, der Rest steht im Teil selbst. */
+	/* „6–12 J.“ bleibt beisammen, umgebrochen wird zwischen den Angaben. */
+	.stueck {
+		display: inline-block;
+		max-width: 100%;
+	}
 	small {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;

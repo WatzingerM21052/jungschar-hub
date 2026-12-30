@@ -5,6 +5,7 @@ import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
 import Seite from './+page.svelte';
+import { zumTeil } from '#lib/teile-test.ts';
 
 vi.hoisted(() => {
 	vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 19, 10, 0) });
@@ -52,6 +53,7 @@ describe('Rezeptseite (E2c)', () => {
 	it('Bearbeiten: von Personen auf „Blech“, die Personenzahl wird aus den Zutaten geschätzt', async () => {
 		zeigen('kaiserschmarrn');
 		await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+		await zumTeil('Zutaten');
 		const personen = page.getByRole('spinbutton', { name: /Reicht für Personen/ });
 		await expect.element(personen).not.toBeInTheDocument();
 		await userEvent.fill(page.getByRole('combobox', { name: 'Einheit der Vorlage' }), 'Blech');
@@ -142,6 +144,7 @@ describe('Rezeptseite (E2c)', () => {
 		const [erste, zweite] = vorher.zutaten.map((z) => z.name);
 		const [s1, s2] = vorher.zubereitung;
 		await page.getByRole('button', { name: 'Bearbeiten' }).click();
+		await zumTeil('Zutaten');
 		const griff = page.getByRole('button', { name: 'Zutat 1 verschieben' });
 		(griff.element() as HTMLElement).focus();
 		await userEvent.keyboard('{ArrowDown}');
@@ -149,6 +152,7 @@ describe('Rezeptseite (E2c)', () => {
 		await expect
 			.poll(() => document.querySelector('dialog[open]')?.textContent)
 			.toContain('Zutat jetzt an Stelle 2 von');
+		await zumTeil('Zubereitung');
 		(page.getByRole('button', { name: 'Schritt 2 verschieben' }).element() as HTMLElement).focus();
 		await userEvent.keyboard('{ArrowUp}');
 		await page.getByRole('button', { name: 'Speichern' }).click();

@@ -306,3 +306,21 @@ export async function klappWerte(knopf: Locator): Promise<string[]> {
 	await knopf.page().keyboard.press('Escape');
 	return werte;
 }
+
+/** Teil eines langen Formulars öffnen (Bearbeiten: alle offen); schmal klappt vorher die Liste auf. */
+export async function zumTeil(page: Page, name: string): Promise<void> {
+	const zeile = page.locator('dialog[open] .leiste .zeile');
+	if (await zeile.isVisible()) await zeile.click();
+	await page
+		.getByRole('navigation', { name: 'Teile des Formulars' })
+		.getByRole('button', { name: new RegExp(`^${name}`) })
+		.click();
+}
+/** Neues Spiel im offenen Dialog ausfüllen und anlegen. */
+export async function spielAusfuellen(page: Page, name: string, ablauf: string): Promise<void> {
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Name').fill(name);
+	await dialog.getByLabel('So geht’s').fill(ablauf);
+	for (let i = 0; i < 3; i++) await dialog.getByRole('button', { name: 'Weiter' }).click();
+	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+}

@@ -6,6 +6,7 @@ import { designSetzen, designsZuruecksetzen } from '#lib/darstellung/designs.sve
 import { waehle } from '#lib/klappwahl-test.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
+import { weiter, zumTeil } from '#lib/teile-test.ts';
 import Seite from './+page.svelte';
 
 /*
@@ -131,11 +132,17 @@ describe('Spiel anlegen im neuen Dialogstil (14.12.)', () => {
 		const dialog = page.getByRole('dialog', { name: 'Neues Spiel' });
 		await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Zublinzeln');
 		await dialog.getByRole('textbox', { name: 'So geht’s' }).fill('Paare hinter Sesseln.');
+		await weiter();
 		await dialog.getByRole('radio', { name: 'Draußen' }).click();
 		await dialog.getByRole('button', { name: 'Mehr: Dauer in Minuten' }).click();
 		await dialog.getByRole('spinbutton', { name: 'Alter bis' }).fill('');
+		await weiter();
 		// Hinweise und Varianten sind bei einem neuen Spiel zugeklappt.
 		expect(document.querySelector('dialog[open] details.weitere')).toHaveProperty('open', false);
+		await weiter();
+		await expect
+			.element(dialog.getByRole('link', { name: 'Zublinzeln', includeHidden: true }))
+			.toBeInTheDocument();
 		await dialog.getByRole('button', { name: 'Anlegen' }).click();
 		await expect.poll(() => demo.spiele[0]?.titel).toBe('Zublinzeln');
 		const neu = demo.spiele[0];
@@ -150,6 +157,7 @@ describe('Spiel anlegen im neuen Dialogstil (14.12.)', () => {
 		await page.getByRole('button', { name: `Weitere Aktionen: ${spiel.titel}` }).click();
 		await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
 		const dialog = page.getByRole('dialog', { name: 'Spiel bearbeiten' });
+		await zumTeil('Material und Bild');
 		await expect
 			.element(dialog.getByRole('textbox', { name: /^Darauf achten/ }))
 			.toHaveValue(spiel.achtung!.join('\n'));

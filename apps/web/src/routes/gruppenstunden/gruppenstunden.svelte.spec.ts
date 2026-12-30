@@ -8,6 +8,7 @@ import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
 import Liste from './+page.svelte';
 import Detail from './[id]/+page.svelte';
 import SpielSeite from '../spiele/[id]/+page.svelte';
+import { zumTeil } from '#lib/teile-test.ts';
 
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(() => Promise.resolve()),
@@ -132,10 +133,17 @@ describe('Gruppenstunde bearbeiten: Spiele je Phase (User 13.12.)', () => {
 		await render(Detail, props);
 		await page.getByRole('button', { name: 'Bearbeiten' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Idee bearbeiten' });
+		// Die Karte darf ihre Knopfregeln nicht an den Dialog vererben.
+		const zu = dialog.getByRole('button', { name: 'Schließen' }).element();
+		expect(getComputedStyle(zu).position).toBe('absolute');
+		await zumTeil('Ablauf');
 		await spielHinzufuegen(1, 'Eierpecken');
+		await zumTeil('Material');
 		const aus = dialog.getByRole('list', { name: 'Aus den Spielen' }).first();
 		await expect.element(aus.getByText(/^Servietten/)).toBeVisible();
+		await zumTeil('Ablauf');
 		await dialog.getByRole('button', { name: 'Eierpecken aus Phase 1 entfernen' }).click();
+		await zumTeil('Material');
 		await expect.element(aus.getByText(/^Servietten/)).not.toBeInTheDocument();
 	});
 
@@ -144,6 +152,7 @@ describe('Gruppenstunde bearbeiten: Spiele je Phase (User 13.12.)', () => {
 		await render(Detail, props);
 		await page.getByRole('button', { name: 'Bearbeiten' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Idee bearbeiten' });
+		await zumTeil('Ablauf');
 		await spielHinzufuegen(1, 'Wasserbomben über die Decke');
 		await expect.element(dialog.getByText(/Passt nicht ganz: braucht draußen Platz/)).toBeVisible();
 		const verlaengern = dialog.getByRole('button', { name: /^Auf \d+ Min stellen$/ });
@@ -157,6 +166,7 @@ describe('Gruppenstunde bearbeiten: Spiele je Phase (User 13.12.)', () => {
 		anmelden('leitung');
 		await render(Detail, props);
 		await page.getByRole('button', { name: 'Bearbeiten' }).click();
+		await zumTeil('Ablauf');
 		await spielHinzufuegen(2, 'Eierpecken');
 		await page.getByRole('button', { name: 'Speichern' }).click();
 		await expect

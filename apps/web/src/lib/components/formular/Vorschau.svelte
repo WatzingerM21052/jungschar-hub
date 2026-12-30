@@ -61,6 +61,13 @@
 		border-radius: var(--radius-mittel);
 		background: var(--flaeche-zart);
 	}
+	/* Karten sind Listenpunkte wie in der Sammlung, einzeln nicht breiter als dort. */
+	.karte-halter > :global(ul) {
+		max-width: 400px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
 	dl {
 		display: grid;
 		gap: var(--abstand-3);

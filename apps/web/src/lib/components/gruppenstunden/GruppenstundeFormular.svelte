@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import IdeenBildWahl, { type IdeenBildWert } from '#lib/components/IdeenBildWahl.svelte';
@@ -10,6 +9,14 @@
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
 	import Stepper from '#lib/components/Stepper.svelte';
+	import Teil from '#lib/components/formular/Teil.svelte';
+	import TeileDialog from '#lib/components/formular/TeileDialog.svelte';
+	import Vorschau from '#lib/components/formular/Vorschau.svelte';
+	import { hatFehler, type Fehler } from '#lib/eingaben.ts';
+	import { mehrzahl } from '#lib/format.ts';
+	import { neuerSchluessel } from '#lib/schluessel.ts';
+	import { SchrittLauf } from '#lib/schritte.svelte.ts';
+	import GruppenstundeKarte from './GruppenstundeKarte.svelte';
 	import PhaseBearbeiten, { type FormPhase } from './PhaseBearbeiten.svelte';
 	import {
 		ANLAESSE,
@@ -17,13 +24,18 @@
 		ORT_TEXT,
 		ZEITRAUM_TEXT,
 		achtungListe,
+		anlassText,
 		materialListe,
 		type Anlass,
 		type Gruppenstunde,
 		type GruppenstundeArt,
 		type Ort
 	} from '#lib/demo/gruppenstunden.ts';
-	import { demo, gruppenstundeSpeichern } from '#lib/demo/zustand.svelte.ts';
+	import {
+		demo,
+		gruppenstundeSpeichern,
+		type GruppenstundeDaten
+	} from '#lib/demo/zustand.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 
 	/*
@@ -31,11 +43,10 @@
 	 * (neu gebaut 13.12. nach User-Rückmeldung „professioneller, vor allem
 	 * der Bearbeitungsdialog“).
 	 *
-	 * Aufbau von oben nach unten: worum es geht und die Eckdaten (zwei
-	 * Spalten am PC), dann der Ablauf über die volle Breite mit Zeitleiste und
-	 * Phasen-Karten (Spiele hinzufügen und entfernen in der Phase), dann das
-	 * Material: eigene Zeilen links, rechts was die verknüpften Spiele
-	 * automatisch mitbringen. Hinweise und Varianten liegen zugeklappt darunter.
+	 * Seit 30.12. in Teilen: worum es geht, Eckdaten, der Ablauf mit Zeitleiste
+	 * und Phasen-Karten (Spiele hinzufügen und entfernen in der Phase), dann das
+	 * Material, eigene Zeilen und was die verknüpften Spiele automatisch
+	 * mitbringen (Hinweise und Varianten zugeklappt), zuletzt die Vorschau.
 	 */
 	let {
 		offen = $bindable(false),
@@ -66,7 +77,6 @@
 		phasen: FormPhase[];
 	};
 
-	let naechster = 0;
 	const phase = (
 		titel = '',
 		minuten = 15,
@@ -74,7 +84,7 @@
 		spiele: string[] = [],
 		ritual?: string
 	): FormPhase => ({
-		schluessel: naechster++,
+		schluessel: neuerSchluessel(),
 		titel,
 		minuten,
 		text,
@@ -98,37 +108,23 @@
 		phasen: [phase('Ankommen', 10), phase('Hauptteil', 40), phase('Abschluss', 10)]
 	});
 	let form = $state<Form>(leer());
-	let fehler = $state<{ titel?: string; phasen?: string }>({});
 	let weitereOffen = $state(false);
 
-	let warOffen = false;
-	$effect.pre(() => {
-		if (offen && !warOffen) {
-			const g = gruppenstunde;
-			form = g
-				? {
-						titel: g.titel,
-						kurz: g.kurz,
-						ziel: g.ziel,
-						art: g.art,
-						anlass: g.anlass,
-						ort: g.ort,
-						abends: !!g.abends,
-						bild: g.bild ?? '',
-						alterVon: g.alterVon,
-						alterBis: g.alterBis,
-						material: g.material.join('\n'),
-						achtung: (g.achtung ?? []).join('\n'),
-						varianten: (g.varianten ?? []).join('\n'),
-						phasen: g.phasen.map((p) =>
-							phase(p.titel, p.minuten, p.text, [...(p.spiele ?? [])], p.ritual)
-						)
-					}
-				: leer();
-			weitereOffen = !!(g?.achtung?.length || g?.varianten?.length);
-			fehler = {};
-		}
-		warOffen = offen;
+	const ausStunde = (g: Gruppenstunde): Form => ({
+		titel: g.titel,
+		kurz: g.kurz,
+		ziel: g.ziel,
+		art: g.art,
+		anlass: g.anlass,
+		ort: g.ort,
+		abends: !!g.abends,
+		bild: g.bild ?? '',
+		alterVon: g.alterVon,
+		alterBis: g.alterBis,
+		material: g.material.join('\n'),
+		achtung: (g.achtung ?? []).join('\n'),
+		varianten: (g.varianten ?? []).join('\n'),
+		phasen: g.phasen.map((p) => phase(p.titel, p.minuten, p.text, [...(p.spiele ?? [])], p.ritual))
 	});
 
 	const zahl = (n: number | null, sonst: number) =>
@@ -179,263 +175,282 @@
 		liste?.lastElementChild?.querySelector<HTMLInputElement>('input')?.focus();
 	}
 
-	function pruefen() {
-		fehler = {
-			titel: form.titel.trim() ? undefined : 'Wie heißt die Idee?',
-			phasen: form.phasen.some((p) => p.titel.trim() || p.text.trim() || p.spiele.length)
-				? undefined
-				: 'Beschreib mindestens eine Phase.'
-		};
-		return !fehler.titel && !fehler.phasen;
-	}
-	function speichern() {
-		const zeilen = (t: string) => t.split('\n');
-		const id = gruppenstundeSpeichern(
+	const pruefe = (): Fehler<Form> => ({
+		titel: form.titel.trim() ? undefined : 'Wie heißt die Idee?',
+		phasen: form.phasen.some((p) => p.titel.trim() || p.text.trim() || p.spiele.length)
+			? undefined
+			: 'Beschreib mindestens eine Phase.'
+	});
+	const zeilen = (t: string) =>
+		t
+			.split('\n')
+			.map((z) => z.trim())
+			.filter(Boolean);
+	const daten = (): GruppenstundeDaten => ({
+		titel: form.titel,
+		kurz: form.kurz,
+		ziel: form.ziel,
+		art: form.art,
+		anlass: form.anlass,
+		ort: form.ort,
+		abends: form.abends,
+		...(istEigenesBild(form.bild) ? { bild: form.bild } : {}),
+		alterVon: stunde.alterVon,
+		alterBis: stunde.alterBis,
+		material: zeilen(form.material),
+		achtung: zeilen(form.achtung),
+		varianten: zeilen(form.varianten),
+		phasen: form.phasen
+			.filter((p) => p.titel.trim() || p.text.trim() || p.spiele.length)
+			.map((p) => ({
+				titel: p.titel,
+				minuten: Number(p.minuten) || 0,
+				text: p.text,
+				spiele: [...p.spiele],
+				...(p.ritual ? { ritual: p.ritual } : {})
+			})),
+		dauer: summe
+	});
+
+	const materialZahl = $derived(zeilen(form.material).length + ausSpielen.length);
+	const lauf = new SchrittLauf<Form>({
+		teile: () => [
 			{
-				titel: form.titel,
-				kurz: form.kurz,
-				ziel: form.ziel,
-				art: form.art,
-				anlass: form.anlass,
-				ort: form.ort,
-				abends: form.abends,
-				...(istEigenesBild(form.bild) ? { bild: form.bild } : {}),
-				alterVon: stunde.alterVon,
-				alterBis: stunde.alterBis,
-				material: zeilen(form.material),
-				achtung: zeilen(form.achtung),
-				varianten: zeilen(form.varianten),
-				phasen: form.phasen.map((p) => ({
-					titel: p.titel,
-					minuten: Number(p.minuten) || 0,
-					text: p.text,
-					spiele: [...p.spiele],
-					...(p.ritual ? { ritual: p.ritual } : {})
-				})),
-				dauer: summe
+				id: 'was',
+				titel: 'Worum es geht',
+				felder: ['titel', 'kurz', 'ziel'],
+				info: form.titel.trim()
 			},
-			gruppenstunde?.id
-		);
-		if (!id) return;
+			{
+				id: 'eck',
+				titel: 'Eckdaten',
+				felder: ['art', 'anlass', 'ort', 'alterVon', 'alterBis', 'abends', 'bild'],
+				info: `${ART_TEXT[form.art]} · ${anlassText(form.anlass)} · ${stunde.alterVon}–${stunde.alterBis} J.`
+			},
+			{
+				id: 'ablauf',
+				titel: 'Ablauf',
+				felder: ['phasen'],
+				info: `${mehrzahl(form.phasen.length, 'Phase', 'Phasen')} · ${summe} Min`
+			},
+			{
+				id: 'material',
+				titel: 'Material und Hinweise',
+				felder: ['material', 'achtung', 'varianten'],
+				freiwillig: true,
+				info: materialZahl ? mehrzahl(materialZahl, 'Sache', 'Sachen') : ''
+			},
+			{ id: 'vorschau', titel: 'Vorschau' }
+		],
+		pruefe,
+		frei: () => !!gruppenstunde
+	});
+	const fehler = $derived(lauf.fehler);
+	const zeigen = $derived(offen && lauf.aktiv.id === 'vorschau');
+	const vorschau = $derived<Gruppenstunde | null>(
+		!zeigen || hatFehler(pruefe()) ? null : { ...daten(), id: gruppenstunde?.id ?? 'neu' }
+	);
+
+	function speichern() {
+		const id = gruppenstundeSpeichern(daten(), gruppenstunde?.id);
+		if (!id) return false;
 		melden(gruppenstunde ? 'Gespeichert.' : `„${form.titel.trim()}“ steht jetzt in der Sammlung.`);
 		ongespeichert?.(id);
+		return true;
 	}
 </script>
 
-<Bestaetigung
+<TeileDialog
 	bind:offen
-	groesse="gross"
+	bind:form
+	{lauf}
+	formular="gruppenstunde"
+	anfang={() => (gruppenstunde ? ausStunde(gruppenstunde) : leer())}
+	{leer}
+	name={(f) => f.titel}
+	merken={!gruppenstunde}
 	icon="notebook-pen"
 	titel={gruppenstunde ? 'Idee bearbeiten' : 'Neue Idee'}
-	erklaerung="Spiele aus der Sammlung bringen ihr Material und ihre Hinweise automatisch mit."
 	bestaetigenText={gruppenstunde ? 'Speichern' : 'Anlegen'}
-	rueckmeldung="speichern"
-	{pruefen}
-	onbestaetigen={speichern}
+	onanfang={(f) => (weitereOffen = !!(f.achtung || f.varianten))}
+	onspeichern={speichern}
 >
-	<div class="formular">
-		<div class="dialog-spalten">
-			<section class="spalte" aria-labelledby="gs-was-{uid}">
-				<h3 class="ueberzeile" id="gs-was-{uid}">Worum es geht</h3>
-				<Feld id="gs-titel-{uid}" label="Name" pflicht fehler={fehler.titel}>
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="text"
-							maxlength="40"
-							autocomplete="off"
-							placeholder="z. B. Rund um die Krippe"
-							bind:value={form.titel}
-						/>
-					{/snippet}
-				</Feld>
-				<Feld
-					id="gs-kurz-{uid}"
-					label="In einem Satz"
-					hilfe="Steht auf der Karte · {form.kurz.length} / {KURZ_MAX}"
-					zaehler={{ laenge: form.kurz.length, max: KURZ_MAX }}
-				>
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="text"
-							maxlength={KURZ_MAX}
-							autocomplete="off"
-							bind:value={form.kurz}
-						/>
-					{/snippet}
-				</Feld>
-				<Feld
-					id="gs-ziel-{uid}"
-					label="Ziel der Stunde"
-					hilfe="Ein bis zwei Sätze für die Leitung."
-				>
-					{#snippet children(a)}
-						<textarea {...a} rows="3" maxlength="300" bind:value={form.ziel}></textarea>
-					{/snippet}
-				</Feld>
-			</section>
-
-			<section class="spalte" aria-labelledby="gs-eck-{uid}">
-				<h3 class="ueberzeile" id="gs-eck-{uid}">Eckdaten</h3>
-				<KachelWahl
-					bezeichnung="Art"
-					bind:wert={form.art}
-					optionen={[
-						{ wert: 'gruppenstunde', text: ART_TEXT.gruppenstunde, icon: 'notebook-pen' },
-						{ wert: 'spielestunde', text: ART_TEXT.spielestunde, icon: 'spiele' },
-						{ wert: 'basteln', text: ART_TEXT.basteln, icon: 'palette' }
-					]}
+	<Teil {lauf} id="was">
+		<Feld id="gs-titel-{uid}" label="Name" pflicht fehler={fehler.titel}>
+			{#snippet children(a)}
+				<input
+					{...a}
+					type="text"
+					maxlength="40"
+					autocomplete="off"
+					placeholder="z. B. Rund um die Krippe"
+					bind:value={form.titel}
 				/>
-				<Feld id="gs-anlass-{uid}" label="Wann im Jahr">
-					{#snippet children(a)}
-						<Klappwahl
-							{...a}
-							art="feld"
-							icon="calendar-days"
-							wert={form.anlass}
-							optionen={anlassOptionen}
-							onwahl={(w) => (form.anlass = w as Anlass)}
-						/>
-					{/snippet}
-				</Feld>
-				<KachelWahl
-					bezeichnung="Wo"
-					bind:wert={form.ort}
-					optionen={[
-						{ wert: 'drinnen', text: ORT_TEXT.drinnen, icon: 'start' },
-						{ wert: 'draussen', text: ORT_TEXT.draussen, icon: 'tree-pine' },
-						{ wert: 'beides', text: 'Beides', icon: 'arrow-left-right' }
-					]}
+			{/snippet}
+		</Feld>
+		<Feld
+			id="gs-kurz-{uid}"
+			label="In einem Satz"
+			hilfe="Steht auf der Karte · {form.kurz.length} / {KURZ_MAX}"
+			zaehler={{ laenge: form.kurz.length, max: KURZ_MAX }}
+		>
+			{#snippet children(a)}
+				<input {...a} type="text" maxlength={KURZ_MAX} autocomplete="off" bind:value={form.kurz} />
+			{/snippet}
+		</Feld>
+		<Feld id="gs-ziel-{uid}" label="Ziel der Stunde" hilfe="Ein bis zwei Sätze für die Leitung.">
+			{#snippet children(a)}
+				<textarea {...a} rows="3" maxlength="300" bind:value={form.ziel}></textarea>
+			{/snippet}
+		</Feld>
+	</Teil>
+	<Teil {lauf} id="eck">
+		<KachelWahl
+			bezeichnung="Art"
+			bind:wert={form.art}
+			optionen={[
+				{ wert: 'gruppenstunde', text: ART_TEXT.gruppenstunde, icon: 'notebook-pen' },
+				{ wert: 'spielestunde', text: ART_TEXT.spielestunde, icon: 'spiele' },
+				{ wert: 'basteln', text: ART_TEXT.basteln, icon: 'palette' }
+			]}
+		/>
+		<Feld id="gs-anlass-{uid}" label="Wann im Jahr">
+			{#snippet children(a)}
+				<Klappwahl
+					{...a}
+					art="feld"
+					icon="calendar-days"
+					wert={form.anlass}
+					optionen={anlassOptionen}
+					onwahl={(w) => (form.anlass = w as Anlass)}
 				/>
-				<fieldset class="alter">
-					<legend>Alter</legend>
-					<div class="alter-reihe">
-						<label class="unsichtbar" for="gs-von-{uid}">Alter von</label>
-						<Stepper
-							id="gs-von-{uid}"
-							bezeichnung="Alter von"
-							min={3}
-							max={99}
-							bind:wert={form.alterVon}
-						/>
-						<span aria-hidden="true">bis</span>
-						<label class="unsichtbar" for="gs-bis-{uid}">Alter bis</label>
-						<Stepper
-							id="gs-bis-{uid}"
-							bezeichnung="Alter bis"
-							min={3}
-							max={99}
-							bind:wert={form.alterBis}
-						/>
-						<span aria-hidden="true">Jahre</span>
-					</div>
-				</fieldset>
-				<Schalter
-					id="gs-abends-{uid}"
-					label="Braucht Dunkelheit"
-					beschreibung="Für Lagerabende und Nachtspiele."
-					bind:an={form.abends}
+			{/snippet}
+		</Feld>
+		<KachelWahl
+			bezeichnung="Wo"
+			bind:wert={form.ort}
+			optionen={[
+				{ wert: 'drinnen', text: ORT_TEXT.drinnen, icon: 'start' },
+				{ wert: 'draussen', text: ORT_TEXT.draussen, icon: 'tree-pine' },
+				{ wert: 'beides', text: 'Beides', icon: 'arrow-left-right' }
+			]}
+		/>
+		<fieldset class="alter">
+			<legend>Alter</legend>
+			<div class="alter-reihe">
+				<label class="unsichtbar" for="gs-von-{uid}">Alter von</label>
+				<Stepper
+					id="gs-von-{uid}"
+					bezeichnung="Alter von"
+					min={3}
+					max={99}
+					bind:wert={form.alterVon}
 				/>
-				<IdeenBildWahl
-					bind:wert={form.bild}
-					idee={{ id: gruppenstunde?.id ?? 'neu', ort: form.ort, abends: form.abends }}
-					szene={ideenszene({
-						id: gruppenstunde?.id ?? 'neu',
-						art: form.art,
-						anlass: form.anlass,
-						titel: form.titel,
-						kurz: form.kurz
-					})}
+				<span aria-hidden="true">bis</span>
+				<label class="unsichtbar" for="gs-bis-{uid}">Alter bis</label>
+				<Stepper
+					id="gs-bis-{uid}"
+					bezeichnung="Alter bis"
+					min={3}
+					max={99}
+					bind:wert={form.alterBis}
 				/>
-			</section>
-		</div>
-
-		<section class="ablauf" aria-labelledby="gs-ablauf-{uid}">
-			<div class="ablauf-kopf">
-				<h3 class="ueberzeile" id="gs-ablauf-{uid}">Ablauf</h3>
-				<span class="summe"><Icon name="clock" groesse={16} /> {summe} Min</span>
+				<span aria-hidden="true">Jahre</span>
 			</div>
-			{#if summe > 0}
-				<div class="zeitleiste" aria-hidden="true">
-					{#each form.phasen as p, i (p.schluessel)}
-						{#if (Number(p.minuten) || 0) > 0}
-							<span
-								class="abschnitt"
-								style:flex-grow={Number(p.minuten)}
-								title="{p.titel || `Phase ${i + 1}`} · {p.minuten} Min"><span>{i + 1}</span></span
-							>
-						{/if}
-					{/each}
-				</div>
-			{/if}
-			{#if fehler.phasen}<p class="fehler" role="alert">{fehler.phasen}</p>{/if}
-			<ol class="phasen" bind:this={liste}>
+		</fieldset>
+		<Schalter
+			id="gs-abends-{uid}"
+			label="Braucht Dunkelheit"
+			beschreibung="Für Lagerabende und Nachtspiele."
+			bind:an={form.abends}
+		/>
+		<IdeenBildWahl
+			bind:wert={form.bild}
+			idee={{ id: gruppenstunde?.id ?? 'neu', ort: form.ort, abends: form.abends }}
+			szene={ideenszene({
+				id: gruppenstunde?.id ?? 'neu',
+				art: form.art,
+				anlass: form.anlass,
+				titel: form.titel,
+				kurz: form.kurz
+			})}
+		/>
+	</Teil>
+	<Teil {lauf} id="ablauf">
+		<span class="summe"><Icon name="clock" groesse={16} /> {summe} Min</span>
+		{#if summe > 0}
+			<div class="zeitleiste" aria-hidden="true">
 				{#each form.phasen as p, i (p.schluessel)}
-					<PhaseBearbeiten
-						bind:phase={form.phasen[i]}
-						nummer={i + 1}
-						anzahl={form.phasen.length}
-						{stunde}
-						spiele={demo.spiele}
-						onbewegen={(r) => bewegen(i, r)}
-						onentfernen={() => entfernen(i)}
-						stelle={i === 0 ? 'einstieg' : i === form.phasen.length - 1 ? 'abschluss' : 'mitte'}
-					/>
-				{/each}
-			</ol>
-			<button type="button" class="hinzu" onclick={hinzufuegen}>
-				<Icon name="plus" groesse={18} /> Phase hinzufügen
-			</button>
-		</section>
-
-		<section class="material" aria-labelledby="gs-mat-{uid}">
-			<h3 class="ueberzeile" id="gs-mat-{uid}">Material</h3>
-			<div class="dialog-spalten">
-				<Feld
-					id="gs-material-{uid}"
-					label="Zusätzlich für diese Stunde"
-					hilfe="Eine Sache je Zeile. Was die Spiele brauchen, kommt automatisch dazu."
-				>
-					{#snippet children(a)}
-						<textarea
-							{...a}
-							rows="5"
-							maxlength="800"
-							placeholder="z. B. Kerze (eine Sache je Zeile)"
-							bind:value={form.material}></textarea>
-					{/snippet}
-				</Feld>
-				<div class="aus-spielen">
-					<span class="aus-titel" id="gs-aus-{uid}"
-						><Icon name="spiele" groesse={16} /> Aus den Spielen</span
-					>
-					{#if ausSpielen.length}
-						<ul aria-labelledby="gs-aus-{uid}">
-							{#each ausSpielen as m (m.text)}
-								<li>
-									<Icon name="check" groesse={16} />
-									<span>{m.text}<small>{m.spiele.join(', ')}</small></span>
-								</li>
-							{/each}
-						</ul>
-					{:else}
-						<p class="leer">
-							Noch kein Spiel verknüpft. Füge im Ablauf ein Spiel hinzu, dann steht sein Material
-							hier.
-						</p>
+					{#if (Number(p.minuten) || 0) > 0}
+						<span
+							class="abschnitt"
+							style:flex-grow={Number(p.minuten)}
+							title="{p.titel || `Phase ${i + 1}`} · {p.minuten} Min"><span>{i + 1}</span></span
+						>
 					{/if}
-				</div>
+				{/each}
 			</div>
-		</section>
-
+		{/if}
+		{#if fehler.phasen}<p class="fehler" role="alert">{fehler.phasen}</p>{/if}
+		<ol class="phasen" bind:this={liste}>
+			{#each form.phasen as p, i (p.schluessel)}
+				<PhaseBearbeiten
+					bind:phase={form.phasen[i]}
+					nummer={i + 1}
+					anzahl={form.phasen.length}
+					{stunde}
+					spiele={demo.spiele}
+					onbewegen={(r) => bewegen(i, r)}
+					onentfernen={() => entfernen(i)}
+					stelle={i === 0 ? 'einstieg' : i === form.phasen.length - 1 ? 'abschluss' : 'mitte'}
+				/>
+			{/each}
+		</ol>
+		<button type="button" class="hinzu" onclick={hinzufuegen}>
+			<Icon name="plus" groesse={18} /> Phase hinzufügen
+		</button>
+	</Teil>
+	<Teil {lauf} id="material">
+		<Feld
+			id="gs-material-{uid}"
+			label="Zusätzlich für diese Stunde"
+			hilfe="Eine Sache je Zeile. Was die Spiele brauchen, kommt automatisch dazu."
+		>
+			{#snippet children(a)}
+				<textarea
+					{...a}
+					rows="5"
+					maxlength="800"
+					placeholder="z. B. Kerze (eine Sache je Zeile)"
+					bind:value={form.material}></textarea>
+			{/snippet}
+		</Feld>
+		<div class="aus-spielen">
+			<span class="aus-titel" id="gs-aus-{uid}"
+				><Icon name="spiele" groesse={16} /> Aus den Spielen</span
+			>
+			{#if ausSpielen.length}
+				<ul aria-labelledby="gs-aus-{uid}">
+					{#each ausSpielen as m (m.text)}
+						<li>
+							<Icon name="check" groesse={16} />
+							<span>{m.text}<small>{m.spiele.join(', ')}</small></span>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="leer">
+					Noch kein Spiel verknüpft. Füge im Ablauf ein Spiel hinzu, dann steht sein Material hier.
+				</p>
+			{/if}
+		</div>
 		<details class="weitere" bind:open={weitereOffen}>
 			<summary>
 				<Icon name="chevron-down" groesse={18} />
 				Darauf achten und Varianten
 				<span class="freiwillig">freiwillig</span>
 			</summary>
-			<div class="dialog-spalten">
+			<div class="spalte">
 				<div class="spalte">
 					<Feld
 						id="gs-achtung-{uid}"
@@ -469,30 +484,52 @@
 				</Feld>
 			</div>
 		</details>
-	</div>
-</Bestaetigung>
+	</Teil>
+	<Teil {lauf} id="vorschau">
+		<Vorschau
+			{zeigen}
+			bereit={!!vorschau}
+			satz="So steht es in der Sammlung."
+			zeilen={vorschau
+				? [
+						{ name: 'Ziel', text: vorschau.ziel },
+						{
+							name: 'Ablauf',
+							text: vorschau.phasen.map((p, i) => {
+								const spiele = demo.spiele
+									.filter((s) => p.spiele?.includes(s.id))
+									.map((s) => s.titel);
+								const titel = p.titel.trim() || `Phase ${i + 1}`;
+								return `${titel}, ${p.minuten} Min${spiele.length ? ` (${spiele.join(', ')})` : ''}`;
+							})
+						},
+						{
+							name: 'Material',
+							text: materialListe(vorschau, demo.spiele)
+								.map((m) => m.text)
+								.join(', ')
+						},
+						{
+							name: 'Darauf achten',
+							text: achtungListe(vorschau, demo.spiele).map((a) => a.text)
+						},
+						{ name: 'Varianten', text: vorschau.varianten }
+					]
+				: []}
+		>
+			{#snippet karte()}
+				{#if vorschau}<ul><GruppenstundeKarte gruppenstunde={vorschau} /></ul>{/if}
+			{/snippet}
+		</Vorschau>
+	</Teil>
+</TeileDialog>
 
 <style>
-	.formular {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-5);
-		color: var(--text);
-	}
 	.spalte {
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-3);
 		min-width: 0;
-	}
-	.ueberzeile {
-		margin: 0;
-		font-family: var(--schrift-text);
-		font-size: var(--text-ueberzeile);
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--akzent);
 	}
 	textarea {
 		resize: vertical;
@@ -518,19 +555,8 @@
 		color: var(--text-leise);
 	}
 
-	/* Ablauf */
-	.ablauf {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-3);
-	}
-	.ablauf-kopf {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--abstand-2);
-	}
 	.summe {
+		align-self: flex-start;
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
@@ -599,12 +625,6 @@
 		font-weight: 700;
 	}
 
-	/* Material */
-	.material {
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-3);
-	}
 	.aus-spielen {
 		display: flex;
 		flex-direction: column;
@@ -682,7 +702,7 @@
 		font-size: 13px;
 		color: var(--text-leise);
 	}
-	.weitere > .dialog-spalten {
+	.weitere > .spalte {
 		margin-top: var(--abstand-3);
 	}
 	.unsichtbar {

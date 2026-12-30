@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
+	spielAusfuellen,
+	zumTeil,
 	alleSachenZeigen,
 	baldIso,
 	alsAnsicht,
@@ -207,12 +209,11 @@ test('Galerie: „Öffentlich“ nur nach Rückfrage, Abbrechen ändert nichts',
 test('Spielesammlung: Leitung legt an, bearbeitet und löscht (User 30.11.)', async ({ page }) => {
 	await ueberMehrAlsLeitung(page, 'Ideenkiste', 'Spielesammlung');
 	await page.getByRole('button', { name: 'Spiel anlegen' }).click();
-	const dialog = page.getByRole('dialog');
-	await dialog.getByLabel('Name').fill('Zublinzeln');
-	await dialog
-		.getByLabel('So geht’s')
-		.fill('Paare stehen hinter Sesseln. Wer zublinzelt, holt sich jemanden.');
-	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await spielAusfuellen(
+		page,
+		'Zublinzeln',
+		'Paare stehen hinter Sesseln. Wer zublinzelt, holt sich jemanden.'
+	);
 	await expect(page.getByRole('link', { name: 'Zublinzeln' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Weitere Aktionen: Zublinzeln' }).click();
@@ -247,6 +248,9 @@ test('Gruppenstunden: Leitung legt an, verknüpft Spiele, bearbeitet und löscht
 	await page.getByRole('button', { name: 'Idee anlegen' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Neue Idee' });
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Kastanienmännchen');
+	const weiter = dialog.getByRole('button', { name: 'Weiter' });
+	await weiter.click();
+	await weiter.click();
 	await dialog
 		.getByRole('textbox', { name: 'Phase 1: Was passiert' })
 		.fill('Kastanien sammeln und Figuren stecken.');
@@ -254,15 +258,17 @@ test('Gruppenstunden: Leitung legt an, verknüpft Spiele, bearbeitet und löscht
 	await dialog.getByRole('button', { name: 'Spiel hinzufügen' }).nth(1).click();
 	await page.getByRole('combobox', { name: 'Spiel suchen (Phase 2)' }).fill('Namensball');
 	await page.getByRole('option', { name: 'Namensball', exact: true }).click();
+	await dialog.getByRole('button', { name: 'Phase hinzufügen' }).click();
+	await expect(dialog.getByRole('textbox', { name: 'Phase 4: Titel' })).toBeFocused();
+	await dialog.getByRole('button', { name: 'Phase 4 entfernen' }).click();
+	await weiter.click();
 	await expect(
 		dialog
 			.getByRole('list', { name: 'Aus den Spielen' })
 			.first()
 			.getByText(/^Ein weicher Ball/)
 	).toBeVisible();
-	await dialog.getByRole('button', { name: 'Phase hinzufügen' }).click();
-	await expect(dialog.getByRole('textbox', { name: 'Phase 4: Titel' })).toBeFocused();
-	await dialog.getByRole('button', { name: 'Phase 4 entfernen' }).click();
+	await weiter.click();
 	// Nach dem Anlegen öffnet sich gleich die neue Idee.
 	await dialog.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(page).toHaveURL(/\/gruppenstunden\/[^/]+$/);
@@ -275,6 +281,7 @@ test('Gruppenstunden: Leitung legt an, verknüpft Spiele, bearbeitet und löscht
 	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
 	const bearbeiten = page.getByRole('dialog', { name: 'Idee bearbeiten' });
 	await bearbeiten.getByRole('textbox', { name: 'Name', exact: true }).fill('Kastanienfiguren');
+	await zumTeil(page, 'Ablauf');
 	await bearbeiten.getByRole('button', { name: 'Namensball aus Phase 2 entfernen' }).click();
 	await bearbeiten.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kastanienfiguren');
