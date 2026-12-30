@@ -1368,10 +1368,15 @@ test('Echter Betrieb: Aktion anlegen, ändern und löschen, der Kalender geht mi
 	const dialog = page.getByRole('dialog');
 	await dialog.getByLabel('Name').fill('Probe-Badetag');
 	await dialog.getByLabel('Beschreibung').fill('Nur ein Versuch.');
+	const weiter = dialog.getByRole('button', { name: 'Weiter', exact: true });
+	await weiter.click();
 	await dialog.getByLabel('Beginn').fill('2027-01-08');
 	await dialog.getByLabel('Ende').fill('2027-01-09');
 	await dialog.getByRole('combobox', { name: 'Ort' }).fill('Badesee');
+	await weiter.click();
 	await dialog.getByLabel('Anmeldung möglich bis').fill('2027-01-05');
+	await weiter.click();
+	await weiter.click();
 	await dialog.getByRole('button', { name: 'Anlegen', exact: true }).click();
 	const titel = (name: string) => page.getByRole('heading', { level: 1, name });
 	await expect(titel('Probe-Badetag')).toBeVisible();
@@ -1874,12 +1879,21 @@ test('Echter Betrieb: eigenes Bild für Fundstück und Aktion, auch nach dem Neu
 	await a.goto('/aktionen');
 	await a.getByRole('button', { name: 'Aktion anlegen' }).first().click();
 	const ak = a.getByRole('dialog', { name: 'Neue Aktion' });
+	const weiter = ak.getByRole('button', { name: 'Weiter', exact: true });
+	await ak.getByLabel('Name').fill('Bildprobe');
+	await ak.getByLabel('Beschreibung').fill('Nur ein Versuch.');
+	await weiter.click();
+	await ak.getByLabel('Beginn').fill('2027-08-19');
+	await ak.getByRole('combobox', { name: 'Ort' }).fill('Badesee');
+	await weiter.click();
+	await ak.getByRole('button', { name: '2 Wochen vorher' }).click();
+	await weiter.click();
 	await ak.getByRole('button', { name: 'Bild auswählen: Titelbild' }).click();
 	const titelbild = a.getByRole('dialog', { name: 'Titelbild auswählen' });
 	await titelbild.getByLabel('Bild hochladen').setInputFiles(datei);
 	await expect(titelbild.getByRole('radio', { name: 'Eigenes Bild' })).toBeChecked();
 	await titelbild.getByRole('button', { name: 'Übernehmen' }).click();
-	await expect(ak.locator('img').first()).toHaveAttribute('src', /\/api\/bilder\//);
+	await expect(ak.locator('img:visible').first()).toHaveAttribute('src', /\/api\/bilder\//);
 	expect(
 		await welt.db.prepare('SELECT count(*) AS n FROM bilder WHERE fertig = 1').first('n')
 	).toBe(2);

@@ -6,6 +6,7 @@ import type { AktionsMotiv } from './bilder';
 import type { EigenesBild } from './eigenesBild';
 import type { AktionDetail } from './demo/aktionen';
 import { ZEIT, gueltigesDatum, type Fehler } from './eingaben';
+import { tagPlus } from './leitung';
 
 export const AKTION_GRENZEN = {
 	titel: 60,
@@ -85,6 +86,29 @@ export const aktionAlsEingabe = (a: AktionDetail): AktionEingabe => ({
 	ablauf: a.ablauf.map((p) => ({ ...p })),
 	mitbringen: a.mitbringen.join('\n')
 });
+
+/**
+ * Eine frühere Aktion als Vorlage: alles außer den Tagen. `tage` ist die
+ * Länge, damit bei einem Lager das Ende gleich zum neuen Beginn passt.
+ */
+export function aktionAlsVorlage(a: AktionDetail): { eingabe: AktionEingabe; tage: number } {
+	const von = Date.parse(`${a.beginn.slice(0, 10)}T12:00Z`);
+	const bis = Date.parse(`${a.ende.slice(0, 10)}T12:00Z`);
+	return {
+		eingabe: { ...aktionAlsEingabe(a), vonTag: '', bisTag: '', anmeldeschluss: '' },
+		tage: Math.max(0, Math.round((bis - von) / 86_400_000))
+	};
+}
+
+/** Vorschläge für den Anmeldeschluss, nur was nicht schon vorbei ist. */
+export function schlussVorschlaege(vonTag: string, heute: string): { text: string; tag: string }[] {
+	if (!gueltigesDatum(vonTag)) return [];
+	return [
+		{ text: '1 Woche vorher', tag: tagPlus(vonTag, -7) },
+		{ text: '2 Wochen vorher', tag: tagPlus(vonTag, -14) },
+		{ text: '4 Wochen vorher', tag: tagPlus(vonTag, -28) }
+	].filter((v) => v.tag >= heute);
+}
 
 const datumFehler = (tag: string): string | undefined =>
 	!tag ? 'Bitte wähle ein Datum.' : gueltigesDatum(tag) ? undefined : 'Dieses Datum gibt es nicht.';
