@@ -17,7 +17,7 @@ import {
 	type Beweis,
 	type Ergebnis
 } from './konto';
-import { API } from './verbindung';
+import { apiHolen } from './verbindung';
 
 export type Passkey = { id: string; name: string; erstellt: number; verwendet: number | null };
 export type Optionen = Parameters<typeof startRegistration>[0]['optionsJSON'];
@@ -27,11 +27,7 @@ export const passkeysMoeglich = (): boolean => browserSupportsWebAuthn();
 /** `null`: ausgeloggt oder nicht erreichbar. */
 export async function passkeysHolen(): Promise<Passkey[] | null> {
 	try {
-		const r = await fetch(`${API}/api/konto/passkeys`, {
-			credentials: 'same-origin',
-			cache: 'no-store',
-			signal: AbortSignal.timeout(15_000)
-		});
+		const r = await apiHolen('/konto/passkeys', { signal: AbortSignal.timeout(15_000) });
 		return r.ok ? ((await r.json()) as { passkeys: Passkey[] }).passkeys : null;
 	} catch {
 		return null;

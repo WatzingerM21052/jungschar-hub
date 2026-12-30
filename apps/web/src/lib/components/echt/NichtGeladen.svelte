@@ -5,6 +5,9 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { kontoVergessen } from '#lib/testraum/abgleich.svelte.ts';
 
+	import { ansichtBeenden } from '#lib/echt/ansichtWechsel.svelte.ts';
+	import { inElternansicht } from '#lib/echt/elternansicht.ts';
+
 	/* Das Konto oder seine Daten kamen nicht vom Server: kein Netz oder die Sitzung ist abgelaufen. */
 	function neuEinloggen() {
 		kontoVergessen();
@@ -20,7 +23,11 @@
 />
 <div class="knoepfe">
 	<Knopf onclick={() => location.reload()}>Noch einmal versuchen</Knopf>
-	<Knopf variante="neben" onclick={neuEinloggen}>Neu einloggen</Knopf>
+	{#if inElternansicht()}
+		<Knopf variante="neben" onclick={ansichtBeenden}>Elternansicht beenden</Knopf>
+	{:else}
+		<Knopf variante="neben" onclick={neuEinloggen}>Neu einloggen</Knopf>
+	{/if}
 </div>
 
 <style>

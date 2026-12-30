@@ -1,5 +1,6 @@
 /** Anfragen an den Speicher am Server (Entscheidungen 0005 und 0015). Kennt weder Zustand noch Oberfläche. */
 
+import { ansichtKopf } from '../echt/elternansicht';
 import { geraet } from './art';
 
 /**
@@ -11,6 +12,18 @@ const ADRESSE: string = import.meta.env.VITE_API_URL || LOKAL;
 /** `false`: Diese Fassung der App hat keinen Server. */
 export const hatServer = ADRESSE !== '';
 export const API = ADRESSE.replace(/\/+$/, '');
+
+/**
+ * Jede Anfrage an unsere API geht hier durch. In der Elternansicht sagt sie das
+ * dazu, dann antwortet der Server wie den Eltern (Entscheidung 0031).
+ */
+export const apiHolen = (pfad: string, init: RequestInit = {}): Promise<Response> =>
+	fetch(`${API}/api${pfad}`, {
+		credentials: 'same-origin',
+		cache: 'no-store',
+		...init,
+		headers: { ...(init.headers as Record<string, string> | undefined), ...ansichtKopf() }
+	});
 
 /** Früher lag am Gerät ein Test-Code. Er gilt nicht mehr und soll nicht liegen bleiben (Entscheidung 0013). */
 export function altenCodeVergessen(): void {
@@ -43,11 +56,9 @@ async function anfrage<T>(pfad: string, init: RequestInit = {}): Promise<T> {
 	// Test und echt haben getrennte Wege (Entscheidungen 0014 und 0015).
 	const weg = geraet.echt ? 'inhalte' : 'testraum';
 	try {
-		r = await fetch(`${API}/api/${weg}${pfad}`, {
+		r = await apiHolen(`/${weg}${pfad}`, {
 			...init,
 			headers: { 'Content-Type': 'application/json' },
-			credentials: 'same-origin',
-			cache: 'no-store',
 			signal: AbortSignal.timeout(WARTEN_MS)
 		});
 		if (r.ok) return (await r.json()) as T;

@@ -8,6 +8,8 @@
 	import OfflineMarke from './OfflineMarke.svelte';
 	import { serverStoerung } from '#lib/testraum/abgleich.svelte.ts';
 	import ServerMarke from './ServerMarke.svelte';
+	import AnsichtStreifen from './elternansicht/AnsichtStreifen.svelte';
+	import { inElternansicht } from '#lib/echt/elternansicht.ts';
 	import TestdatenHinweis from './TestdatenHinweis.svelte';
 	import { geraet } from '#lib/testraum/art.ts';
 	import { meinKonto } from '#lib/demo/meinKonto.svelte.ts';
@@ -30,7 +32,13 @@
 	Jede Variante blendet sich bei der jeweils anderen Breite selbst aus, damit
 	sie direkt im Fluss steht und wirklich klebt.
 -->
-<header class="kopfleiste" data-kopfleiste class:pc class:handy={!pc}>
+<header
+	class="kopfleiste"
+	data-kopfleiste
+	class:pc
+	class:handy={!pc}
+	class:mit-ansicht={inElternansicht()}
+>
 	<div class="links">
 		{#if pc}
 			<button
@@ -59,6 +67,7 @@
 		<Glocke fuer={pc ? 'pc' : 'handy'} />
 		<ProfilMenue fuer={pc ? 'pc' : 'handy'} />
 	</div>
+	<AnsichtStreifen />
 </header>
 
 <style>
@@ -85,6 +94,26 @@
 		}
 		.kopfleiste.pc {
 			display: flex;
+		}
+	}
+	/* Elternansicht: Der Streifen ist die zweite Zeile und reicht bis an die Ränder. */
+	.kopfleiste.mit-ansicht {
+		flex-wrap: wrap;
+		padding-inline: 0;
+		padding-bottom: 0;
+	}
+	.mit-ansicht > .links {
+		padding-left: 16px;
+	}
+	.mit-ansicht > .rechts {
+		padding-right: 16px;
+	}
+	@media (max-width: 409px) {
+		.mit-ansicht > .links {
+			padding-left: 8px;
+		}
+		.mit-ansicht > .rechts {
+			padding-right: 8px;
 		}
 	}
 	/* PC: Beide Seiten gleich breit, so sitzt die Suche in der Mitte. */

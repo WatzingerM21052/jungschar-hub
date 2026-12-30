@@ -2,8 +2,9 @@ import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
-import konto, { bremse, zugangAus } from './konto';
+import konto, { bremse, zugangAus, type Zugang } from './konto';
 import { einladung, leitung } from './einladungen';
+import { elternansicht } from './elternansicht';
 import { einrichtung } from './einrichtung';
 import { abzeichen } from './abzeichen';
 import { aktionen } from './aktionen';
@@ -47,7 +48,11 @@ export type Env = {
 	/** Grobe Bremse je Anschluss, bevor die Datenbank gefragt wird. */
 	BREMSE?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 };
-export type App = { Bindings: Env; Variables: { raum: string } };
+export type App = {
+	Bindings: Env;
+	/** `ansicht`: Diese Anfrage läuft als Beispielfamilie (Entscheidung 0031). */
+	Variables: { raum: string; ansicht?: Zugang };
+};
 
 const app = new Hono<App>();
 
@@ -80,6 +85,9 @@ app.use('/api/*', async (c, next) => {
 		return c.json({ fehler: 'herkunft' }, 403);
 	return next();
 });
+
+// Vor allen Wegen: Kein Weg kann vergessen, danach zu fragen.
+app.use('/api/*', elternansicht);
 
 app.get('/api/status', (c) => c.json({ status: 'ok', version: '0.1.0' }));
 

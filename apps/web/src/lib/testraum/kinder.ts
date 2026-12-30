@@ -7,7 +7,7 @@ import type { AllergenId } from '../allergene';
 import type { KindErnaehrung, Kontaktperson } from '../verwaltung/modell';
 import { FOTO_FASSUNG } from '../verwaltung/fotoZustimmung';
 import { fehlerText, ruf, type Antwort } from './konto';
-import { API } from './verbindung';
+import { apiHolen } from './verbindung';
 
 export type Gruppe = {
 	id: string;
@@ -75,9 +75,7 @@ export async function kinderHolen(): Promise<Antwort<Bestand>> {
 	let nach = '';
 	try {
 		for (;;) {
-			const r = await fetch(`${API}/api/kinder?nach=${encodeURIComponent(nach)}`, {
-				credentials: 'same-origin',
-				cache: 'no-store',
+			const r = await apiHolen(`/kinder?nach=${encodeURIComponent(nach)}`, {
 				signal: AbortSignal.timeout(15_000)
 			});
 			if (!r.ok) return { art: r.status === 401 ? 'ausgeloggt' : 'netz' };

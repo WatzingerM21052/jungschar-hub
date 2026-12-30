@@ -71,6 +71,15 @@ describe('Gruppenraum-Überblick', () => {
 		expect(blick.getByRole('button', { name: /^Aufnehmen/ }).elements()).toHaveLength(0);
 	});
 
+	it('die Kachel „Material“ öffnet die Kiste dieser Gruppe', async () => {
+		zeigen();
+		await page.getByRole('button', { name: /^Material/ }).click();
+		const dialog = page.getByRole('dialog', { name: 'Materialkiste' });
+		await expect
+			.element(dialog.getByRole('combobox', { name: 'Welche Kiste' }))
+			.toHaveTextContent('Gruppe Füchse');
+	});
+
 	it('„Gerade wichtig“ und Kachel „Aufnehmen“ führen zum passenden Teil', async () => {
 		const teil = vi.fn();
 		zeigen({ aufnehmen: { neu: 1, wechsel: 1 }, onteil: teil });

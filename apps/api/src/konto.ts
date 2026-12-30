@@ -97,6 +97,8 @@ export function emailForm(e: unknown): string | null {
 
 /** Wer ist eingeloggt? Abgelaufene Sitzungen gelten nicht. */
 export async function zugangAus(c: Context<App>): Promise<Zugang | null> {
+	const ansicht = c.get('ansicht');
+	if (ansicht) return ansicht;
 	const token = getCookie(c, COOKIE, 'host');
 	if (!token) return null;
 	const db = c.env.DB;
