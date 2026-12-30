@@ -51,5 +51,8 @@ describe('Angefangenes', () => {
 			ablauf: []
 		});
 		expect(auffuellen(leer, null)).toEqual(leer);
+		// Leere Zahl im leeren Formular (Dauer eines Rezepts): Die Eingabe bleibt.
+		expect(auffuellen({ dauer: null as number | null }, { dauer: 45 })).toEqual({ dauer: 45 });
+		expect(auffuellen({ dauer: null as number | null }, { dauer: 'x' })).toEqual({ dauer: null });
 	});
 });

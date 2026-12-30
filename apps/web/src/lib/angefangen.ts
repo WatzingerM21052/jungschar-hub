@@ -13,7 +13,7 @@ export const ANGEFANGEN = 'jungschar-hub:angefangen:';
 export const ANGEFANGEN_TAGE = 14;
 const DAUER = ANGEFANGEN_TAGE * 86_400_000;
 
-export type Formular = 'aktion';
+export type Formular = 'aktion' | 'spiel' | 'gruppenstunde' | 'spielgeschichte' | 'rezept';
 export type Angefangen<T> = { zeit: number; schritt: string; werte: T };
 
 /** `person`: Testperson, im echten Konto zählt die Marke des Geräts. */
@@ -31,12 +31,17 @@ function speicher(): Storage | null {
 /**
  * Gespeicherte Werte in die heutige Form bringen: Fehlende oder anders
  * geartete Felder (ältere Version der App) kommen aus dem leeren Formular.
+ * `null` im leeren Formular heißt „noch keine Zahl“.
  */
 export function auffuellen<T extends object>(leer: T, werte: unknown): T {
 	const neu = { ...leer };
 	if (!werte || typeof werte !== 'object') return neu;
 	for (const k of Object.keys(leer) as (keyof T)[]) {
 		const w = (werte as T)[k];
+		if (leer[k] === null) {
+			if (typeof w === 'number') neu[k] = w;
+			continue;
+		}
 		if (w === undefined || Array.isArray(w) !== Array.isArray(leer[k])) continue;
 		if (typeof w === typeof leer[k] && w !== null) neu[k] = w;
 	}
