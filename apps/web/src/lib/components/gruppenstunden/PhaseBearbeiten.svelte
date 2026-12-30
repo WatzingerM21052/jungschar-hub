@@ -169,6 +169,14 @@
 				'. minuten werkzeug';
 		}
 	}
+	/* Sehr schmal: Die Minuten brauchen auch den Platz unter der Nummer. */
+	@container (max-width: 320px) {
+		.kopf {
+			grid-template-areas:
+				'nr titel titel'
+				'minuten minuten werkzeug';
+		}
+	}
 	.nr {
 		grid-area: nr;
 		display: grid;

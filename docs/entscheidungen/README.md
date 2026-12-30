@@ -78,3 +78,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0029](0029-fotos-und-anhaenge.md) | Fotos in Alben und Anhänge | angenommen |
 | [0030](0030-suche.md) | Suche im Kopf jeder Seite | angenommen |
 | [0031](0031-elternansicht.md) | Als Elternteil ansehen | angenommen |
+| [0032](0032-formulare-in-teilen.md) | Lange Formulare in Teilen | angenommen |

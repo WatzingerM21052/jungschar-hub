@@ -26,7 +26,7 @@ Grundsätze:
 
 ## 2. Speicherung im Browser
 
-Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt `__Host-sitzung` dazu: ein zufälliger Schlüssel für die Sitzung, für Skripte nicht lesbar, höchstens 90 Tage gültig ([0007](entscheidungen/0007-einloggen.md)). Mit zweitem Faktor gibt es zwischen Passwort und Code `__Host-halb`, höchstens 10 Minuten ([0008](entscheidungen/0008-zweiter-faktor.md)). Im `localStorage` liegen selbst gewählte Einstellungen und was fürs Einloggen nötig ist. Deshalb gibt es keinen Cookie-Banner (§ 165 Abs. 3 TKG 2021):
+Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt `__Host-sitzung` dazu: ein zufälliger Schlüssel für die Sitzung, für Skripte nicht lesbar, höchstens 90 Tage gültig ([0007](entscheidungen/0007-einloggen.md)). Mit zweitem Faktor gibt es zwischen Passwort und Code `__Host-halb`, höchstens 10 Minuten ([0008](entscheidungen/0008-zweiter-faktor.md)). Im `localStorage` liegen selbst gewählte Einstellungen, was fürs Einloggen nötig ist und angefangene Einträge der Leitung ([0032](entscheidungen/0032-formulare-in-teilen.md)). Deshalb gibt es keinen Cookie-Banner (§ 165 Abs. 3 TKG 2021):
 
 | Schlüssel                      | Inhalt                                              |
 | ------------------------------ | --------------------------------------------------- |
@@ -43,6 +43,7 @@ Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt `__Host-sitzung` da
 | `jungschar-hub:ansicht`        | zuletzt gewählte Test-Ansicht, nur mit Konto        |
 | `jungschar-hub:ohne-testraum`  | merkt, dass das Konto keinen Testraum hat           |
 | `jungschar-hub:code-offen`     | bis wann der Code beim Einloggen fehlt, 10 Minuten  |
+| `jungschar-hub:angefangen:…`   | angefangene Aktion, Idee oder Rezept, 14 Tage oder bis zum Ausloggen |
 
 Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwindet mit dem Tab. Der Offline-Speicher für das Lager kommt später dazu und wird hier ergänzt.
 

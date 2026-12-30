@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
 	aktionAlsEingabe,
+	aktionAlsVorlage,
 	aktionAusEingabe,
 	leereAktion,
+	schlussVorschlaege,
 	pruefeAktion,
 	type AktionEingabe
 } from './aktionEingabe';
@@ -90,5 +92,30 @@ describe('Aktion umwandeln', () => {
 			mitbringen: ['Badesachen', 'Jause'],
 			ablauf: [{ wann: '9:00', was: 'Treffpunkt' }]
 		});
+	});
+});
+
+describe('Vorlage und Vorschläge', () => {
+	it('übernimmt alles außer den Tagen und merkt sich die Länge', () => {
+		const lager = startAktionen.find((a) => a.id === 'lager-2027')!;
+		const { eingabe, tage } = aktionAlsVorlage(lager);
+		expect(tage).toBe(6);
+		expect(eingabe).toMatchObject({
+			titel: lager.titel,
+			ort: lager.ort,
+			vonTag: '',
+			bisTag: '',
+			anmeldeschluss: ''
+		});
+	});
+
+	it('schlägt nur Anmeldeschlüsse vor, die noch kommen', () => {
+		expect(schlussVorschlaege('2027-06-19', HEUTE).map((v) => v.tag)).toEqual([
+			'2027-06-12',
+			'2027-06-05',
+			'2027-05-22'
+		]);
+		expect(schlussVorschlaege('2026-12-20', HEUTE).map((v) => v.text)).toEqual(['1 Woche vorher']);
+		expect(schlussVorschlaege('', HEUTE)).toEqual([]);
 	});
 });

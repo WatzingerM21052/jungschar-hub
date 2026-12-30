@@ -2,6 +2,7 @@
  * Wer in der Testversion angemeldet ist (Paket 1b). Im Echtbetrieb kommt das
  * aus der echten Anmeldung (Entscheidung 0004).
  */
+import { angefangenesAufraeumen } from '../angefangen';
 import { alleMeldungenSchliessen } from '../meldung.svelte';
 import { bereichBetreten } from './bereich.svelte';
 import { anmeldungLesen, anmeldungLoeschen, anmeldungSpeichern, type Speicher } from './anmeldung';
@@ -58,10 +59,12 @@ export function abmelden(): void {
 	alleMeldungenSchliessen();
 	sitzung.angemeldet = false;
 	anmeldungLoeschen(speicher());
+	angefangenesAufraeumen(true);
 }
 
 /** Nach dem Neuladen: gespeicherte Anmeldung übernehmen. */
 export function sitzungWiederherstellen(): boolean {
+	angefangenesAufraeumen(false);
 	// Ein echtes Konto ist nie eine Testperson, auch wenn der Tab noch eine kennt (0014).
 	if (geraet.echt) {
 		anmeldungLoeschen(speicher());

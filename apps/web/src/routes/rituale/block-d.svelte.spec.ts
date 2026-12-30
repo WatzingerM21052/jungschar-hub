@@ -19,6 +19,7 @@ import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
 import Liste from './+page.svelte';
 import Detail from './[id]/+page.svelte';
 import GsDetail from '../gruppenstunden/[id]/+page.svelte';
+import { zumTeil } from '#lib/teile-test.ts';
 
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(() => Promise.resolve()),
@@ -167,6 +168,7 @@ describe('Block D: Rituale', () => {
 		await render(GsDetail, { data: { id: 'gs-noah' }, params: { id: 'gs-noah' } } as never);
 		await page.getByRole('button', { name: 'Bearbeiten' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Idee bearbeiten' });
+		await zumTeil('Ablauf');
 		await dialog.getByRole('button', { name: 'Ritual hinzufügen' }).first().click();
 		await page.getByRole('combobox', { name: /Ritual suchen/ }).fill('Wetter');
 		await page.getByRole('option', { name: 'Wetterbericht' }).click();

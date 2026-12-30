@@ -22,7 +22,7 @@ import { START_REZEPTE, START_SAMMLUNGEN } from '#lib/demo/rezepte.ts';
 import { startSpielgeschichten } from '#lib/demo/spielgeschichten.ts';
 import { startKinder, startKonten, startPersonen } from '#lib/demo/verwaltung.ts';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
-import { glocke, profilMenueOeffnen, profilPunkt } from '#lib/e2e-hilfen.ts';
+import { glocke, profilMenueOeffnen, profilPunkt, spielAusfuellen } from '#lib/e2e-hilfen.ts';
 
 /*
  * Testraum am Server (Entscheidung 0005): mehrere Geräte gegen die echte API
@@ -138,10 +138,7 @@ const zahl = async (db: D1Database, text: string) =>
 async function spielAnlegen(page: Page, name: string) {
 	await page.goto('/spiele');
 	await page.getByRole('button', { name: 'Spiel anlegen' }).click();
-	const dialog = page.getByRole('dialog');
-	await dialog.getByLabel('Name').fill(name);
-	await dialog.getByLabel('So geht’s').fill('Alle stehen im Kreis und zwinkern einander zu.');
-	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await spielAusfuellen(page, name, 'Alle stehen im Kreis und zwinkern einander zu.');
 	await expect(page.getByRole('link', { name })).toBeVisible();
 }
 async function umbenennen(page: Page, alt: string, neu: string) {
@@ -246,10 +243,7 @@ test('Ohne Verbindung wartet die Änderung sichtbar und kommt danach an', async 
 	await expect(a.page.getByRole('button', { name: 'Spiel anlegen' })).toBeVisible();
 	a.netz(false);
 	await a.page.getByRole('button', { name: 'Spiel anlegen' }).click();
-	const dialog = a.page.getByRole('dialog');
-	await dialog.getByLabel('Name').fill('Quietschkreis');
-	await dialog.getByLabel('So geht’s').fill('Alle stehen im Kreis und zwinkern einander zu.');
-	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await spielAusfuellen(a.page, 'Quietschkreis', 'Alle stehen im Kreis und zwinkern einander zu.');
 	const marke = a.page.getByRole('button', { name: /^Noch nicht gespeichert/ });
 	await expect(marke).toBeVisible();
 	expect(await zahl(welt.db, 'Quietschkreis')).toBe(0);
@@ -277,10 +271,7 @@ test('Lehnt der Server einen Datensatz ab, kommen alle anderen trotzdem an', asy
 	await expect(marke).toBeVisible();
 	// Protokoll und Glocke zum Spiel sind angekommen, das nächste Spiel auch.
 	await a.page.getByRole('button', { name: 'Spiel anlegen' }).click();
-	const dialog = a.page.getByRole('dialog');
-	await dialog.getByLabel('Name').fill('Quietschkreis');
-	await dialog.getByLabel('So geht’s').fill('Alle stehen im Kreis und zwinkern einander zu.');
-	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await spielAusfuellen(a.page, 'Quietschkreis', 'Alle stehen im Kreis und zwinkern einander zu.');
 	await expect.poll(() => zahl(welt.db, 'Quietschkreis')).toBeGreaterThan(0);
 	expect(await zahl(welt.db, 'Zwirbelzack')).toBe(0);
 	await expect(marke).toBeVisible();
@@ -306,10 +297,7 @@ test('Server beim Öffnen weg: App läuft, sagt es und überschreibt später nic
 	expect(m!.x + m!.width).toBeLessThanOrEqual(g!.x);
 	a.netz(true);
 	await a.page.getByRole('button', { name: 'Spiel anlegen' }).click();
-	const dialog = a.page.getByRole('dialog');
-	await dialog.getByLabel('Name').fill('Nur hier');
-	await dialog.getByLabel('So geht’s').fill('Bleibt auf diesem Gerät.');
-	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await spielAusfuellen(a.page, 'Nur hier', 'Bleibt auf diesem Gerät.');
 	await expect(spiel(a.page, 'Nur hier')).toBeVisible();
 	await a.page.waitForTimeout(1500);
 	expect(await zahl(welt.db, 'Nur hier')).toBe(0);
@@ -346,10 +334,7 @@ test('Testkonto: am zweiten Gerät einloggen, überall ausloggen', async ({ welt
 
 	// Am ersten Gerät endet die Sitzung mitten in der Arbeit: Nichts geht verloren.
 	await a.page.getByRole('button', { name: 'Spiel anlegen' }).click();
-	const dialog = a.page.getByRole('dialog');
-	await dialog.getByLabel('Name').fill('Murmelkette');
-	await dialog.getByLabel('So geht’s').fill('Alle stehen im Kreis und zwinkern einander zu.');
-	await dialog.getByRole('button', { name: 'Anlegen' }).click();
+	await spielAusfuellen(a.page, 'Murmelkette', 'Alle stehen im Kreis und zwinkern einander zu.');
 	await expect(a.page.getByRole('button', { name: /^Nicht verbunden/ })).toBeVisible();
 	expect(await zahl(welt.db, 'Murmelkette')).toBe(0);
 	await a.page.evaluate(() => {
@@ -1368,10 +1353,15 @@ test('Echter Betrieb: Aktion anlegen, ändern und löschen, der Kalender geht mi
 	const dialog = page.getByRole('dialog');
 	await dialog.getByLabel('Name').fill('Probe-Badetag');
 	await dialog.getByLabel('Beschreibung').fill('Nur ein Versuch.');
+	const weiter = dialog.getByRole('button', { name: 'Weiter', exact: true });
+	await weiter.click();
 	await dialog.getByLabel('Beginn').fill('2027-01-08');
 	await dialog.getByLabel('Ende').fill('2027-01-09');
 	await dialog.getByRole('combobox', { name: 'Ort' }).fill('Badesee');
+	await weiter.click();
 	await dialog.getByLabel('Anmeldung möglich bis').fill('2027-01-05');
+	await weiter.click();
+	await weiter.click();
 	await dialog.getByRole('button', { name: 'Anlegen', exact: true }).click();
 	const titel = (name: string) => page.getByRole('heading', { level: 1, name });
 	await expect(titel('Probe-Badetag')).toBeVisible();
@@ -1874,12 +1864,21 @@ test('Echter Betrieb: eigenes Bild für Fundstück und Aktion, auch nach dem Neu
 	await a.goto('/aktionen');
 	await a.getByRole('button', { name: 'Aktion anlegen' }).first().click();
 	const ak = a.getByRole('dialog', { name: 'Neue Aktion' });
+	const weiter = ak.getByRole('button', { name: 'Weiter', exact: true });
+	await ak.getByLabel('Name').fill('Bildprobe');
+	await ak.getByLabel('Beschreibung').fill('Nur ein Versuch.');
+	await weiter.click();
+	await ak.getByLabel('Beginn').fill('2027-08-19');
+	await ak.getByRole('combobox', { name: 'Ort' }).fill('Badesee');
+	await weiter.click();
+	await ak.getByRole('button', { name: '2 Wochen vorher' }).click();
+	await weiter.click();
 	await ak.getByRole('button', { name: 'Bild auswählen: Titelbild' }).click();
 	const titelbild = a.getByRole('dialog', { name: 'Titelbild auswählen' });
 	await titelbild.getByLabel('Bild hochladen').setInputFiles(datei);
 	await expect(titelbild.getByRole('radio', { name: 'Eigenes Bild' })).toBeChecked();
 	await titelbild.getByRole('button', { name: 'Übernehmen' }).click();
-	await expect(ak.locator('img').first()).toHaveAttribute('src', /\/api\/bilder\//);
+	await expect(ak.locator('img:visible').first()).toHaveAttribute('src', /\/api\/bilder\//);
 	expect(
 		await welt.db.prepare('SELECT count(*) AS n FROM bilder WHERE fertig = 1').first('n')
 	).toBe(2);

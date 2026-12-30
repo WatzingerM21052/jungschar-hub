@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
@@ -9,7 +8,15 @@
 	import { ZIEH_DAUER, zieher } from '#lib/ziehen.svelte.ts';
 	import { flip } from 'svelte/animate';
 	import { slide } from 'svelte/transition';
+	import Teil from '#lib/components/formular/Teil.svelte';
+	import TeileDialog from '#lib/components/formular/TeileDialog.svelte';
+	import Vorschau from '#lib/components/formular/Vorschau.svelte';
+	import { hatFehler, type Fehler } from '#lib/eingaben.ts';
+	import { mehrzahl } from '#lib/format.ts';
+	import { neuerSchluessel } from '#lib/schluessel.ts';
+	import { SchrittLauf } from '#lib/schritte.svelte.ts';
 	import RezeptBild from './RezeptBild.svelte';
+	import RezeptKarte from './RezeptKarte.svelte';
 	import { allergene, type AllergenId } from '#lib/allergene.ts';
 	import {
 		ABTEILUNGEN,
@@ -22,6 +29,7 @@
 		personenSchaetzen,
 		SCHWIERIGKEITEN,
 		rezeptBild,
+		rezeptMenge,
 		type BildArt,
 		type Rezept,
 		type Schwierigkeit,
@@ -29,6 +37,7 @@
 	} from '#lib/demo/rezepte.ts';
 	import {
 		REZEPT_MAX,
+		rezeptSaeubern,
 		rezeptSpeichern,
 		type RezeptEntwurf
 	} from '#lib/demo/rezepteAktionen.svelte.ts';
@@ -38,10 +47,10 @@
 	 * Rezept anlegen oder ändern (Block E2, seit E2b für die ganze Sammlung):
 	 * Name, Mahlzeiten, Ernährung, Allergene (LMIV-Liste), Zutaten je
 	 * Person (gespeichert; im Formular die ganze Vorlage) mit Einheit und
-	 * Abteilung, Zubereitung, Quelle. Menge 0 = „nach Bedarf“ (kommt nicht auf die Einkaufsliste). Der Entwurf startet
-	 * bei jedem Öffnen neu.
+	 * Abteilung, Zubereitung, Quelle. Menge 0 = „nach Bedarf“ (kommt nicht auf die Einkaufsliste).
 	 *
-	 * E2c: in Abschnitten; Zutaten und Schritte je eine Zeile, Enter legt die
+	 * Seit 30.12. in Teilen mit Vorschau. Die Import-Vorschau (`onentwurf`) merkt
+	 * sich nichts am Gerät, und alle Teile sind gleich offen. Zutaten und Schritte je eine Zeile, Enter legt die
 	 * nächste an, Pfeile ordnen um. Dazu Beschreibung, Tipp, Aufwand und Bild.
 	 */
 	let {
@@ -93,9 +102,8 @@
 		schwierigkeit: Schwierigkeit | '';
 		bild: BildArt | '';
 	};
-	type Schritt = { k: number; text: string };
-	let schluessel = 0;
-	const schritt = (text = ''): Schritt => ({ k: ++schluessel, text });
+	type Schritt = { schluessel: number; text: string };
+	const schritt = (text = ''): Schritt => ({ schluessel: neuerSchluessel(), text });
 	const neu = (): Form => ({
 		name: '',
 		vegetarisch: false,
@@ -115,46 +123,35 @@
 		bild: ''
 	});
 	let entwurf = $state<Form>(neu());
-	let fehler = $state('');
-	let fehlerPersonen = $state('');
-	let warOffen = false;
 	/** Beim Öffnen gemerkt: Wechselt die Seite darunter (Zurück-Taste), darf der
 	   Entwurf nie ein anderes Rezept überschreiben. */
 	let fuerId: string | undefined;
-	$effect(() => {
-		if (offen && !warOffen) {
-			fuerId = rezept?.id;
-			const r = rezept ?? vorlage;
-			if (r) {
-				const k = JSON.parse(JSON.stringify(r)) as RezeptEntwurf;
-				entwurf = {
-					name: k.name,
-					vegetarisch: k.vegetarisch,
-					vegan: k.vegan,
-					allergene: k.allergene,
-					zutaten: k.zutaten.length
-						? k.zutaten.map((z) => ({ ...z, menge: gesamt(z.menge * k.portionen) }))
-						: [leer()],
-					mahlzeiten: k.mahlzeiten,
-					portionen: k.portionen,
-					schritte: (k.zubereitung.length ? k.zubereitung : ['']).map((t) => schritt(t)),
-					dauer: k.dauer ?? null,
-					ergibtMenge: k.ergibt?.menge ?? k.portionen,
-					ergibtEinheit: k.ergibt?.einheit ?? PERSONEN,
-					quelle: k.quelle ?? '',
-					beschreibung: k.beschreibung ?? '',
-					tipp: k.tipp ?? '',
-					schwierigkeit: k.schwierigkeit ?? '',
-					bild: k.bild ?? ''
-				};
-			} else entwurf = neu();
-			warMitPersonen = !r?.ergibt;
-			fehler = '';
-			fehlerPersonen = '';
-		}
-		if (!offen) warMitPersonen = true;
-		warOffen = offen;
-	});
+	function anfang(): Form {
+		fuerId = rezept?.id;
+		const r = rezept ?? vorlage;
+		if (!r) return neu();
+		const k = JSON.parse(JSON.stringify(r)) as RezeptEntwurf;
+		return {
+			name: k.name,
+			vegetarisch: k.vegetarisch,
+			vegan: k.vegan,
+			allergene: k.allergene,
+			zutaten: k.zutaten.length
+				? k.zutaten.map((z) => ({ ...z, menge: gesamt(z.menge * k.portionen) }))
+				: [leer()],
+			mahlzeiten: k.mahlzeiten,
+			portionen: k.portionen,
+			schritte: (k.zubereitung.length ? k.zubereitung : ['']).map((t) => schritt(t)),
+			dauer: k.dauer ?? null,
+			ergibtMenge: k.ergibt?.menge ?? k.portionen,
+			ergibtEinheit: k.ergibt?.einheit ?? PERSONEN,
+			quelle: k.quelle ?? '',
+			beschreibung: k.beschreibung ?? '',
+			tipp: k.tipp ?? '',
+			schwierigkeit: k.schwierigkeit ?? '',
+			bild: k.bild ?? ''
+		};
+	}
 
 	function allergenUmschalten(a: AllergenId, an: boolean) {
 		entwurf.allergene = an ? [...entwurf.allergene, a] : entwurf.allergene.filter((x) => x !== a);
@@ -164,14 +161,13 @@
 			? MAHLZEIT_ARTEN.filter((x) => x === m || entwurf.mahlzeiten.includes(x))
 			: entwurf.mahlzeiten.filter((x) => x !== m);
 	}
-	function pruefen() {
-		fehler = entwurf.name.trim() ? '' : 'Bitte einen Namen eingeben.';
-		fehlerPersonen =
+	const pruefe = (): Fehler<Form> => ({
+		name: entwurf.name.trim() ? undefined : 'Bitte einen Namen eingeben.',
+		portionen:
 			mitPersonen || entwurf.portionen
-				? ''
-				: 'Bitte ungefähr angeben, sonst stimmt der Einkauf nicht.';
-		return !fehler && !fehlerPersonen;
-	}
+				? undefined
+				: 'Bitte ungefähr angeben, sonst stimmt der Einkauf nicht.'
+	});
 	function alsEntwurf(): RezeptEntwurf {
 		const { schritte, dauer, quelle, schwierigkeit, bild, ergibtMenge, ergibtEinheit, ...rest } =
 			entwurf;
@@ -191,12 +187,13 @@
 	function speichern() {
 		if (onentwurf) {
 			onentwurf(alsEntwurf());
-			return;
+			return true;
 		}
 		const r = rezeptSpeichern({ ...alsEntwurf(), id: fuerId });
-		if (!r) return;
+		if (!r) return false;
 		melden(fuerId ? 'Rezept gespeichert.' : 'Rezept angelegt.', { rueckgaengig: r.umkehr });
 		ongespeichert?.(r.id);
+		return true;
 	}
 	// ---------- Zeilen: Enter legt die nächste an, am Griff ziehen ----------
 	let formular = $state<HTMLElement>();
@@ -234,7 +231,8 @@
 	const bildAuto = $derived(rezeptBild({ name: entwurf.name, mahlzeiten: entwurf.mahlzeiten }));
 
 	/** Leer oder „Person(en)“: der Normalfall, dann reicht eine Zahl. */
-	const mitPersonen = $derived(/^(?:pers(?:on(?:en)?)?\.?)?$/i.test(entwurf.ergibtEinheit.trim()));
+	const istPersonen = (einheit: string) => /^(?:pers(?:on(?:en)?)?\.?)?$/i.test(einheit.trim());
+	const mitPersonen = $derived(istPersonen(entwurf.ergibtEinheit));
 	const schaetzung = $derived(personenSchaetzen(entwurf.zutaten, entwurf.mahlzeiten));
 	// Von „Personen“ auf „Stück“, „Blech“ …: Schätzung aus den Zutaten vorschlagen.
 	let warMitPersonen = true;
@@ -244,18 +242,80 @@
 	}
 	const einheiten = EINHEITEN.map((e) => ({ wert: e, text: e === 'Stk' ? 'Stück' : e }));
 	const abteilungen = ABTEILUNGEN.map((a) => ({ wert: a, text: a }));
+
+	// ---------- Teile ----------
+	const zutatenZahl = $derived(entwurf.zutaten.filter((z) => z.name.trim()).length);
+	const schritteZahl = $derived(entwurf.schritte.filter((x) => x.text.trim()).length);
+	/** Nichts angehakt heißt nie „keine Allergene“: Vielleicht hat nur niemand nachgeschaut. */
+	const allergenText = $derived(
+		entwurf.allergene.length
+			? `enthält ${entwurf.allergene.join(', ')}`
+			: 'Allergene: keine Angaben'
+	);
+	const lauf = new SchrittLauf<Form>({
+		teile: () => [
+			{
+				id: 'was',
+				titel: 'Worum es geht',
+				felder: ['name', 'beschreibung', 'mahlzeiten', 'dauer', 'schwierigkeit'],
+				info: entwurf.name.trim()
+			},
+			{
+				id: 'zutaten',
+				titel: 'Zutaten',
+				felder: ['ergibtMenge', 'ergibtEinheit', 'portionen', 'zutaten'],
+				info: `${mehrzahl(zutatenZahl, 'Zutat', 'Zutaten')} · für ${mehrzahl((mitPersonen ? entwurf.ergibtMenge : entwurf.portionen) || 1, 'Person', 'Personen')}`
+			},
+			{
+				id: 'zubereitung',
+				titel: 'Zubereitung',
+				felder: ['schritte', 'tipp'],
+				info: mehrzahl(schritteZahl, 'Schritt', 'Schritte')
+			},
+			{
+				id: 'allergene',
+				titel: 'Ernährung und Allergene',
+				felder: ['vegetarisch', 'vegan', 'allergene'],
+				info: [entwurf.vegan ? 'vegan' : entwurf.vegetarisch ? 'vegetarisch' : '', allergenText]
+					.filter(Boolean)
+					.join(' · ')
+			},
+			{
+				id: 'bild',
+				titel: 'Bild und Quelle',
+				felder: ['bild', 'quelle'],
+				freiwillig: true,
+				info: BILD_NAMEN[entwurf.bild || bildAuto]
+			},
+			{ id: 'vorschau', titel: 'Vorschau' }
+		],
+		pruefe,
+		frei: () => !!rezept || !!onentwurf
+	});
+	const fehler = $derived(lauf.fehler);
+	const zeigen = $derived(offen && lauf.aktiv.id === 'vorschau');
+	const vorschau = $derived.by((): Rezept | null => {
+		if (!zeigen || hatFehler(pruefe())) return null;
+		const sauber = rezeptSaeubern(alsEntwurf());
+		return sauber && { ...sauber, id: fuerId ?? 'neu', geaendert: '' };
+	});
 </script>
 
-<Bestaetigung
+<TeileDialog
 	bind:offen
-	groesse="gross"
+	bind:form={entwurf}
+	{lauf}
+	formular="rezept"
+	{anfang}
+	leer={neu}
+	name={(f) => f.name}
+	merken={!rezept && !onentwurf}
 	icon="chef-hat"
 	titel={rezept ? 'Rezept bearbeiten' : onentwurf ? 'Erkanntes Rezept prüfen' : 'Neues Rezept'}
-	erklaerung="Mengen für die ganze Vorlage; die Einkaufsliste rechnet auf alle um, die mitessen. Menge 0 heißt „nach Bedarf“."
-	bestaetigenText={onentwurf ? 'Fertig' : 'Speichern'}
-	rueckmeldung={onentwurf ? undefined : 'speichern'}
-	{pruefen}
-	onbestaetigen={speichern}
+	bestaetigenText={onentwurf ? 'Fertig' : rezept ? 'Speichern' : 'Anlegen'}
+	still={!!onentwurf}
+	onanfang={(f) => (warMitPersonen = istPersonen(f.ergibtEinheit))}
+	onspeichern={speichern}
 	{onschliessen}
 >
 	<div class="form" bind:this={formular}>
@@ -270,9 +330,8 @@
 			</InfoBox>
 		{/if}
 
-		<section class="abschnitt" aria-labelledby="{uid}-a1">
-			<h3 id="{uid}-a1">Worum es geht</h3>
-			<Feld id="{uid}-name" label="Name" pflicht fehler={fehler || undefined}>
+		<Teil {lauf} id="was">
+			<Feld id="{uid}-name" label="Name" pflicht fehler={fehler.name}>
 				{#snippet children(a)}
 					<input
 						{...a}
@@ -317,6 +376,38 @@
 				</div>
 			</fieldset>
 
+			<Feld id="{uid}-dauer" label="Dauer in Minuten">
+				{#snippet children(a)}
+					<input
+						{...a}
+						type="number"
+						min="0"
+						max="1440"
+						inputmode="numeric"
+						bind:value={entwurf.dauer}
+					/>
+				{/snippet}
+			</Feld>
+
+			<fieldset class="optionen">
+				<legend>Aufwand</legend>
+				<div class="mahlzeiten">
+					{#each ['', ...SCHWIERIGKEITEN] as w (w)}
+						<label class={['allergen', 'kurz', { gut: entwurf.schwierigkeit === w }]}>
+							<input
+								type="radio"
+								name="{uid}-aufwand"
+								value={w}
+								checked={entwurf.schwierigkeit === w}
+								onchange={() => (entwurf.schwierigkeit = w as Form['schwierigkeit'])}
+							/>
+							{w || 'offen'}
+						</label>
+					{/each}
+				</div>
+			</fieldset>
+		</Teil>
+		<Teil {lauf} id="zutaten">
 			<div class="zweispaltig">
 				<Feld id="{uid}-ergibt" label="Vorlage ergibt" pflicht>
 					{#snippet children(a)}
@@ -346,7 +437,7 @@
 						id="{uid}-portionen"
 						label="Reicht für Personen"
 						pflicht
-						fehler={fehlerPersonen || undefined}
+						fehler={fehler.portionen}
 						hilfe={schaetzung ? `Aus den Zutaten geschätzt: etwa ${schaetzung}.` : undefined}
 					>
 						{#snippet children(a)}
@@ -361,46 +452,11 @@
 						{/snippet}
 					</Feld>
 				{/if}
-				<Feld id="{uid}-dauer" label="Dauer in Minuten">
-					{#snippet children(a)}
-						<input
-							{...a}
-							type="number"
-							min="0"
-							max="1440"
-							inputmode="numeric"
-							bind:value={entwurf.dauer}
-						/>
-					{/snippet}
-				</Feld>
 			</div>
-
-			<fieldset class="optionen">
-				<legend>Aufwand</legend>
-				<div class="mahlzeiten">
-					{#each ['', ...SCHWIERIGKEITEN] as w (w)}
-						<label class={['allergen', 'kurz', { gut: entwurf.schwierigkeit === w }]}>
-							<input
-								type="radio"
-								name="{uid}-aufwand"
-								value={w}
-								checked={entwurf.schwierigkeit === w}
-								onchange={() => (entwurf.schwierigkeit = w as Form['schwierigkeit'])}
-							/>
-							{w || 'offen'}
-						</label>
-					{/each}
-				</div>
-			</fieldset>
-		</section>
-
-		<section class="abschnitt" aria-labelledby="{uid}-a2">
-			<div class="kopfzeile">
-				<h3 id="{uid}-a2">Zutaten der ganzen Vorlage</h3>
-				<p class="hilfe">
-					Mengen, wie sie im Rezept stehen. Enter fügt darunter eine ein, am Griff verschieben.
-				</p>
-			</div>
+			<p class="hilfe">
+				Mengen für die ganze Vorlage, die Einkaufsliste rechnet um. 0 heißt „nach Bedarf“. Enter
+				fügt darunter eine Zutat ein, am Griff verschieben.
+			</p>
 			<ol class="zutaten">
 				{#each entwurf.zutaten as z, i (z)}
 					<li
@@ -475,15 +531,11 @@
 					><Icon name="plus" groesse={16} /> Zutat hinzufügen</button
 				>
 			{/if}
-		</section>
-
-		<section class="abschnitt" aria-labelledby="{uid}-a3">
-			<div class="kopfzeile">
-				<h3 id="{uid}-a3">Zubereitung</h3>
-				<p class="hilfe">Ein Schritt pro Zeile. Enter fügt darunter einen ein.</p>
-			</div>
+		</Teil>
+		<Teil {lauf} id="zubereitung">
+			<p class="hilfe">Ein Schritt pro Zeile. Enter fügt darunter einen ein.</p>
 			<ol class="schritte">
-				{#each entwurf.schritte as st, i (st.k)}
+				{#each entwurf.schritte as st, i (st.schluessel)}
 					<li
 						class={['schritt', { zieht: zSchritt.gezogen === i }]}
 						style:transform={zSchritt.gezogen === i && zSchritt.zugY
@@ -537,10 +589,8 @@
 					></textarea>
 				{/snippet}
 			</Feld>
-		</section>
-
-		<section class="abschnitt" aria-labelledby="{uid}-a4">
-			<h3 id="{uid}-a4">Ernährung und Allergene</h3>
+		</Teil>
+		<Teil {lauf} id="allergene">
 			<fieldset class="optionen">
 				<legend>Ernährung</legend>
 				<label class="haken"
@@ -576,10 +626,8 @@
 					{/each}
 				</div>
 			</fieldset>
-		</section>
-
-		<section class="abschnitt" aria-labelledby="{uid}-a5">
-			<h3 id="{uid}-a5">Bild und Quelle</h3>
+		</Teil>
+		<Teil {lauf} id="bild">
 			<fieldset class="optionen">
 				<legend>Bild</legend>
 				<div class="bilder">
@@ -625,40 +673,53 @@
 					/>
 				{/snippet}
 			</Feld>
-		</section>
+		</Teil>
+		<Teil {lauf} id="vorschau">
+			<Vorschau
+				{zeigen}
+				bereit={!!vorschau}
+				satz="So steht es in der Sammlung."
+				zeilen={vorschau
+					? [
+							{ name: 'Beschreibung', text: vorschau.beschreibung },
+							{
+								name: 'Zutaten',
+								text: vorschau.zutaten.map(
+									(z) => `${rezeptMenge(z.menge * vorschau.portionen, z.einheit)} ${z.name}`
+								)
+							},
+							{ name: 'Zubereitung', text: vorschau.zubereitung.map((t, i) => `${i + 1}. ${t}`) },
+							{
+								name: 'Allergene',
+								text: vorschau.allergene.length
+									? allergene
+											.filter((a) => vorschau.allergene.includes(a.id))
+											.map((a) => a.name)
+											.join(', ')
+									: 'keine Angaben'
+							},
+							{ name: 'Tipp', text: vorschau.tipp },
+							{ name: 'Quelle', text: vorschau.quelle }
+						]
+					: []}
+			>
+				{#snippet karte()}
+					{#if vorschau}<ul><li><RezeptKarte rezept={vorschau} /></li></ul>{/if}
+				{/snippet}
+			</Vorschau>
+		</Teil>
 	</div>
-</Bestaetigung>
+</TeileDialog>
 
 <style>
 	.form {
 		display: grid;
 		gap: var(--abstand-4);
 	}
-	.abschnitt {
-		display: grid;
-		gap: var(--abstand-3);
-		padding-top: var(--abstand-3);
-		border-top: 1px solid var(--farbe-linie);
-	}
-	.abschnitt:first-of-type {
-		padding-top: 0;
-		border-top: 0;
-	}
-	h3 {
-		margin: 0;
-		font-size: 16px;
-	}
 	.hilfe {
 		margin: 0;
 		color: var(--text-leise);
 		font-size: 13.5px;
-	}
-	.kopfzeile {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 4px var(--abstand-3);
 	}
 	.unsichtbar {
 		position: absolute;
@@ -878,7 +939,7 @@
 	}
 	.zutat {
 		display: grid;
-		grid-template-columns: 28px 76px minmax(80px, 0.8fr) minmax(0, 2fr) minmax(120px, 1.4fr) auto;
+		grid-template-columns: 28px 72px 80px minmax(0, 1fr) minmax(158px, 0.6fr) auto;
 		gap: 6px;
 		align-items: center;
 	}
@@ -896,7 +957,7 @@
 		outline: none;
 		border-color: var(--akzent);
 	}
-	@media (max-width: 599px) {
+	@container (max-width: 559px) {
 		.zutat {
 			grid-template-columns: 28px 72px minmax(0, 1fr) 40px;
 			padding-bottom: 8px;

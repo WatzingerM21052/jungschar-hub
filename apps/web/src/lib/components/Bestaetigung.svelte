@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { onDestroy, tick, type Snippet } from 'svelte';
+	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import Rueckmeldung from './Rueckmeldung.svelte';
+	import SchrittLeiste from './formular/SchrittLeiste.svelte';
 	import type { IconName } from '#lib/icons.ts';
+	import type { SchrittAnsicht } from '#lib/schritte.svelte.ts';
 	import {
 		imTest,
 		RUECK_ANSAGE,
@@ -57,6 +59,10 @@
 	 * Sagt `pruefen` Nein, springt der Fokus auf das erste falsche Feld
 	 * (`aria-invalid`), außer die Seite hat ihn schon selbst gesetzt. So sieht
 	 * man auch in langen Formularen sofort, was fehlt.
+	 *
+	 * `schritte` (30.12.) teilt lange Formulare in Teile: Leiste links (schmal
+	 * oben), feste Höhe, „Zurück“ und „Weiter“, der Hauptknopf erst im letzten
+	 * Teil. Beim Bearbeiten steht er immer da. Ohne `schritte` ändert sich nichts.
 	 */
 	let {
 		offen = $bindable(false),
@@ -77,7 +83,10 @@
 		erklaerung,
 		rueckmeldung,
 		ansage,
-		dauer
+		dauer,
+		schritte,
+		knoepfe = true,
+		vorSchliessen
 	}: {
 		offen?: boolean;
 		titel: string;
@@ -119,6 +128,12 @@
 		ansage?: string;
 		/** Länge der Rückmeldung in ms (Standard je Art, im Test 0). */
 		dauer?: number;
+		/** Langes Formular in Teilen (`SchrittLauf`), der Inhalt steht in `Teil`. */
+		schritte?: SchrittAnsicht;
+		/** false: keine Knöpfe unten, wenn der Inhalt selbst welche hat (Startwahl). */
+		knoepfe?: boolean;
+		/** Gibt false zurück, wenn der Dialog noch offen bleiben soll (z. B. Rückfrage). */
+		vorSchliessen?: () => boolean;
 	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
@@ -183,7 +198,10 @@
 	async function zumFehler(vorher: Element | null) {
 		await tick();
 		if (!dialog?.open || document.activeElement !== vorher) return;
-		const falsch = dialog.querySelector<HTMLElement>('.text [aria-invalid="true"]');
+		// Nur im sichtbaren Teil, geschlossene Teile nehmen keinen Fokus an.
+		const falsch = [...dialog.querySelectorAll<HTMLElement>('.text [aria-invalid="true"]')].find(
+			(e) => e.checkVisibility()
+		);
 		if (falsch) {
 			const ziel = falsch.matches(BEDIENBAR)
 				? falsch
@@ -230,7 +248,32 @@
 
 	/** Abbrechen, Kreuz und Klick daneben zählen nicht, solange die Rückmeldung läuft. */
 	function schliessen() {
-		if (!laeuft && !wartet) offen = false;
+		if (!laeuft && !wartet && (vorSchliessen?.() ?? true)) offen = false;
+	}
+
+	let inhaltText = $state<HTMLElement>();
+	let teileOffen = $state(false);
+	/** Neuer Teil: oben anfangen, die Überschrift bekommt den Fokus (wird vorgelesen). */
+	async function teilZeigen() {
+		teileOffen = false;
+		await tick();
+		if (inhaltText) inhaltText.scrollTop = 0;
+		[...(dialog?.querySelectorAll<HTMLElement>('[data-teil-titel]') ?? [])]
+			.find((e) => e.checkVisibility())
+			?.focus({ preventScroll: true });
+	}
+	// Beim Öffnen und nach der Startwahl beim offenen Teil beginnen.
+	$effect(() => {
+		if (offen && schritte) untrack(() => void teilZeigen());
+	});
+	function geheZu(nr: number) {
+		schritte?.gehe(nr);
+		void teilZeigen();
+	}
+	function weiter() {
+		const vorher = document.activeElement;
+		if (schritte?.weiter()) void teilZeigen();
+		else void zumFehler(vorher);
 	}
 
 	// Von außen zugemacht, während die Rückmeldung läuft: Aktion sofort ausführen.
@@ -251,9 +294,14 @@
 	aria-labelledby={titelId}
 	aria-describedby={erklaerung ? textId : undefined}
 	data-groesse={groesse}
+	class:mit-schritten={!!schritte}
 	oncancel={(e) => {
 		// Escape während der Rückmeldung: Der Tipp gilt schon, nicht abbrechen.
 		if (laeuft || wartet) e.preventDefault();
+		else if (teileOffen) {
+			e.preventDefault();
+			teileOffen = false;
+		} else if (vorSchliessen && !vorSchliessen()) e.preventDefault();
 	}}
 	onclose={() => {
 		// Das close-Ereignis kommt verzögert. Ist der Dialog inzwischen wieder offen
@@ -269,6 +317,7 @@
 	onclick={(e) => {
 		// Klick auf den abgedunkelten Hintergrund schließt den Dialog.
 		if (e.target === dialog) schliessen();
+		else if (teileOffen && !(e.target as Element).closest('.leiste')) teileOffen = false;
 	}}
 >
 	<div class="inhalt">
@@ -281,16 +330,15 @@
 				{#if erklaerung}<p class="erklaerung" id={textId}>{erklaerung}</p>{/if}
 			</div>
 		</div>
-		{#if children}<div class="text">{@render children()}</div>{/if}
+		{#if schritte}
+			<div class="mitte">
+				<SchrittLeiste lauf={schritte} bind:offen={teileOffen} onwahl={geheZu} />
+				<div class="text" bind:this={inhaltText}>{@render children?.()}</div>
+			</div>
+		{:else if children}<div class="text">{@render children()}</div>{/if}
 		{#if absage}<p class="absage" role="alert">{absage}</p>{/if}
 		{#if fuss}<div class="fuss">{@render fuss()}</div>{/if}
-		<div class="knoepfe">
-			{#if abbrechen}<button
-					type="button"
-					class="abbrechen"
-					aria-disabled={laeuft || undefined}
-					onclick={schliessen}>{abbrechenText}</button
-				>{/if}
+		{#snippet hauptknopf()}
 			<button
 				type="button"
 				class={['bestaetigen', rueckmeldung && `rm-${rueckmeldung}`]}
@@ -304,7 +352,53 @@
 						aktiv={laeuft}
 					/>{:else}{wartet ? 'Einen Moment …' : bestaetigenText}{/if}</button
 			>
-		</div>
+		{/snippet}
+		{#if schritte}
+			<div class="knoepfe reihe">
+				{#if schritte.frei}
+					<span class="pfeile">
+						<button
+							type="button"
+							class="abbrechen"
+							aria-label="Voriger Teil"
+							disabled={schritte.nr === 0}
+							onclick={() => geheZu(schritte.nr - 1)}
+							><Icon name="chevron-left" groesse={20} /></button
+						><button
+							type="button"
+							class="abbrechen"
+							aria-label="Nächster Teil"
+							disabled={schritte.letzter}
+							onclick={() => geheZu(schritte.nr + 1)}
+							><Icon name="chevron-right" groesse={20} /></button
+						>
+					</span>
+					<button type="button" class="abbrechen nur-breit" onclick={schliessen}
+						>{abbrechenText}</button
+					>
+				{:else if schritte.nr > 0}
+					<button
+						type="button"
+						class="abbrechen zurueck"
+						aria-disabled={laeuft || undefined}
+						onclick={() => !laeuft && geheZu(schritte.nr - 1)}>Zurück</button
+					>
+				{/if}
+				{#if schritte.frei || schritte.letzter}{@render hauptknopf()}{:else}
+					<button type="button" class="bestaetigen" onclick={weiter}>Weiter</button>
+				{/if}
+			</div>
+		{:else if knoepfe}
+			<div class="knoepfe">
+				{#if abbrechen}<button
+						type="button"
+						class="abbrechen"
+						aria-disabled={laeuft || undefined}
+						onclick={schliessen}>{abbrechenText}</button
+					>{/if}
+				{@render hauptknopf()}
+			</div>
+		{/if}
 		<button
 			type="button"
 			class="zu"
@@ -460,6 +554,55 @@
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		}
 	}
+	/* Teile (30.12.): feste Höhe, damit die Knöpfe beim Weitergehen nicht springen. */
+	dialog.mit-schritten {
+		height: min(680px, calc(100dvh - 32px));
+	}
+	.mit-schritten .inhalt {
+		height: 100%;
+	}
+	.mitte {
+		flex: 1;
+		min-height: 0;
+		display: flex;
+		gap: var(--abstand-5);
+	}
+	.mitte .text {
+		flex: 1;
+		min-width: 0;
+	}
+	.knoepfe.reihe {
+		flex-wrap: nowrap;
+		padding-top: var(--abstand-3);
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.zurueck {
+		margin-right: auto;
+	}
+	.pfeile {
+		display: none;
+		gap: var(--abstand-2);
+		margin-right: auto;
+	}
+	.pfeile button {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		padding: 0;
+	}
+	.pfeile button:disabled {
+		opacity: 0.45;
+		cursor: default;
+	}
+	@media (max-width: 799px) {
+		.mitte {
+			flex-direction: column;
+			gap: var(--abstand-3);
+		}
+		.pfeile {
+			display: flex;
+		}
+	}
 	.fuss {
 		flex-shrink: 0;
 		padding-top: var(--abstand-2);
@@ -506,6 +649,26 @@
 		}
 		.knoepfe button {
 			width: 100%;
+		}
+		dialog.mit-schritten {
+			height: 88dvh;
+			max-height: 88dvh;
+		}
+		.knoepfe.reihe {
+			flex-direction: row;
+		}
+		.reihe > button {
+			width: auto;
+			flex: 1;
+		}
+		.reihe > .bestaetigen {
+			flex: 2;
+		}
+		.pfeile button {
+			width: 48px;
+		}
+		.nur-breit {
+			display: none;
 		}
 	}
 	/* Wie `Knopf.svelte` (B1 §5): 44 px, Hover/Aktiv nur als Farbe. */

@@ -9,6 +9,7 @@ import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
 import Liste from './+page.svelte';
 import Detail from './[id]/+page.svelte';
 import SpielSeite from '../spiele/[id]/+page.svelte';
+import { weiter, zumTeil } from '#lib/teile-test.ts';
 
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(() => Promise.resolve()),
@@ -179,8 +180,10 @@ describe('Spielgeschichte bearbeiten (Block B)', () => {
 		await page.getByRole('button', { name: 'Bearbeiten' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Spielgeschichte bearbeiten' });
 		await expect.element(dialog).toBeVisible();
-		await expect.element(dialog.getByText('Passt alles')).toBeVisible();
+		await zumTeil('Vorschau');
+		await expect.element(dialog.getByRole('heading', { name: 'Passt alles' })).toBeVisible();
 		// Nachtspiel: die drei Pflichtfelder der Nacht stehen im Dialog.
+		await zumTeil('In der Nacht');
 		await expect.element(dialog.getByRole('textbox', { name: /Lichtstation/ })).toBeVisible();
 	});
 
@@ -189,12 +192,16 @@ describe('Spielgeschichte bearbeiten (Block B)', () => {
 		await render(Detail, props('sg-unterschriften'));
 		await page.getByRole('button', { name: 'Bearbeiten' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Spielgeschichte bearbeiten' });
+		await zumTeil('Rollen');
 		// Rolle 3 ist der Sportler, ihn braucht das Fitnessstudio.
 		await expect
 			.element(dialog.getByRole('textbox', { name: 'Rolle 3: Name' }))
 			.toHaveValue('Sportler');
 		await dialog.getByRole('button', { name: 'Rolle 3 entfernen' }).click();
-		await expect.element(dialog.getByText('Noch nicht ganz stimmig')).toBeVisible();
+		await zumTeil('Vorschau');
+		await expect
+			.element(dialog.getByRole('heading', { name: 'Noch nicht ganz stimmig' }))
+			.toBeVisible();
 		await expect.element(dialog.getByText(/Fitnessstudio: Rolle „Sportler“ fehlt/)).toBeVisible();
 	});
 
@@ -203,6 +210,7 @@ describe('Spielgeschichte bearbeiten (Block B)', () => {
 		await render(Detail, props('sg-unterschriften'));
 		await page.getByRole('button', { name: 'Bearbeiten' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Spielgeschichte bearbeiten' });
+		await zumTeil('Ablauf');
 		const posten = dialog.getByRole('group', { name: 'Spiel für Posten 1 suchen' });
 		await dialog
 			.getByRole('listitem')
@@ -230,7 +238,9 @@ describe('Spielgeschichte bearbeiten (Block B)', () => {
 		await page.getByRole('button', { name: /Geschichte anlegen/ }).click();
 		const dialog = page.getByRole('dialog', { name: 'Neue Spielgeschichte' });
 		await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Ballonfahrt');
+		await weiter(3);
 		await dialog.getByRole('textbox', { name: 'Kapitel 1: Was passiert' }).fill('Abheben');
+		await weiter(2);
 		await dialog.getByRole('button', { name: 'Anlegen' }).click();
 		await expect.poll(() => demo.spielgeschichten.map((x) => x.titel)).toContain('Ballonfahrt');
 		const neu = demo.spielgeschichten.find((x) => x.titel === 'Ballonfahrt')!;
