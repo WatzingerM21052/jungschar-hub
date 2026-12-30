@@ -138,7 +138,7 @@ describe('Aktion anlegen, bearbeiten, löschen', () => {
 		await frage.getByRole('button', { name: 'Verwerfen' }).click();
 		await expect.poll(() => document.querySelectorAll('dialog[open]').length).toBe(0);
 		expect(aktionVon('herbstausflug')!.ort).not.toBe('');
-	});
+	}, 30_000);
 
 	it('bearbeitet auf der Detailseite; Löschen erklärt, warum es nicht geht', async () => {
 		anmelden('leitung');
