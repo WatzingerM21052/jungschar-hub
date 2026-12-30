@@ -12,6 +12,7 @@
 	import { naechsteDienstwoche, wochenZeitraum } from '#lib/demo/minis.ts';
 	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { inElternansicht } from '#lib/echt/elternansicht.ts';
 	import { LEITUNG, rolleText } from '#lib/testraum/einladungen.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
@@ -123,13 +124,18 @@
 			icon: 'spiele',
 			hinweis: 'Spiele, Gruppenstunden, Spielgeschichten, Rituale'
 		},
-		{
-			id: 'konto',
-			label: 'Konto & Sicherheit',
-			pfad: '/konto',
-			icon: 'lock',
-			hinweis: 'Passwort, Passkeys, deine Geräte'
-		}
+		// Das eigene Konto gehört nicht zur Beispielfamilie.
+		...(inElternansicht()
+			? []
+			: [
+					{
+						id: 'konto',
+						label: 'Konto & Sicherheit',
+						pfad: '/konto',
+						icon: 'lock',
+						hinweis: 'Passwort, Passkeys, deine Geräte'
+					} as const
+				])
 	]);
 </script>
 

@@ -15,6 +15,7 @@
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import BausteinKarte from '#lib/components/briefe/BausteinKarte.svelte';
+	import AnsichtKnopf from '#lib/components/elternansicht/AnsichtKnopf.svelte';
 	import BriefBlatt from '#lib/components/briefe/BriefBlatt.svelte';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import {
@@ -317,6 +318,10 @@
 					><Icon name="send" groesse={18} /> Verschicken</Knopf
 				>
 			{:else if brief.verschickt}
+				{#if amServer && kopf}<AnsichtKnopf
+						ziel={resolve('/neuigkeiten/brief/[id]', { id: kopf.id })}
+						nur={empfaengerGruppen(kopf)}
+					/>{/if}
 				<MehrMenue
 					bezeichnung="Brief"
 					eintraege={[

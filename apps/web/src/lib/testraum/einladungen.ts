@@ -11,7 +11,7 @@ import {
 	type Ergebnis,
 	type RollenArt
 } from './konto';
-import { API } from './verbindung';
+import { apiHolen } from './verbindung';
 
 export const ROLLE_TEXT: Record<RollenArt, string> = {
 	admin: 'Admin',
@@ -155,11 +155,7 @@ export type Konto = Uebersicht['konten'][number];
 export const istAdmin = (k: Konto): boolean => k.rollen.some((r) => r.art === 'admin');
 export async function uebersichtHolen(): Promise<Antwort<Uebersicht>> {
 	try {
-		const r = await fetch(`${API}/api/leitung`, {
-			credentials: 'same-origin',
-			cache: 'no-store',
-			signal: AbortSignal.timeout(15_000)
-		});
+		const r = await apiHolen('/leitung', { signal: AbortSignal.timeout(15_000) });
 		const d = await r.json().catch(() => ({}));
 		if (r.ok) return { art: 'ok', daten: d as Uebersicht };
 		const fehler = (d as { fehler?: string }).fehler;

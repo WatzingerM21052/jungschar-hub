@@ -85,6 +85,7 @@ export function profilMenue(): ProfilEintrag[] {
 /** Icons der zwei Aktionen im Profilmenü, verschieden von allen Punkten. */
 export const profilAktionIcons = {
 	wechseln: 'arrow-left-right',
+	eltern: 'eye',
 	ausloggen: 'log-out'
 } as const satisfies Record<string, IconName>;
 

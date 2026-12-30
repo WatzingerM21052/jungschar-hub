@@ -2684,6 +2684,20 @@ test('Echter Betrieb: Elternabend, Einladung und Info gehen nur an die Familien 
 	await expect(a.getByText('1 noch nicht gelesen')).toBeVisible({ timeout: 20_000 });
 	// Der Entwurf ist weg, der Brief liegt nur noch bei der Post.
 	await expect.poll(entwuerfe).toBe(0);
+	// So sehen ihn die Eltern (Entscheidung 0031), und dabei gilt er nicht als gelesen.
+	await a.getByRole('button', { name: 'So sehen es Eltern' }).click();
+	const wahl = a.getByRole('dialog', { name: 'Als Elternteil ansehen' });
+	await expect(wahl.getByText('Wölfe')).toHaveCount(0);
+	await wahl.getByRole('button', { name: 'Ansehen' }).click();
+	await expect(a.getByRole('heading', { level: 1 })).toHaveText('Einladung zum Elternabend', {
+		timeout: 20_000
+	});
+	await expect(a.getByRole('button', { name: 'Wir kommen', exact: true })).toBeVisible();
+	await a.getByRole('button', { name: 'Gelesen', exact: true }).click();
+	await expect(a.getByText(/In der Elternansicht kannst du nur schauen/).first()).toBeVisible();
+	await a.getByRole('button', { name: 'Beenden', exact: true }).click();
+	await expect(a.getByText('1 noch nicht gelesen')).toBeVisible({ timeout: 20_000 });
+	expect(await db.prepare('SELECT count(*) AS n FROM post_gelesen').first('n')).toBe(0);
 
 	// Die Familie liest, sagt zu und bestätigt.
 	await c.goto('/');
@@ -2985,4 +2999,129 @@ test('Echter Betrieb: Minis-Plan veröffentlichen, Familie meldet sich ab, Extra
 	await expect(c.getByText('Minis-Dienstplan gerade nicht erreichbar')).toHaveCount(0);
 	// Kein Kind steht bei den Inhalten.
 	expect(await zahl(db, 'Ida')).toBe(0);
+});
+
+test('Echter Betrieb: Als Elternteil ansehen zeigt die App wie Eltern und ändert nichts', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const a = (await welt.geraet(0)).page;
+	const { db } = welt;
+	await a.clock.setFixedTime(new Date());
+	await erstenAdminAusfuellen(a, welt, 'e');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	const tag = new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10);
+	await db.batch([
+		...['Bären', 'Wölfe'].map((name, i) =>
+			db
+				.prepare(
+					"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES (?1, 'betrieb', ?2, '', 1)"
+				)
+				.bind(`g-${i}`, name)
+		),
+		db
+			.prepare(
+				"INSERT OR REPLACE INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'aktionen', 'a-see', ?1, 0, 1, 0)"
+			)
+			.bind(
+				JSON.stringify({
+					id: 'a-see',
+					titel: 'Ausflug zum See',
+					kurz: '',
+					beschreibung: 'Nur ein Versuch.',
+					art: 'ausflug',
+					motiv: 'wandern',
+					beginn: `${tag}T09:00`,
+					ende: `${tag}T16:00`,
+					ort: 'Badesee',
+					fuer: '',
+					kosten: '',
+					plaetze: 20,
+					angemeldet: 0,
+					anmeldeschluss: '2099-01-05',
+					ausgeschrieben: '2026-12-01',
+					ablauf: [],
+					mitbringen: []
+				})
+			)
+	]);
+	const stand = async () =>
+		JSON.stringify(
+			await Promise.all(
+				['saetze', 'kinder', 'kind_konten', 'rollen', 'post', 'aktion_anmeldungen'].map(
+					async (t) => (await db.prepare(`SELECT * FROM ${t}`).all()).results
+				)
+			)
+		);
+
+	await a.goto('/leitung/aktionen');
+	await expect(a.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 });
+	const vorher = await stand();
+	await a.getByRole('button', { name: /^Profil/ }).click();
+	const punkt = { name: 'Als Elternteil ansehen' };
+	await a.getByRole('button', punkt).or(a.getByRole('menuitem', punkt)).click();
+	const wahl = a.getByRole('dialog', { name: 'Als Elternteil ansehen' });
+	await wahl.getByText('Bären').click();
+	await ohneVerstoss(a, 'Gruppenwahl');
+	await wahl.getByRole('button', { name: 'Ansehen' }).click();
+
+	// Der Streifen bleibt auf jeder Seite stehen, vom eigenen Konto ist nichts da.
+	const streifen = a.getByRole('region', { name: 'Elternansicht' });
+	await expect(streifen).toContainText('Bären', { timeout: 20_000 });
+	await expect(a.getByRole('main').getByText('Konto & Sicherheit')).toHaveCount(0);
+	await hellUndDunkel(a, async (modus) => {
+		await expect(streifen).toBeVisible({ timeout: 20_000 });
+		await ohneVerstoss(a, `Elternansicht ${modus}`);
+	});
+	expect(
+		await a.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		)
+	).toBeLessThanOrEqual(0);
+	await a.goto('/konto');
+	await expect(streifen).toBeVisible({ timeout: 20_000 });
+	await expect(a.getByText('chef@example.org')).toHaveCount(0);
+	await a.goto('/leitung/verwaltung');
+	await expect(streifen).toBeVisible({ timeout: 20_000 });
+	await expect(a.getByRole('main').getByText('Wölfe')).toHaveCount(0);
+
+	// Anmelden kann man hier niemanden, und der Grund steht da.
+	await a.goto('/aktionen/a-see');
+	await expect(a.getByRole('heading', { level: 1 })).toHaveText('Ausflug zum See', {
+		timeout: 20_000
+	});
+	await a.getByRole('button', { name: 'Beispielkind anmelden', exact: true }).click();
+	const frage = a.getByRole('dialog', { name: 'Beispielkind anmelden?' });
+	await frage.getByRole('button', { name: /[Aa]nmelden/ }).click();
+	await expect(a.getByText(/In der Elternansicht kannst du nur schauen/).first()).toBeVisible();
+	if (await frage.isVisible()) await a.keyboard.press('Escape');
+
+	// Andere Gruppe, dann zurück auf die Seite von vorher.
+	await streifen.getByRole('button', { name: 'Andere Gruppe' }).click();
+	const andere = a.getByRole('dialog', { name: 'Andere Gruppe' });
+	await andere.getByText('Wölfe').click();
+	await andere.getByRole('button', { name: 'Ansehen' }).click();
+	await expect(streifen).toContainText('Wölfe', { timeout: 20_000 });
+	await streifen.getByRole('button', { name: 'Beenden' }).click();
+	await expect(a).toHaveURL(/\/leitung\/aktionen$/);
+	await expect(streifen).toHaveCount(0);
+	await expect(
+		a.getByRole('main').getByText('Ausflug zum See').filter({ visible: true }).first()
+	).toBeVisible({
+		timeout: 20_000
+	});
+
+	// Von der Aktion aus geht es gleich auf dieselbe Seite.
+	await a.goto('/aktionen/a-see');
+	await a.getByRole('button', { name: 'So sehen es Eltern' }).click({ timeout: 20_000 });
+	await a.getByRole('dialog').getByRole('button', { name: 'Ansehen' }).click();
+	await expect(streifen).toBeVisible({ timeout: 20_000 });
+	await expect(a).toHaveURL(/\/aktionen\/a-see$/);
+	await streifen.getByRole('button', { name: 'Beenden' }).click();
+	await expect(streifen).toHaveCount(0);
+	expect(await stand()).toBe(vorher);
 });

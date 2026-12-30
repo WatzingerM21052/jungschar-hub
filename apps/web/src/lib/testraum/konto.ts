@@ -3,7 +3,7 @@
  * Argon2id rechnet daraus einen Schlüssel, nur der geht an den Server.
  */
 import { kontoMarke, lesen, MARKE, OHNE_TESTRAUM } from './art';
-import { API } from './verbindung';
+import { apiHolen } from './verbindung';
 export { kontoMarke, ohneTestraum } from './art';
 
 export type Verfahren = { art: string; speicherKiB: number; runden: number; parallel: number };
@@ -106,6 +106,8 @@ type Absage =
 	| 'schon-verbunden'
 	| 'konto-ungeschuetzt'
 	| 'letzter-ursprung'
+	/** Elternansicht der Leitung: Dort ändert niemand etwas (Entscheidung 0031). */
+	| 'nur-ansehen'
 	/** Nur mit Passwort eingeloggt, obwohl es für die Leitung schon einen Passkey gibt. */
 	| 'passkey-noetig'
 	/** Vom Server abgelehnt: unbekannt, gelöscht oder abgelaufen. */
@@ -149,7 +151,8 @@ const VOM_SERVER: readonly string[] = [
 	'passkey-noetig',
 	'passkey-falsch',
 	'speicher-voll',
-	'voll'
+	'voll',
+	'nur-ansehen'
 ] satisfies Absage[];
 export type Ergebnis =
 	| { art: 'ok'; email: string }
@@ -159,12 +162,10 @@ export type Ergebnis =
 	| { art: 'warten'; sekunden: number };
 
 export async function post(pfad: string, daten: unknown, bereich = 'konto'): Promise<Response> {
-	return fetch(`${API}/api/${bereich}${pfad}`, {
+	return apiHolen(`/${bereich}${pfad}`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify(daten),
-		credentials: 'same-origin',
-		cache: 'no-store',
 		signal: AbortSignal.timeout(15_000)
 	});
 }
@@ -227,11 +228,7 @@ export type KontoStand = {
 /** Liest vom Server. `null`: ausgeloggt oder nicht erreichbar. */
 export async function holen<T>(pfad: string): Promise<T | null> {
 	try {
-		const r = await fetch(`${API}/api${pfad}`, {
-			credentials: 'same-origin',
-			cache: 'no-store',
-			signal: AbortSignal.timeout(15_000)
-		});
+		const r = await apiHolen(pfad, { signal: AbortSignal.timeout(15_000) });
 		return r.ok ? ((await r.json()) as T) : null;
 	} catch {
 		return null;
@@ -260,13 +257,7 @@ export const ruf = <T>(pfad: string, daten: unknown, bereich?: string): Promise<
 /** Schickt Dateien. Am Handy mit schwachem Netz dauert das länger. */
 export const formularSenden = (pfad: string, form: FormData) =>
 	antwortAus<unknown>(
-		fetch(`${API}/api${pfad}`, {
-			method: 'POST',
-			body: form,
-			credentials: 'same-origin',
-			cache: 'no-store',
-			signal: AbortSignal.timeout(60_000)
-		})
+		apiHolen(pfad, { method: 'POST', body: form, signal: AbortSignal.timeout(60_000) })
 	);
 /** Passwort (und Code) oder die Unterschrift eines Passkeys (Entscheidung 0012). */
 export type Beweis = { passwort: string; code?: string } | { antwort: unknown };
@@ -327,11 +318,7 @@ export type Sitzung = {
 /** `null`: ausgeloggt oder nicht erreichbar. */
 export async function sitzungenHolen(): Promise<Sitzung[] | null> {
 	try {
-		const r = await fetch(`${API}/api/konto/sitzungen`, {
-			credentials: 'same-origin',
-			cache: 'no-store',
-			signal: AbortSignal.timeout(15_000)
-		});
+		const r = await apiHolen('/konto/sitzungen', { signal: AbortSignal.timeout(15_000) });
 		return r.ok ? ((await r.json()) as { sitzungen: Sitzung[] }).sitzungen : null;
 	} catch {
 		return null;
@@ -407,6 +394,7 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		return `Zu viele Versuche. In ${dauer} kannst du es wieder versuchen.`;
 	}
 	return {
+		'nur-ansehen': 'In der Elternansicht kannst du nur schauen. Gespeichert wird hier nichts.',
 		'speicher-voll': 'Der Speicher für Bilder ist voll. Nimm vorerst eine Vorlage.',
 		voll: 'Hier ist kein Platz mehr.',
 		falsch: 'E-Mail oder Passwort stimmt nicht.',

@@ -1,5 +1,6 @@
 import { geraet } from '../testraum/art';
 import { kontoStand } from '../testraum/kontoStand.svelte';
+import { nichtInAnsicht } from './elternansicht';
 import { stufeVon, verwaltet } from './identitaet';
 import { hinweisFuer, seiteFertig, seiteOffen, wegFuer } from './wege';
 
@@ -16,7 +17,7 @@ export const kontoKinder = (): number => (geraet.echt ? (kontoStand.wert?.kinder
 
 /** In der Testversion ist jede Seite offen. */
 export const routeOffen = (routeId: string | null): boolean =>
-	!geraet.echt || seiteOffen(routeId, kontoVerwaltet());
+	!geraet.echt || (!nichtInAnsicht(routeId) && seiteOffen(routeId, kontoVerwaltet()));
 
 /** Echtes Konto auf einer Seite, die der Server noch nicht (ganz) speichert. */
 export const speichertNochNicht = (routeId: string | null): boolean =>
@@ -29,7 +30,7 @@ export function mitOffenemWeg<T extends { pfad: string; hinweis?: string }>(
 	if (!geraet.echt) return [...eintraege];
 	return eintraege.flatMap((e) => {
 		const pfad = wegFuer(e.pfad, kontoVerwaltet());
-		if (!pfad) return [];
+		if (!pfad || nichtInAnsicht(pfad)) return [];
 		return [{ ...e, pfad, ...(e.hinweis ? { hinweis: hinweisFuer(e.pfad) ?? e.hinweis } : {}) }];
 	});
 }

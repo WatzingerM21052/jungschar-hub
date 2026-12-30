@@ -21,6 +21,7 @@
 	import NochNicht from '#lib/components/echt/NochNicht.svelte';
 	import SpeichertNochNicht from '#lib/components/echt/SpeichertNochNicht.svelte';
 	import { kontoVerwaltet, routeOffen, speichertNochNicht } from '#lib/echt/offen.svelte.ts';
+	import { endetAnsicht, inElternansicht } from '#lib/echt/elternansicht.ts';
 	import { artVeraltet, geraet } from '#lib/testraum/art.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
 	import Meldungen from '#lib/components/Meldungen.svelte';
@@ -77,8 +78,11 @@
 	$effect(() => druckBeobachten());
 
 	// Nach dem Wechsel zwischen Testkonto und echtem Konto nie im alten Zustand weiter (0014).
+	// Auf den Login-Seiten endet die Elternansicht (0031), auch das nur mit einem Neuladen.
 	beforeNavigate((navigation) => {
-		if (navigation.willUnload || !navigation.to || !artVeraltet()) return;
+		if (navigation.willUnload || !navigation.to) return;
+		const ansichtVorbei = inElternansicht() && endetAnsicht(navigation.to.url.pathname);
+		if (!artVeraltet() && !ansichtVorbei) return;
 		navigation.cancel();
 		location.assign(navigation.to.url.href);
 	});

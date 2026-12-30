@@ -22,6 +22,7 @@
 	import { onMount } from 'svelte';
 	import { aktionenLaden } from '#lib/echt/aktionen.svelte.ts';
 	import { leitetGruppe } from '#lib/echt/offen.svelte.ts';
+	import AnsichtKnopf from '#lib/components/elternansicht/AnsichtKnopf.svelte';
 	import AktionMenue from './AktionMenue.svelte';
 	import AnmeldeKasten from './AnmeldeKasten.svelte';
 	import AnmeldeListe from './AnmeldeListe.svelte';
@@ -45,6 +46,7 @@
 
 <SeitenKopf ueber={zeitraumText(aktion)} titel={aktion.titel} untertitel={aktion.kurz}>
 	{#snippet aktionen()}
+		<AnsichtKnopf ziel={resolve('/aktionen/[id]', { id: aktion.id })} />
 		<Knopf
 			class="nur-symbol-schmal"
 			aria-label="Drucken"

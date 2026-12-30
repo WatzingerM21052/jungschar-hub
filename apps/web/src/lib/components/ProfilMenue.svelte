@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { tick, untrack } from 'svelte';
+	import AnsichtDialog from './elternansicht/AnsichtDialog.svelte';
 	import AnsichtWechseln from './AnsichtWechseln.svelte';
 	import BottomSheet from './BottomSheet.svelte';
 	import Icon from './Icon.svelte';
@@ -11,6 +12,8 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { meinKonto } from '#lib/demo/meinKonto.svelte.ts';
 	import { abmelden } from '#lib/demo/sitzung.svelte.ts';
+	import { ansichtBeenden, darfAnsicht } from '#lib/echt/ansichtWechsel.svelte.ts';
+	import { inElternansicht } from '#lib/echt/elternansicht.ts';
 	import type { IconName } from '#lib/icons.ts';
 	import { profilAktionIcons, profilMenue } from '#lib/navigation.ts';
 	import { ueberlagerung } from '#lib/shell/ueberlagerung.svelte.ts';
@@ -37,7 +40,17 @@
 	const eintraege = $derived(profilMenue());
 	/** „Ansicht wechseln“ steht nur in der Testversion an erster Stelle. */
 	const mitWechsel = !geraet.echt;
-	const versatz = mitWechsel ? 1 : 0;
+	/** „Als Elternteil ansehen“ gibt es nur im echten Konto der Leitung (Entscheidung 0031). */
+	const mitAnsicht = $derived(darfAnsicht());
+	const versatz = $derived(mitWechsel || mitAnsicht ? 1 : 0);
+	const abschied = $derived(
+		inElternansicht() ? 'Elternansicht beenden' : wortschatz.ausloggen.name
+	);
+	let ansichtOffen = $state(false);
+	function ansichtZeigen() {
+		schliessen(false);
+		ansichtOffen = true;
+	}
 	const uid = $props.id();
 	const menueId = `profilmenue-${uid}`;
 	const kopfId = `${menueId}-kopf`;
@@ -167,6 +180,7 @@
 
 	async function ausloggen() {
 		schliessen(false);
+		if (inElternansicht()) return ansichtBeenden();
 		if (server.konto) {
 			// Die Sitzung kann nur der Server beenden, das Cookie sieht hier niemand.
 			if (!(await kontoAusloggen()))
@@ -242,6 +256,18 @@
 							>{@render inhalt(profilAktionIcons.wechseln, 'Ansicht wechseln', true)}</button
 						>
 					</li>
+				{:else if mitAnsicht}
+					<li role="none">
+						<button
+							type="button"
+							role="menuitem"
+							data-punkt
+							tabindex={aktiv === 0 ? 0 : -1}
+							onfocus={() => (aktiv = 0)}
+							onclick={ansichtZeigen}
+							>{@render inhalt(profilAktionIcons.eltern, 'Als Elternteil ansehen')}</button
+						>
+					</li>
 				{/if}
 				{#each eintraege as e, i (e.id)}
 					<li role="none">
@@ -263,8 +289,7 @@
 						data-punkt
 						tabindex={aktiv === eintraege.length + versatz ? 0 : -1}
 						onfocus={() => (aktiv = eintraege.length + versatz)}
-						onclick={ausloggen}
-						>{@render inhalt(profilAktionIcons.ausloggen, wortschatz.ausloggen.name)}</button
+						onclick={ausloggen}>{@render inhalt(profilAktionIcons.ausloggen, abschied)}</button
 					>
 				</li>
 			</ul>
@@ -289,6 +314,12 @@
 						>{@render inhalt(profilAktionIcons.wechseln, 'Ansicht wechseln', true)}</button
 					>
 				</li>
+			{:else if mitAnsicht}
+				<li>
+					<button type="button" data-punkt onclick={ansichtZeigen}
+						>{@render inhalt(profilAktionIcons.eltern, 'Als Elternteil ansehen')}</button
+					>
+				</li>
 			{/if}
 			{#each eintraege as e (e.id)}
 				<li>
@@ -300,13 +331,14 @@
 			<li class="trenner" aria-hidden="true"></li>
 			<li>
 				<button type="button" data-punkt onclick={ausloggen}
-					>{@render inhalt(profilAktionIcons.ausloggen, wortschatz.ausloggen.name)}</button
+					>{@render inhalt(profilAktionIcons.ausloggen, abschied)}</button
 				>
 			</li>
 		</ul>
 	</BottomSheet>
 {/if}
 
+{#if zustaendig && mitAnsicht}<AnsichtDialog bind:offen={ansichtOffen} />{/if}
 {#if zustaendig && mitWechsel}
 	<AnsichtWechseln bind:offen={wechselnOffen} ongeschlossen={() => knopf?.focus()} />
 {/if}
