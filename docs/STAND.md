@@ -34,6 +34,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Zuletzt erledigt
 
+- **30.12. (Lange Formulare in Teilen):** Aktion, Rezept, Spiel, Gruppenstunde und Spielgeschichte legt man Teil für Teil an, mit Vorschau am Schluss. Angefangenes bleibt 14 Tage am Gerät. Eine Aktion lässt sich aus einer früheren übernehmen ([0032](entscheidungen/0032-formulare-in-teilen.md)).
 - **30.12. (Als Elternteil ansehen):** Die Leitung sieht die App wie Eltern einer Gruppe, mit einem Beispielkind und nur zum Schauen. Einstieg im Profilmenü, bei Aktionen und bei verschickten Briefen ([0031](entscheidungen/0031-elternansicht.md)).
 - **30.12. (Gruppen und Material):** Ein Admin teilt sich selbst Gruppen und Minis zu, auch der Ursprungs-Admin. Die Materialkiste steht im Überblick jeder Gruppe, und man wählt, ob etwas einer Gruppe oder der ganzen Pfarre gehört.
 - **28.12. (Suche):** Im Kopf jeder Seite findet man Seiten, Termine, Aktionen, Infos und Briefe, Alben und Ideen, die Leitung dazu Kinder, Werkzeuge und Rezepte. Am PC auch mit Strg + K. Das Suchwort bleibt am Gerät ([0030](entscheidungen/0030-suche.md)).
@@ -61,7 +62,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 ## Als Nächstes
 
 1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
-2. **Bedienung:** lange Formulare in Schritten. Ganz am Schluss alle Ansichten am Handy noch einmal verbessern.
+2. **Bedienung:** kleinere Verbesserungen. Ganz am Schluss alle Ansichten am Handy noch einmal verbessern.
 3. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).
 4. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.
 5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung, unabhängig vom Programmieren.
