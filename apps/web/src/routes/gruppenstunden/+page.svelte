@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { kartenbilder } from '#lib/darstellung/kartenbilder.svelte.ts';
-	import IdeenBild from '#lib/components/IdeenBild.svelte';
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -15,18 +13,16 @@
 	import IdeenReiter from '#lib/components/IdeenReiter.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import GruppenstundeFormular from '#lib/components/gruppenstunden/GruppenstundeFormular.svelte';
+	import GruppenstundeKarte from '#lib/components/gruppenstunden/GruppenstundeKarte.svelte';
 	import GruppenstundeMenue from '#lib/components/gruppenstunden/GruppenstundeMenue.svelte';
 	import LastMinute from '#lib/components/gruppenstunden/LastMinute.svelte';
 	import GemerktFilter from '#lib/components/GemerktFilter.svelte';
-	import MerkKnopf from '#lib/components/spiele/MerkKnopf.svelte';
 	import { ideeGemerkt, ideenGemerktAnzahl } from '#lib/spiele/merkliste.svelte.ts';
 	import {
 		ANLAESSE,
-		ART_ICON,
 		ART_TEXT,
 		ORT_TEXT,
 		ZEITRAUM_TEXT,
-		anlassText,
 		filterGruppenstunden,
 		sortiereGruppenstunden,
 		type GruppenstundenSortierung,
@@ -309,28 +305,9 @@
 {:else}
 	<ul class="karten">
 		{#each sichtbar as g (g.id)}
-			<li class="karte" data-art={g.art}>
-				{#if kartenbilder()}<IdeenBild idee={g} />{/if}
-				<span class="band" aria-hidden="true">
-					<Icon name={ART_ICON[g.art]} groesse={18} />
-					{ART_TEXT[g.art]} · {anlassText(g.anlass)}
-				</span>
-				<div class="kopf">
-					<h2><a href={resolve('/gruppenstunden/[id]', { id: g.id })}>{g.titel}</a></h2>
-					<MerkKnopf id={g.id} titel={g.titel} art="gruppenstunde" />
-					{#if leitung}<GruppenstundeMenue gruppenstunde={g} />{/if}
-				</div>
-				<p class="kurz">{g.kurz}</p>
-				<ul class="eckdaten" aria-label="Eckdaten">
-					<li><Icon name="smile" groesse={16} />{g.alterVon}–{g.alterBis} J.</li>
-					<li><Icon name="clock" groesse={16} />{g.dauer} Min</li>
-					<li><Icon name="map-pin" groesse={16} />{ORT_TEXT[g.ort]}</li>
-					<li>
-						<Icon name="list-checks" groesse={16} />{g.phasen.length}
-						{g.phasen.length === 1 ? 'Phase' : 'Phasen'}
-					</li>
-				</ul>
-			</li>
+			<GruppenstundeKarte gruppenstunde={g}>
+				{#snippet menue()}{#if leitung}<GruppenstundeMenue gruppenstunde={g} />{/if}{/snippet}
+			</GruppenstundeKarte>
 		{/each}
 	</ul>
 	{#if treffer.length > PRO_SEITE}
@@ -436,102 +413,5 @@
 		gap: var(--abstand-3);
 		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 		max-width: 1180px;
-	}
-	.karte {
-		--ton: var(--akzent);
-		--ton-flaeche: var(--akzent-hell);
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		gap: var(--abstand-2);
-		padding: 0 var(--abstand-4) var(--abstand-4);
-		border-radius: var(--radius-gross);
-		border: 1px solid var(--farbe-linie);
-		background: var(--flaeche);
-	}
-	/* Kein overflow: hidden (User 13.12.): sonst schneidet die Karte das ⋯-Menü ab.
-	   Die offene Karte liegt über den Nachbarn, damit das Menü darüber aufklappt. */
-	.karte:focus-within {
-		z-index: 2;
-	}
-	.karte[data-art='basteln'] {
-		--ton: var(--zweit-text);
-		--ton-flaeche: var(--zweit-flaeche);
-	}
-	.karte[data-art='spielestunde'] {
-		--ton: var(--erfolg);
-		--ton-flaeche: color-mix(in srgb, var(--erfolg) 14%, var(--flaeche));
-	}
-	.karte:hover,
-	.karte:focus-within {
-		border-color: var(--ton);
-	}
-	.band {
-		display: flex;
-		align-items: center;
-		gap: var(--abstand-2);
-		margin: 0 calc(-1 * var(--abstand-4));
-		padding: var(--abstand-2) var(--abstand-4);
-		border-radius: calc(var(--radius-gross) - 1px) calc(var(--radius-gross) - 1px) 0 0;
-		background: var(--ton-flaeche);
-		/* Kontrast-Scan 14.12.: reiner Ton war hell bei Bento/Klar zu schwach (4,2:1). */
-		color: color-mix(in srgb, var(--ton) 78%, var(--text));
-		font-size: var(--text-etikett);
-		font-weight: 700;
-	}
-	.kopf {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: var(--abstand-2);
-	}
-	/* Block C: Titel nimmt den Platz, Lesezeichen und ⋯ rücken zusammen nach rechts. */
-	.kopf h2 {
-		flex: 1;
-		min-width: 0;
-	}
-	h2 {
-		margin: 0;
-		font-family: var(--schrift-anzeige);
-		font-weight: 400;
-		font-size: var(--text-h2);
-		line-height: 1.2;
-	}
-	/* Die ganze Karte öffnet die Detailseite (Link im Titel, Fläche per ::after). */
-	h2 a {
-		color: var(--text);
-		text-decoration: none;
-	}
-	h2 a::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-	}
-	.kopf :global(.mehr-menue),
-	.kopf :global(button) {
-		position: relative;
-		z-index: 1;
-	}
-	.kurz {
-		margin: 0;
-		color: var(--text-leise);
-		font-size: var(--text-klein);
-	}
-	.eckdaten {
-		list-style: none;
-		margin: auto 0 0;
-		padding: 0;
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-1) var(--abstand-3);
-		font-size: var(--text-klein);
-	}
-	.eckdaten li {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-	}
-	.eckdaten :global(svg) {
-		color: var(--ton);
 	}
 </style>
