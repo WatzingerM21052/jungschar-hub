@@ -31,6 +31,7 @@
 		type Bestand,
 		type EchtesKind
 	} from '#lib/testraum/kinder.ts';
+	import { antragZurueckziehen, loeschungBeantragen } from '#lib/testraum/papierkorb.ts';
 	import type { KindErnaehrung, Kontaktperson } from '#lib/verwaltung/modell.ts';
 	import { fehlerFokus, kontakteFertig, kontaktFehler } from '#lib/verwaltung/notfallForm.ts';
 	import { kindUntertitel } from '#lib/verwaltung/stammblatt.ts';
@@ -187,6 +188,22 @@
 		await fertig('Gespeichert.');
 	}
 
+	/* Löschung verlangen (Entscheidung 0034): Die Verwaltung bestätigt, erst dann ist alles weg. */
+	let loeschenOffen = $state(false);
+	const tag = (ms: number) => new Date(ms).toLocaleDateString('de-AT');
+	async function loeschenSenden() {
+		if (!kind) return;
+		const e = await loeschungBeantragen(kind.id);
+		if (e.art !== 'ok') return absageText(e);
+		await fertig('Löschung beantragt.');
+	}
+	async function loeschenZurueck(k: EchtesKind) {
+		const e = await antragZurueckziehen(k.id);
+		if (e.art === 'ok') return fertig('Antrag zurückgezogen.');
+		melden(absageText(e)!);
+		await laden();
+	}
+
 	let widerrufOffen = $state(false);
 	async function widerrufen() {
 		if (!kind) return;
@@ -253,6 +270,18 @@
 						</dd>
 					</div>
 				</dl>
+				{#if k.loeschantrag?.abgelehntAm}
+					<InfoBox art="fehlt" titel="Löschung abgelehnt">
+						Dein Antrag vom {tag(k.loeschantrag.am)} wurde nicht umgesetzt. Begründung: „{k
+							.loeschantrag.begruendung}“ Bei Fragen melde dich bei der Jungschar-Leitung. Du kannst
+						dich auch bei der Datenschutzbehörde beschweren oder gerichtlich dagegen vorgehen.
+					</InfoBox>
+				{:else if k.loeschantrag}
+					<InfoBox titel="Löschung beantragt">
+						Am {tag(k.loeschantrag.am)}. Die Verantwortlichen erledigen das innerhalb eines Monats.
+						Bis dahin bleibt alles, wie es ist.
+					</InfoBox>
+				{/if}
 				<div class="knoepfe">
 					<Knopf aria-label="Daten ändern: {k.vorname}" onclick={() => datenOeffnen(k)}
 						>Daten ändern</Knopf
@@ -277,6 +306,21 @@
 								kind = k;
 								widerrufOffen = true;
 							}}>Einwilligung widerrufen</Knopf
+						>
+					{/if}
+					{#if k.loeschantrag && !k.loeschantrag.abgelehntAm}
+						<Knopf
+							aria-label="Löschantrag zurückziehen: {k.vorname}"
+							onclick={() => void loeschenZurueck(k)}>Löschantrag zurückziehen</Knopf
+						>
+					{:else}
+						<Knopf
+							variante="gefahr"
+							aria-label="Löschung beantragen: {k.vorname}"
+							onclick={() => {
+								kind = k;
+								loeschenOffen = true;
+							}}>Löschung beantragen</Knopf
 						>
 					{/if}
 				</div>
@@ -388,6 +432,17 @@
 			vergleich={fotoVergleich}
 		/>
 	{/if}
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={loeschenOffen}
+	titel="Löschung beantragen?"
+	bestaetigenText="Löschung beantragen"
+	gefaehrlich
+	absenden={loeschenSenden}
+>
+	Alle Daten von {kind?.vorname} werden gelöscht, sobald die Verantwortlichen den Antrag bestätigen, spätestens
+	innerhalb eines Monats. Bis dahin kannst du ihn zurückziehen.
 </Bestaetigung>
 
 <Bestaetigung

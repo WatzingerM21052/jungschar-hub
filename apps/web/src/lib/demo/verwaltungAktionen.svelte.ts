@@ -167,6 +167,7 @@ export function kindLoeschen(kindId: string, stichtag: string): boolean {
  * Verantwortliche oder Admin bestätigen eine Löschanfrage: wie `kindLoeschen`,
  * aber mit der Aktion `'loeschung-bestaetigt'`. Die Anfrage verschwindet
  * dabei (sie gehört zum Kind und wird in `kindEntfernen` mitentfernt).
+ * Hat die Familie es verlangt, ist es sofort endgültig (Entscheidung 0034).
  */
 export function loeschanfrageBestaetigen(id: string, stichtag: string): boolean {
 	if (!darfVerwalten()) return false;
@@ -177,7 +178,7 @@ export function loeschanfrageBestaetigen(id: string, stichtag: string): boolean 
 	const vorname = kind.vorname;
 	protokollieren('loeschung-bestaetigt', { kindId: anfrage.kindId });
 	const schnappschuss = kindEntfernen(anfrage.kindId)!;
-	papierkorbEintragen(stichtag, schnappschuss);
+	if (anfrage.grund !== 'eltern') papierkorbEintragen(stichtag, schnappschuss);
 	loeschungMelden(anfrage, vorname, 'bestätigt', '/mehr/kinder');
 	return true;
 }

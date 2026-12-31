@@ -209,8 +209,9 @@
 	function loeschen() {
 		if (!gewaehlt) return;
 		const vorname = gewaehlt.kind.vorname;
+		const endgueltig = gewaehlt.anfrage.grund === 'eltern';
 		if (loeschanfrageBestaetigen(gewaehlt.anfrage.id, heute))
-			melden(`${vorname} ist im Papierkorb.`);
+			melden(endgueltig ? `${vorname} ist endgültig gelöscht.` : `${vorname} ist im Papierkorb.`);
 		else melden('Das war nicht möglich.');
 	}
 
@@ -426,11 +427,15 @@
 			bind:offen={loeschenOffen}
 			rueckmeldung="loeschen"
 			titel="{gewaehlt.kind.vorname} löschen?"
-			bestaetigenText="Löschen"
+			bestaetigenText={gewaehlt.anfrage.grund === 'eltern' ? 'Endgültig löschen' : 'Löschen'}
 			gefaehrlich
 			onbestaetigen={loeschen}
 		>
-			{gewaehlt.kind.vorname} wird gelöscht. Der Admin kann das 30 Tage lang wiederherstellen.
+			{#if gewaehlt.anfrage.grund === 'eltern'}
+				Die Familie hat das verlangt. Alle Daten sind sofort weg, niemand kann sie zurückholen.
+			{:else}
+				{gewaehlt.kind.vorname} wird gelöscht. Der Admin kann das 30 Tage lang wiederherstellen.
+			{/if}
 		</Bestaetigung>
 
 		<Bestaetigung

@@ -247,6 +247,23 @@ describe('Zustimmung', () => {
 		expect(await holen(familie)).toBe(404);
 	});
 
+	it('im Papierkorb gilt sie nicht, zurückgeholt schon wieder', async () => {
+		const { admin, familie } = await welt();
+		await laden(admin);
+		await markieren(admin, ['Ida']);
+		await frei(admin);
+		await zustimmen(familie, 'Ida');
+		// Auch eine andere Familie sieht das Foto dann nicht mehr.
+		const andere = await person('andere', [], { stark: false });
+		await kind('Ole', 'eins', [[andere]]);
+		expect(await holen(andere)).toBe(200);
+		const weg = { id: 'Ida', stand: 1, grund: 'leitung', tage: 30 };
+		expect((await json(admin, '/papierkorb/loeschen', weg)).status).toBe(200);
+		expect(await holen(andere)).toBe(404);
+		expect((await liste(admin))[0]).toMatchObject({ sichtbar: false, kinder: [] });
+		expect((await json(admin, '/papierkorb/zurueckholen', { id: 'Ida' })).status).toBe(200);
+		expect(await holen(andere)).toBe(200);
+	});
 	it('folgt der Altersregel: unter 14 Eltern, dazwischen beide, ab 18 nur selbst', async () => {
 		const eltern = await person('eltern');
 		const ich = await person('ich');

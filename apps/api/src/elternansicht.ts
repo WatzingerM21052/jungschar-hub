@@ -42,8 +42,8 @@ function mitBeispielkind(db: D1Database, raum: string, gruppe: string): D1Databa
 	const mit = `WITH ${[
 		dazu(
 			'kinder',
-			'id, raum, vorname, nachname, rufname, geburtsdatum, tshirt, status, erstellt, stand',
-			`${kind}, ${r}, 'Beispielkind', '', '', NULL, '', 'aktiv', 0, 1`
+			'id, raum, vorname, nachname, rufname, geburtsdatum, tshirt, status, erstellt, stand, weg_am',
+			`${kind}, ${r}, 'Beispielkind', '', '', NULL, '', 'aktiv', 0, 1, NULL`
 		),
 		dazu('kind_gruppen', 'kind, gruppe', `${kind}, ${g}`),
 		dazu('kind_konten', 'kind, zugang, art, erstellt', `${kind}, ${konto}, 'eltern', 0`),

@@ -24,4 +24,4 @@ export const FOTOS_AN = `EXISTS (SELECT 1 FROM schalter WHERE raum = ?1 AND name
 /** Was Familien von einem Foto trennt: Schalter, Freigabe und jede einzelne Zustimmung. */
 export const FOTO_SICHTBAR = `(${FOTOS_AN} AND f.fertig = 1 AND f.weg_am IS NULL AND f.frei_am IS NOT NULL
 	AND NOT EXISTS (SELECT 1 FROM foto_kinder x LEFT JOIN kinder k ON k.id = x.kind
-		WHERE x.foto = f.id AND (k.id IS NULL OR NOT ${WIRKSAM})))`;
+		WHERE x.foto = f.id AND (k.id IS NULL OR k.weg_am IS NOT NULL OR NOT ${WIRKSAM})))`;

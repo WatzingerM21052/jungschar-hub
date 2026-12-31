@@ -103,7 +103,9 @@ kinder.get('/', async (c) => {
 					${WIRKSAM} AS fotosGelten, ${ELTERN_ZAEHLEN} AS elternZaehlen, ${SELBST_ZAEHLT} AS selbstZaehlt, ${AUF_PAPIER} AS aufPapier,
 					(SELECT art FROM kind_konten m WHERE m.kind = k.id AND m.zugang = ?2) AS seite,
 					(SELECT json_group_object(z.seite, json_object('zugestimmt', json(iif(z.zugestimmt, 'true', 'false')),
-						'anmerkung', z.anmerkung, 'am', z.am)) FROM foto_zustimmungen z WHERE z.kind = k.id) AS fotoSeiten
+						'anmerkung', z.anmerkung, 'am', z.am)) FROM foto_zustimmungen z WHERE z.kind = k.id) AS fotoSeiten,
+					(SELECT json_object('am', a.am, 'abgelehntAm', a.antwort_am, 'begruendung', a.antwort)
+						FROM loeschantraege a WHERE a.kind = k.id AND ${FAMILIE}) AS loeschantrag
 				FROM kinder k WHERE k.id > ?5 AND (${LEITET} OR ${FAMILIE})
 				ORDER BY k.id LIMIT ${KINDER_SEITE}`
 			)
@@ -113,6 +115,7 @@ kinder.get('/', async (c) => {
 					id: string;
 					gruppen: string;
 					fotoSeiten: string;
+					loeschantrag: string | null;
 				}
 			>(),
 		db
@@ -146,7 +149,8 @@ kinder.get('/', async (c) => {
 				leitung: !!k.leitung,
 				familie: !!k.familie,
 				karte: !!k.karte,
-				datumFest: !!k.datumFest
+				datumFest: !!k.datumFest,
+				loeschantrag: k.loeschantrag ? (JSON.parse(k.loeschantrag) as object) : null
 			})
 		),
 		weiter: liste.results.length === KINDER_SEITE ? liste.results.at(-1)!.id : null
@@ -290,7 +294,7 @@ kinder.post('/sperren', async (c) => {
 	const d = await daten(c);
 	if (typeof d.gesperrt !== 'boolean') return ungueltig(c);
 	const id = String(d.id);
-	const recht = d.gesperrt ? LEITET : `(k.raum = ?1 AND ${VERWALTUNG})`;
+	const recht = d.gesperrt ? LEITET : `(k.raum = ?1 AND k.weg_am IS NULL AND ${VERWALTUNG})`;
 	const [r] = await c.env.DB.batch<{ stand: number }>([
 		c.env.DB.prepare(
 			`UPDATE kinder AS k SET status = ?6, stand = stand + 1

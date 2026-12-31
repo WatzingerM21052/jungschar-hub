@@ -32,6 +32,7 @@
 	} from '#lib/testraum/kinder.ts';
 	import FotoZustimmungWahl from '#lib/components/meinkind/FotoZustimmungWahl.svelte';
 	import { fotosMarke } from '#lib/verwaltung/fotos.ts';
+	import KindLoeschenDialog from '#lib/components/verwaltung/KindLoeschenDialog.svelte';
 	import GruppeDialog from './GruppeDialog.svelte';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 
@@ -185,6 +186,8 @@
 		await fertig('Gespeichert.');
 	}
 
+	/** Nur für die Verwaltung, danach liegt das Kind im Papierkorb. */
+	let loeschen = $state<KindLoeschenDialog>();
 	let wegOffen = $state(false);
 	async function statusSetzen(k: EchtesKind, gesperrt: boolean) {
 		const e = await sperren({ id: k.id, stand: k.stand, gesperrt });
@@ -272,6 +275,11 @@
 									const e = await statusSetzen(k, false);
 									if (e) melden(e);
 								}}>Wieder dabei</Knopf
+							>
+							<Knopf
+								variante="gefahr"
+								aria-label="Löschen: {name(k)}"
+								onclick={() => void loeschen?.oeffnen(k)}>Löschen</Knopf
 							>
 						{/if}
 					{:else}
@@ -377,9 +385,20 @@
 					wegOffen = true;
 				}}>Nicht mehr dabei</Knopf
 			>
+			{#if verwaltet}
+				<Knopf
+					variante="gefahr"
+					onclick={() => {
+						verwaltenOffen = false;
+						if (kind) void loeschen?.oeffnen(kind);
+					}}>Löschen…</Knopf
+				>
+			{/if}
 		</div>
 	</div>
 </Bestaetigung>
+
+{#if verwaltet}<KindLoeschenDialog bind:this={loeschen} onfertig={laden} />{/if}
 
 <Bestaetigung
 	bind:offen={zettelOffen}

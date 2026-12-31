@@ -28,12 +28,13 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 | Galerie                                                                  | ja               | ja, Fotos hinter einem Schalter des Admins ([0029](entscheidungen/0029-fotos-und-anhaenge.md))                                                                                  |
 | Archiv                                                                   | ja               | ja, Termine nur für Admin und Verantwortliche ([0025](entscheidungen/0025-archiv.md))                                                                                           |
 | Feedback & Kontakt                                                       | ja, ohne Versand | ja, Antwort per E-Mail ([0026](entscheidungen/0026-feedback.md))                                                                                                                |
-| Verwaltung: Gruppen, Leitung, Anfragen, Konten, Ursprungs-Admin          | ja               | ja, ohne Papierkorb und Übergabe-Antrag ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md))                                                                         |
+| Verwaltung: Gruppen, Leitung, Anfragen, Konten, Ursprungs-Admin          | ja               | ja, ohne Übergabe-Antrag ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md)), Papierkorb für Kinder ([0034](entscheidungen/0034-papierkorb.md))                     |
 | Protokoll                                                                | ja               | ja, noch ohne Freigabe für Familien, PDF und Archiv-Datei ([0027](entscheidungen/0027-protokoll.md))                                                                            |
 | Alles Übrige (Marke „Speichert noch nicht“, Liste in `lib/echt/wege.ts`) | ja               | noch nicht                                                                                                                                                                      |
 
 ## Zuletzt erledigt
 
+- **31.12. (Papierkorb):** Gelöschte Kinder bleiben im echten Konto 30 Tage im Papierkorb, der Admin holt sie zurück. Verlangt die Familie die Löschung, ist nach der Bestätigung sofort alles weg. Beide Fristen stellt der Admin ein, auch für ein einzelnes Kind ([0034](entscheidungen/0034-papierkorb.md)).
 - **31.12. (Aktionstag, Neues, Schnellzugriffe):** Am Tag der Aktion steht oben auf ihrer Seite, was gerade dran ist. Nach einem Update kommt einmal ein kleiner Hinweis „Neues in der App“. Wer mag, sucht sich vier Schnellzugriffe aus ([0033](entscheidungen/0033-aktionstag-neues-schnellzugriffe.md)).
 - **31.12. (Geschwister gemeinsam anmelden):** Beim Anmelden zu einer Aktion hakt man weitere eigene Kinder gleich mit an. Vorher steht da, wer beim letzten Platz auf die Warteliste kommt und bei wem die Notfallkarte fehlt ([0016](entscheidungen/0016-anmeldungen.md)).
 - **31.12. (Teilen):** Aktionen und Termine lassen sich als Text weiterschicken, bei Aktionen mit Link. Kindernamen, Hinweise und Extra-Dienste der Minis bleiben draußen.
@@ -55,7 +56,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Als Nächstes
 
-1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
+1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Rechte einschränken, Übergabe-Antrag, leere Gruppen löschen). Dabei wird der Code des Bereichs gleich aufgeräumt.
 2. **Bedienung:** ganz am Schluss alle Ansichten am Handy noch einmal verbessern.
 3. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).
 4. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.

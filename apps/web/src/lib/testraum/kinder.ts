@@ -50,6 +50,8 @@ export type EchtesKind = {
 	/** Das Geburtsdatum ändern nur die Eltern. */
 	datumFest: boolean;
 	fotos: FotoStand;
+	/** Hat die Familie die Löschung verlangt? Mit `abgelehntAm` samt Begründung ist der Antrag erledigt. */
+	loeschantrag?: { am: number; abgelehntAm: number | null; begruendung: string | null } | null;
 };
 export const fotoStandVon = (f: FotoStand): 'ja' | 'nein' | 'offen' =>
 	f.gilt ? 'ja' : f.zaehlt.some((s) => f.seiten[s]?.zugestimmt === false) ? 'nein' : 'offen';

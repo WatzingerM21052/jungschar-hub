@@ -6,15 +6,15 @@
  * jedem Aufruf neu ab; das Backend leert den Papierkorb später nächtlich.
  */
 import { tagPlus } from '../leitung';
+import { FRIST_STANDARD } from './fristen';
 import type { Loeschanfrage, Papierkorbeintrag } from './modell';
 
+export { BEGRUENDUNG_MAX, BEGRUENDUNG_MIN, begruendungFehler } from './fristen';
+
 /** So lange bleibt ein gelöschter Eintrag wiederherstellbar (global constraints). */
-export const PAPIERKORB_TAGE = 30;
+export const PAPIERKORB_TAGE = FRIST_STANDARD.leitung;
 /** Ab diesem Tag gilt ein Eltern-Antrag als überfällig (global constraints). */
 export const LOESCHANTRAG_ERINNERN_TAGE = 14;
-/** Pflicht-Begründung beim Ablehnen eines Eltern-Antrags (Spez. §5, Entscheidung 19.10.). */
-export const BEGRUENDUNG_MIN = 10;
-export const BEGRUENDUNG_MAX = 300;
 
 /** Liegt der Eintrag schon `PAPIERKORB_TAGE` Tage im Papierkorb? */
 export function papierkorbAbgelaufen(e: Papierkorbeintrag, stichtag: string): boolean {
@@ -64,17 +64,4 @@ export function monatePlus(datum: string, n: number): string {
  */
 export function loeschFrist(a: Loeschanfrage): string {
 	return monatePlus(a.datum, 1);
-}
-
-/**
- * Prüft die Begründung beim Ablehnen eines Eltern-Antrags (Spez. §5,
- * Entscheidung 19.10.: Pflicht, 10–300 Zeichen). Leeres Ergebnis heißt
- * gültig.
- */
-export function begruendungFehler(text: string): string | undefined {
-	const laenge = text.trim().length;
-	if (laenge === 0) return 'Bitte eine Begründung eingeben.';
-	if (laenge < BEGRUENDUNG_MIN) return `Mindestens ${BEGRUENDUNG_MIN} Zeichen.`;
-	if (laenge > BEGRUENDUNG_MAX) return `Höchstens ${BEGRUENDUNG_MAX} Zeichen.`;
-	return undefined;
 }

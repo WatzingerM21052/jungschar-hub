@@ -76,7 +76,7 @@ export const vertretungenSetzen = mitListe<Vertretung & { tag: string }>(
 		CASE WHEN u.id IS NOT NULL AND j.value ->> '$.bestaetigt' = 1 THEN 1 ELSE 0 END,
 		coalesce(j.value ->> '$.automatisch', 0)
 	FROM json_each(?7) j JOIN kinder k ON k.id = j.value ->> '$.von' AND ${IST_MINI}
-	LEFT JOIN kinder u ON u.id = j.value ->> '$.uebernimmt' AND u.raum = ?1
+	LEFT JOIN kinder u ON u.id = j.value ->> '$.uebernimmt' AND u.raum = ?1 AND u.weg_am IS NULL
 	WHERE $WENN
 	ON CONFLICT (raum, id) DO UPDATE SET
 		uebernimmt = excluded.uebernimmt, bestaetigt = excluded.bestaetigt`

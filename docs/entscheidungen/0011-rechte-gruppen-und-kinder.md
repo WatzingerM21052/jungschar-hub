@@ -26,6 +26,6 @@ Der Testraum vertraut dem Gerät und kennt keine Rechte. Für eingeladene Konten
 
 - Geht `PFEFFER` verloren, gelten keine Passwörter mehr, und **auch die Notfallkarten sind unlesbar**. Vor echten Daten braucht es eine zweite, sichere Kopie außerhalb des Kontos und einen Weg, den Schlüssel zu tauschen (die Spalte `pfeffer` hält die Fassung fest).
 - Die Rollen `eltern` und `jugend` je Gruppe geben keinen Zugriff auf Kinder.
-- **Noch nicht am Server und darum gesperrt:** Einteilungen auf Zeit, Gruppenwechsel mit Annahme, Vorschläge der Leitung, Abholung, Erlaubnisse, Papier-Erklärungen, Fotos, Abzeichen, Löschen mit Papierkorb, einzeln entzogene Rechte und „nur Zustimmungen“ für Jugendliche.
+- **Noch nicht am Server und darum gesperrt:** Einteilungen auf Zeit, Gruppenwechsel mit Annahme, Vorschläge der Leitung, Abholung, Erlaubnisse, Papier-Erklärungen, Fotos, Abzeichen, einzeln entzogene Rechte und „nur Zustimmungen“ für Jugendliche.
 - Ein Widerruf wirkt sofort, auch vor einem Lager. Die Regel „erst nach der Aktion“ (V5) kommt mit den Aktionen.
 - Neue Adressen unter `/api/kinder` brauchen einen Eintrag in der Rechte-Tabelle von `apps/api/test/kinder.test.ts`, sonst schlägt der Test fehl.

@@ -11,11 +11,13 @@ import {
 import { alteAnhaengeLoeschen } from './anhaenge';
 import { alteBilderLoeschen } from './bilder';
 import { alteFotosLoeschen } from './fotos';
+import { papierkorbLeeren } from './papierkorb';
 
 /** Einstieg für Cloudflare: Anfragen beantwortet `app`, einmal in der Nacht wird aufgeräumt. */
 export default {
 	fetch: app.fetch,
 	async scheduled(_ereignis: unknown, env: Env): Promise<void> {
+		await papierkorbLeeren(env.DB);
 		await alteAnfragenLoeschen(env.DB);
 		await alteDiensteLoeschen(env.DB);
 		await alteFundeLoeschen(env.DB);
