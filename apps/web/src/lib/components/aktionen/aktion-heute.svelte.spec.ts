@@ -22,6 +22,13 @@ describe('Karte „Heute“', () => {
 		await expect.element(page.getByText('Regenjacke')).toBeVisible();
 		await expect.element(page.getByRole('link')).not.toBeInTheDocument();
 	});
+	it('verträgt doppelte Einträge beim Mitbringen', async () => {
+		um('07:00');
+		const aktion = { ...aktionVon('herbstausflug')!, mitbringen: ['Jause', 'Jause', 'Haube'] };
+		render(AktionHeute, { aktion });
+		await expect.element(page.getByText('Haube')).toBeVisible();
+		expect(page.getByRole('listitem').elements()).toHaveLength(2);
+	});
 	it('geht mit der Uhr mit und verschwindet am Ende', async () => {
 		um('09:59');
 		render(AktionHeute, { aktion: aktionVon('herbstausflug')!, liste: 'leitungsraum' });

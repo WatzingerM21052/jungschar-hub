@@ -57,7 +57,7 @@
 			<div class="mit">
 				<h3>Mitbringen</h3>
 				<ul>
-					{#each aktion.mitbringen as ding (ding)}<li>{ding}</li>{/each}
+					{#each new Set(aktion.mitbringen) as ding (ding)}<li>{ding}</li>{/each}
 				</ul>
 			</div>
 		{/if}

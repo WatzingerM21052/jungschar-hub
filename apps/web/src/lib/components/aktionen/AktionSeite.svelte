@@ -146,7 +146,7 @@
 			<section class="karte">
 				<h2>Mitbringen</h2>
 				<ul class="mitbringen">
-					{#each aktion.mitbringen as ding (ding)}<li>{ding}</li>{/each}
+					{#each new Set(aktion.mitbringen) as ding (ding)}<li>{ding}</li>{/each}
 				</ul>
 			</section>
 		{/if}
