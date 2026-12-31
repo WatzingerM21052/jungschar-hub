@@ -137,6 +137,11 @@
 	const wochentag = new Intl.DateTimeFormat('de-AT', { weekday: 'short' });
 
 	// Aufgaben: gemeinsame Quelle mit Leitungsraum und Glocke (Rework P5).
+	/** Nur wenn die Aktion selbst heute ist: Auch eine Probe Wochen davor trägt ihre Kennung. */
+	const heuteDran = (id?: string) =>
+		alleAktionen().find(
+			(a) => a.id === id && a.beginn.slice(0, 10) <= heute && heute <= a.ende.slice(0, 10)
+		)?.id;
 	const aufgaben = $derived<Aufgabe[]>(startAufgaben(heute, demo.kind));
 	// Paket 5b Task 7: volljährige eigene Kinder ohne eigenes Konto, nur für Eltern-Konten.
 	const volljaehrigeKinder = $derived(
@@ -294,7 +299,7 @@
 									>Zu den Dienstwochen <Icon name="chevron-right" groesse="1em" /></a
 								>
 							{:else}
-								{@const heuteAktion = termin?.start.slice(0, 10) === heute && termin.aktionId}
+								{@const heuteAktion = heuteDran(termin?.aktionId)}
 								{#if heuteAktion}
 									<a class="naechstes-link" href={resolve('/aktionen/[id]', { id: heuteAktion })}
 										>Was heute dran ist <Icon name="chevron-right" groesse="1em" /></a
