@@ -39,6 +39,8 @@ Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt `__Host-sitzung` da
 | `jh.ideen.gemerkt`             | gemerkte Gruppenstunden und Spielgeschichten        |
 | `jh.kirchenzeit`, `jh.szene.*` | Darstellung der Szenen                              |
 | `jh.druck`                     | Druckwahl: Farbe und Umfang                         |
+| `jh.schnellzugriffe`           | eigene Schnellzugriffe, nur Kennungen der Seiten    |
+| `jh.neu-gesehen`               | bis zu welchem Tag „Neu in der App“ gesehen ist     |
 | `jungschar-hub:konto`          | E-Mail des eingeloggten Kontos, bis zum Ausloggen   |
 | `jungschar-hub:ansicht`        | zuletzt gewählte Test-Ansicht, nur mit Konto        |
 | `jungschar-hub:ohne-testraum`  | merkt, dass das Konto keinen Testraum hat           |

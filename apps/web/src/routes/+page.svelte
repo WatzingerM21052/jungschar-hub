@@ -8,6 +8,9 @@
 	import Landschaft from '#lib/components/Landschaft.svelte';
 	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
+	import Schnellkacheln from '#lib/components/Schnellkacheln.svelte';
+	import { schnellAn } from '#lib/darstellung/schnellzugriffe.svelte.ts';
+	import { meineSchnellwege } from '#lib/demo/schnellwege.svelte.ts';
 	import AlsNaechstes from '#lib/components/start/AlsNaechstes.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { naechsterTermin, type Aufgabe } from '#lib/aufgaben.ts';
@@ -134,6 +137,11 @@
 	const wochentag = new Intl.DateTimeFormat('de-AT', { weekday: 'short' });
 
 	// Aufgaben: gemeinsame Quelle mit Leitungsraum und Glocke (Rework P5).
+	/** Nur wenn die Aktion selbst heute ist: Auch eine Probe Wochen davor trägt ihre Kennung. */
+	const heuteDran = (id?: string) =>
+		alleAktionen().find(
+			(a) => a.id === id && a.beginn.slice(0, 10) <= heute && heute <= a.ende.slice(0, 10)
+		)?.id;
 	const aufgaben = $derived<Aufgabe[]>(startAufgaben(heute, demo.kind));
 	// Paket 5b Task 7: volljährige eigene Kinder ohne eigenes Konto, nur für Eltern-Konten.
 	const volljaehrigeKinder = $derived(
@@ -291,9 +299,16 @@
 									>Zu den Dienstwochen <Icon name="chevron-right" groesse="1em" /></a
 								>
 							{:else}
-								<a class="naechstes-link" href={resolve('/kalender')}
-									>Im Kalender ansehen <Icon name="chevron-right" groesse="1em" /></a
-								>
+								{@const heuteAktion = heuteDran(termin?.aktionId)}
+								{#if heuteAktion}
+									<a class="naechstes-link" href={resolve('/aktionen/[id]', { id: heuteAktion })}
+										>Was heute dran ist <Icon name="chevron-right" groesse="1em" /></a
+									>
+								{:else}
+									<a class="naechstes-link" href={resolve('/kalender')}
+										>Im Kalender ansehen <Icon name="chevron-right" groesse="1em" /></a
+									>
+								{/if}
 							{/if}
 						</div>
 					</section>
@@ -309,6 +324,12 @@
 
 						{#if volljaehrigeKinder.length}{@render volljaehrig()}{/if}
 					</div>
+				{/if}
+
+				{#if schnellAn()}
+					<nav class="schnell" aria-label="Schnellzugriffe">
+						<Schnellkacheln wege={meineSchnellwege('familie')} />
+					</nav>
 				{/if}
 
 				<section class="neuigkeiten" aria-labelledby="neuigkeiten-titel">
@@ -800,6 +821,7 @@
 			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 			gap: var(--abstand-4) var(--abstand-5);
 		}
+		.schnell,
 		.neuigkeiten,
 		.erlebnisse {
 			grid-column: 1 / -1;

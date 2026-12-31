@@ -36,7 +36,7 @@ describe('Einstellungen ohne Fotos (Spez. D2 §3, Struktur-Audit Nr. 3)', () => 
 		await zeigen('');
 		for (const [bereich, name, schalter] of [
 			['aussehen', 'Aussehen', 0],
-			['listen', 'Listen und Seiten', 2],
+			['listen', 'Listen und Seiten', 3],
 			['benachrichtigungen', 'Benachrichtigungen', 6], // Termine, Aktionen, zwei für Minis, Neuigkeiten, Ruhezeit
 			['geraet', 'App und Gerät', 0]
 		] as const) {

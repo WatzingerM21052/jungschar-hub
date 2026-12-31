@@ -1,0 +1,93 @@
+/**
+ * „Neu in der App“ (0033): feste Liste, neueste zuerst. Ein Eintrag reicht, um
+ * alle Betroffenen einmal darauf hinzuweisen; ohne neuen Eintrag bleibt es
+ * still. Älter als ein Jahr verschwindet von selbst.
+ *
+ * Nicht mit „Neuigkeiten“ verwechseln, das sind Infos und Briefe der Leitung.
+ */
+import type { IconName } from './icons';
+
+export type AppNeuheit = {
+	/** Tag, ab dem es das gibt (ISO). */
+	seit: string;
+	titel: string;
+	text: string;
+	icon: IconName;
+	fuer: 'alle' | 'familie' | 'leitung';
+	/** Wo man es findet. */
+	pfad?: string;
+	/** Gibt es im Testbereich nicht. */
+	nurEcht?: true;
+};
+
+export const APP_NEUHEITEN: readonly AppNeuheit[] = [
+	{
+		seit: '2026-12-31',
+		titel: 'Karte für den Tag der Aktion',
+		text: 'Am Tag selbst steht ganz oben, was gerade dran ist.',
+		icon: 'clock',
+		fuer: 'alle',
+		pfad: '/aktionen'
+	},
+	{
+		seit: '2026-12-31',
+		titel: 'Eigene Schnellzugriffe',
+		text: 'Such dir vier Wege aus, die du oft brauchst.',
+		icon: 'zap',
+		fuer: 'alle',
+		pfad: '/einstellungen#listen'
+	},
+	{
+		seit: '2026-12-31',
+		titel: 'Geschwister gemeinsam anmelden',
+		text: 'Bei einer Aktion gleich mehrere Kinder ankreuzen.',
+		icon: 'users',
+		fuer: 'familie',
+		pfad: '/aktionen'
+	},
+	{
+		seit: '2026-12-31',
+		titel: 'Aktionen und Termine teilen',
+		text: 'Am Handy über das Teilen-Menü, am PC als Text zum Kopieren.',
+		icon: 'share',
+		fuer: 'alle',
+		pfad: '/aktionen'
+	},
+	{
+		seit: '2026-12-30',
+		titel: 'Lange Formulare in Teilen',
+		text: 'Angefangenes bleibt 14 Tage auf deinem Gerät.',
+		icon: 'list-checks',
+		fuer: 'leitung'
+	},
+	{
+		seit: '2026-12-30',
+		titel: 'Als Elternteil ansehen',
+		text: 'Im Profilmenü siehst du die App so, wie Eltern sie sehen.',
+		icon: 'eye',
+		fuer: 'leitung',
+		nurEcht: true
+	},
+	{
+		seit: '2026-12-28',
+		titel: 'Suche auf jeder Seite',
+		text: 'Oben auf die Lupe tippen.',
+		icon: 'search',
+		fuer: 'alle'
+	}
+];
+
+export type Sicht = { leitung: boolean; familie: boolean; echt: boolean };
+
+/** Was die Person betrifft, höchstens ein Jahr alt. */
+export function neuheitenFuer(
+	sicht: Sicht,
+	heute: string,
+	liste: readonly AppNeuheit[] = APP_NEUHEITEN
+): AppNeuheit[] {
+	const grenze = `${Number(heute.slice(0, 4)) - 1}${heute.slice(4)}`;
+	return liste
+		.filter((n) => n.seit > grenze && (sicht.echt || !n.nurEcht))
+		.filter((n) => n.fuer === 'alle' || sicht[n.fuer])
+		.sort((a, b) => b.seit.localeCompare(a.seit));
+}

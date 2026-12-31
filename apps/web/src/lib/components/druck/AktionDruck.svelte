@@ -57,7 +57,7 @@
 			<section>
 				<h2>Bitte mitbringen</h2>
 				<ul class="haken">
-					{#each a.mitbringen as m (m)}<li>{m}</li>{/each}
+					{#each new Set(a.mitbringen) as m (m)}<li>{m}</li>{/each}
 				</ul>
 			</section>
 		{/if}

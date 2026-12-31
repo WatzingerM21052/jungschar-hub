@@ -24,8 +24,9 @@
 
 	import { onMount } from 'svelte';
 	import { aktionenLaden } from '#lib/echt/aktionen.svelte.ts';
-	import { leitetGruppe } from '#lib/echt/offen.svelte.ts';
+	import { kontoVerwaltet, leitetGruppe } from '#lib/echt/offen.svelte.ts';
 	import AnsichtKnopf from '#lib/components/elternansicht/AnsichtKnopf.svelte';
+	import AktionHeute from './AktionHeute.svelte';
 	import AktionMenue from './AktionMenue.svelte';
 	import AnmeldeKasten from './AnmeldeKasten.svelte';
 	import AnmeldeListe from './AnmeldeListe.svelte';
@@ -46,6 +47,14 @@
 	);
 	/** Mit dem Menü der Leitung daneben sind die Knöpfe am Handy nur Symbole, sonst bräuchten sie zwei Zeilen. */
 	const schmal = $derived(darfAktionenPflegen() ? 'nur-symbol-schmal' : undefined);
+	/** Die Verwaltung hat die Liste im Leitungsraum, die Gruppenleitung auf dieser Seite. */
+	const listenWeg = $derived(
+		leitetGruppe()
+			? 'hier'
+			: (geraet.echt ? kontoVerwaltet() : darfLagerSehen())
+				? 'leitungsraum'
+				: undefined
+	);
 	let druckenOffen = $state(false);
 	onMount(() => {
 		if (geraet.echt) void aktionenLaden();
@@ -70,6 +79,8 @@
 </SeitenKopf>
 <DruckDialog bind:offen={druckenOffen} />
 <AktionDruck {aktion} vorbei={beendet} bunt={druckWahl.farbe === 'bunt'} />
+
+<AktionHeute {aktion} liste={listenWeg} />
 
 <!-- Titelbild aus der Bildwelt (Brief §9.2), reine Dekoration. -->
 <div class="titelbild"><AktionsBild motiv={aktion.motiv} form="detail" /></div>
@@ -135,7 +146,7 @@
 			<section class="karte">
 				<h2>Mitbringen</h2>
 				<ul class="mitbringen">
-					{#each aktion.mitbringen as ding (ding)}<li>{ding}</li>{/each}
+					{#each new Set(aktion.mitbringen) as ding (ding)}<li>{ding}</li>{/each}
 				</ul>
 			</section>
 		{/if}
@@ -160,6 +171,10 @@
 	}
 	.titelbild {
 		margin-bottom: var(--abstand-3);
+	}
+	/* Am Tag selbst steht oben die Karte „Heute“, da braucht es den Sprung nicht. */
+	:global(.heute) ~ .sprung {
+		display: none;
 	}
 	.sprung {
 		display: flex;

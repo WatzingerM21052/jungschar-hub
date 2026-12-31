@@ -4,6 +4,9 @@
 	import KontoRollen from '#lib/components/konto/KontoRollen.svelte';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import Schnellkacheln from '#lib/components/Schnellkacheln.svelte';
+	import { schnellAn } from '#lib/darstellung/schnellzugriffe.svelte.ts';
+	import { meineSchnellwege } from '#lib/demo/schnellwege.svelte.ts';
 	import UebersichtKarten from '#lib/components/UebersichtKarten.svelte';
 	import type { MenueEintrag } from '#lib/navigation.ts';
 	import { serverUngelesen } from '#lib/echt/post.svelte.ts';
@@ -165,6 +168,11 @@
 		{/if}
 		{#if !minisBekannt() && (k.kinder.length || k.rollen.some((r) => r.art === 'minis'))}
 			<MinisGeladen />
+		{/if}
+		{#if schnellAn()}
+			<nav aria-label="Schnellzugriffe">
+				<Schnellkacheln wege={meineSchnellwege('familie')} />
+			</nav>
 		{/if}
 		<div class:paare={karten.length === 4}><UebersichtKarten eintraege={karten} /></div>
 	</div>
