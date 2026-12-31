@@ -230,7 +230,7 @@ konto.get('/', async (c) => {
 		db
 			.prepare(
 				`SELECT k.id, k.vorname, kk.art FROM kind_konten kk JOIN kinder k ON k.id = kk.kind
-				WHERE kk.zugang = ?1 ORDER BY k.vorname, k.id`
+				WHERE kk.zugang = ?1 AND k.weg_am IS NULL ORDER BY k.vorname, k.id`
 			)
 			.bind(z.id)
 			.all<{ id: string; vorname: string; art: string }>()

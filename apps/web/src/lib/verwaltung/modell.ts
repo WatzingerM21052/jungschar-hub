@@ -484,6 +484,10 @@ export type ProtokollAktion =
 	| 'fotos-geloescht'
 	| 'fotos-zurueckgeholt'
 	| 'einladung-zurueckgezogen'
+	| 'endgueltig-geloescht'
+	| 'loeschung-zurueckgezogen'
+	| 'papierkorb-frist'
+	| 'papierkorb-fristen'
 	| 'elternbrief-geschickt'
 	| 'fundstueck-geloescht'
 	| 'fundstueck-zurueckgeholt'
@@ -549,9 +553,12 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	// Echte Konten (Entscheidung 0027): wer hinein darf und wer was darf.
 	'fotos-ausgeschaltet',
 	'fotos-eingeschaltet',
+	'endgueltig-geloescht',
 	'konto-entfernt',
 	'leitung-beigetreten',
 	'leitung-eingeladen',
+	'papierkorb-frist',
+	'papierkorb-fristen',
 	'passwort-link-erstellt',
 	'passwort-link-verwendet',
 	'rollen-geaendert'

@@ -456,7 +456,7 @@ leitung.get('/', async (c) => {
 						`SELECT z.id, z.name, z.email, z.testkonto, ${GESCHUETZT} AS geschuetzt,
 							(SELECT json_group_array(json_object('art', art, 'gruppe', gruppe)) FROM rollen WHERE zugang = z.id) AS rollen,
 							${ursprung('z.id')} AS ursprung,
-							(SELECT json_group_array(k.vorname) FROM kind_konten kk JOIN kinder k ON k.id = kk.kind WHERE kk.zugang = z.id) AS kinder
+							(SELECT json_group_array(k.vorname) FROM kind_konten kk JOIN kinder k ON k.id = kk.kind AND k.weg_am IS NULL WHERE kk.zugang = z.id) AS kinder
 						FROM zugaenge z WHERE z.raum = ?1
 							AND (?2 OR EXISTS (SELECT 1 FROM rollen WHERE zugang = z.id AND art IN ('admin', 'verantwortlich', 'gl', 'minis')))
 						ORDER BY z.name LIMIT 1000`

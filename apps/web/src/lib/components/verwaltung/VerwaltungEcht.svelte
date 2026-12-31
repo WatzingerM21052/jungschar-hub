@@ -17,28 +17,40 @@
 	import { ANFRAGE_TAGE } from '#lib/testraum/anfragen.ts';
 	import { uebersichtHolen, type Uebersicht } from '#lib/testraum/einladungen.ts';
 	import { fehlerText } from '#lib/testraum/konto.ts';
+	import { papierkorbHolen, type PapierkorbStand } from '#lib/testraum/papierkorb.ts';
 	import AnfragenAmServer from './AnfragenAmServer.svelte';
 	import FotosSchalter from './FotosSchalter.svelte';
 	import GruppenAmServer from './GruppenAmServer.svelte';
 	import KontenAmServer from './KontenAmServer.svelte';
+	import LoeschantraegeAmServer from './LoeschantraegeAmServer.svelte';
+	import PapierkorbAmServer from './PapierkorbAmServer.svelte';
 	import RueckmeldungenAmServer from './RueckmeldungenAmServer.svelte';
 
 	/*
 	 * „Verwaltung“ für echte Konten (Entscheidung 0021): derselbe Aufbau wie in der
 	 * Testversion, Gruppen, Leitung und Anfragen kommen vom Server. „Konten“ mit
-	 * den Familien sieht nur der Admin. Das Protokoll steht im ⋯-Menü, der Papierkorb folgt.
+	 * den Familien sieht nur der Admin. Das Protokoll steht im ⋯-Menü.
 	 */
-	type Teil = 'gruppen' | 'leitung' | 'anfragen' | 'rueckmeldungen' | 'konten';
-	const TEILE: Teil[] = ['gruppen', 'leitung', 'anfragen', 'rueckmeldungen', 'konten'];
+	type Teil = 'gruppen' | 'leitung' | 'anfragen' | 'papierkorb' | 'rueckmeldungen' | 'konten';
+	const TEILE: Teil[] = [
+		'gruppen',
+		'leitung',
+		'anfragen',
+		'papierkorb',
+		'rueckmeldungen',
+		'konten'
+	];
 	const ausHash = page.url.hash.slice(1) as Teil;
 	let gewaehlt = $state<Teil>(TEILE.includes(ausHash) ? ausHash : 'gruppen');
 
 	const b = gruppenBestand();
 	let daten = $state.raw<Uebersicht>();
+	let papierkorb = $state.raw<PapierkorbStand>();
 	let absage = $state('');
 	async function laden() {
-		const [e] = await Promise.all([uebersichtHolen(), b.laden()]);
+		const [e, p] = await Promise.all([uebersichtHolen(), papierkorbHolen(), b.laden()]);
 		if (e.art === 'ok') daten = e.daten;
+		if (p) papierkorb = p;
 		absage = e.art === 'ok' ? b.absage : fehlerText(e);
 	}
 	onMount(() => {
@@ -50,6 +62,7 @@
 
 	const teil = $derived(gewaehlt === 'konten' && !daten?.admin ? 'gruppen' : gewaehlt);
 	const kinder = $derived(b.daten?.kinder.filter((k) => k.leitung && k.status === 'aktiv') ?? []);
+	const antraege = $derived(papierkorb?.antraege ?? []);
 	let gruppen = $state<GruppenAmServer>();
 </script>
 
@@ -120,7 +133,8 @@
 			optionen={[
 				{ id: 'gruppen', label: 'Gruppen' },
 				{ id: 'leitung', label: 'Leitung' },
-				{ id: 'anfragen', label: `Anfragen (${daten.anfragen.length})` },
+				{ id: 'anfragen', label: `Anfragen (${daten.anfragen.length + antraege.length})` },
+				{ id: 'papierkorb', label: 'Papierkorb' },
 				{ id: 'rueckmeldungen', label: `Rückmeldungen (${offeneRueckmeldungen().length})` },
 				...(daten.admin ? [{ id: 'konten' as const, label: 'Konten' }] : [])
 			]}
@@ -133,16 +147,27 @@
 	{:else if teil === 'leitung'}
 		<KontenAmServer {daten} {laden} nurLeitung />
 	{:else if teil === 'anfragen'}
+		{#if antraege.length}<LoeschantraegeAmServer {antraege} {laden} />{/if}
 		{#if daten.anfragen.length}
 			<section class="karte" aria-label="Anfragen">
 				<p>Ohne Antwort werden sie nach {ANFRAGE_TAGE} Tagen gelöscht.</p>
 				<AnfragenAmServer {daten} {kinder} {laden} />
 			</section>
-		{:else}
+		{:else if !antraege.length}
 			<Leer
 				titel="Keine offenen Anfragen"
 				text="Wer einen Gruppen-Code verwendet, erscheint hier."
 			/>
+		{/if}
+	{:else if teil === 'papierkorb'}
+		{#if papierkorb}
+			<PapierkorbAmServer stand={papierkorb} {laden} />
+		{:else}
+			<Leer titel="Gerade nicht erreichbar">
+				{#snippet aktion()}
+					<Knopf onclick={() => void laden()}>Noch einmal versuchen</Knopf>
+				{/snippet}
+			</Leer>
 		{/if}
 	{:else if teil === 'rueckmeldungen'}
 		<RueckmeldungenAmServer />

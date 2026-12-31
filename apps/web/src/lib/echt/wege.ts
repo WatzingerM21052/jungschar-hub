@@ -91,8 +91,7 @@ export const hatUmweg = (seite: string | null): seite is keyof typeof UMWEG =>
 const EIGENER_HINWEIS: Readonly<Record<string, string>> = {
 	'/konto/gruppen': 'Gruppen, Kinder, Notfallkarten',
 	'/mehr/kinder': 'Daten und Notfallkarte',
-	// Einen Papierkorb gibt es am Server noch nicht.
-	'/leitung/verwaltung': 'Gruppen, Leitung, Anfragen und Rückmeldungen'
+	'/leitung/verwaltung': 'Gruppen, Leitung, Anfragen, Papierkorb'
 };
 export const hinweisFuer = (pfad: string): string | undefined =>
 	Object.hasOwn(EIGENER_HINWEIS, pfad) ? EIGENER_HINWEIS[pfad] : undefined;

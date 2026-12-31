@@ -1635,6 +1635,113 @@ test('Echter Betrieb: Verwaltung mit Gruppen, Leitung, Anfragen und Ursprungs-Ad
 		});
 });
 
+test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin stellt Fristen ein', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	// Fristen rechnen Server und App mit der echten Uhr.
+	for (const p of [a, c]) await p.clock.setFixedTime(new Date());
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'p');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-1', 'betrieb', 'Seesterne', '', 1)"
+		),
+		...['Ida', 'Max'].flatMap((v) => [
+			db
+				.prepare(
+					"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES (?1, 'betrieb', ?1, 'Echt', 0)"
+				)
+				.bind(v),
+			db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES (?1, 'g-1')").bind(v)
+		])
+	]);
+	const kinder = () => db.prepare('SELECT count(*) AS n FROM kinder').first('n');
+
+	await a.goto('/konto/einladen');
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await c.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await c.getByLabel('Dein Name').fill('Eva');
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await c.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await c.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+
+	// Die Leitung löscht: 30 Tage im Papierkorb, der Admin holt zurück.
+	const dialog = a.getByRole('dialog');
+	const teil = (name: RegExp) => a.getByRole('radio', { name }).click();
+	const zeile = (text: string) => a.getByRole('listitem').filter({ hasText: text });
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Verwalten: Max Echt' }).click();
+	await dialog.getByRole('button', { name: 'Löschen…' }).click();
+	await expect(dialog).toContainText('Der Admin kann alles noch 30 Tage lang zurückholen');
+	await dialog.getByLabel('Tage im Papierkorb').fill('5');
+	await expect(dialog).toContainText('noch 5 Tage lang');
+	await dialog.getByRole('button', { name: 'Löschen', exact: true }).click();
+	await expect(a.getByRole('button', { name: 'Verwalten: Max Echt' })).toHaveCount(0);
+	expect(await kinder()).toBe(2);
+	await a.goto('/leitung/verwaltung#papierkorb');
+	await expect(zeile('Max Echt')).toContainText('noch 5 Tage');
+	await hellUndDunkel(a, async (modus) => {
+		await expect(zeile('Max Echt')).toBeVisible({ timeout: 20_000 });
+		await ohneVerstoss(a, `Papierkorb ${modus}`);
+		expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	});
+	await a.getByRole('button', { name: 'Zurückholen: Max Echt' }).click();
+	await dialog.getByRole('button', { name: 'Zurückholen' }).click();
+	await expect(a.getByText('Der Papierkorb ist leer')).toBeVisible();
+
+	await a.getByRole('button', { name: 'Fristen ändern' }).click();
+	await dialog.getByLabel('Wenn die Leitung löscht (Tage)').fill('91');
+	await expect(dialog).toContainText('Bitte eine ganze Zahl von 0 bis 90.');
+	await dialog.getByLabel('Wenn die Leitung löscht (Tage)').fill('14');
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(a.getByText('14 Tage im Papierkorb')).toBeVisible();
+
+	// Die Familie verlangt es, zuerst abgelehnt, dann sofort endgültig.
+	const beantragen = async () => {
+		await c.goto('/konto/kinder');
+		await c.getByRole('button', { name: 'Löschung beantragen: Ida' }).click();
+		await c.getByRole('dialog').getByRole('button', { name: 'Löschung beantragen' }).click();
+		await expect(c.getByText('Löschung beantragt', { exact: true })).toBeVisible();
+	};
+	await beantragen();
+	await hellUndDunkel(c, async (modus) => {
+		await expect(c.getByText('Löschung beantragt', { exact: true })).toBeVisible();
+		await ohneVerstoss(c, `Löschantrag ${modus}`);
+	});
+	await a.goto('/leitung/verwaltung');
+	await teil(/^Anfragen \(1\)$/);
+	await ohneVerstoss(a, 'Löschanträge');
+	await a.getByRole('button', { name: 'Weitere Aktionen: Löschantrag Ida Echt' }).click();
+	await a.getByRole('button', { name: 'Ablehnen…' }).click();
+	await dialog.getByLabel(/^Begründung/).fill('Das Lager ist noch nicht abgerechnet.');
+	await dialog.getByRole('button', { name: 'Ablehnen' }).click();
+	await expect(a.getByText('Keine offenen Anfragen')).toBeVisible();
+	await c.reload();
+	await expect(c.getByText('Das Lager ist noch nicht abgerechnet.')).toBeVisible();
+	await beantragen();
+	await a.reload();
+	await teil(/^Anfragen \(1\)$/);
+	await a.getByRole('button', { name: 'Löschen: Ida Echt' }).click();
+	await expect(dialog).toContainText('Alle Daten sind sofort weg');
+	await dialog.getByRole('button', { name: 'Endgültig löschen' }).click();
+	await expect(a.getByText('Keine offenen Anfragen')).toBeVisible();
+	expect(await kinder()).toBe(1);
+	await c.reload();
+	await expect(c.getByRole('button', { name: 'Löschung beantragen: Ida' })).toHaveCount(0);
+});
+
 test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweiten Gerät an', async ({
 	welt
 }) => {

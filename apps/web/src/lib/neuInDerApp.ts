@@ -22,6 +22,23 @@ export type AppNeuheit = {
 
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
+		seit: '2027-01-01',
+		titel: 'Löschung beantragen',
+		text: 'Bei „Meine Kinder“ kannst du alle Daten eines Kindes löschen lassen.',
+		icon: 'trash',
+		fuer: 'familie',
+		pfad: '/konto/kinder',
+		nurEcht: true
+	},
+	{
+		seit: '2027-01-01',
+		titel: 'Papierkorb für Kinder',
+		text: 'Verantwortliche können Kinder löschen, der Admin holt sie bei Bedarf zurück.',
+		icon: 'trash',
+		fuer: 'leitung',
+		nurEcht: true
+	},
+	{
 		seit: '2026-12-31',
 		titel: 'Karte für den Tag der Aktion',
 		text: 'Am Tag selbst steht ganz oben, was gerade dran ist.',

@@ -6,19 +6,19 @@ Hier werden Entscheidungen festgehalten, damit später nachvollziehbar ist, **wa
 
 Stand: Konzept v2, Kap. 14. Jede Entscheidung hat ein Issue mit dem Label `entscheidung`.
 
-| # | Frage | Wer entscheidet | Issue |
-|---|---|---|---|
-| E1 | ~~Welches Hofkirchen?~~ → Hofkirchen an der Trattnach | Projektleitung | #3 (geschlossen) |
-| E2 | Ist die Pfarrleitung als Verantwortlicher mit an Bord? | Pfarre | #4 |
-| E3 | Nutzt die Pfarre die Mini-App der KJSÖ bereits? | Mini-Verantwortliche | #5 |
-| E4 | Rechtsgrundlage für die Gruppenzugehörigkeit (Art. 9 Abs. 2 lit. a oder lit. d) | Datenschutzreferent | #6 |
-| E5 | ~~Hosting-Anbieter und Tech-Stack~~ → [0001](0001-hosting.md) | Betreiber + Pfarre | #7 |
-| E6 | Wer ist Pfarr-Admin, wer Datenschutzzuständige*r? | Pfarre | #8 |
-| E7 | Speicherfristen für Lager-Protokoll und Einwilligungsnachweise | Datenschutzreferent | #9 |
-| E8 | Projektname und Nutzung der Jungschar-Marke | KJS OÖ | #10 |
-| E9 | Interesse der KJS OÖ, passender DiLK für eine Vorstellung | KJS OÖ | #11 |
-| E10 | Haftpflicht-Deckung für den ehrenamtlichen Betrieb | Kirchenversicherung / Pfarre | #12 |
-| E11 | Foto-Einwilligung 14–17: nur Jugendliche*r oder zusätzlich Elternteil? | Datenschutzreferent | #13 |
+| #   | Frage                                                                           | Wer entscheidet              | Issue            |
+| --- | ------------------------------------------------------------------------------- | ---------------------------- | ---------------- |
+| E1  | ~~Welches Hofkirchen?~~ → Hofkirchen an der Trattnach                           | Projektleitung               | #3 (geschlossen) |
+| E2  | Ist die Pfarrleitung als Verantwortlicher mit an Bord?                          | Pfarre                       | #4               |
+| E3  | Nutzt die Pfarre die Mini-App der KJSÖ bereits?                                 | Mini-Verantwortliche         | #5               |
+| E4  | Rechtsgrundlage für die Gruppenzugehörigkeit (Art. 9 Abs. 2 lit. a oder lit. d) | Datenschutzreferent          | #6               |
+| E5  | ~~Hosting-Anbieter und Tech-Stack~~ → [0001](0001-hosting.md)                   | Betreiber + Pfarre           | #7               |
+| E6  | Wer ist Pfarr-Admin, wer Datenschutzzuständige*r?                               | Pfarre                       | #8               |
+| E7  | Speicherfristen für Lager-Protokoll und Einwilligungsnachweise                  | Datenschutzreferent          | #9               |
+| E8  | Projektname und Nutzung der Jungschar-Marke                                     | KJS OÖ                       | #10              |
+| E9  | Interesse der KJS OÖ, passender DiLK für eine Vorstellung                       | KJS OÖ                       | #11              |
+| E10 | Haftpflicht-Deckung für den ehrenamtlichen Betrieb                              | Kirchenversicherung / Pfarre | #12              |
+| E11 | Foto-Einwilligung 14–17: nur Jugendliche*r oder zusätzlich Elternteil?          | Datenschutzreferent          | #13              |
 
 ## Getroffene Entscheidungen
 
@@ -33,50 +33,55 @@ Für jede getroffene Entscheidung eine eigene Datei anlegen: `NNNN-kurztitel.md`
 - **Bezug:** Issue #, Konzept Kap. X, offene Entscheidung E#
 
 ## Kontext
+
 Was ist die Frage, welche Rahmenbedingungen gelten?
 
 ## Entscheidung
+
 Was wurde entschieden?
 
 ## Begründung und Alternativen
+
 Welche Optionen gab es, warum diese?
 
 ## Folgen
+
 Was ändert sich (Konzept, Code, Formulare, DSFA)?
 ```
 
-| Nr. | Titel | Status |
-|---|---|---|
-| [0001](0001-hosting.md) | Hosting: GitHub Pages + Cloudflare (EU-Jurisdiktion) | angenommen, App-Auslieferung durch 0006 ersetzt |
-| [0002](0002-frontend-framework.md) | Frontend SvelteKit (statisch), Backend Hono | angenommen |
-| [0003](0003-design-wald.md) | Design „Wald“ als Standard, weitere Themes später | angenommen |
-| [0004](0004-anmeldung-und-externe-dienste.md) | Anmeldung (Passwort Pflicht, Passkey empfohlen, 2FA für die Leitung) und externe Dienste mit möglichst wenig Daten | angenommen |
-| [0005](0005-testraum-am-server.md) | Testraum am Server vor der Kontoverwaltung | angenommen |
-| [0006](0006-app-und-api-gemeinsam.md) | App und API unter einer Adresse bei Cloudflare | angenommen |
-| [0007](0007-einloggen.md) | Einloggen: Argon2id am Gerät, sichere Sitzung, nur vorübergehende Wartezeiten | angenommen |
-| [0008](0008-zweiter-faktor.md) | Zweiter Faktor: Code-App und Notfallcodes | angenommen |
-| [0009](0009-passkeys.md) | Passkeys | angenommen |
-| [0010](0010-einladungen-und-rollen.md) | Einladungen und Rollen | angenommen |
-| [0011](0011-rechte-gruppen-und-kinder.md) | Rechte am Server: Gruppen und Kinder | angenommen |
-| [0012](0012-bestaetigen-und-passwort-vergessen.md) | Bestätigen mit Passkey und Passwort vergessen | angenommen |
-| [0013](0013-kein-test-code.md) | Kein Test-Code mehr | angenommen |
-| [0014](0014-test-und-betrieb-getrennt.md) | Testdaten und echter Betrieb sind getrennte Räume | angenommen |
-| [0015](0015-echtes-konto-gleiche-app.md) | Das echte Konto ist dieselbe App | angenommen |
-| [0016](0016-anmeldungen.md) | Anmeldungen zu Aktionen | angenommen |
-| [0017](0017-kuechenuebersicht.md) | Küchenübersicht mit Allergien | angenommen |
-| [0018](0018-anwesenheit-und-abzeichen.md) | Anwesenheit, Abzeichen und Abenteuer-Pass | angenommen |
-| [0019](0019-elternbriefe-und-infos.md) | Elternbriefe, Infos und Elternabende | angenommen |
-| [0020](0020-minis-dienstplan.md) | Minis-Dienstplan | angenommen |
-| [0021](0021-ursprungs-admin-und-verwaltung.md) | Ursprungs-Admin und Verwaltung | angenommen |
-| [0022](0022-lagerplanung.md) | Lagerplanung für echte Konten | angenommen |
-| [0023](0023-fundbuero.md) | Fundbüro für echte Konten | angenommen |
-| [0024](0024-galerie.md) | Galerie für echte Konten, vorerst ohne Fotos | angenommen |
-| [0025](0025-archiv.md) | Archiv für echte Konten | angenommen |
-| [0026](0026-feedback.md) | Feedback & Kontakt für echte Konten | angenommen |
-| [0027](0027-protokoll.md) | Protokoll für echte Konten | angenommen |
-| [0028](0028-eigene-bilder.md) | Eigene Bilder | angenommen |
-| [0029](0029-fotos-und-anhaenge.md) | Fotos in Alben und Anhänge | angenommen |
-| [0030](0030-suche.md) | Suche im Kopf jeder Seite | angenommen |
-| [0031](0031-elternansicht.md) | Als Elternteil ansehen | angenommen |
-| [0032](0032-formulare-in-teilen.md) | Lange Formulare in Teilen | angenommen |
-| [0033](0033-aktionstag-neues-schnellzugriffe.md) | Aktionstag, „Neu in der App“, Schnellzugriffe | angenommen |
+| Nr.                                                | Titel                                                                                                              | Status                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| [0001](0001-hosting.md)                            | Hosting: GitHub Pages + Cloudflare (EU-Jurisdiktion)                                                               | angenommen, App-Auslieferung durch 0006 ersetzt |
+| [0002](0002-frontend-framework.md)                 | Frontend SvelteKit (statisch), Backend Hono                                                                        | angenommen                                      |
+| [0003](0003-design-wald.md)                        | Design „Wald“ als Standard, weitere Themes später                                                                  | angenommen                                      |
+| [0004](0004-anmeldung-und-externe-dienste.md)      | Anmeldung (Passwort Pflicht, Passkey empfohlen, 2FA für die Leitung) und externe Dienste mit möglichst wenig Daten | angenommen                                      |
+| [0005](0005-testraum-am-server.md)                 | Testraum am Server vor der Kontoverwaltung                                                                         | angenommen                                      |
+| [0006](0006-app-und-api-gemeinsam.md)              | App und API unter einer Adresse bei Cloudflare                                                                     | angenommen                                      |
+| [0007](0007-einloggen.md)                          | Einloggen: Argon2id am Gerät, sichere Sitzung, nur vorübergehende Wartezeiten                                      | angenommen                                      |
+| [0008](0008-zweiter-faktor.md)                     | Zweiter Faktor: Code-App und Notfallcodes                                                                          | angenommen                                      |
+| [0009](0009-passkeys.md)                           | Passkeys                                                                                                           | angenommen                                      |
+| [0010](0010-einladungen-und-rollen.md)             | Einladungen und Rollen                                                                                             | angenommen                                      |
+| [0011](0011-rechte-gruppen-und-kinder.md)          | Rechte am Server: Gruppen und Kinder                                                                               | angenommen                                      |
+| [0012](0012-bestaetigen-und-passwort-vergessen.md) | Bestätigen mit Passkey und Passwort vergessen                                                                      | angenommen                                      |
+| [0013](0013-kein-test-code.md)                     | Kein Test-Code mehr                                                                                                | angenommen                                      |
+| [0014](0014-test-und-betrieb-getrennt.md)          | Testdaten und echter Betrieb sind getrennte Räume                                                                  | angenommen                                      |
+| [0015](0015-echtes-konto-gleiche-app.md)           | Das echte Konto ist dieselbe App                                                                                   | angenommen                                      |
+| [0016](0016-anmeldungen.md)                        | Anmeldungen zu Aktionen                                                                                            | angenommen                                      |
+| [0017](0017-kuechenuebersicht.md)                  | Küchenübersicht mit Allergien                                                                                      | angenommen                                      |
+| [0018](0018-anwesenheit-und-abzeichen.md)          | Anwesenheit, Abzeichen und Abenteuer-Pass                                                                          | angenommen                                      |
+| [0019](0019-elternbriefe-und-infos.md)             | Elternbriefe, Infos und Elternabende                                                                               | angenommen                                      |
+| [0020](0020-minis-dienstplan.md)                   | Minis-Dienstplan                                                                                                   | angenommen                                      |
+| [0021](0021-ursprungs-admin-und-verwaltung.md)     | Ursprungs-Admin und Verwaltung                                                                                     | angenommen                                      |
+| [0022](0022-lagerplanung.md)                       | Lagerplanung für echte Konten                                                                                      | angenommen                                      |
+| [0023](0023-fundbuero.md)                          | Fundbüro für echte Konten                                                                                          | angenommen                                      |
+| [0024](0024-galerie.md)                            | Galerie für echte Konten, vorerst ohne Fotos                                                                       | angenommen                                      |
+| [0025](0025-archiv.md)                             | Archiv für echte Konten                                                                                            | angenommen                                      |
+| [0026](0026-feedback.md)                           | Feedback & Kontakt für echte Konten                                                                                | angenommen                                      |
+| [0027](0027-protokoll.md)                          | Protokoll für echte Konten                                                                                         | angenommen                                      |
+| [0028](0028-eigene-bilder.md)                      | Eigene Bilder                                                                                                      | angenommen                                      |
+| [0029](0029-fotos-und-anhaenge.md)                 | Fotos in Alben und Anhänge                                                                                         | angenommen                                      |
+| [0030](0030-suche.md)                              | Suche im Kopf jeder Seite                                                                                          | angenommen                                      |
+| [0031](0031-elternansicht.md)                      | Als Elternteil ansehen                                                                                             | angenommen                                      |
+| [0032](0032-formulare-in-teilen.md)                | Lange Formulare in Teilen                                                                                          | angenommen                                      |
+| [0033](0033-aktionstag-neues-schnellzugriffe.md)   | Aktionstag, „Neu in der App“, Schnellzugriffe                                                                      | angenommen                                      |
+| [0034](0034-papierkorb.md)                         | Papierkorb für echte Konten                                                                                        | angenommen                                      |

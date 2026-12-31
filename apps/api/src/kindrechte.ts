@@ -20,8 +20,11 @@ export const IST_LEITUNG = `(?3 = 1 AND EXISTS (
 export const JEDE_LEITUNG = `(?3 = 1 AND EXISTS (
 	SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art IN ('admin', 'verantwortlich', 'gl', 'minis')))`;
 
-/** Verwaltung oder Leitung einer Gruppe des Kindes. Gesperrte Kinder sieht nur die Verwaltung. */
-export const LEITET = `(k.raum = ?1 AND (${VERWALTUNG} OR (?3 = 1 AND k.status = 'aktiv' AND EXISTS (
+/**
+ * Verwaltung oder Leitung einer Gruppe des Kindes. Gesperrte Kinder sieht nur die Verwaltung.
+ * Im Papierkorb (`weg_am`) sieht ein Kind niemand mehr, außer über `papierkorb.ts`.
+ */
+export const LEITET = `(k.raum = ?1 AND k.weg_am IS NULL AND (${VERWALTUNG} OR (?3 = 1 AND k.status = 'aktiv' AND EXISTS (
 	SELECT 1 FROM rollen r JOIN kind_gruppen kg ON kg.gruppe = r.gruppe
 	WHERE r.zugang = ?2 AND r.art = 'gl' AND kg.kind = k.id))))`;
 
@@ -29,7 +32,7 @@ export const LEITET = `(k.raum = ?1 AND (${VERWALTUNG} OR (?3 = 1 AND k.status =
  * Familie: nur über die feste Verknüpfung. Ist das Mitglied volljährig und hat
  * ein eigenes Konto, entscheidet es allein (wie `mitgliedEntscheidetSelbst` in der App).
  */
-export const FAMILIE = `(k.raum = ?1 AND EXISTS (
+export const FAMILIE = `(k.raum = ?1 AND k.weg_am IS NULL AND EXISTS (
 	SELECT 1 FROM kind_konten kk WHERE kk.kind = k.id AND kk.zugang = ?2 AND (
 		kk.art = 'selbst' OR k.geburtsdatum IS NULL OR k.geburtsdatum > ?4
 		OR NOT EXISTS (SELECT 1 FROM kind_konten s WHERE s.kind = k.id AND s.art = 'selbst'))))`;
@@ -55,6 +58,6 @@ export const FUEHRT_MINIS = `(?3 = 1 AND EXISTS (
 	SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art IN ('admin', 'verantwortlich', 'minis')))`;
 
 /** Aktives Kind in der Gruppe, die als Minis-Gruppe festgelegt ist. */
-export const IST_MINI = `(k.raum = ?1 AND k.status = 'aktiv' AND EXISTS (
+export const IST_MINI = `(k.raum = ?1 AND k.weg_am IS NULL AND k.status = 'aktiv' AND EXISTS (
 	SELECT 1 FROM kind_gruppen mg JOIN gruppen g ON g.id = mg.gruppe AND g.raum = ?1 AND g.minis = 1
 	WHERE mg.kind = k.id))`;

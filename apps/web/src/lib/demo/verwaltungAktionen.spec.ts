@@ -325,7 +325,8 @@ describe('loeschanfrageBestaetigen', () => {
 		expect(loeschanfrageBestaetigen('l-max', '2026-10-20')).toBe(true);
 		expect(demo.kinder.some((k) => k.id === 'k-max')).toBe(false);
 		expect(demo.loeschanfragen).toHaveLength(0);
-		expect(demo.papierkorb).toHaveLength(1);
+		// Die Familie hat es verlangt: sofort endgültig, ohne Papierkorb (0034).
+		expect(demo.papierkorb).toHaveLength(0);
 		expect(demo.protokoll.at(-1)).toMatchObject({
 			aktion: 'loeschung-bestaetigt',
 			kindId: 'k-max'
