@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import type { ImPapierkorb, PapierkorbStand } from '#lib/testraum/papierkorb.ts';
 import { TAG_MS } from '#lib/verwaltung/fristen.ts';
 import KindLoeschenDialog from './KindLoeschenDialog.svelte';
+import LoeschantraegeAmServer from './LoeschantraegeAmServer.svelte';
 import PapierkorbAmServer from './PapierkorbAmServer.svelte';
 
 /* Papierkorb im echten Konto (Entscheidung 0034) gegen eine nachgestellte API. */
@@ -91,4 +92,21 @@ it('sagt vorher, dass nach einem Antrag der Familie alles sofort weg ist', async
 	await page.getByRole('button', { name: 'Endgültig löschen' }).click();
 	await expect.element(page.getByText(/Jemand anderes hat das gerade geändert/)).toBeVisible();
 	expect(gesendet).toEqual([{ id: 'k1', stand: 3, grund: 'familie', tage: 0 }]);
+});
+
+it('zieht die Familie den einzigen Antrag gerade zurück, bleibt die Meldung stehen', async () => {
+	const antraege = [
+		{ ...kind, gruppen: [], am: Date.now(), vonName: 'Eva', tage: 0, hoechstens: 28 }
+	];
+	vomServer = stand({ antraege });
+	const { rerender } = await render(LoeschantraegeAmServer, {
+		antraege,
+		laden: async () => void (await rerender({ antraege: [] }))
+	});
+	await page.getByRole('button', { name: 'Löschen: Ida Test' }).click();
+	await expect.element(page.getByText('Alle Daten sind sofort weg')).toBeVisible();
+	status = 409;
+	await page.getByRole('button', { name: 'Endgültig löschen' }).click();
+	await expect.element(page.getByText(/Jemand anderes hat das gerade geändert/)).toBeVisible();
+	expect(page.getByRole('heading', { name: 'Löschanträge' }).elements()).toHaveLength(0);
 });

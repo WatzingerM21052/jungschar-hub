@@ -1721,8 +1721,11 @@ test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin 
 		await ohneVerstoss(c, `Löschantrag ${modus}`);
 	});
 	await a.goto('/leitung/verwaltung');
-	await teil(/^Anfragen \(1\)$/);
-	await ohneVerstoss(a, 'Löschanträge');
+	await hellUndDunkel(a, async (modus) => {
+		await teil(/^Anfragen \(1\)$/);
+		await expect(zeile('Ida Echt')).toBeVisible();
+		await ohneVerstoss(a, `Löschanträge ${modus}`);
+	});
 	await a.getByRole('button', { name: 'Weitere Aktionen: Löschantrag Ida Echt' }).click();
 	await a.getByRole('button', { name: 'Ablehnen…' }).click();
 	await dialog.getByLabel(/^Begründung/).fill('Das Lager ist noch nicht abgerechnet.');

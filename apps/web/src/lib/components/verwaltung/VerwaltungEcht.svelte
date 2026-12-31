@@ -147,7 +147,8 @@
 	{:else if teil === 'leitung'}
 		<KontenAmServer {daten} {laden} nurLeitung />
 	{:else if teil === 'anfragen'}
-		{#if antraege.length}<LoeschantraegeAmServer {antraege} {laden} />{/if}
+		<!-- Immer da: Sonst verschwindet mit dem letzten Antrag auch ein offener Dialog samt Meldung. -->
+		<LoeschantraegeAmServer {antraege} {laden} />
 		{#if daten.anfragen.length}
 			<section class="karte" aria-label="Anfragen">
 				<p>Ohne Antwort werden sie nach {ANFRAGE_TAGE} Tagen gelöscht.</p>

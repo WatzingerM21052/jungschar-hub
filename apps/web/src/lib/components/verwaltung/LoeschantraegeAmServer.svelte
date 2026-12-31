@@ -35,36 +35,40 @@
 	}
 </script>
 
-<section aria-labelledby="antraege-{uid}">
-	<h2 id="antraege-{uid}">Löschanträge</h2>
-	<ul>
-		{#each antraege as a (a.id)}
-			<li>
-				<div class="text">
-					<strong>{a.vorname} {a.nachname}</strong>
-					<span class="info">{a.gruppen.join(', ') || 'ohne Gruppe'}</span>
-					<span class="info">{a.vonName ?? 'Die Familie'} verlangt die Löschung · {tag(a.am)}</span>
-					<span class="marke" class:dringend={a.hoechstens <= 14}
-						>{a.hoechstens
-							? `noch ${tageText(a.hoechstens)} Zeit`
-							: 'Frist vorbei, bitte gleich erledigen'}</span
-					>
-				</div>
-				<div class="knoepfe">
-					<Knopf
-						variante="gefahr"
-						aria-label="Löschen: {a.vorname} {a.nachname}"
-						onclick={() => void loeschen?.oeffnen(a)}>Löschen</Knopf
-					>
-					<MehrMenue
-						bezeichnung="Löschantrag {a.vorname} {a.nachname}"
-						eintraege={[{ text: 'Ablehnen…', aktion: () => ablehnenOeffnen(a) }]}
-					/>
-				</div>
-			</li>
-		{/each}
-	</ul>
-</section>
+{#if antraege.length}
+	<section aria-labelledby="antraege-{uid}">
+		<h2 id="antraege-{uid}">Löschanträge</h2>
+		<ul>
+			{#each antraege as a (a.id)}
+				<li>
+					<div class="text">
+						<strong>{a.vorname} {a.nachname}</strong>
+						<span class="info">{a.gruppen.join(', ') || 'ohne Gruppe'}</span>
+						<span class="info"
+							>{a.vonName ?? 'Die Familie'} verlangt die Löschung · {tag(a.am)}</span
+						>
+						<span class="marke" class:dringend={a.hoechstens <= 14}
+							>{a.hoechstens
+								? `noch ${tageText(a.hoechstens)} Zeit`
+								: 'Frist vorbei, bitte gleich erledigen'}</span
+						>
+					</div>
+					<div class="knoepfe">
+						<Knopf
+							variante="gefahr"
+							aria-label="Löschen: {a.vorname} {a.nachname}"
+							onclick={() => void loeschen?.oeffnen(a)}>Löschen</Knopf
+						>
+						<MehrMenue
+							bezeichnung="Löschantrag {a.vorname} {a.nachname}"
+							eintraege={[{ text: 'Ablehnen…', aktion: () => ablehnenOeffnen(a) }]}
+						/>
+					</div>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
 
 <KindLoeschenDialog bind:this={loeschen} onfertig={laden} />
 
