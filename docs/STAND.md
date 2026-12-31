@@ -1,13 +1,13 @@
 # Projektstand
 
-**Stand:** 30. Dezember 2026 · `main` = live.
+**Stand:** 31. Dezember 2026 · `main` = live.
 
 Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in [funktionen.md](funktionen.md), wie entwickelt wird in [entwicklung.md](entwicklung.md), einen Überblick über alle Dokumente gibt [docs/README.md](README.md).
 
 ## Kurzfassung
 
 - **Was ist das?** Eine mobile Web-App (PWA) für die Jungschar und die Minis der **Pfarre Hofkirchen an der Trattnach**. Später vielleicht ein Vorzeigemodell für die KJS OÖ.
-- **Phase:** Phase 1 (MVP) wird gebaut. Es gibt das **Testkonto** mit erfundenen Personen und den davon getrennten **echten Betrieb** ([0014](entscheidungen/0014-test-und-betrieb-getrennt.md)), der noch leer ist. Echte Kinder und Familien kommen erst nach der Freigabe durch Pfarre und diözesanes Datenschutzreferat dazu (Phase 0 als „Tor vor dem Go-live“).
+- **Phase:** Phase 1 (MVP) wird gebaut. Es gibt das **Testkonto** mit erfundenen Personen und den davon getrennten **echten Betrieb** ([0014](entscheidungen/0014-test-und-betrieb-getrennt.md)). Dort stehen schon Spiele, Rezepte und andere Inhalte, aber keine Kinder und Familien. Sie kommen erst nach der Freigabe durch Pfarre und diözesanes Datenschutzreferat dazu (Phase 0 als „Tor vor dem Go-live“).
 - **Live (Testversion):** https://app.jungschar-hub.workers.dev/ (Suchmaschinen sind gesperrt)
 - **Repo:** https://github.com/WatzingerM21052/jungschar-hub
 - **Konzept:** [docs/konzept/konzept-v2.md](konzept/konzept-v2.md)
@@ -22,10 +22,10 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 | Anmeldungen zu Aktionen                                                  | ja               | ja, Familien melden an, die Leitung sieht ihre Kinder ([0016](entscheidungen/0016-anmeldungen.md)), dazu die Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md)) |
 | Anwesenheit, Abzeichen, Abenteuer-Pass                                   | ja               | ja, mit Rechten je Kind ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md))                                                                                              |
 | Elternbriefe, Infos, Elternabende                                        | ja               | ja, an ganze Gruppen, mit Lesestand und Zusagen ([0019](entscheidungen/0019-elternbriefe-und-infos.md))                                                                         |
-| Minis-Dienstplan                                                         | ja               | ja, Familien nur fürs eigene Kind ([0020](entscheidungen/0020-minis-dienstplan.md))                                                                         |
+| Minis-Dienstplan                                                         | ja               | ja, Familien nur fürs eigene Kind ([0020](entscheidungen/0020-minis-dienstplan.md))                                                                                             |
 | Lagerplanung (Programm, Organisation)                                    | ja               | ja, für Admin und Verantwortliche ([0022](entscheidungen/0022-lagerplanung.md))                                                                                                 |
 | Fundbüro                                                                 | ja               | ja, für alle Konten, mit Vorlage oder eigenem Foto ([0023](entscheidungen/0023-fundbuero.md))                                                                                   |
-| Galerie                                                                  | ja               | ja, Fotos hinter einem Schalter des Admins ([0029](entscheidungen/0029-fotos-und-anhaenge.md))                                                                                                              |
+| Galerie                                                                  | ja               | ja, Fotos hinter einem Schalter des Admins ([0029](entscheidungen/0029-fotos-und-anhaenge.md))                                                                                  |
 | Archiv                                                                   | ja               | ja, Termine nur für Admin und Verantwortliche ([0025](entscheidungen/0025-archiv.md))                                                                                           |
 | Feedback & Kontakt                                                       | ja, ohne Versand | ja, Antwort per E-Mail ([0026](entscheidungen/0026-feedback.md))                                                                                                                |
 | Verwaltung: Gruppen, Leitung, Anfragen, Konten, Ursprungs-Admin          | ja               | ja, ohne Papierkorb und Übergabe-Antrag ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md))                                                                         |
@@ -34,6 +34,8 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Zuletzt erledigt
 
+- **31.12. (Geschwister gemeinsam anmelden):** Beim Anmelden zu einer Aktion hakt man weitere eigene Kinder gleich mit an. Vorher steht da, wer beim letzten Platz auf die Warteliste kommt und bei wem die Notfallkarte fehlt ([0016](entscheidungen/0016-anmeldungen.md)).
+- **31.12. (Teilen):** Aktionen und Termine lassen sich als Text weiterschicken, bei Aktionen mit Link. Kindernamen, Hinweise und Extra-Dienste der Minis bleiben draußen.
 - **30.12. (Lange Formulare in Teilen):** Aktion, Rezept, Spiel, Gruppenstunde und Spielgeschichte legt man Teil für Teil an, mit Vorschau am Schluss. Angefangenes bleibt 14 Tage am Gerät. Eine Aktion lässt sich aus einer früheren übernehmen ([0032](entscheidungen/0032-formulare-in-teilen.md)).
 - **30.12. (Als Elternteil ansehen):** Die Leitung sieht die App wie Eltern einer Gruppe, mit einem Beispielkind und nur zum Schauen. Einstieg im Profilmenü, bei Aktionen und bei verschickten Briefen ([0031](entscheidungen/0031-elternansicht.md)).
 - **30.12. (Gruppen und Material):** Ein Admin teilt sich selbst Gruppen und Minis zu, auch der Ursprungs-Admin. Die Materialkiste steht im Überblick jeder Gruppe, und man wählt, ob etwas einer Gruppe oder der ganzen Pfarre gehört.
@@ -47,22 +49,13 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 - **27.12. (Archiv):** Familien sehen ihre vergangenen Aktionen, alte Infos und was sie im Fundbüro abgeholt haben. Fundstücke, die seit über einem Jahr niemand vermisst, findet die Leitung im Archiv als „noch da“. Namen verschwinden nach einem Jahr ([0025](entscheidungen/0025-archiv.md)).
 - **27.12. (Galerie):** Die Leitung legt Alben an, am besten gleich zu einer Aktion. „Nur wer dabei war“ stimmt jetzt wirklich: Der Server schaut nach, wer einen festen Platz hatte. Fotos folgen mit den Dateien ([0024](entscheidungen/0024-galerie.md)).
 - **27.12. (Fundbüro):** Das Fundbüro läuft im echten Betrieb. Alle sehen, ob sich schon jemand gemeldet hat, den Namen sieht nur die Leitung ([0023](entscheidungen/0023-fundbuero.md)).
-- **26.12. (Verwaltung):** Gruppen, Leitung, Anfragen und Konten stehen auch im echten Betrieb unter „Verwaltung“. Ein Ursprungs-Admin ist vor anderen Admins geschützt ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md)).
-- **26.12. (Minis):** Der Minis-Dienstplan läuft im echten Betrieb: Plan, Vertretungen, Extra-Dienste, Proben, Ferien, Gewand, Abschied und „Wer war da?“. Reine Minis-Verantwortliche haben einen eigenen Zugang ([0020](entscheidungen/0020-minis-dienstplan.md)).
-- **26.12. (Lager):** Lagerprogramm und Lager-Organisation speichern auch im echten Betrieb. Zwei Leute können gleichzeitig planen und buchen ([0022](entscheidungen/0022-lagerplanung.md)).
-- **26.12. (Post):** Elternbriefe, Infos und Elternabende gehen auch im echten Betrieb: verschicken, zurückziehen, Lesestand und Zusagen. Kinder ohne Elternkonto stehen eigens da ([0019](entscheidungen/0019-elternbriefe-und-infos.md)).
-- **26.12. (Gruppe):** Anwesenheit und Abzeichen speichert der Server auch für echte Konten, auf derselben Gruppenseite wie in der Testversion. Familien sehen den Abenteuer-Pass ihrer Kinder ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md)).
-- **26.12. (Küche):** Die Küchenübersicht zeigt auch echten Konten Ernährung und Allergien als Zahlen, Namen nur auf Knopfdruck und nur von eigenen Kindern. Fehlende Notfallkarten stehen als „ohne Angaben“ da ([0017](entscheidungen/0017-kuechenuebersicht.md)).
-- **26.12. (Anmeldungen):** Familien melden Kinder zu Aktionen an und ab, mit Warteliste und Nachrücken. Die Leitung sieht die Kinder, die sie leitet ([0016](entscheidungen/0016-anmeldungen.md)).
-- **26.12. (Aktionen):** Anlegen, bearbeiten und löschen, der Kalendertermin geht mit. Titelbild über den Knopf „Bild auswählen“, der Baustein kommt später überall hin.
-- **25.12. (Echter Betrieb):** Eigener, leerer Bereich neben den Testdaten, dieselbe App für echte Konten, kein Test-Code mehr ([0013](entscheidungen/0013-kein-test-code.md) bis [0015](entscheidungen/0015-echtes-konto-gleiche-app.md)).
 
 Älteres: [Dezember 2026](archiv/verlauf/dezember-2026.md) und das übrige [Archiv](archiv/verlauf/).
 
 ## Als Nächstes
 
 1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
-2. **Bedienung:** kleinere Verbesserungen. Ganz am Schluss alle Ansichten am Handy noch einmal verbessern.
+2. **Bedienung:** bestätigt und noch offen sind „Was ist neu?“, Schnellzugriffe (freiwillig, Standard aus) und eine Ansicht für den Aktionstag. Ganz am Schluss alle Ansichten am Handy noch einmal verbessern.
 3. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).
 4. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.
 5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung, unabhängig vom Programmieren.

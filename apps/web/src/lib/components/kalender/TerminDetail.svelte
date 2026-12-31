@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { verschickteEinladung } from '#lib/elternbriefe/abendKalender.ts';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import TeilenKnopf from '#lib/components/TeilenKnopf.svelte';
+	import { terminTeilbar, terminText } from '#lib/teilen.ts';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import TerminBearbeiten from '#lib/components/leitung/TerminBearbeiten.svelte';
 	import LastMinute from '#lib/components/gruppenstunden/LastMinute.svelte';
@@ -44,6 +47,13 @@
 
 	const vergangen = $derived(termin.start.slice(0, 10) < heute);
 	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
+	const teilText = $derived(
+		terminText(
+			termin,
+			abgesagt,
+			termin.aktionId && `${page.url.origin}${resolve('/aktionen/[id]', { id: termin.aktionId })}`
+		)
+	);
 	const verwaltung = $derived(istVerwaltung(ich()));
 	// Block F2: Elternabende pflegt man in ihrer Planung, nicht im Kalender.
 	const darfPflegen = $derived(
@@ -233,6 +243,7 @@
 				>Zur Einladung mit Zusage</a
 			>
 		{/if}
+		{#if terminTeilbar(termin)}<div class="teilen"><TeilenKnopf text={teilText} /></div>{/if}
 		{#if imMinisPlan}
 			<div class="pflege">
 				<a
@@ -411,6 +422,9 @@
 		min-height: 44px;
 		font-weight: 700;
 		color: var(--akzent);
+	}
+	.teilen {
+		display: flex;
 	}
 	.aktion-link {
 		font-weight: 700;

@@ -4,6 +4,7 @@
 	import {
 		kindAbmelden,
 		kindAnmelden,
+		anmeldeText,
 		meineAnmeldungen,
 		type AnmeldeKind
 	} from '#lib/anmeldung.svelte.ts';
@@ -19,6 +20,7 @@
 	import { demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { serverAktionen } from '#lib/echt/aktionen.svelte.ts';
 	import { kontoVerwaltet } from '#lib/echt/offen.svelte.ts';
+	import { undListe } from '#lib/namenListe.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { geraet } from '#lib/testraum/art.ts';
 	import { gesundheitGueltig } from '#lib/verwaltung/einwilligung.ts';
@@ -44,21 +46,61 @@
 
 	/** Steht beim Öffnen fest, damit der Dialog nach dem Anmelden nicht aufs nächste Kind springt. */
 	let ziel = $state<AnmeldeKind & { warteliste: boolean }>();
+	/** Geschwister, die im selben Dialog mitkommen, und wer davon schon durch ist. */
+	let mit = $state<string[]>([]);
+	let fertig = $state<string[]>([]);
 	let anmeldenOffen = $state(false);
 	let abmeldenOffen = $state(false);
 	function fragen(k: AnmeldeKind, an: boolean) {
 		ziel = { ...k, warteliste: status === 'warteliste' };
+		mit = [];
+		fertig = [];
 		if (an) anmeldenOffen = true;
 		else abmeldenOffen = true;
 	}
 	const wen = $derived(ziel?.selbst ? 'Dich' : (ziel?.vorname ?? ''));
 
+	const nochOffen = $derived(kinder.filter((k) => !fertig.includes(k.id)));
+	const weitere = $derived(nochOffen.filter((k) => k.id !== ziel?.id && k.stand === 'nicht'));
+	/** Wen der Hauptknopf anmeldet, das gewählte Kind zuerst: Es bekommt den ersten freien Platz. */
+	const wahl = $derived([
+		...nochOffen.filter((k) => k.id === ziel?.id),
+		...weitere.filter((k) => mit.includes(k.id))
+	]);
+	const namen = $derived(
+		wahl.length > 1 || fertig.length ? undListe(wahl.map((k) => k.vorname)) || wen : wen
+	);
+	const frei = $derived(aktion.plaetze - angemeldetZahl(aktion));
+	/** Was wirklich herausgekommen ist: Der Letzte kann auf der Warteliste gelandet sein. */
+	const ergebnis = $derived(
+		anmeldeText(
+			kinder
+				.filter((k) => fertig.includes(k.id))
+				.map((k) => ({
+					...k,
+					stand: k.stand === 'wartet' || (!geraet.echt && ziel?.warteliste) ? 'wartet' : 'dabei'
+				}))
+		)
+	);
+	/** Eines nach dem anderen. Geht eines nicht, bleiben die anderen angemeldet und nur der Rest offen. */
+	async function alleAnmelden(): Promise<string | undefined> {
+		for (const k of [...wahl]) {
+			const fehler = await kindAnmelden(aktion.id, k.id);
+			if (fehler) return fertig.length ? `${ergebnis}. Bei ${k.vorname} nicht: ${fehler}` : fehler;
+			fertig.push(k.id);
+		}
+	}
+
 	// Gesundheitsdaten fürs Küchenteam nur mit gültiger Einwilligung (Spez. §4.5).
-	const gesundheitDa = $derived.by(() => {
-		if (geraet.echt) return !!serverAktionen()?.kinder.find((k) => k.id === ziel?.id)?.karte;
-		const kind = demo.kinder.find((k) => k.id === ziel?.id);
+	function karteDa(id: string): boolean {
+		if (geraet.echt) return !!serverAktionen()?.kinder.find((k) => k.id === id)?.karte;
+		const kind = demo.kinder.find((k) => k.id === id);
 		return !!kind && gesundheitGueltig(kind.einwilligung, demoStichtag(tagSchluessel(demoJetzt())));
-	});
+	}
+	const ohneKarte = $derived(wahl.filter((k) => !karteDa(k.id)));
+	const gesundheitDa = $derived(ohneKarte.length === 0);
+	/** Der Link zur Notfallkarte führt zum ersten Kind, bei dem sie fehlt. */
+	const kartenKind = $derived(ohneKarte[0] ?? ziel);
 	// Die Anmeldeliste sieht nur die Jungschar-Leitung, nicht „nur Minis“ (P0b).
 	const listenLink = $derived.by(() => {
 		if (geraet.echt) return kontoVerwaltet();
@@ -131,15 +173,11 @@
 	bind:offen={anmeldenOffen}
 	groesse="mittel"
 	icon="calendar"
-	titel={ziel?.warteliste ? `${wen} auf die Warteliste?` : `${wen} anmelden?`}
+	titel={ziel?.warteliste ? `${namen} auf die Warteliste?` : `${namen} anmelden?`}
 	bestaetigenText={ziel?.warteliste ? 'Auf die Warteliste' : 'Verbindlich anmelden'}
 	rueckmeldung="zusagen"
-	ansage={`${ziel?.selbst ? 'Du' : ziel?.vorname} ${
-		ziel?.warteliste
-			? `${ziel.selbst ? 'stehst' : 'steht'} auf der Warteliste`
-			: `${ziel?.selbst ? 'bist' : 'ist'} angemeldet`
-	}`}
-	absenden={async () => ziel && kindAnmelden(aktion.id, ziel.id)}
+	ansage={ergebnis}
+	absenden={alleAnmelden}
 >
 	<dl class="zusammen">
 		<div>
@@ -157,12 +195,32 @@
 			</div>
 		{/if}
 	</dl>
+	{#if weitere.length}
+		<fieldset class="mit">
+			<legend>Auch gleich anmelden</legend>
+			{#each weitere as k (k.id)}
+				<label><input type="checkbox" value={k.id} bind:group={mit} /> {k.vorname}</label>
+			{/each}
+		</fieldset>
+	{/if}
+	{#if !ziel?.warteliste && frei > 0 && wahl.length > frei}
+		<p class="knapp" role="status">
+			<Icon name="info" groesse={18} />
+			{frei === 1 ? 'Nur noch 1 Platz ist' : `Nur noch ${frei} Plätze sind`} frei. {undListe(
+				wahl.slice(frei).map((k) => k.vorname)
+			)}
+			{wahl.length - frei === 1 ? 'kommt' : 'kommen'} auf die Warteliste.
+		</p>
+	{/if}
 	<p class="gesundheit">
 		<Icon name={gesundheitDa ? 'check' : 'info'} groesse={18} />
 		{#if gesundheitDa}
 			Allergien und Ernährung nimmt das Küchenteam von der Notfallkarte{ziel?.selbst
 				? ''
-				: ` von ${ziel?.vorname}`}.
+				: ` von ${undListe(wahl.map((k) => k.vorname)) || ziel?.vorname}`}.
+		{:else if wahl.length > 1}
+			Bei {undListe(ohneKarte.map((k) => k.vorname))} fehlt die Notfallkarte. Ohne sie weiß das Küchenteam
+			nichts von Allergien. Füll sie bitte aus oder sag es der Leitung.
 		{:else}
 			Ohne Notfallkarte weiß das Küchenteam nichts von Allergien. Füll sie bitte aus oder sag es der
 			Leitung.
@@ -172,8 +230,8 @@
 		<a class="notfall" href={resolve('/konto/kinder')}
 			>Notfallkarte öffnen <Icon name="chevron-right" groesse="1em" /></a
 		>
-	{:else if ziel && !ziel.selbst}
-		<a class="notfall" href={resolve('/mehr/kinder/[kind]', { kind: ziel.id })}
+	{:else if kartenKind && !kartenKind.selbst}
+		<a class="notfall" href={resolve('/mehr/kinder/[kind]', { kind: kartenKind.id })}
 			>Notfallkarte ansehen <Icon name="chevron-right" groesse="1em" /></a
 		>
 	{/if}
@@ -211,6 +269,44 @@
 	.zusammen dd {
 		margin: 0;
 		font-weight: 700;
+	}
+	.mit {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--abstand-4);
+		margin: 0 0 var(--abstand-3);
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+	.mit legend {
+		padding: 0;
+		font-size: var(--text-mittel);
+		font-weight: 700;
+	}
+	.mit label {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
+		min-height: 44px;
+		cursor: pointer;
+	}
+	.mit input {
+		width: 20px;
+		height: 20px;
+		margin: 0;
+		accent-color: var(--akzent);
+	}
+	.knapp {
+		margin: 0 0 var(--abstand-3);
+		padding: var(--abstand-2) var(--abstand-3);
+		border-radius: var(--radius-klein);
+		background: var(--hinweis-flaeche);
+		color: var(--text);
+	}
+	.knapp :global(svg) {
+		vertical-align: -3px;
+		color: var(--hinweis-text);
 	}
 	.gesundheit {
 		display: flex;

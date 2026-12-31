@@ -20,6 +20,7 @@
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
 	import { offeneStempel } from '#lib/meinkind/ausweis.ts';
+	import { undListe } from '#lib/namenListe.ts';
 
 	/*
 	 * „Meine Kinder“ in den Richtungen A und B (Entwurf Jbkr3Wqh7EuNd221ju5Xs8,
@@ -54,8 +55,6 @@
 		const t = alle.reduce((a, b) => (b.t.start < a.t.start ? b : a)).t;
 		return { t, wer: alle.filter((x) => x.t.id === t.id).map((x) => x.k.vorname) };
 	});
-	const undListe = (n: string[]) =>
-		n.length < 2 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} und ${n.at(-1)}`;
 </script>
 
 {#snippet kalenderblatt(start: string, gross = false)}

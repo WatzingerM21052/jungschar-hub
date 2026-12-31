@@ -54,7 +54,7 @@ npm run test:e2e -w @jungschar-hub/web   # Playwright Handy + PC (baut selbst)
 
 In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --project client <datei>` (Komponenten im Browser), `npx playwright test <datei>` (einzelne E2E-Datei).
 
-**Teststand (28.12.2026):** 4408 Unit-Tests (server), 1436 Komponententests (client), 369 API-Tests, 751 E2E-Tests (Handy und PC, lokal), alle grün. Im vollen Lauf scheitern einzelne Komponententests manchmal am Zeitlimit; die betroffenen Dateien dann einzeln wiederholen.
+**Teststand (31.12.2026):** 4424 Unit-Tests (server), 1465 Komponententests (client), 377 API-Tests, 751 E2E-Tests (Handy und PC, lokal), alle grün. Im vollen Lauf scheitern einzelne Komponententests manchmal am Zeitlimit; die betroffenen Dateien dann einzeln wiederholen.
 
 ## Arbeitsweise
 
@@ -67,6 +67,7 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
   - Nach CSS-Änderungen `npm run build`, denn der Dev-Server verschluckt kaputtes CSS.
   - Vitest mit `--maxWorkers=2`. Vitest und Playwright nie gleichzeitig laufen lassen.
   - **E2E lokal ist Pflicht** (`npm run test:e2e` in `apps/web`, gut eine Stunde). Die CI prüft sie seit 6.12. nicht mehr. Bricht der Lauf wegen Speichermangels ab, nicht pushen, sondern neu starten, wenn genug Speicher frei ist.
+  - **Handy und PC nacheinander** (`--project=handy`, dann `--project=pc`). Gleichzeitig reichen 16 GB Arbeitsspeicher nicht, dann scheitern Tests ohne Grund.
   - **Bildvergleich:** `bildvergleich.e2e.ts` vergleicht zehn Seiten mit den Bildern in `apps/web/bildvergleich/`. Ist die Änderung gewollt: Unterschiede ansehen, dann `npx playwright test bildvergleich --update-snapshots`. Läuft nur unter Windows (Schriften sehen sonst anders aus).
   - **Actions-Minuten sparen:** erst lokal alles grün, dann pro PR nur einmal pushen, keine Nachbesserungs-Pushes; mehrere Pakete in einem PR bündeln.
   - Datumsabhängige Tests immer relativ zu `demoJetzt()` schreiben, nie mit festen Tagen wie „Rorate“.
@@ -81,7 +82,7 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
 - **Immer auf einem eigenen Branch arbeiten** (`feat/…`, `fix/…`, `docs/…`). `main` ist geschützt und nimmt nur PRs mit grünen Checks an. Vor jedem Commit `git branch --show-current` prüfen.
 - **Nur explizite Pfade stagen**, nie ganze Ordner (`git add -- <dateien>`).
 - **PR → Checks abwarten → Squash-Merge.** Branches werden danach automatisch gelöscht.
-- **Größere Aufgaben:** zuerst Spezifikation (`docs/archiv/specs/`), dann je Paket ein interner Umsetzungsplan (nicht im Repo) mit einer Tabelle „Zustandsketten“ für das Review. Nach dem Merge den Verlauf in `docs/archiv/verlauf/` und §0 hier nachziehen.
+- **Größere Aufgaben:** zuerst Spezifikation (`docs/archiv/specs/`), dann je Paket ein interner Umsetzungsplan (nicht im Repo) mit einer Tabelle „Zustandsketten“ für das Review. Nach dem Merge den Verlauf in `docs/archiv/verlauf/` und STAND.md nachziehen.
 
 ### Werkzeuge und Fallen
 
