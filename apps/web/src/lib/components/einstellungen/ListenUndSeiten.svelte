@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import Schalter from '#lib/components/Schalter.svelte';
+	import Schnellzugriffe from './Schnellzugriffe.svelte';
 	import DesignSkizze from '#lib/components/designs/DesignSkizze.svelte';
 	import DesignWerkstatt from '#lib/components/designs/DesignWerkstatt.svelte';
 	import {
@@ -35,6 +36,8 @@
 		/>
 	</div>
 </div>
+
+<Schnellzugriffe />
 
 <!-- Designs selbst gestalten (User 6.12.): die nicht gewählten Entwürfe als Wahl. -->
 <div class="karte designs-karte">

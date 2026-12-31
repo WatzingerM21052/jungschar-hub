@@ -79,3 +79,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0030](0030-suche.md) | Suche im Kopf jeder Seite | angenommen |
 | [0031](0031-elternansicht.md) | Als Elternteil ansehen | angenommen |
 | [0032](0032-formulare-in-teilen.md) | Lange Formulare in Teilen | angenommen |
+| [0033](0033-aktionstag-neues-schnellzugriffe.md) | Aktionstag, „Neu in der App“, Schnellzugriffe | angenommen |

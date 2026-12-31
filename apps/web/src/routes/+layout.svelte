@@ -12,6 +12,7 @@
 	import { beforeNavigate, goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AktualisierungsHinweis from '#lib/components/AktualisierungsHinweis.svelte';
+	import NeuInDerApp from '#lib/components/NeuInDerApp.svelte';
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
 	import { bereichDerRoute } from '#lib/demo/bereich.svelte.ts';
@@ -221,6 +222,7 @@
 			{#key seitenAufbau()}{@render children()}{/key}
 		{/if}
 	</AppRahmen>
+	{#if !inElternansicht()}<NeuInDerApp />{/if}
 {/if}
 <AktualisierungsHinweis />
 <Feier />

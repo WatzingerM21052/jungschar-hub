@@ -72,7 +72,7 @@
 	type Kapitel = { art: Art; reiter: string; titel: string; icon: IconName; schritte: Schritt[] };
 
 	const profilText =
-		'Rechts oben öffnet dein Profilbild das Profilmenü mit Profil, Einstellungen, Hilfe & Kinderschutz und Ausloggen.';
+		'Rechts oben öffnet dein Profilbild das Profilmenü mit Profil, Einstellungen, Hilfe & Kinderschutz und Ausloggen. In den Einstellungen kannst du dir unter „Listen und Seiten“ eigene Schnellzugriffe aussuchen, und unter „App und Gerät“ steht, was neu ist.';
 
 	const kapitel: Kapitel[] = [
 		{

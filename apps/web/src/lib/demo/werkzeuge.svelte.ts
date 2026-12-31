@@ -297,26 +297,33 @@ export function werkzeuge(): Werkzeug[] {
 	return mitOffenemWeg(liste.filter((w): w is Werkzeug => !!w));
 }
 
-/** Die Kacheln im Leitungsraum: höchstens vier, je nach Rolle. */
-export function werkzeugKacheln(): (Werkzeug & { kurz: string; ton: WerkzeugTon })[] {
-	const wahl = [
-		['gruppen', eigeneGruppen().length === 1 ? 'Gruppe' : 'Gruppen'],
-		['dienstplan', 'Dienstplan'],
-		['anmeldungen', 'Anmeldungen'],
-		['verwaltung', 'Verwaltung'],
-		['elternbriefe', 'Elternbriefe'],
-		['minis-liste', 'Alle Minis'],
-		['termin-neu', 'Neuer Termin'],
-		['kalender', 'Kalender']
-	] as const;
-	const alle = werkzeuge();
-	return wahl
-		.flatMap(([id, kurz]) => {
-			const w = alle.find((x) => x.id === id);
-			return w ? [{ ...w, kurz, ton: WERKZEUG_GRUPPEN.find((g) => g.id === w.gruppe)!.ton }] : [];
-		})
-		.slice(0, 4);
+/** Kurze Namen für die Kacheln, wo der volle Titel zu lang ist. */
+const KURZ: Record<string, string> = {
+	anwesenheit: 'Anwesenheit',
+	abzeichen: 'Abzeichen',
+	aufnehmen: 'Neues Kind',
+	'termin-neu': 'Neuer Termin',
+	gruppenstunden: 'Stunden-Ideen',
+	spiele: 'Spiele',
+	rezepte: 'Rezepte',
+	verwaltung: 'Verwaltung'
+};
+export function werkzeugKurz(w: Pick<Werkzeug, 'id' | 'titel'>): string {
+	if (w.id === 'gruppen') return eigeneGruppen().length === 1 ? 'Gruppe' : 'Gruppen';
+	return KURZ[w.id] ?? w.titel;
 }
+
+/** Womit der Leitungsraum ohne eigene Wahl anfängt: die ersten vier, die es für die Rolle gibt. */
+export const kachelStandard = (): string[] => [
+	'gruppen',
+	'dienstplan',
+	'anmeldungen',
+	'verwaltung',
+	'elternbriefe',
+	'minis-liste',
+	'termin-neu',
+	'kalender'
+];
 
 const JE_BLOCK = 5;
 

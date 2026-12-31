@@ -34,6 +34,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Zuletzt erledigt
 
+- **31.12. (Aktionstag, Neues, Schnellzugriffe):** Am Tag der Aktion steht oben auf ihrer Seite, was gerade dran ist. Nach einem Update kommt einmal ein kleiner Hinweis „Neues in der App“. Wer mag, sucht sich vier Schnellzugriffe aus ([0033](entscheidungen/0033-aktionstag-neues-schnellzugriffe.md)).
 - **31.12. (Geschwister gemeinsam anmelden):** Beim Anmelden zu einer Aktion hakt man weitere eigene Kinder gleich mit an. Vorher steht da, wer beim letzten Platz auf die Warteliste kommt und bei wem die Notfallkarte fehlt ([0016](entscheidungen/0016-anmeldungen.md)).
 - **31.12. (Teilen):** Aktionen und Termine lassen sich als Text weiterschicken, bei Aktionen mit Link. Kindernamen, Hinweise und Extra-Dienste der Minis bleiben draußen.
 - **30.12. (Lange Formulare in Teilen):** Aktion, Rezept, Spiel, Gruppenstunde und Spielgeschichte legt man Teil für Teil an, mit Vorschau am Schluss. Angefangenes bleibt 14 Tage am Gerät. Eine Aktion lässt sich aus einer früheren übernehmen ([0032](entscheidungen/0032-formulare-in-teilen.md)).
@@ -55,7 +56,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 ## Als Nächstes
 
 1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Papierkorb, Rechte einschränken, Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
-2. **Bedienung:** bestätigt und noch offen sind „Was ist neu?“, Schnellzugriffe (freiwillig, Standard aus) und eine Ansicht für den Aktionstag. Ganz am Schluss alle Ansichten am Handy noch einmal verbessern.
+2. **Bedienung:** ganz am Schluss alle Ansichten am Handy noch einmal verbessern.
 3. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).
 4. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.
 5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung, unabhängig vom Programmieren.
