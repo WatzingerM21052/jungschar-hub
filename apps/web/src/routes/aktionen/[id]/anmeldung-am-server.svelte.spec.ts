@@ -154,3 +154,79 @@ describe('Anmeldung am Server', () => {
 		druck.an = false;
 	});
 });
+
+describe('Geschwister gemeinsam anmelden', () => {
+	const dialogText = () => document.querySelector('dialog[open]')?.textContent ?? '';
+	const beide = async () => {
+		await zeigen();
+		await page.getByRole('button', { name: 'Ida anmelden' }).click();
+		await page.getByRole('checkbox', { name: 'Max' }).click();
+		await expect
+			.element(page.getByRole('heading', { name: 'Ida und Max anmelden?' }))
+			.toBeVisible();
+	};
+	const senden = () => page.getByRole('button', { name: 'Verbindlich anmelden' }).click();
+
+	it('ohne Häkchen kommt nur das gewählte Kind mit', async () => {
+		await zeigen();
+		await page.getByRole('button', { name: 'Ida anmelden' }).click();
+		await expect.element(page.getByRole('checkbox', { name: 'Max' })).not.toBeChecked();
+		await senden();
+		await expect.element(anzeige().getByText('Ida angemeldet')).toBeVisible();
+		expect(stand.meine.map((m) => m.kind)).toEqual(['k1']);
+	});
+
+	it('meldet beide an und nennt, bei wem die Notfallkarte fehlt', async () => {
+		await beide();
+		await expect.element(page.getByText(/Bei Max fehlt die Notfallkarte/)).toBeVisible();
+		await senden();
+		await expect.element(anzeige().getByText('Max angemeldet')).toBeVisible();
+		expect(stand.meine.map((m) => m.kind)).toEqual(['k1', 'k2']);
+	});
+
+	it('sagt vorher, wer beim letzten Platz auf die Warteliste kommt', async () => {
+		stand.aktionen[0].angemeldet = 1;
+		serverAktionenSetzen(structuredClone(stand));
+		await beide();
+		await expect.element(page.getByRole('status')).toBeVisible();
+		expect(dialogText().replace(/\s+/g, ' ')).toContain(
+			'Nur noch 1 Platz ist frei. Max kommt auf die Warteliste.'
+		);
+	});
+
+	it('klappt das zweite nicht, bleibt das erste angemeldet und nur das zweite offen', async () => {
+		const echt = globalThis.fetch;
+		let nein = true;
+		const versuche: string[] = [];
+		vi.stubGlobal('fetch', async (adresse: string, init?: RequestInit) => {
+			if (String(adresse).endsWith('/anmelden')) {
+				const { kind } = JSON.parse(String(init?.body)) as { kind: string };
+				versuche.push(kind);
+				if (nein && kind === 'k2') return new Response('{"fehler":"geschlossen"}', { status: 409 });
+			}
+			return echt(adresse, init);
+		});
+		await beide();
+		await senden();
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		expect(dialogText()).toContain('Ida angemeldet. Bei Max nicht:');
+		await expect.element(page.getByRole('heading', { name: 'Max anmelden?' })).toBeVisible();
+		nein = false;
+		await senden();
+		await expect.element(anzeige().getByText('Max angemeldet')).toBeVisible();
+		expect(versuche).toEqual(['k1', 'k2', 'k2']);
+	});
+});
+
+describe('Aktion teilen', () => {
+	it('zeigt den Text mit Link, ohne die Namen der Kinder', async () => {
+		await zeigen();
+		await page.getByRole('button', { name: 'Teilen', exact: true }).click();
+		const feld = page.getByRole('textbox', { name: 'Text zum Weiterschicken' });
+		await expect.element(feld).toBeVisible();
+		const text = (feld.element() as HTMLTextAreaElement).value;
+		expect(text).toMatch(/^Seelager\n/);
+		expect(text).toMatch(/Anmeldung bis 1\. Juni: \S+\/aktionen\/a1$/);
+		expect(text).not.toMatch(/Ida|Max/);
+	});
+});

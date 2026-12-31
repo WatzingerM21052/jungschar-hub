@@ -2,9 +2,12 @@
 	import { uhrzeitText, zeitraumText } from '#lib/aktionDatum.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import AktionsBild from '#lib/components/AktionsBild.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
+	import TeilenKnopf from '#lib/components/TeilenKnopf.svelte';
+	import { aktionText } from '#lib/teilen.ts';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { aktionStatus } from '#lib/demo/aktionAnmeldungen.svelte.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -34,6 +37,15 @@
 	let { aktion }: { aktion: AktionDetail } = $props();
 	const status = $derived(aktionStatus(aktion, demoStichtag(tagSchluessel(new Date()))));
 	const beendet = $derived(status === 'geschlossen');
+	const text = $derived(
+		aktionText(
+			aktion,
+			`${page.url.origin}${resolve('/aktionen/[id]', { id: aktion.id })}`,
+			!beendet
+		)
+	);
+	/** Mit dem Menü der Leitung daneben sind die Knöpfe am Handy nur Symbole, sonst bräuchten sie zwei Zeilen. */
+	const schmal = $derived(darfAktionenPflegen() ? 'nur-symbol-schmal' : undefined);
 	let druckenOffen = $state(false);
 	onMount(() => {
 		if (geraet.echt) void aktionenLaden();
@@ -47,11 +59,8 @@
 <SeitenKopf ueber={zeitraumText(aktion)} titel={aktion.titel} untertitel={aktion.kurz}>
 	{#snippet aktionen()}
 		<AnsichtKnopf ziel={resolve('/aktionen/[id]', { id: aktion.id })} />
-		<Knopf
-			class="nur-symbol-schmal"
-			aria-label="Drucken"
-			title="Drucken"
-			onclick={() => (druckenOffen = true)}
+		<TeilenKnopf {text} class={schmal} />
+		<Knopf class={schmal} aria-label="Drucken" title="Drucken" onclick={() => (druckenOffen = true)}
 			><Icon name="printer" groesse={18} /><span class="knopf-text">Drucken</span></Knopf
 		>
 		{#if darfAktionenPflegen()}
@@ -139,6 +148,16 @@
 </div>
 
 <style>
+	@media (max-width: 600px) {
+		:global(.nur-symbol-schmal) {
+			width: 44px;
+			padding: 0;
+			justify-content: center;
+		}
+		:global(.nur-symbol-schmal .knopf-text) {
+			display: none;
+		}
+	}
 	.titelbild {
 		margin-bottom: var(--abstand-3);
 	}
