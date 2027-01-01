@@ -240,10 +240,7 @@
 
 <svelte:head><title>Rezepte · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	titel={routeOffen('/leitung/aktionen') ? wortschatz.anmeldungenKueche.name : 'Rezepte'}
-	untertitel="Rezepte für alle Lager und Feste: einmal anlegen, überall planen."
->
+<SeitenKopf titel={routeOffen('/leitung/aktionen') ? wortschatz.anmeldungenKueche.name : 'Rezepte'}>
 	{#snippet aktionen()}
 		{#if darf}
 			<MehrMenue
@@ -414,10 +411,7 @@
 		bestaetigenText="Verstanden"
 		onbestaetigen={() => {}}
 	>
-		<p>
-			Rezepte von einer Webseite holen oder ein Foto eines Kochbuchs lesen kann die App noch nicht.
-			Bis dahin: Text von der Seite kopieren und „Aus Text einfügen“ wählen.
-		</p>
+		<p>Rezept von einer Webseite? Text kopieren und „Aus Text einfügen“ wählen.</p>
 	</Bestaetigung>
 
 	<RezeptImport bind:offen={importOffen} start={importStart} onerkannt={nachErkennen} />

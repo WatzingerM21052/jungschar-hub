@@ -453,10 +453,7 @@
 					</Feld>
 				{/if}
 			</div>
-			<p class="hilfe">
-				Mengen für die ganze Vorlage, die Einkaufsliste rechnet um. 0 heißt „nach Bedarf“. Enter
-				fügt darunter eine Zutat ein, am Griff verschieben.
-			</p>
+			<p class="hilfe">Mengen für die ganze Vorlage, 0 heißt „nach Bedarf“.</p>
 			<ol class="zutaten">
 				{#each entwurf.zutaten as z, i (z)}
 					<li

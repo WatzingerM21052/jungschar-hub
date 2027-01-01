@@ -178,10 +178,7 @@
 <svelte:head><title>Spielgeschichten · Jungschar-Hub</title></svelte:head>
 
 <IdeenReiter aktuell="spielgeschichten" />
-<SeitenKopf
-	titel="Spielgeschichten"
-	untertitel="Spielgeschichten mit Rollen und Stationen, Geländespiele mit Posten, auch für die Nacht."
->
+<SeitenKopf titel="Spielgeschichten">
 	{#snippet aktionen()}
 		{#if leitung}
 			<Knopf variante="haupt" onclick={() => (neuOffen = true)}

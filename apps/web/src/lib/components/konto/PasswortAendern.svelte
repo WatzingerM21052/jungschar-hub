@@ -74,7 +74,7 @@
 	<span class="leise" role="status"
 		>{nichtDa
 			? 'Das geht gerade nicht. Prüfe deine Verbindung oder logg dich neu ein.'
-			: 'Mit einem Passkey geht das auch, wenn du das alte vergessen hast. Danach sind alle anderen Geräte ausgeloggt.'}</span
+			: 'Andere Geräte werden dabei ausgeloggt.'}</span
 	>
 </div>
 <Knopf disabled={beschaeftigt} onclick={() => void oeffnen()}>Passwort ändern</Knopf>

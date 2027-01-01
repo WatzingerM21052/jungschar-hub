@@ -561,7 +561,7 @@
 						<h2 id="daten-titel">Daten noch aktuell?</h2>
 						<p class="leise klein">
 							{#if inZeit}
-								Die Eltern bekommen die Bitte „Daten noch aktuell?“ und bestätigen in ihrer Ansicht.
+								Die Eltern werden gefragt: „Daten noch aktuell?“
 							{:else}
 								Im September und Oktober bekommen die Eltern die Bitte „Daten noch aktuell?“.
 							{/if}

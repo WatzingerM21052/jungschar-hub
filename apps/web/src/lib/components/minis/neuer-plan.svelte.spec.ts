@@ -36,7 +36,7 @@ describe('Neuer Plan', () => {
 		await expect
 			.element(page.getByRole('heading', { name: 'ab 10. Jänner · 13 Wochen' }))
 			.toBeVisible();
-		await expect.element(page.getByText(/Erst mit „Veröffentlichen“/)).toBeVisible();
+		await expect.element(page.getByText(/bevor du veröffentlichst/)).toBeVisible();
 		expect(page.getByRole('button', { name: /anpassen$/ }).elements()).toHaveLength(0);
 	});
 
@@ -210,7 +210,7 @@ describe('Neuer Plan', () => {
 		for (let n = gewaehlt.elements().length; n > 0; n--) await gewaehlt.first().click();
 		await d.getByRole('button', { name: 'Übernehmen' }).click();
 		await expect.element(d.getByRole('alert')).toBeVisible();
-		expect(d.getByRole('alert').element().textContent).toContain('Diese Woche ist dann leer');
+		expect(d.getByRole('alert').element().textContent).toContain('Niemand ist eingeteilt');
 		expect(demo.minisEntwurf!.angepasst).toEqual([]);
 		await d.getByRole('button', { name: 'Leer übernehmen' }).click();
 		expect(demo.minisEntwurf!.wochen[0]).toMatchObject({ id: w.id, minis: [] });

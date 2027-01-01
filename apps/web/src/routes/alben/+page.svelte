@@ -106,7 +106,7 @@
 		/>
 	{/if}
 {:else}
-	<SeitenKopf titel="Fotos" untertitel="Aus dem Leben der Jungschar." />
+	<SeitenKopf titel="Fotos" />
 	{#if alben.length}
 		<ul class="alben">
 			{#each alben as a (a.id)}

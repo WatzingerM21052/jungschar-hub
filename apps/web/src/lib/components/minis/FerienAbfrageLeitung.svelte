@@ -131,10 +131,7 @@
 {:else if wochen.length}
 	<div class="karte abfrage">
 		<p class="stand">{anzahlText}</p>
-		<p class="leise">
-			Fragt die Familien, in welchen Ferienwochen ihre Minis weg sind. Die Antworten werden zu „kann
-			nicht“.
-		</p>
+		<p class="leise">Fragt die Familien, wann ihre Minis in den Ferien weg sind.</p>
 		<div class="knoepfe">
 			<Knopf onclick={oeffnen}><Icon name="mail" groesse={16} />Familien nach Ferien fragen</Knopf>
 		</div>
@@ -174,10 +171,7 @@
 					aria-describedby="frist-hilfe-{uid}"
 				/>
 			</label>
-			<p class="leise" id="frist-hilfe-{uid}">
-				Spätestens am Tag vor dem ersten Plan-Sonntag. Wer weg ist, wird in diesen Wochen nicht
-				eingeteilt.
-			</p>
+			<p class="leise" id="frist-hilfe-{uid}">Spätestens am Tag vor dem ersten Plan-Sonntag.</p>
 			{#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
 		</div>
 	</div>

@@ -259,10 +259,7 @@
 						<input type="date" bind:value={baustein.bis} min={baustein.von} />
 					</label>
 				</div>
-				<p class="hilfe">
-					Aktionen und Pfarrtermine der Gruppen aus dem Kalender; die wöchentliche Gruppenstunde
-					steht nicht einzeln drin.
-				</p>
+				<p class="hilfe">Aktionen und Pfarrtermine aus dem Kalender, ohne Gruppenstunden.</p>
 			{:else if baustein.art === 'rueckmeldung'}
 				<label class="feld-titel" for="{uid}-frage">Satz zum Ankreuzen</label>
 				<input
@@ -273,10 +270,7 @@
 					maxlength={BRIEF_GRENZEN.frageMax}
 				/>
 				<div class="unter-feld">{@render platzhalterMenue()}</div>
-				<p class="hilfe">
-					Auf Papier ein Abschnitt zum Abtrennen mit Ja/Nein und Unterschrift, in der App ein Knopf
-					zur Anmeldung.
-				</p>
+				<p class="hilfe">Papier: Abschnitt zum Abtrennen. App: Knopf zur Anmeldung.</p>
 			{:else if baustein.art === 'packliste' || baustein.art === 'ablauf'}
 				<p class="quelle">
 					<Icon name="link" groesse={16} />
@@ -305,10 +299,7 @@
 			{:else if baustein.art === 'foto'}
 				<p class="quelle">
 					<Icon name="camera" groesse={16} />
-					<span
-						>Auf Papier: eine Zustimmung zum Ankreuzen, Platz für eine Anmerkung und die
-						Unterschrift. In der App: ein Link zur Foto-Zustimmung im Hub.</span
-					>
+					<span>Papier: zum Ankreuzen und Unterschreiben. App: Link zur Foto-Zustimmung.</span>
 				</p>
 			{/if}
 		</div>

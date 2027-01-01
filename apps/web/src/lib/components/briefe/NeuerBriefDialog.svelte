@@ -194,8 +194,7 @@
 					</p>
 				{:else}
 					<p class="hilfe">
-						Noch kein Elternabend geplant. Unter „Elternabende“ plant ihr Termin und Tagesordnung,
-						dann schreibt ihr dort die Einladung.
+						Noch kein Elternabend geplant. Plant zuerst einen unter „Elternabende“.
 					</p>
 				{/if}
 			</div>

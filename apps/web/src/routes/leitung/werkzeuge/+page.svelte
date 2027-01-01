@@ -37,10 +37,7 @@
 
 <svelte:head><title>Alle Werkzeuge · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	titel="Alle Werkzeuge"
-	untertitel="Such nach dem, was du tun möchtest, oder wähl unten aus."
-/>
+<SeitenKopf titel="Alle Werkzeuge" />
 
 <div class="suche"><WerkzeugSuche /></div>
 

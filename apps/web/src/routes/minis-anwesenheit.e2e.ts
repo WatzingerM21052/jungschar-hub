@@ -57,7 +57,7 @@ test('Leitung: „Wann ist … dran?“ im Plan hebt die Wochen hervor (P9f1)', 
 test('Leitung: Reiter „Minis“ zeigt die Dienste je Mini mit Wort (P9f1)', async ({ page }) => {
 	await direktAls(page, 'minis', '/leitung/minis');
 	await page.getByRole('radio', { name: 'Minis', exact: true }).check();
-	await expect(page.getByText(/^Gezählt werden die Gottesdienste/)).toBeVisible();
+	await expect(page.getByText(/^Letzte 12 Monate/)).toBeVisible();
 	// User 30.11.: Karten sind kompakt, die Dienste stehen im Detail-Dialog des Minis.
 	await page.getByRole('region', { name: 'Alle Minis' }).locator('button.oeffnen').first().click();
 	const detail = page.locator('dialog[open]').last();

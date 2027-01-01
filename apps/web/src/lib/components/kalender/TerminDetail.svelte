@@ -127,7 +127,7 @@
 			knopf: 'Ja, absagen',
 			gefaehrlich: true,
 			art: 'absagen',
-			text: 'Der Termin bleibt im Kalender sichtbar, aber als abgesagt markiert, und die Familien bekommen eine Nachricht.'
+			text: 'Er bleibt als abgesagt im Kalender, und die Familien bekommen eine Nachricht.'
 		},
 		zuruecknehmen: {
 			titel: 'Absage zurücknehmen?',
@@ -141,7 +141,7 @@
 			knopf: 'Ja, löschen',
 			gefaehrlich: true,
 			art: 'loeschen',
-			text: 'Der Termin verschwindet aus dem Kalender der Familien. Im Archiv bleibt er erhalten.'
+			text: 'Er verschwindet aus dem Kalender der Familien, im Archiv bleibt er.'
 		}
 	};
 	/** Echte Konten: Zum Termin gehört eine Anwesenheitsliste am Server (Entscheidung 0018). */

@@ -132,10 +132,9 @@
 			{:else if !moeglich}
 				Dieser Browser kann keine Passkeys. Versuche es mit einem anderen.
 			{:else if liste.length}
-				Damit loggst du dich als {email} ein, ohne Passwort und ohne Code.
+				Einloggen ohne Passwort und ohne Code.
 			{:else}
-				Logg dich als {email} mit Fingerabdruck, Gesicht, PIN oder Muster ein, ohne Passwort und ohne
-				Code.
+				Mit Fingerabdruck, Gesicht oder PIN statt Passwort und Code.
 			{/if}
 		</span>
 	</div>
@@ -176,9 +175,8 @@
 			<h2 id="{uid}-titel">{TITEL[schritt]}</h2>
 			{#if schritt === 'geraet'}
 				<p class="leise">
-					Gleich fragt dein Gerät nach Fingerabdruck, Gesicht, PIN oder Muster. Du kannst den
-					Passkey auch im Passwortmanager speichern, dann gilt er auf allen Geräten, auf denen du
-					ihn verwendest.
+					Gleich fragt dein Gerät nach Fingerabdruck, Gesicht oder PIN. Im Passwortmanager gilt der
+					Passkey auf allen deinen Geräten.
 				</p>
 				<Feld
 					id="{uid}-name"

@@ -19,10 +19,7 @@
 	><title>{wortschatz.anmeldungenKueche.name} · Leitung · Jungschar-Hub</title></svelte:head
 >
 
-<SeitenKopf
-	titel={wortschatz.anmeldungenKueche.name}
-	untertitel="Wer kommt mit, und was muss die Küche wissen?"
-/>
+<SeitenKopf titel={wortschatz.anmeldungenKueche.name} />
 <KuecheReiter aktuell="anmeldungen" />
 {#if geraet.echt && !serverAktionen()}
 	<AnmeldungenFehlen />

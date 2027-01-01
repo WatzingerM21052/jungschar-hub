@@ -40,10 +40,7 @@
 
 <svelte:head><title>Feedback & Kontakt · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	titel="Feedback & Kontakt"
-	untertitel="Sag uns, was gut läuft, was hakt oder was du wissen willst."
-/>
+<SeitenKopf titel="Feedback & Kontakt" />
 
 <Form onoeffnen={oeffnen} />
 

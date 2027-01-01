@@ -201,11 +201,7 @@
 
 <svelte:head><title>Fundbüro · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	archiv="fundbuero"
-	titel="Fundbüro"
-	untertitel="Liegen gebliebene Sachen von Gruppenstunden und Ausflügen."
->
+<SeitenKopf archiv="fundbuero" titel="Fundbüro">
 	<!-- Design-Runde B2 (F-52): der Datenschutz-Kasten steht im ⓘ. -->
 	{#snippet info()}
 		<Erklaerung

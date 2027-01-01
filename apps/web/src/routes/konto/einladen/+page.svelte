@@ -164,7 +164,7 @@
 	href={resolve(sitzung.angemeldet ? '/konto' : '/einloggen')}
 	text={sitzung.angemeldet ? 'Konto & Sicherheit' : 'Dein Konto'}
 />
-<SeitenKopf titel="Einladen" untertitel="Neue Konten für Familien und Leitung." />
+<SeitenKopf titel="Einladen" />
 
 <div class="seite">
 	{#if absage}

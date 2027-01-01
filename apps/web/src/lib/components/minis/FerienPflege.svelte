@@ -88,10 +88,7 @@
 </script>
 
 <div class="karte ferien">
-	<p class="leise">
-		Ferienwochen sind Wochen mit mindestens 4 Ferientagen. Die Zeiträume gelten für die ganze
-		Pfarre.
-	</p>
+	<p class="leise">Gilt für die ganze Pfarre. Ab 4 freien Tagen zählt die Woche als Ferienwoche.</p>
 	{#if sichtbar.length}
 		<ul class="liste" id="ferien-liste-{uid}" aria-label="Ferien">
 			{#each sichtbar as f (f.id)}

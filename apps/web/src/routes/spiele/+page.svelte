@@ -154,10 +154,7 @@
 <svelte:head><title>Spielesammlung · Jungschar-Hub</title></svelte:head>
 
 <IdeenReiter aktuell="spiele" />
-<SeitenKopf
-	titel="Spielesammlung"
-	untertitel="Unsere eigenen Spiele für Gruppenstunde, Lager und Pfarrfest."
->
+<SeitenKopf titel="Spielesammlung">
 	{#snippet aktionen()}
 		{#if leitung}
 			<Knopf variante="haupt" onclick={() => (neuOffen = true)}

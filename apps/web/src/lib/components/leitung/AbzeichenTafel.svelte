@@ -85,8 +85,7 @@
 
 <section class="tafel" aria-label="Sammeltafel">
 	<p class="hinweis">
-		Tippen auf ein Feld vergibt das Abzeichen mit heutigem Datum, noch einmal tippen nimmt es
-		zurück. Frühere bleiben; abnehmen kannst du sie im Stammblatt.
+		Antippen vergibt, noch einmal antippen nimmt zurück. Frühere nimmst du im Stammblatt ab.
 	</p>
 	<div class="rahmen">
 		<table>

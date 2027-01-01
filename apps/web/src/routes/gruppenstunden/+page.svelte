@@ -162,10 +162,7 @@
 <svelte:head><title>Gruppenstunden · Jungschar-Hub</title></svelte:head>
 
 <IdeenReiter aktuell="gruppenstunden" />
-<SeitenKopf
-	titel="Gruppenstunden"
-	untertitel="Fertige Stunden mit Ablauf, Spielestunden und Bastelideen fürs ganze Jahr."
->
+<SeitenKopf titel="Gruppenstunden">
 	{#snippet aktionen()}
 		{#if leitung}
 			<Knopf onclick={() => (lastMinuteOffen = true)}

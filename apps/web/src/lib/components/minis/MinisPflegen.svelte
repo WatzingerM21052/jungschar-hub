@@ -831,10 +831,7 @@
 				</p>
 				<p class="gezaehlt">
 					<Icon name="circle-info" groesse={18} />
-					<span
-						>Gezählt werden die Gottesdienste der letzten 12 Monate. Wo abgehakt wurde, zählt, wer
-						wirklich da war.</span
-					>
+					<span>Letzte 12 Monate. Wo abgehakt wurde, zählt, wer da war.</span>
 				</p>
 				<div class="sortierung" role="group" aria-label="Sortieren">
 					<button
@@ -1044,8 +1041,7 @@
 >
 	<div class="felder">
 		<p class="dialog-text">
-			Geschwister dienen immer im selben Team. Für Geschwister mit gemeinsamem Eltern-Konto passiert
-			das von selbst.
+			Geschwister dienen im selben Team. Mit gemeinsamem Eltern-Konto passiert das von selbst.
 		</p>
 		<div class="feld">
 			<span aria-hidden="true">Geschwister</span>

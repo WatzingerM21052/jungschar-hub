@@ -86,12 +86,7 @@
 <svelte:head><title>Einstellungen · Jungschar-Hub</title></svelte:head>
 <svelte:window onhashchange={folgen} />
 
-<SeitenKopf
-	titel="Einstellungen"
-	untertitel={geraet.echt
-		? 'Wie die App auf diesem Gerät aussieht.'
-		: 'Woran dich die App erinnert und wie sie aussieht.'}
-/>
+<SeitenKopf titel="Einstellungen" />
 <div class={['wege', { drin: gewaehlt }]}><ProfilSeitenWege aktuell="einstellungen" /></div>
 
 <div class={['einstellungen', { drin: gewaehlt }]}>

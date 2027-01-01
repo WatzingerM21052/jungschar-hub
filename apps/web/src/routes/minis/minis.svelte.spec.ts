@@ -1330,7 +1330,7 @@ describe('P9e: Dienst-Karte und Kalender', () => {
 			.element(
 				page
 					.getByRole('dialog', { name: 'Kalender-Datei' })
-					.getByText('Der Kalender aktualisiert sich nicht von selbst.', { exact: false })
+					.getByText('Aktualisiert sich nicht von selbst.', { exact: false })
 			)
 			.toBeVisible();
 	});

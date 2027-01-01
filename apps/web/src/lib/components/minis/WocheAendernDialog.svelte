@@ -101,8 +101,8 @@
 			</p>
 			{#if leerGefragt && leer}
 				<p class="fehler" role="alert">
-					Diese Woche ist dann leer: Niemand ist eingeteilt. Wenn alle kommen sollen, „Woche für
-					alle“ einschalten. Sonst noch einmal auf „Leer übernehmen“ tippen.
+					Niemand ist eingeteilt. Sollen alle kommen, schalte „Woche für alle“ ein, sonst tipp noch
+					einmal auf „Leer übernehmen“.
 				</p>
 			{/if}
 			<fieldset>

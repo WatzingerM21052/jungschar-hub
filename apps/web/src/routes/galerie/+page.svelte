@@ -74,7 +74,7 @@
 
 <svelte:head><title>Galerie · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf archiv="galerie" titel="Galerie" untertitel="Fotos von Aktionen und Gruppenstunden.">
+<SeitenKopf archiv="galerie" titel="Galerie">
 	<!-- Design-Runde B2 (F-53): „So schützen wir die Fotos“ steht im ⓘ. -->
 	{#snippet info()}<Erklaerung
 			begriff="fotoSchutz"

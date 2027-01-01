@@ -69,7 +69,7 @@
 <svelte:head><title>Verwaltung · Leitungsraum · Jungschar-Hub</title></svelte:head>
 
 <FotosSchalter bind:offen={fotosOffen} />
-<SeitenKopf titel="Verwaltung" untertitel="Gruppen, Leitung und Anfragen für die ganze Jungschar.">
+<SeitenKopf titel="Verwaltung">
 	{#snippet aktionen()}
 		{#if daten?.verwaltet && b.daten}
 			{#if teil === 'gruppen'}

@@ -232,9 +232,8 @@
 			{:else}
 				{#if was === 'link'}
 					<p>
-						Damit setzt <strong>{ziel.name}</strong> das vergessene Passwort selbst neu. Ein älterer Link
-						gilt dann nicht mehr. Erstell ihn nur, wenn du sicher bist, dass die Person selbst gefragt
-						hat.
+						Damit setzt <strong>{ziel.name}</strong> das vergessene Passwort selbst neu. Erstell den Link
+						nur, wenn die Person sicher selbst gefragt hat. Ein älterer gilt dann nicht mehr.
 					</p>
 				{:else if was === 'admin'}
 					<p>
