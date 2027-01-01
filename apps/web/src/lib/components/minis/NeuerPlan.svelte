@@ -256,7 +256,7 @@
 	function neuFragen() {
 		fragen({
 			titel: 'Neu vorschlagen?',
-			text: 'Teams und Wochen werden neu berechnet. Deine Änderungen am Entwurf gehen dabei verloren.',
+			text: 'Deine Änderungen am Entwurf gehen dabei verloren.',
 			knopf: 'Neu vorschlagen',
 			art: 'plan',
 			gefaehrlich: true,
@@ -284,7 +284,7 @@
 		if (gesperrt) {
 			fragen({
 				titel: 'Erst neu vorschlagen',
-				text: 'So lässt sich der Plan nicht veröffentlichen: Die Teams passen nicht mehr zu den Minis. Ein neuer Vorschlag bezieht alle ein, deine Änderungen am Entwurf gehen dabei verloren.',
+				text: 'Die Teams passen nicht mehr zu den Minis. Ein neuer Vorschlag ersetzt deine Änderungen am Entwurf.',
 				punkte: abweichungsPunkte,
 				knopf: 'Neu vorschlagen',
 				art: 'plan',
@@ -425,9 +425,8 @@
 	{/if}
 	{#if !entwurf}
 		<p class="erklaerung">
-			Der Vorschlag bildet feste Teams, gerecht nach den bisherigen Dienstwochen, und wechselt sie
-			Woche für Woche ab. Du kannst danach alles umstellen. Erst mit „Veröffentlichen“ sehen ihn die
-			Familien.
+			Faire Teams, die sich jede Woche abwechseln. Du kannst alles umstellen, bevor du
+			veröffentlichst.
 		</p>
 		<div>
 			<ErfolgKnopf art="plan" ansage="Vorschlag erstellt" variante="haupt" onaktion={erstellen}
@@ -725,8 +724,8 @@
 			</p>
 			{#if leerGefragt && leerUebernehmen}
 				<p class="fehler" role="alert">
-					Diese Woche ist dann leer: Niemand ist eingeteilt. Wenn alle kommen sollen, „Woche für
-					alle“ einschalten. Sonst noch einmal auf „Leer übernehmen“ tippen.
+					Niemand ist eingeteilt. Sollen alle kommen, schalte „Woche für alle“ ein, sonst tipp noch
+					einmal auf „Leer übernehmen“.
 				</p>
 			{/if}
 			<fieldset class="haekchen">

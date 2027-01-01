@@ -12,7 +12,9 @@
 		type Uebersicht
 	} from '#lib/testraum/einladungen.ts';
 	import type { RollenArt } from '#lib/testraum/konto.ts';
+	import { entzogenTitel } from '#lib/echt/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
+	import RechteMarken from './RechteMarken.svelte';
 	import KontoDialog, { type KontoAktion } from './KontoDialog.svelte';
 
 	/*
@@ -98,6 +100,9 @@
 			return hat(k, 'verantwortlich') ? [] : [punkt('Rollen und Gruppen…', 'rollen')];
 		return [
 			punkt('Rollen und Gruppen…', 'rollen'),
+			...(hat(k, 'gl') && !hat(k, 'verantwortlich') && !istAdmin(k)
+				? [punkt('Rechte einschränken…', 'rechte')]
+				: []),
 			...(daten.ursprung && k.geschuetzt
 				? istAdmin(k)
 					? [punkt('Ursprungs-Rolle weitergeben…', 'ursprung')]
@@ -167,6 +172,7 @@
 								{#each gruppenVon(k) as g (g)}<span class="marke">{g}</span>{/each}
 							</div>
 						{/if}
+						<RechteMarken titel={entzogenTitel(k.entzogen)} />
 						{#if daten.ursprung && !istAdmin(k) && hat(k, 'verantwortlich') && !k.geschuetzt}
 							<span class="stufe breit"
 								>Kann Admin werden, sobald ein Passkey oder die Code-App eingerichtet ist.</span

@@ -25,10 +25,7 @@
 
 <svelte:head><title>Sammlungen · Rezepte · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	titel={wortschatz.anmeldungenKueche.name}
-	untertitel="Rezepte für alle Lager und Feste: einmal anlegen, überall planen."
->
+<SeitenKopf titel={wortschatz.anmeldungenKueche.name}>
 	{#snippet aktionen()}
 		{#if darf}
 			<Knopf variante="haupt" onclick={() => (neuOffen = true)}

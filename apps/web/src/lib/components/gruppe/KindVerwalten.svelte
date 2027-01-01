@@ -259,8 +259,7 @@
 	>
 		{#if einladung && einladungGueltig}
 			<p class="absatz">
-				Damit tragen die Eltern Notfallkarte, Erlaubnisse und Abholung von {kind.vorname} selbst ein.
-				Ein neuer Link ersetzt den alten sofort.
+				Damit tragen die Eltern alles selbst ein. Ein neuer Link ersetzt den alten.
 			</p>
 			<EinladungsLink code={einladung.code} erstellt={einladung.erstellt} />
 		{:else if einladung?.eingeloest}
@@ -269,8 +268,8 @@
 			</p>
 		{:else}
 			<p class="absatz">
-				{einladung ? 'Der letzte Link ist abgelaufen.' : 'Es gibt noch keinen Link.'} Mit dem Link tragen
-				die Eltern Notfallkarte, Erlaubnisse und Abholung von {kind.vorname} selbst ein. Er gilt 14 Tage.
+				{einladung ? 'Der letzte Link ist abgelaufen.' : 'Es gibt noch keinen Link.'} Damit tragen die
+				Eltern alles selbst ein. Er gilt 14 Tage.
 			</p>
 		{/if}
 	</Bestaetigung>

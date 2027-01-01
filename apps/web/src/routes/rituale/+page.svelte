@@ -71,10 +71,7 @@
 <svelte:head><title>Rituale · Jungschar-Hub</title></svelte:head>
 
 <IdeenReiter aktuell="rituale" />
-<SeitenKopf
-	titel="Rituale"
-	untertitel="Feste Anfänge und Abschlüsse für jede Stunde, dazu kurze Impulse zum Kirchenjahr."
-/>
+<SeitenKopf titel="Rituale" />
 
 <div class="filter">
 	<FilterLade aktiv={aktiveFilter}>

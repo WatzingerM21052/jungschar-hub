@@ -76,10 +76,7 @@
 <div class={['kind-anlegen', { karte }]}>
 	{#if karte}
 		<h3>Kind selbst anlegen</h3>
-		<p class="erklaerung">
-			Du kennst das Kind schon? Leg es mit Vor- und Nachnamen an. Den Rest tragen die Eltern über
-			ihren Einladungs-Link ein.
-		</p>
+		<p class="erklaerung">Der Name genügt, den Rest tragen die Eltern ein.</p>
 	{/if}
 	{#if knopf}<div class="knopf">
 			<Knopf variante={karte ? 'haupt' : 'neben'} onclick={oeffnen}>Kind anlegen</Knopf>
@@ -96,10 +93,7 @@
 			>
 				{angelegt.vorname} ist angelegt
 			</svelte:element>
-			<p class="erklaerung">
-				Schick den Eltern diesen Link. Damit tragen sie Notfallkarte, Erlaubnisse und Abholung
-				selbst ein.
-			</p>
+			<p class="erklaerung">Schick den Eltern diesen Link, sie tragen den Rest selbst ein.</p>
 			<EinladungsLink code={angelegt.code} erstellt={angelegt.erstellt} />
 			<div>
 				<Knopf variante="leise" onclick={() => (angelegt = undefined)}>Fertig</Knopf>

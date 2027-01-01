@@ -106,20 +106,22 @@
 					<span class="auch"><Icon name="clock" groesse={16} /> {ablauf}</span>
 				{/if}
 			</div>
-			<div class="knoepfe">
-				<Knopf
-					aria-label="Ablehnen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
-					onclick={() => {
-						ablehnen = a;
-						ablehnenOffen = true;
-					}}>Ablehnen</Knopf
-				>
-				<Knopf
-					variante="haupt"
-					aria-label="Bestätigen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
-					onclick={() => bestaetigenOeffnen(a)}>Bestätigen</Knopf
-				>
-			</div>
+			{#if !daten.entzogen?.includes('aufnehmen')}
+				<div class="knoepfe">
+					<Knopf
+						aria-label="Ablehnen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
+						onclick={() => {
+							ablehnen = a;
+							ablehnenOffen = true;
+						}}>Ablehnen</Knopf
+					>
+					<Knopf
+						variante="haupt"
+						aria-label="Bestätigen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
+						onclick={() => bestaetigenOeffnen(a)}>Bestätigen</Knopf
+					>
+				</div>
+			{/if}
 		</li>
 	{/each}
 </ul>
@@ -166,10 +168,10 @@
 			</div>
 			{#if bestaetigen.geburtsdatum}
 				<p>
-					Geboren am {geboren(bestaetigen.geburtsdatum)}, also {alter(bestaetigen)} Jahre. Das hat die
-					Person selbst angegeben.
-					{#if (alter(bestaetigen) ?? 0) >= 18 && !anderesDatum}Ab 18 entscheidet sie allein,
-						verbundene Eltern sehen dann nichts mehr.{/if}
+					Geboren am {geboren(bestaetigen.geburtsdatum)}, also {alter(bestaetigen)} Jahre. Das ist die
+					eigene Angabe.
+					{#if (alter(bestaetigen) ?? 0) >= 18 && !anderesDatum}Ab 18 sehen verbundene Eltern nichts
+						mehr.{/if}
 				</p>
 			{/if}
 			{#if anderesDatum}

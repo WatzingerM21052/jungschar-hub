@@ -528,10 +528,7 @@
 					{:else if gesamt}
 						<p class="hilfe gut"><Icon name="circle-check" groesse={16} /> Alle haben gelesen.</p>
 					{/if}
-					<p class="hilfe">
-						Wer den Brief auf Papier braucht, bekommt ihn ausgedruckt. Über „Drucken“ entsteht ein
-						A4-Blatt mit Abschnitt zum Abtrennen.
-					</p>
+					<p class="hilfe">„Drucken“ macht ein A4-Blatt mit Abschnitt zum Abtrennen.</p>
 				</section>
 			{:else}
 				<p class="hilfe block">
@@ -623,10 +620,7 @@
 			{#if !fehlerListe.length && !offene.length && !lueckenListe.length}
 				<p class="pruef gut"><Icon name="circle-check" groesse={18} /> Alles ausgefüllt.</p>
 			{/if}
-			<p class="nachher">
-				Nach dem Verschicken ist der Brief fest. Ändern geht dann nur über Zurückziehen und eine
-				Kopie.
-			</p>
+			<p class="nachher">Danach lässt er sich nicht mehr ändern, nur zurückziehen.</p>
 		</Bestaetigung>
 	{/if}
 
@@ -639,10 +633,7 @@
 		bestaetigenText="Zurückziehen"
 		onbestaetigen={() => void zurueckziehen()}
 	>
-		<p>
-			Familien sehen ihn danach nicht mehr. Er bleibt im Archiv der Elternbriefe und lässt sich als
-			neuer Entwurf übernehmen.
-		</p>
+		<p>Familien sehen ihn dann nicht mehr. Im Archiv bleibt er für einen neuen Entwurf.</p>
 	</Bestaetigung>
 {/if}
 

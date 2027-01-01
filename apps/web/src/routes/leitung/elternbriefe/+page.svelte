@@ -187,10 +187,7 @@
 
 <svelte:head><title>Elternbriefe · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	titel="Elternbriefe"
-	untertitel="Briefe an die Eltern: in der App zum Lesen, auf Papier zum Mitgeben."
->
+<SeitenKopf titel="Elternbriefe">
 	{#snippet aktionen()}
 		{#if darfAnlegen && ansicht === 'elternabende'}
 			<Knopf variante="haupt" onclick={() => (abendOffen = true)}
@@ -314,8 +311,7 @@
 	{/if}
 {:else}
 	<p class="vorlagen-intro">
-		Jede Vorlage ist ein fertiger, freundlicher Brief. Datum, Ort, Kosten und Packliste kommen von
-		der Aktion, den Rest passt ihr an.
+		Fertige Briefe zum Anpassen. Datum, Ort und Kosten kommen von der Aktion.
 	</p>
 	<ul class="vorlagen">
 		{#each vorlagenHier() as v (v)}

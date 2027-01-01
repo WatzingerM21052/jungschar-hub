@@ -1,4 +1,4 @@
-import { FAMILIE, LEITET, leitetGruppe, tagVor, wer } from './kindrechte';
+import { darfNoch, FAMILIE, LEITET, leitetGruppe, tagVor, wer } from './kindrechte';
 import { daten, eingeloggt, kennung, kennungen, ungueltig, weg, type C } from './mitKonto';
 
 /*
@@ -86,7 +86,7 @@ function istTag(x: unknown): x is string {
 }
 const HAT = `EXISTS (SELECT 1 FROM abzeichen_vergaben v
 	WHERE v.kind = k.id AND v.abzeichen = ?5 AND v.datum = ?6)`;
-const GEMEINT = `k.id IN (SELECT value FROM json_each(?7)) AND ${LEITET}`;
+const GEMEINT = `k.id IN (SELECT value FROM json_each(?7)) AND ${LEITET} AND ${darfNoch('abzeichen')}`;
 
 /**
  * Erst das Protokoll, dann die Änderung, beides mit derselben Bedingung und im

@@ -123,9 +123,10 @@ describe('Leitung: Details einer Person', () => {
 		const gl = demo.personen.find((p) => p.stufe === 'gl')!;
 		gl.eingeschraenkt = ['abzeichen'];
 		render(LeitungVerwalten);
+		const marken = { name: 'Darf gerade nicht' };
+		await expect.element(page.getByRole('list', marken)).toHaveTextContent('Abzeichen');
 		await page.getByRole('button', { name: gl.name, exact: true }).click();
 		const dialog = page.getByRole('dialog', { name: gl.name });
-		await expect.element(dialog.getByText('Eingeschränkt, ohne:')).toBeVisible();
-		await expect.element(dialog.getByText('Abzeichen', { exact: true })).toBeVisible();
+		await expect.element(dialog.getByRole('list', marken)).toHaveTextContent('Abzeichen');
 	});
 });

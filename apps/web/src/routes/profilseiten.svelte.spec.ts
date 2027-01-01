@@ -86,9 +86,6 @@ describe('Profilseiten (Rework P4)', () => {
 			'Benachrichtigungen',
 			'App und Gerät'
 		]);
-		await expect
-			.element(page.getByText('Woran dich die App erinnert und wie sie aussieht.'))
-			.toBeVisible();
 		const wege = page.getByRole('navigation', { name: 'Weitere Seiten zu deinem Konto' });
 		await expect.element(wege.getByRole('link', { name: /^Profil/ })).toBeVisible();
 	});
@@ -119,7 +116,7 @@ describe('Profilseiten (Rework P4)', () => {
 			.element(page.getByRole('status').filter({ hasText: 'Kommt mit dem Echtbetrieb' }))
 			.toBeInTheDocument();
 		await expect.element(page.getByText('Pflicht für die Leitung')).toBeVisible();
-		await expect.element(page.getByText(/Ein Passkey zählt als zweiter Faktor\./)).toBeVisible();
+		await expect.element(page.getByText(/Ein Passkey zählt auch\./)).toBeVisible();
 	});
 
 	it('/konto als Eltern: kein Pflicht-Hinweis', async () => {

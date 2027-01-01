@@ -1,7 +1,7 @@
 import { PFEFFER_FASSUNG } from './konto';
 import { FOTO_FASSUNG } from '../../web/src/lib/verwaltung/fotoZustimmung';
 import { FOTO_ANMERKUNG_MAX } from '../../web/src/lib/verwaltung/fotos';
-import { FAMILIE, LEITET, leitetGruppe, tagVor, VERWALTUNG, wer } from './kindrechte';
+import { darfNoch, FAMILIE, LEITET, leitetGruppe, tagVor, VERWALTUNG, wer } from './kindrechte';
 import { entschluesseln, verschluesseln } from './krypto';
 import { daten, eingeloggt, protokoll, ungueltig, weg, type C } from './mitKonto';
 import { AUF_PAPIER, ELTERN_ZAEHLEN, SELBST_ZAEHLT, WIRKSAM } from './zustimmung';
@@ -185,20 +185,18 @@ kinder.post('/gruppe/speichern', async (c) => {
 		return r.meta.changes ? c.json({ id, stand: 1 }) : weg(c);
 	}
 	const id = String(d.id);
+	const darf = `${leitetGruppe('?4')} AND ${darfNoch('gruppe-bearbeiten')}`;
 	const [r] = await db.batch<{ stand: number }>([
 		db
 			.prepare(
 				`UPDATE gruppen SET name = ?5, symbol = ?6, alter_von = ?7, alter_bis = ?8, stand = stand + 1
-				WHERE id = ?4 AND raum = ?1 AND stand = ?9 AND ${leitetGruppe('?4')} RETURNING stand`
+				WHERE id = ?4 AND raum = ?1 AND stand = ?9 AND ${darf} RETURNING stand`
 			)
 			.bind(raum, zugang, stark, id, name, symbol, von, bis, Number(d.stand)),
 		protokoll(c, 'gruppe-bearbeitet', '', { gruppe: id })
 	]);
 	if (r.results[0]) return c.json({ id, stand: r.results[0].stand });
-	const da = await db
-		.prepare(`SELECT 1 WHERE ${leitetGruppe('?4')}`)
-		.bind(raum, zugang, stark, id)
-		.first();
+	const da = await db.prepare(`SELECT 1 WHERE ${darf}`).bind(raum, zugang, stark, id).first();
 	return da ? c.json({ fehler: 'inzwischen-geaendert' }, 409) : weg(c);
 });
 
@@ -212,7 +210,7 @@ kinder.post('/anlegen', async (c) => {
 	const r = await c.env.DB.batch([
 		c.env.DB.prepare(
 			`INSERT INTO kinder (id, raum, vorname, nachname, erstellt)
-			SELECT ?4, ?1, ?5, ?6, ?7 WHERE ${leitetGruppe('?8')}`
+			SELECT ?4, ?1, ?5, ?6, ?7 WHERE ${leitetGruppe('?8')} AND ${darfNoch('aufnehmen')}`
 		).bind(raum, zugang, stark, id, vorname, nachname, Date.now(), d.gruppe),
 		c.env.DB.prepare(
 			'INSERT INTO kind_gruppen (kind, gruppe) SELECT id, ?2 FROM kinder WHERE id = ?1'
@@ -228,14 +226,15 @@ kinder.post('/name', async (c) => {
 	const [vorname, nachname] = [kindName(d.vorname), kindName(d.nachname)];
 	if (!vorname || !nachname) return ungueltig(c);
 	const id = String(d.id);
+	const recht = `${LEITET} AND ${darfNoch('stammblatt')}`;
 	const [r] = await c.env.DB.batch<{ stand: number }>([
 		c.env.DB.prepare(
 			`UPDATE kinder AS k SET vorname = ?6, nachname = ?7, stand = stand + 1
-			WHERE k.id = ?5 AND k.stand = ?8 AND ${LEITET} RETURNING stand`
+			WHERE k.id = ?5 AND k.stand = ?8 AND ${recht} RETURNING stand`
 		).bind(...wer(c.get('ich')), id, vorname, nachname, Number(d.stand)),
 		protokoll(c, 'kind-bearbeitet', id)
 	]);
-	return r.results[0] ? c.json({ stand: r.results[0].stand }) : warumNicht(c, id, LEITET);
+	return r.results[0] ? c.json({ stand: r.results[0].stand }) : warumNicht(c, id, recht);
 });
 
 /**
@@ -268,7 +267,8 @@ kinder.post('/gruppe', async (c) => {
 	const id = String(d.id);
 	const db = c.env.DB;
 	const werte = [...wer(c.get('ich')), id, d.gruppe] as const;
-	const darf = `EXISTS (SELECT 1 FROM kinder k WHERE k.id = ?5 AND ${LEITET}) AND ${leitetGruppe('?6')}`;
+	const darf = `EXISTS (SELECT 1 FROM kinder k WHERE k.id = ?5 AND ${LEITET}) AND ${leitetGruppe('?6')}
+		AND ${darfNoch(d.dabei ? 'wechsel' : 'herausnehmen')}`;
 	const erlaubt = await db
 		.prepare(`SELECT 1 WHERE ${darf}`)
 		.bind(...werte)
@@ -294,7 +294,9 @@ kinder.post('/sperren', async (c) => {
 	const d = await daten(c);
 	if (typeof d.gesperrt !== 'boolean') return ungueltig(c);
 	const id = String(d.id);
-	const recht = d.gesperrt ? LEITET : `(k.raum = ?1 AND k.weg_am IS NULL AND ${VERWALTUNG})`;
+	const recht = d.gesperrt
+		? `${LEITET} AND ${darfNoch('herausnehmen')}`
+		: `(k.raum = ?1 AND k.weg_am IS NULL AND ${VERWALTUNG})`;
 	const [r] = await c.env.DB.batch<{ stand: number }>([
 		c.env.DB.prepare(
 			`UPDATE kinder AS k SET status = ?6, stand = stand + 1
@@ -393,7 +395,7 @@ kinder.post('/fotos/papier', async (c) => {
 		c.env.DB.prepare(
 			`INSERT INTO foto_zustimmungen (kind, seite, zugestimmt, anmerkung, fassung, am, von, papier)
 			SELECT k.id, 'eltern', ?6, ?7, ?8, ?9, ?2, 1 FROM kinder k
-			WHERE k.id = ?5 AND ?4 IS NOT NULL AND ${LEITET} AND ${AUF_PAPIER}
+			WHERE k.id = ?5 AND ?4 IS NOT NULL AND ${LEITET} AND ${AUF_PAPIER} AND ${darfNoch('stammblatt')}
 			ON CONFLICT (kind, seite) DO UPDATE SET zugestimmt = excluded.zugestimmt,
 				anmerkung = excluded.anmerkung, fassung = excluded.fassung, am = excluded.am,
 				von = excluded.von, papier = 1`

@@ -24,11 +24,7 @@ describe('RechteEinschraenken', () => {
 		katrin().eingeschraenkt = ['abzeichen', 'planen'];
 		render(RechteEinschraenken, { person: katrin(), offen: true });
 
-		await expect
-			.element(
-				page.getByText('Nimm nur weg, was gerade nicht klappt. Ansehen bleibt immer erlaubt.')
-			)
-			.toBeVisible();
+		await expect.element(page.getByText('Ansehen geht immer')).toBeVisible();
 		for (const r of GL_RECHTE) {
 			const s = schalter(r.titel);
 			if (r.recht === 'abzeichen' || r.recht === 'planen')

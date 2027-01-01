@@ -1,6 +1,6 @@
 <script module lang="ts">
 	export type KontoAktion =
-		'rollen' | 'link' | 'loeschen' | 'admin' | 'admin-weg' | 'ursprung' | 'abgeben';
+		'rollen' | 'rechte' | 'link' | 'loeschen' | 'admin' | 'admin-weg' | 'ursprung' | 'abgeben';
 </script>
 
 <script lang="ts">
@@ -18,6 +18,7 @@
 		istAdmin,
 		kontoEntfernen,
 		passwortLink,
+		rechteEntziehen,
 		ROLLE_TEXT,
 		rollenSetzen,
 		ursprungAbgeben,
@@ -26,6 +27,8 @@
 		type Uebersicht,
 		type UrsprungModus
 	} from '#lib/testraum/einladungen.ts';
+	import { RECHTE_ECHT } from '#lib/echt/rechte.ts';
+	import RechteSchalter, { entzogenAus, erlaubtAus } from './RechteSchalter.svelte';
 	import { nachweiseHolen, type Beweis, type Nachweise } from '#lib/testraum/konto.ts';
 	import { kontoLaden } from '#lib/testraum/kontoStand.svelte.ts';
 	import type { Aktion } from '#lib/testraum/passkeys.ts';
@@ -38,6 +41,7 @@
 
 	const TITEL: Record<KontoAktion, string> = {
 		rollen: 'Rollen und Gruppen',
+		rechte: 'Rechte einschränken',
 		link: 'Link für ein neues Passwort',
 		loeschen: 'Konto löschen',
 		admin: 'Zum Admin machen',
@@ -47,6 +51,7 @@
 	};
 	const KNOPF: Record<KontoAktion, string> = {
 		rollen: 'Speichern',
+		rechte: 'Speichern',
 		link: 'Link erstellen',
 		loeschen: 'Löschen',
 		admin: 'Zum Admin machen',
@@ -56,6 +61,7 @@
 	};
 	const AKTION: Record<KontoAktion, Aktion> = {
 		rollen: 'rollen-setzen',
+		rechte: 'rechte-setzen',
 		link: 'passwort-link',
 		loeschen: 'konto-loeschen',
 		admin: 'admin-rolle',
@@ -83,6 +89,7 @@
 	let verantwortlich = $state(false);
 	let minis = $state(false);
 	let leitet = $state<string[]>([]);
+	let erlaubt = $state(erlaubtAus());
 
 	const ichName = $derived(daten.konten.find((k) => k.ich)?.name ?? '');
 	let eigenerName = $state('');
@@ -112,6 +119,7 @@
 		verantwortlich = k.rollen.some((r) => r.art === 'verantwortlich');
 		minis = k.rollen.some((r) => r.art === 'minis');
 		leitet = k.rollen.filter((r) => r.art === 'gl').map((r) => r.gruppe);
+		erlaubt = erlaubtAus(k.entzogen);
 		eigenerName = zielName = '';
 		modus = undefined;
 		versucht = false;
@@ -133,6 +141,8 @@
 					email,
 					beweis
 				);
+			case 'rechte':
+				return rechteEntziehen(k.id, entzogenAus(erlaubt), email, beweis);
 			case 'ursprung':
 				return ursprungWeitergeben(k.id, modus!, email, beweis);
 			case 'abgeben':
@@ -146,6 +156,7 @@
 	const erfolg = (name: string): string =>
 		({
 			rollen: `Rollen von ${name} gespeichert.`,
+			rechte: `Rechte von ${name} gespeichert.`,
 			link: '',
 			loeschen: 'Konto gelöscht.',
 			admin: `${name} ist jetzt zusätzlich Admin.`,
@@ -198,7 +209,13 @@
 >
 	{#if ziel}
 		<form class="blatt" onsubmit={ausfuehren} novalidate>
-			<h2 id="t-konto">{was === 'rollen' && ziel.ich ? 'Meine Gruppen' : TITEL[was]}</h2>
+			<h2 id="t-konto">
+				{was === 'rollen' && ziel.ich
+					? 'Meine Gruppen'
+					: was === 'rechte'
+						? `Rechte von ${ziel.name}`
+						: TITEL[was]}
+			</h2>
 			{#if neuerLink}
 				<p>
 					Schick den Link nur <strong>{ziel.name}</strong> selbst. Er gilt einmal, bis
@@ -215,9 +232,8 @@
 			{:else}
 				{#if was === 'link'}
 					<p>
-						Damit setzt <strong>{ziel.name}</strong> das vergessene Passwort selbst neu. Ein älterer Link
-						gilt dann nicht mehr. Erstell ihn nur, wenn du sicher bist, dass die Person selbst gefragt
-						hat.
+						Damit setzt <strong>{ziel.name}</strong> das vergessene Passwort selbst neu. Erstell den Link
+						nur, wenn die Person sicher selbst gefragt hat. Ein älterer gilt dann nicht mehr.
 					</p>
 				{:else if was === 'admin'}
 					<p>
@@ -269,6 +285,16 @@
 								{ursprungFehler.modus}
 							</p>{/if}
 					</fieldset>
+				{:else if was === 'rechte'}
+					<div class="rechte">
+						<RechteSchalter
+							bind:erlaubt
+							rechte={RECHTE_ECHT}
+							folgen={!erlaubt.aufnehmen && !ziel.entzogen?.includes('aufnehmen')
+								? { aufnehmen: 'Offene Einladungen und Codes werden ungültig.' }
+								: {}}
+						/>
+					</div>
 				{:else if was === 'rollen'}
 					<fieldset>
 						<legend>Rollen</legend>
@@ -402,6 +428,9 @@
 		padding: 0;
 		font-weight: 700;
 		font-size: var(--text-mittel);
+	}
+	.rechte {
+		width: 100%;
 	}
 	.haken {
 		display: flex;

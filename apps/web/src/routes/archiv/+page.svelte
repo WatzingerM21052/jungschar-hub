@@ -84,11 +84,7 @@
 
 <svelte:head><title>Archiv · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	titel="Archiv"
-	untertitel="Vergangenes und Erledigtes zum Nachschauen, mit Suche."
-	schmal
-/>
+<SeitenKopf titel="Archiv" schmal />
 
 {#if archivFehlt()}
 	<div class="abstand">

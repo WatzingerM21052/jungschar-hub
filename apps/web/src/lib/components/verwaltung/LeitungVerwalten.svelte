@@ -10,6 +10,7 @@
 	import EinteilungAnlegen, {
 		zeitraumText
 	} from '#lib/components/verwaltung/EinteilungAnlegen.svelte';
+	import RechteMarken from '#lib/components/verwaltung/RechteMarken.svelte';
 	import RechteEinschraenken from '#lib/components/verwaltung/RechteEinschraenken.svelte';
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import {
@@ -64,7 +65,7 @@
 	 * „Person hinzufügen“ steht im Seitenkopf und öffnet über `neuOeffnen`.
 	 *
 	 * Paket 5b Task 6 (Spez. §1): Der Admin schränkt die Rechte einer GL ein
-	 * („GL (eingeschränkt)“), die Verwaltung teilt eine GL für eine Aktion ein.
+	 * (Marken mit Schloss), die Verwaltung teilt eine GL für eine Aktion ein.
 	 * Einteilungen stehen als Marken an der Person, entfernen und neu einteilen
 	 * (damit spätere Anmeldungen dazukommen) gehen über das ⋯-Menü.
 	 */
@@ -78,8 +79,11 @@
 
 	const stufeText = STUFE_TEXT;
 
-	const rolleText = (p: Person) =>
-		istEingeschraenkt(p) ? 'GL (eingeschränkt)' : stufeText[p.stufe];
+	const rolleText = (p: Person) => stufeText[p.stufe];
+	const gesperrt = (p: Person) =>
+		istEingeschraenkt(p)
+			? GL_RECHTE.filter((r) => p.eingeschraenkt?.includes(r.recht)).map((r) => r.titel)
+			: [];
 
 	/** Termin zur Einteilung (`aktionId` ist die ID des Termins in `demo.termine`). */
 	const terminVon = (e: Einteilung) => demo.termine.find((t) => t.id === e.aktionId);
@@ -632,6 +636,7 @@
 								>{/each}
 						</div>
 					{/if}
+					<RechteMarken titel={gesperrt(p)} />
 				</div>
 				{#if menueVon(p).length}<span class="menue-platz"
 						><MehrMenue bezeichnung={p.name} eintraege={menueVon(p)} /></span
@@ -731,10 +736,7 @@
 						<dt>Rechte</dt>
 						<dd>
 							{#if entzogen.length}
-								<span>Eingeschränkt, ohne:</span>
-								<ul class="verweise">
-									{#each entzogen as r (r.recht)}<li>{r.titel}</li>{/each}
-								</ul>
+								<RechteMarken titel={entzogen.map((r) => r.titel)} />
 							{:else}
 								<span class="leise">Alle Rechte einer GL</span>
 							{/if}

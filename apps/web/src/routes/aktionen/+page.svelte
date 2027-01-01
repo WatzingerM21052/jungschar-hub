@@ -98,11 +98,7 @@
 
 <svelte:head><title>{wortschatz.aktionen.name} · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	archiv="aktionen"
-	titel={wortschatz.aktionen.name}
-	untertitel="Ausflüge, Sternsingen und Lager. Alles, wofür man sich anmelden kann."
->
+<SeitenKopf archiv="aktionen" titel={wortschatz.aktionen.name}>
 	{#snippet aktionen()}
 		{#if darfAktionenPflegen()}
 			<Knopf variante="haupt" onclick={() => (neuOffen = true)}

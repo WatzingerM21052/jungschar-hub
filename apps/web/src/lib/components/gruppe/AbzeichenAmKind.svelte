@@ -52,11 +52,11 @@
 			<li>
 				<img src={v.bild} alt="" width="44" height="44" />
 				<span class="text"><strong>{v.titel}</strong><span>{datumText(v.datum)}</span></span>
-				<Knopf
-					variante="leise"
-					aria-label="Abnehmen: {v.titel}, {datumText(v.datum)}"
-					onclick={() => void abnehmen(v)}>Abnehmen</Knopf
-				>
+				{#if quelle.darf.vergeben}<Knopf
+						variante="leise"
+						aria-label="Abnehmen: {v.titel}, {datumText(v.datum)}"
+						onclick={() => void abnehmen(v)}>Abnehmen</Knopf
+					>{/if}
 			</li>
 		{:else}
 			<li>Keine Abzeichen mehr.</li>

@@ -493,15 +493,15 @@ test('Admin schränkt Katrin bei „Abzeichen“ ein: kein Vergeben, Anwesenheit
 	await page.getByRole('radio', { name: 'Leitung', exact: true }).check();
 	await menue(page, 'Katrin', 'Rechte einschränken…');
 	const dialog = page.getByRole('dialog', { name: 'Rechte von Katrin' });
-	await expect(dialog).toContainText(
-		'Nimm nur weg, was gerade nicht klappt. Ansehen bleibt immer erlaubt.'
-	);
+	await expect(dialog).toContainText('Ansehen geht immer');
 	const abzeichen = dialog.getByRole('switch', { name: /^Abzeichen/ });
 	await expect(abzeichen).toBeChecked();
 	await abzeichen.click();
 	await dialog.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Rechte von Katrin gespeichert.')).toBeVisible();
-	await expect(zeile(page, 'Katrin')).toContainText('GL (eingeschränkt)');
+	await expect(
+		zeile(page, 'Katrin').getByRole('list', { name: 'Darf gerade nicht' })
+	).toContainText('Abzeichen');
 
 	await kontoWechseln(page, /Katrin/);
 	await zumLeitungsraum(page);
@@ -512,11 +512,7 @@ test('Admin schränkt Katrin bei „Abzeichen“ ein: kein Vergeben, Anwesenheit
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gruppe Füchse');
 
 	await page.getByRole('radio', { name: 'Abzeichen', exact: true }).check();
-	await expect(
-		page.getByText(
-			'Diese Aktion ist für dich gerade nicht freigeschaltet. Frag bei der Jungschar-Leitung nach.'
-		)
-	).toBeVisible();
+	await expect(page.getByText('Gerade nicht freigeschaltet')).toBeVisible();
 	await expect(page.getByRole('button', { name: /vergeben|Erst Kinder auswählen/ })).toHaveCount(0);
 
 	// Die Anwesenheit darf Katrin weiter eintragen.

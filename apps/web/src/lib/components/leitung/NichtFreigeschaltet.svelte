@@ -1,23 +1,35 @@
-<script lang="ts" module>
-	/** Der Erklärsatz an einer Stelle, damit er überall wörtlich gleich bleibt (Paket 5b Task 6). */
-	export const NICHT_FREIGESCHALTET =
-		'Diese Aktion ist für dich gerade nicht freigeschaltet. Frag bei der Jungschar-Leitung nach.';
+<script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
 </script>
 
 <!--
 	Steht einmal in einem Teil, dem durch eingeschränkte Rechte (`glRechtFehlt`)
 	jede Aktion fehlt (Spez. §1, Paket 5b Task 6). Ansehen bleibt erlaubt.
 -->
-<p class="nicht-frei">{NICHT_FREIGESCHALTET}</p>
+<div class="nicht-frei">
+	<Icon name="lock" groesse={20} />
+	<p><strong>Gerade nicht freigeschaltet</strong> Frag bei der Jungschar-Leitung nach.</p>
+</div>
 
 <style>
 	.nicht-frei {
-		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
 		padding: var(--abstand-3) var(--abstand-4);
+		border: 1px solid var(--farbe-linie);
 		border-radius: var(--radius-mittel);
-		background: var(--akzent-hell);
-		color: var(--text-stark);
+		background: var(--flaeche);
+		color: var(--text-leise);
+		font-size: var(--text-klein);
+		line-height: 1.4;
+	}
+	p {
+		margin: 0;
+	}
+	strong {
+		display: block;
+		color: var(--text);
 		font-size: var(--text-mittel);
-		line-height: 1.5;
 	}
 </style>

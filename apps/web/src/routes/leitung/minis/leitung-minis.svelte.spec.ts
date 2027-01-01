@@ -679,7 +679,7 @@ describe('Leitung: Minis-Plan, P9f1 Gerechtigkeit und Vorschläge', () => {
 		anmelden('minis');
 		await render(Seite);
 		await page.getByRole('radio', { name: 'Minis' }).click();
-		await expect.element(page.getByText(/^Gezählt werden die Gottesdienste/)).toBeVisible();
+		await expect.element(page.getByText(/^Letzte 12 Monate/)).toBeVisible();
 		const dran = dranJetzt();
 		const zeilen = [...document.querySelectorAll<HTMLElement>('.liste .zeile')];
 		expect(zeilen.length).toBeGreaterThan(0);
@@ -709,7 +709,7 @@ describe('Leitung: Minis-Plan, P9f1 Gerechtigkeit und Vorschläge', () => {
 		anmelden('minis');
 		await render(Seite);
 		await page.getByRole('radio', { name: 'Minis' }).click();
-		await expect.element(page.getByText(/^Gezählt werden die Gottesdienste/)).toBeVisible();
+		await expect.element(page.getByText(/^Letzte 12 Monate/)).toBeVisible();
 		const zaehlung = dienstZaehlungJetzt();
 		const fix = alleMinis().filter((m) => !m.inVorbereitung);
 		const zeilen = () => [...document.querySelectorAll<HTMLElement>('.liste .zeile')];

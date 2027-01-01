@@ -10,6 +10,7 @@
 	import { gruppePerId, leitungNamen, sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import { glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
+	import { rechtFehlt } from '#lib/echt/offen.svelte.ts';
 	import type { GruppenInfo } from '#lib/demo/infos.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import { neueKennung } from '#lib/kennung.ts';
@@ -38,7 +39,7 @@
 	// Infos gehen immer an alle Eltern einer Gruppe, es gibt keine Auswahl einzelner Personen.
 	const meineGruppen = $derived(gruppen ?? sichtbareGruppen());
 	// Ohne Recht „Termine und Infos“ (Paket 5b Task 6): nur ansehen.
-	const gesperrt = $derived(!geraet.echt && glRechtFehlt('planen'));
+	const gesperrt = $derived(geraet.echt ? rechtFehlt('planen') : glRechtFehlt('planen'));
 	let gruppeId = $state('');
 	const gruppe = $derived(meineGruppen.find((g) => g.id === gruppeId) ?? meineGruppen[0]);
 

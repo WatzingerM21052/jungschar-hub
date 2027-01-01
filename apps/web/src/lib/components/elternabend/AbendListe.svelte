@@ -102,10 +102,7 @@
 {#if abende.length === 0}
 	<div class="leer">
 		<p class="leer-titel">Noch kein Elternabend geplant.</p>
-		<p class="leer-text">
-			Termin, Tagesordnung, Einladung und Zusagen an einem Ort, und am Abend gleich die Notizen fürs
-			Protokoll.
-		</p>
+		<p class="leer-text">Termin, Einladung, Zusagen und Protokoll an einem Ort.</p>
 		{#if darfPlanen}
 			<Knopf variante="haupt" onclick={onplanen}
 				><Icon name="plus" groesse={18} /> Elternabend planen</Knopf

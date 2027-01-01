@@ -133,10 +133,10 @@
 			{:else if stand === null}
 				Der Stand lässt sich gerade nicht laden. Prüfe deine Verbindung oder logg dich neu ein.
 			{:else if stand.aktiv}
-				Für {email} brauchst du beim Einloggen mit Passwort auch einen Code aus deiner Code-App. Noch
+				Passwort plus Code aus deiner Code-App. Noch
 				{stand.notfallcodes === 1 ? '1 Notfallcode' : `${stand.notfallcodes} Notfallcodes`} übrig.
 			{:else}
-				Schützt {email} zusätzlich: Beim Einloggen brauchst du dann auch einen Code aus einer App am Handy.
+				Zusätzlich zum Passwort ein Code aus einer App am Handy.
 			{/if}
 		</span>
 	</div>
@@ -158,8 +158,7 @@
 			<h2 id="{uid}-titel">{TITEL[schritt]}</h2>
 			{#if schritt === 'codes'}
 				<p class="leise">
-					Heb diese Codes auf, am besten im Passwortmanager oder ausgedruckt. Mit jedem kommst du
-					einmal hinein, wenn dein Handy weg ist. Du siehst sie nur jetzt.
+					Handy weg? Jeder Code bringt dich einmal hinein. Heb sie gut auf, du siehst sie nur jetzt.
 				</p>
 				<NotfallcodeListe {codes} />
 				<div class="knoepfe">
@@ -174,8 +173,8 @@
 			{:else}
 				{#if schritt === 'einrichten'}
 					<p class="leise">
-						Du brauchst eine Code-App am Handy, zum Beispiel Google Authenticator, Aegis oder deinen
-						Passwortmanager. Andere Geräte werden beim Einschalten ausgeloggt.
+						Du brauchst eine Code-App, zum Beispiel Google Authenticator oder Aegis. Andere Geräte
+						werden ausgeloggt.
 					</p>
 				{:else if schritt === 'verbinden'}
 					<ol>

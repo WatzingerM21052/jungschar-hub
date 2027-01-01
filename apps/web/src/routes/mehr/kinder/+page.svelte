@@ -108,10 +108,7 @@
 		<FamilienStammblatt kind={kinder[0]} stichtag={heute} titel="Meine Daten" />
 	{/key}
 {:else if istEltern}
-	<SeitenKopf
-		titel="Meine Kinder"
-		untertitel="{familie.name} · Stammblatt, Notfallkarte und Einwilligungen"
-	>
+	<SeitenKopf titel="Meine Kinder" untertitel={familie.name}>
 		{#snippet aktionen()}
 			<Knopf variante="haupt" onclick={() => goto(resolve('/mehr/kinder/anmelden'))}
 				><Icon name="plus" groesse={18} /> {wortschatz.kindHinzufuegen.name}</Knopf

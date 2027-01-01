@@ -25,7 +25,7 @@
 	href={resolve(sitzung.angemeldet ? '/konto' : '/einloggen')}
 	text={sitzung.angemeldet ? 'Konto & Sicherheit' : 'Dein Konto'}
 />
-<SeitenKopf titel="Gruppen und Kinder" untertitel="Was am Server gespeichert ist.">
+<SeitenKopf titel="Gruppen und Kinder">
 	{#snippet aktionen()}
 		{#if b.gruppen.length}<Knopf variante="haupt" onclick={() => liste?.neuOeffnen()}
 				>Kind anlegen</Knopf

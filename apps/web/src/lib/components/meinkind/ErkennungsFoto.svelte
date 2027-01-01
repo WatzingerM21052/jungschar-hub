@@ -106,8 +106,8 @@
 </script>
 
 <p class="leise">
-	Ein Foto, damit die Gruppenleitung {istSelbst ? 'dich' : kind.vorname} beim Abhaken erkennt. Nur die
-	Gruppenleitung sieht es, nur in der App. Du kannst es jederzeit löschen.
+	Ein Foto, damit die Gruppenleitung {istSelbst ? 'dich' : kind.vorname} beim Abhaken erkennt. Nur sie
+	sieht es, und du kannst es jederzeit löschen.
 </p>
 
 <div class="schalter-zeile">
@@ -156,9 +156,7 @@
 		</div>
 	</div>
 	{#if !foto}
-		<p class="leise klein">
-			Am besten ein Foto, auf dem das Gesicht gut zu sehen ist. Es wird verkleinert gespeichert.
-		</p>
+		<p class="leise klein">Am besten mit gut sichtbarem Gesicht.</p>
 	{/if}
 {/if}
 

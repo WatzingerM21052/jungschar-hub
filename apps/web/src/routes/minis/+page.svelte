@@ -971,7 +971,7 @@
 			>
 			<Erklaerung
 				titel="Kalender-Datei"
-				text="Der Kalender aktualisiert sich nicht von selbst. Nach einem neuen Plan oder einer Änderung bitte noch einmal übernehmen."
+				text="Aktualisiert sich nicht von selbst. Bei Änderungen am Plan bitte neu übernehmen."
 			/>
 		</span>
 	{/if}

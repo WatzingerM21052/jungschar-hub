@@ -30,8 +30,8 @@
 	const leitung = $derived(konto.rolle === 'leitung');
 	const hinweis = $derived(
 		server.konto
-			? `Echt sind schon „Dein Konto“, Passwort ändern, Passkeys, zweiter Faktor und deine Geräte: Sie gelten für ${server.konto}. Alles andere zeigt die Testperson und kommt mit dem Echtbetrieb.`
-			: 'In der Testversion lässt sich hier nichts ändern. Mit dem Echtbetrieb verwaltest du hier deine Adresse, dein Passwort und die Anmeldung selbst.'
+			? 'Echt sind „Dein Konto“, Passwort, Passkeys, zweiter Faktor und Geräte. Alles andere gehört zur Testperson.'
+			: 'In der Testversion lässt sich hier nichts ändern.'
 	);
 	let emailOffen = $state(false);
 	let geraete = $state<ReturnType<typeof Geraete>>();
@@ -39,7 +39,7 @@
 
 <svelte:head><title>Konto & Sicherheit · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Konto & Sicherheit" untertitel="E-Mail, Passwort, Anmeldung und deine Daten." />
+<SeitenKopf titel="Konto & Sicherheit" />
 <ProfilSeitenWege aktuell="konto" />
 {#if !dieses.echt}
 	<div class="hinweis">
@@ -53,7 +53,6 @@
 			<div class="worum">
 				<span class="medaillon" aria-hidden="true"><Icon name="user-check" groesse={24} /></span>
 				<h2 id="konto-rollen">Dein Konto</h2>
-				<p>Womit du eingeloggt bist und was du damit darfst.</p>
 			</div>
 			<div class="karte">
 				<div class="zeile"><KontoRollen /></div>
@@ -70,7 +69,6 @@
 			<div class="worum">
 				<span class="medaillon" aria-hidden="true"><Icon name="id-card" groesse={24} /></span>
 				<h2 id="konto-daten">Kontodaten</h2>
-				<p>Wie du im Jungschar-Hub heißt und wohin Nachrichten gehen.</p>
 			</div>
 			<div class="karte">
 				<div class="zeile">
@@ -79,7 +77,6 @@
 					>
 					<div class="inhalt">
 						<span class="etikett">Profilbild</span>
-						<span class="leise">Im Moment deine Initialen.</span>
 					</div>
 					<GesperrtKnopf>Bild ändern</GesperrtKnopf>
 				</div>
@@ -105,7 +102,6 @@
 		<div class="worum">
 			<span class="medaillon" aria-hidden="true"><Icon name="lock" groesse={24} /></span>
 			<h2 id="konto-passwort">Passwort</h2>
-			<p>Jedes Konto hat ein Passwort. Vor heiklen Aktionen fragt die App danach.</p>
 		</div>
 		<div class="karte">
 			<div class="zeile">
@@ -114,10 +110,6 @@
 				{:else}
 					<div class="inhalt">
 						<span class="etikett">Passwort ändern</span>
-						<span class="leise"
-							>Du gibst das aktuelle Passwort ein und zweimal das neue. Danach bekommst du eine
-							Nachricht, dass es geändert wurde.</span
-						>
 					</div>
 					<GesperrtKnopf>Passwort ändern</GesperrtKnopf>
 				{/if}
@@ -126,9 +118,7 @@
 				<div class="inhalt">
 					<span class="etikett">Passwort vergessen?</span>
 					<span class="leise"
-						>{server.konto
-							? 'Vergib oben mit deinem Passkey ein neues. Ohne Passkey schickt dir der Admin eurer Jungschar einen Link.'
-							: 'Mit einem Passkey vergibst du selbst ein neues. Sonst schickt dir der Admin einen Link.'}</span
+						>Mit Passkey vergibst du selbst ein neues, sonst schickt dir der Admin einen Link.</span
 					>
 				</div>
 			</div>
@@ -139,7 +129,6 @@
 		<div class="worum">
 			<span class="medaillon" aria-hidden="true"><Icon name="shield-check" groesse={24} /></span>
 			<h2 id="konto-anmeldung">Anmeldemethoden</h2>
-			<p>Wie du dich einloggst und auf welchen Geräten du gerade eingeloggt bist.</p>
 		</div>
 		<div class="karte">
 			<div class="zeile">
@@ -148,9 +137,7 @@
 				{:else}
 					<div class="inhalt">
 						<span class="etikett">Passkey <span class="marke">empfohlen</span></span>
-						<span class="leise"
-							>Einloggen mit Fingerabdruck, Gesicht, PIN oder Muster, ohne Passwort.</span
-						>
+						<span class="leise">Mit Fingerabdruck, Gesicht oder PIN statt Passwort.</span>
 					</div>
 					<GesperrtKnopf>Passkey einrichten</GesperrtKnopf>
 				{/if}
@@ -165,9 +152,7 @@
 								>{/if}</span
 						>
 						<span class="leise"
-							>Zusätzlich zum Passwort ein zweiter Nachweis beim Einloggen.{leitung
-								? ' Ein Passkey zählt als zweiter Faktor.'
-								: ''}</span
+							>{leitung ? 'Ein Passkey zählt auch.' : 'Zusätzlich zum Passwort ein Code.'}</span
 						>
 					</div>
 					<GesperrtKnopf>Zweiten Faktor einrichten</GesperrtKnopf>
@@ -180,10 +165,7 @@
 					<span class="geraet" aria-hidden="true"><Icon name="shield-check" groesse={20} /></span>
 					<div class="inhalt">
 						<span class="etikett">Dieses Gerät <span class="marke">jetzt aktiv</span></span>
-						<span class="leise"
-							>Hier stehen im Echtbetrieb alle Geräte, auf denen du eingeloggt bist. Einzelne kannst
-							du dann abmelden.</span
-						>
+						<span class="leise">Im Echtbetrieb stehen hier alle deine Geräte zum Abmelden.</span>
 					</div>
 					<GesperrtKnopf>Andere Geräte abmelden</GesperrtKnopf>
 				{/if}
@@ -195,7 +177,6 @@
 		<div class="worum">
 			<span class="medaillon" aria-hidden="true"><Icon name="file-text" groesse={24} /></span>
 			<h2 id="konto-gefahr">Deine Daten und dein Konto</h2>
-			<p>Alles mitnehmen oder das Konto schließen.</p>
 		</div>
 		{#if dieses.echt}
 			<div class="karte">
@@ -213,7 +194,7 @@
 				<div class="zeile">
 					<div class="inhalt">
 						<span class="etikett">Daten herunterladen</span>
-						<span class="leise">Alle zu deinem Konto gespeicherten Daten in einer Datei.</span>
+						<span class="leise">Alles in einer Datei.</span>
 					</div>
 					<GesperrtKnopf>Daten herunterladen</GesperrtKnopf>
 				</div>
@@ -221,8 +202,7 @@
 					<div class="inhalt">
 						<span class="etikett">Konto löschen</span>
 						<span class="leise"
-							>Das Konto wird zuerst stillgelegt und lässt sich 90 Tage lang wiederherstellen.
-							Danach werden die Daten endgültig gelöscht.</span
+							>90 Tage lang kannst du es wiederherstellen, dann ist alles endgültig gelöscht.</span
 						>
 					</div>
 					<GesperrtKnopf variante="gefahr">Konto löschen</GesperrtKnopf>
@@ -264,16 +244,10 @@
 		}
 	}
 	h2 {
-		margin: 0 0 var(--abstand-1);
+		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: var(--text-h2);
-	}
-	.worum p {
-		margin: 0;
-		color: var(--text-leise);
-		font-size: var(--text-mittel);
-		line-height: 1.5;
 	}
 	.karte {
 		background: var(--flaeche);
@@ -365,13 +339,12 @@
 		display: grid;
 		grid-template-columns: 46px minmax(0, 1fr);
 		column-gap: 14px;
-		align-items: start;
+		align-items: center;
 	}
 	.worum > :global(:not(.medaillon)) {
 		grid-column: 2;
 	}
 	.medaillon {
-		grid-row: 1 / span 3;
 		width: 46px;
 		height: 46px;
 		display: grid;

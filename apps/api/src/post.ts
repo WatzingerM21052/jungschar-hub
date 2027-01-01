@@ -7,7 +7,7 @@ import {
 	LIEST_MIT,
 	ohneKontoIn
 } from './empfaenger';
-import { leitetGruppe, VERWALTUNG, wer } from './kindrechte';
+import { darfNoch, leitetGruppe, VERWALTUNG, wer } from './kindrechte';
 import { daten, eingeloggt, kennung, kennungen, protokoll, ungueltig, weg } from './mitKonto';
 
 /*
@@ -114,7 +114,7 @@ post.post('/schicken', async (c) => {
 			.prepare(
 				`INSERT INTO post (id, raum, art, titel, inhalt, zugang, von, am)
 				SELECT ?5, ?1, ?6, ?7, ?8, ?2, (SELECT name FROM zugaenge WHERE id = ?2), ?9
-				WHERE ?4 IS NOT NULL AND (?6 = 'info' OR ${VERWALTUNG})
+				WHERE ?4 IS NOT NULL AND (?6 = 'info' OR ${VERWALTUNG}) AND ${darfNoch('planen')}
 					AND NOT EXISTS (SELECT 1 FROM json_each(?10) j WHERE NOT ${leitetGruppe('j.value')})
 				ON CONFLICT (id) DO NOTHING`
 			)
@@ -149,7 +149,7 @@ post.post('/zurueckziehen', async (c) => {
 		c.env.DB.prepare(
 			`UPDATE post AS p SET zurueck_am = ?6, zurueck_von = (SELECT name FROM zugaenge WHERE id = ?2)
 			WHERE p.id = ?5 AND p.zurueck_am IS NULL AND ?4 IS NOT NULL AND ${LEITET_ALLE}
-				AND (p.art = 'info' OR ${VERWALTUNG})`
+				AND (p.art = 'info' OR ${VERWALTUNG}) AND ${darfNoch('planen')}`
 		).bind(...wer(c.get('ich')), id, Date.now()),
 		protokoll(c, 'post-zurueckgezogen', '', { aktionId: id })
 	]);

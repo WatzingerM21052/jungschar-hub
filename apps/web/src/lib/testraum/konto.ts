@@ -2,6 +2,7 @@
  * Einloggen am Server (Entscheidung 0007). Das Passwort bleibt am Gerät:
  * Argon2id rechnet daraus einen Schlüssel, nur der geht an den Server.
  */
+import type { GlRecht } from '../verwaltung/modell';
 import { kontoMarke, lesen, MARKE, OHNE_TESTRAUM } from './art';
 import { apiHolen } from './verbindung';
 export { kontoMarke, ohneTestraum } from './art';
@@ -221,6 +222,8 @@ export type KontoStand = {
 	/** Wie viele Passkeys das Konto hat. */
 	passkeys: number;
 	rollen: { art: RollenArt; gruppe: string; gruppenname: string }[];
+	/** Was der Admin dieser Gruppenleitung weggenommen hat (Entscheidung 0035). */
+	entzogen?: GlRecht[];
 	anfragen: { id: string; art: 'eltern' | 'jugend'; vorname: string; gruppenname: string }[];
 	/** Mit diesem Konto verbunden: eigene Kinder oder man selbst als Mitglied. */
 	kinder: { id: string; vorname: string; art: 'eltern' | 'selbst' }[];

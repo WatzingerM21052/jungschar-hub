@@ -23,7 +23,7 @@ import {
 } from './faktor';
 import { geraetAus } from './geraet';
 import type { App } from './index';
-import { BETRIEB, istLeitung, rollenVon } from './rollen';
+import { BETRIEB, entzogenVon, istLeitung, rollenVon } from './rollen';
 import {
 	anlegen,
 	anlegenBeginnen,
@@ -210,7 +210,7 @@ konto.get('/', async (c) => {
 	const z = await zugangAus(c as unknown as Context<App>);
 	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
 	const db = c.env.DB;
-	const [faktor, passkeys, rollen, anfragen, kinder] = await Promise.all([
+	const [faktor, passkeys, rollen, entzogen, anfragen, kinder] = await Promise.all([
 		faktorStand(db, z.id),
 		passkeysVon(db, z.id),
 		db
@@ -220,6 +220,7 @@ konto.get('/', async (c) => {
 			)
 			.bind(z.id)
 			.all<{ art: string; gruppe: string; gruppenname: string }>(),
+		entzogenVon(db, z.id),
 		db
 			.prepare(
 				`SELECT a.id, a.art, a.vorname, g.name AS gruppenname FROM anfragen a JOIN gruppen g ON g.id = a.gruppe
@@ -246,6 +247,7 @@ konto.get('/', async (c) => {
 		faktor,
 		passkeys: passkeys.length,
 		rollen: rollen.results,
+		entzogen,
 		anfragen: anfragen.results,
 		kinder: kinder.results
 	});
@@ -419,6 +421,7 @@ const AKTIONEN = [
 	'email',
 	'admin-rolle',
 	'rollen-setzen',
+	'rechte-setzen',
 	'ursprung'
 ] as const;
 export type Aktion = (typeof AKTIONEN)[number];

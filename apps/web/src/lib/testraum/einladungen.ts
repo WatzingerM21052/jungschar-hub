@@ -11,6 +11,7 @@ import {
 	type Ergebnis,
 	type RollenArt
 } from './konto';
+import type { GlRecht } from '../verwaltung/modell';
 import { apiHolen } from './verbindung';
 
 export const ROLLE_TEXT: Record<RollenArt, string> = {
@@ -115,6 +116,8 @@ export type Uebersicht = {
 	verwaltet: boolean;
 	/** Dieses Konto ist Ursprungs-Admin (Entscheidung 0021). */
 	ursprung: boolean;
+	/** Was dieses Konto selbst gerade nicht darf (Entscheidung 0035). */
+	entzogen?: GlRecht[];
 	gruppen: { id: string; name: string }[];
 	einladungen: {
 		id: string;
@@ -148,6 +151,7 @@ export type Uebersicht = {
 		ursprung: boolean;
 		ich: boolean;
 		rollen: { art: RollenArt; gruppe: string }[];
+		entzogen?: GlRecht[];
 		kinder: string[];
 	}[];
 };
@@ -186,6 +190,13 @@ export const rollenSetzen = (
 	email: string,
 	beweis: Beweis
 ) => mitBeweis<{ ok: true }>('/rollen', email, beweis, { id, rollen }, 'leitung');
+/** Einer Gruppenleitung einzelne Rechte nehmen: Die Liste ersetzt die bisherige (Entscheidung 0035). */
+export const rechteEntziehen = (
+	id: string,
+	entzogen: readonly GlRecht[],
+	email: string,
+	beweis: Beweis
+) => mitBeweis<{ ok: true }>('/rechte', email, beweis, { id, entzogen }, 'leitung');
 export type UrsprungModus = 'zusaetzlich' | 'ersetzen';
 /** Ein anderer Admin wird Ursprungs-Admin (Entscheidung 0021). */
 export const ursprungWeitergeben = (

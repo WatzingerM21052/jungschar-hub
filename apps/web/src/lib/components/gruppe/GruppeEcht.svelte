@@ -12,6 +12,7 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { gruppenBestand } from '#lib/echt/gruppenBestand.svelte.ts';
 	import { serverQuelle } from '#lib/echt/gruppenQuelle.svelte.ts';
+	import { rechtFehlt } from '#lib/echt/offen.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import type { GruppenQuelle } from '#lib/gruppe/quelle.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
@@ -114,7 +115,7 @@
 	untertitel={auswahl ? `${alter}${mehrzahl(anzahl, 'Kind', 'Kinder')}` : undefined}
 >
 	{#snippet aktionen()}
-		{#if b.gruppen.length}<Knopf
+		{#if b.gruppen.length && !rechtFehlt('aufnehmen')}<Knopf
 				variante="haupt"
 				onclick={() => void inDerListe((l) => l.neuOeffnen())}>Kind anlegen</Knopf
 			>{/if}

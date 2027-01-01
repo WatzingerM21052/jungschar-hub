@@ -43,7 +43,7 @@
 
 <svelte:head><title>Verwaltung · Leitungsraum · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Verwaltung" untertitel="Gruppen, Leitung und Anfragen für die ganze Jungschar.">
+<SeitenKopf titel="Verwaltung">
 	{#snippet aktionen()}
 		{#if darf}
 			{#if teil === 'gruppen'}

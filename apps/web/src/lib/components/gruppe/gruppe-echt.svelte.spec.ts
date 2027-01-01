@@ -4,6 +4,8 @@ import { render } from 'vitest-browser-svelte';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { geraet } from '#lib/testraum/art.ts';
 import { server } from '#lib/testraum/abgleich.svelte.ts';
+import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
+import { GL_RECHTE, type GlRecht } from '#lib/verwaltung/modell.ts';
 import GruppeEcht from './GruppeEcht.svelte';
 import KinderAmServer from './KinderAmServer.svelte';
 
@@ -32,10 +34,12 @@ let rufe: string[];
 let gesendet: object[];
 let gruppen: object[];
 let kinder: object[];
+let entzogen: GlRecht[];
 beforeEach(() => {
 	demoZuruecksetzen();
 	geraet.echt = true;
 	rufe = [];
+	entzogen = [];
 	gruppen = [
 		{ id: 'g', name: 'Bären', symbol: '', stand: 1, leitung: true },
 		{ id: 'fremd', name: 'Fremde', symbol: '', stand: 1, leitung: false }
@@ -43,8 +47,15 @@ beforeEach(() => {
 	kinder = [kind('Ida'), kind('Max')];
 	const antwort: Record<string, () => object> = {
 		'/api/kinder': () => ({ gruppen, kinder, weiter: null }),
-		'/api/konto': () => ({ stark: true, rollen: [{ art: 'gl' }], kinder: [], anfragen: [] }),
+		'/api/konto': () => ({
+			stark: true,
+			rollen: [{ art: 'gl' }],
+			entzogen,
+			kinder: [],
+			anfragen: []
+		}),
 		'/api/anwesenheit/stunden': () => ({ stunden: [] }),
+		'/api/post/empfaenger': () => ({ familien: 2, ohneKonto: 0 }),
 		'/api/abzeichen/liste': () => ({
 			katalog: [{ id: 'lager', titel: 'Lager', wofuer: 'Auf Lager dabei' }],
 			vergaben: [{ kind: 'Max', id: 'lager', datum: '2026-08-01' }]
@@ -61,6 +72,7 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllGlobals();
 	geraet.echt = false;
+	kontoStand.wert = undefined;
 	server.status = 'aus';
 	demoZuruecksetzen();
 });
@@ -148,4 +160,52 @@ it('kommt jemand über die Suche, steht nur das gesuchte Kind da', async () => {
 	expect(page.getByText('Ida Test').query()).toBeNull();
 	await page.getByRole('searchbox', { name: 'Name suchen' }).fill('');
 	await expect.element(page.getByText('Ida Test')).toBeVisible();
+});
+
+/* Entzogene Rechte (Entscheidung 0035): Ansehen bleibt, die Knöpfe fehlen. */
+it('ohne alle Rechte sieht eine Gruppenleitung alles, kann aber nichts ändern', async () => {
+	entzogen = GL_RECHTE.map((r) => r.recht);
+	await render(GruppeEcht);
+	const teile = page.getByRole('radiogroup', { name: 'Teil der Gruppe' });
+	const gesperrt = page.getByText('Gerade nicht freigeschaltet');
+	await expect.element(gesperrt).toBeVisible();
+	await teile.getByText('Kinder (2)').click();
+	await expect.element(page.getByText('Max Test')).toBeVisible();
+	for (const name of [/^Kind anlegen/, /^Gruppe bearbeiten/, /^Verwalten/])
+		expect(page.getByRole('button', { name }).elements()).toHaveLength(0);
+	await page.getByRole('button', { name: '1 Abzeichen: Max' }).click();
+	await expect.element(page.getByRole('dialog').getByText('Lager')).toBeVisible();
+	expect(page.getByRole('button', { name: /^Abnehmen/ }).elements()).toHaveLength(0);
+	await page.getByRole('dialog').getByRole('button', { name: 'Fertig' }).click();
+	await teile.getByText('Infos').click();
+	await expect.element(gesperrt).toBeVisible();
+});
+
+it('beim Verwalten ist nur fest, was fehlt', async () => {
+	entzogen = ['stammblatt', 'herausnehmen'];
+	gruppen = [
+		{ id: 'g', name: 'Bären', symbol: '', stand: 1, leitung: true },
+		{ id: 'h', name: 'Adler', symbol: '', stand: 1, leitung: true }
+	];
+	await render(GruppeEcht);
+	await page.getByRole('radiogroup', { name: 'Teil der Gruppe' }).getByText('Kinder (2)').click();
+	await page.getByRole('button', { name: 'Verwalten: Max Test' }).click();
+	const dialog = page.getByRole('dialog');
+	expect(dialog.getByLabelText('Vorname').elements()).toHaveLength(0);
+	await expect.element(dialog.getByRole('button', { name: 'Speichern' })).toBeVisible();
+	await expect.element(dialog.getByRole('checkbox', { name: 'Bären' })).toBeDisabled();
+	await expect.element(dialog.getByRole('checkbox', { name: 'Adler' })).toBeEnabled();
+	await expect.element(dialog.getByRole('link', { name: 'Eltern einladen' })).toBeVisible();
+	expect(dialog.getByRole('button', { name: 'Nicht mehr dabei' }).elements()).toHaveLength(0);
+});
+
+it('lässt sich beim Verwalten nichts ändern, gibt es nur „Fertig“', async () => {
+	entzogen = ['stammblatt', 'herausnehmen', 'wechsel'];
+	await render(GruppeEcht);
+	await page.getByRole('radiogroup', { name: 'Teil der Gruppe' }).getByText('Kinder (2)').click();
+	await page.getByRole('button', { name: 'Verwalten: Max Test' }).click();
+	const dialog = page.getByRole('dialog');
+	expect(dialog.getByRole('button', { name: 'Speichern' }).elements()).toHaveLength(0);
+	await dialog.getByRole('button', { name: 'Fertig' }).click();
+	await expect.element(dialog).not.toBeInTheDocument();
 });

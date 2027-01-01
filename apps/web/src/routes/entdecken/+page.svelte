@@ -33,7 +33,7 @@
 
 <svelte:head><title>Entdecken · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf titel="Entdecken" untertitel="Fotos, die Ideenkiste, Fundsachen und Vergangenes." />
+<SeitenKopf titel="Entdecken" />
 
 {#if kategorie}
 	<UebersichtKarten eintraege={kategorie.eintraege} {vorschau} bilder={bereichBilder} />

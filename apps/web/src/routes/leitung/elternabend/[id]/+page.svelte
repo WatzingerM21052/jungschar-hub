@@ -271,8 +271,8 @@
 
 	{#if !darf}
 		<p class="hinweis">
-			<Icon name="circle-info" groesse={16} /> Ihr seht die Planung. Ändern dürfen Leitungen der eingeladenen
-			Gruppen mit dem Werkzeug „Planen“.
+			<Icon name="circle-info" groesse={16} /> Nur ansehen. Ändern können es die Leitungen der eingeladenen
+			Gruppen.
 		</p>
 	{/if}
 
@@ -416,8 +416,8 @@
 					</p>
 					<p class="leise">
 						{geraet.echt
-							? 'Die Familien sehen Termin und Ort im Brief, wie er verschickt wurde. Ändert sich etwas, zieht ihn zurück und schickt eine neue Einladung.'
-							: 'Der Termin steht im Kalender der eingeladenen Familien.'}
+							? 'Hat sich etwas geändert? Zieht den Brief zurück und schickt ihn neu.'
+							: 'Steht im Kalender der Familien.'}
 					</p>
 					<Knopf variante="neben" onclick={() => zumBrief(einladung.id)}
 						><Icon name="mail-open" groesse={18} /> Einladung ansehen</Knopf
@@ -431,10 +431,7 @@
 						><Icon name="pencil" groesse={18} /> Einladung bearbeiten</Knopf
 					>
 				{:else if darf && !vorbei}
-					<p class="leise">
-						Termin, Ort und Tagesordnung kommen von hier in den Brief, die Familien sagen in der App
-						zu oder ab.
-					</p>
+					<p class="leise">Der Brief füllt sich von selbst, die Familien antworten in der App.</p>
 					<Knopf variante="haupt" onclick={einladen}
 						><Icon name="mail" groesse={18} /> Einladung schreiben</Knopf
 					>
@@ -546,8 +543,8 @@
 				{:else if darf}
 					<p class="leise">
 						{mitNotizen
-							? 'Aus den Notizen wird ein Brief an die Eltern, den ihr noch anpassen könnt.'
-							: 'Schreibt während des Abends Notizen zu den Punkten, daraus entsteht das Protokoll.'}
+							? 'Aus den Notizen wird ein Brief zum Anpassen.'
+							: 'Aus euren Notizen zu den Punkten wird das Protokoll.'}
 					</p>
 					<Knopf variante="neben" onclick={protokollOeffnen} disabled={!mitNotizen}
 						><Icon name="notebook-pen" groesse={18} /> Protokoll als Brief</Knopf

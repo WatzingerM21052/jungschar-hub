@@ -314,11 +314,7 @@
 
 <svelte:head><title>Kalender · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	archiv="termine"
-	titel="Kalender"
-	untertitel="Alle Termine deiner Gruppen, der Minis und der Pfarre."
->
+<SeitenKopf archiv="termine" titel="Kalender">
 	{#snippet aktionen()}
 		{#if darfAnlegen}
 			<button type="button" class="neu" onclick={() => neuOeffnen()}>
@@ -342,9 +338,8 @@
 {#if aboHinweis}
 	<div class="abstand">
 		<InfoBox titel="Kalender-Abo">
-			Im Echtbetrieb bekommst du hier einen persönlichen Link für Google-, Apple- oder
-			Outlook-Kalender. Er enthält nur Titel, Zeit und Ort, keine Namen, und du kannst ihn jederzeit
-			zurückziehen.
+			Im Echtbetrieb gibt es hier einen Link für deinen Google-, Apple- oder Outlook-Kalender, ohne
+			Namen.
 		</InfoBox>
 	</div>
 {/if}

@@ -63,10 +63,7 @@
 
 <svelte:head><title>Profil · Jungschar-Hub</title></svelte:head>
 
-<SeitenKopf
-	titel="Profil"
-	untertitel="Wer du im Jungschar-Hub bist, deine Gruppen und deine Familie."
-/>
+<SeitenKopf titel="Profil" />
 <ProfilSeitenWege aktuell="profil" />
 
 <Form {daten} />
