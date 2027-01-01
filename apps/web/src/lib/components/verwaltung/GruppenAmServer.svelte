@@ -4,6 +4,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import GruppeDialog from '#lib/components/gruppe/GruppeDialog.svelte';
+	import GruppeLoeschen from './GruppeLoeschen.svelte';
 	import { OHNE, WEG } from '#lib/components/gruppe/KinderAmServer.svelte';
 	import { mehrzahl } from '#lib/format.ts';
 	import type { Uebersicht } from '#lib/testraum/einladungen.ts';
@@ -13,10 +14,20 @@
 	let {
 		bestand,
 		konten,
+		admin,
+		tage,
 		laden
-	}: { bestand: Bestand; konten: Uebersicht['konten']; laden: () => Promise<void> } = $props();
+	}: {
+		bestand: Bestand;
+		konten: Uebersicht['konten'];
+		admin: boolean;
+		/** Frist im Papierkorb. Fehlt sie, lässt sich gerade nichts löschen. */
+		tage?: number;
+		laden: () => Promise<void>;
+	} = $props();
 
 	let dialog = $state<GruppeDialog>();
+	let weg = $state<GruppeLoeschen>();
 	export const neuOeffnen = () => dialog?.oeffnen();
 
 	const gruppen = $derived(bestand.gruppen.filter((g) => g.leitung));
@@ -65,7 +76,18 @@
 				<span class="menue"
 					><MehrMenue
 						bezeichnung="Gruppe {g.name}"
-						eintraege={[{ text: 'Bearbeiten…', aktion: () => dialog?.oeffnen(g) }]}
+						eintraege={[
+							{ text: 'Bearbeiten…', aktion: () => dialog?.oeffnen(g) },
+							...(tage !== undefined && (admin || !kinderIn(g.id))
+								? [
+										{
+											text: kinderIn(g.id) ? 'Auflösen…' : 'Löschen…',
+											aktion: () => weg?.oeffnen(g),
+											gefahr: true
+										}
+									]
+								: [])
+						]}
 					/></span
 				>
 				<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse={18} /></span>
@@ -90,6 +112,7 @@
 {/if}
 
 <GruppeDialog bind:this={dialog} {gruppen} verwaltet {laden} />
+<GruppeLoeschen bind:this={weg} {gruppen} {kinderIn} tage={tage ?? 0} {laden} />
 
 <style>
 	.gruppen {

@@ -143,7 +143,14 @@
 	</div>
 
 	{#if teil === 'gruppen'}
-		<GruppenAmServer bind:this={gruppen} bestand={b.daten} konten={daten.konten} {laden} />
+		<GruppenAmServer
+			bind:this={gruppen}
+			bestand={b.daten}
+			konten={daten.konten}
+			admin={daten.admin}
+			tage={papierkorb?.fristen.leitung}
+			{laden}
+		/>
 	{:else if teil === 'leitung'}
 		<KontenAmServer {daten} {laden} nurLeitung />
 	{:else if teil === 'anfragen'}

@@ -50,7 +50,9 @@ it('zeigt, was jemand gerade nicht darf, und öffnet den Dialog mit diesem Stand
 	await page.getByRole('button', { name: /Gerda/ }).click();
 	await page.getByText('Rechte einschränken…').click();
 	const dialog = page.getByRole('dialog', { name: 'Rechte von Gerda' });
-	await expect.element(dialog.getByRole('switch', { name: /^Termine und Infos/ })).not.toBeChecked();
+	await expect
+		.element(dialog.getByRole('switch', { name: /^Termine und Infos/ }))
+		.not.toBeChecked();
 	await expect.element(dialog.getByRole('switch', { name: /^Abzeichen/ })).toBeChecked();
 	const hinweis = dialog.getByText(/werden ungültig/);
 	expect(hinweis.query()).toBeNull();

@@ -1705,6 +1705,26 @@ test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin 
 	await dialog.getByRole('button', { name: 'Zurückholen' }).click();
 	await expect(a.getByText('Der Papierkorb ist leer')).toBeVisible();
 
+	// Die Gruppe auflösen: Die Kinder bleiben, beim Zurückholen sind sie wieder drin.
+	const inGruppe = () => db.prepare('SELECT count(*) AS n FROM kind_gruppen').first('n');
+	await teil(/^Gruppen$/);
+	await a.getByRole('button', { name: 'Weitere Aktionen: Gruppe Seesterne' }).click();
+	await a.getByRole('button', { name: 'Auflösen…' }).click();
+	await dialog.getByRole('radio', { name: 'Ohne Gruppe lassen' }).click();
+	await ohneVerstoss(a, 'Gruppe auflösen');
+	await dialog.getByRole('button', { name: 'Auflösen' }).click();
+	await expect(a.getByText('Noch keine Gruppe')).toBeVisible();
+	expect(await inGruppe()).toBe(0);
+	await teil(/^Papierkorb$/);
+	await expect(zeile('Seesterne')).toContainText('Gruppe mit 2 Kindern');
+	// Sonst misst die Prüfung mitten im Wechsel der Reiter.
+	await a.emulateMedia({ reducedMotion: 'reduce' });
+	await ohneVerstoss(a, 'Papierkorb mit Gruppe');
+	await a.getByRole('button', { name: 'Zurückholen: Seesterne' }).click();
+	await dialog.getByRole('button', { name: 'Zurückholen' }).click();
+	await expect(a.getByText('Der Papierkorb ist leer')).toBeVisible();
+	expect(await inGruppe()).toBe(2);
+
 	await a.getByRole('button', { name: 'Fristen ändern' }).click();
 	await dialog.getByLabel('Wenn die Leitung löscht (Tage)').fill('91');
 	await expect(dialog).toContainText('Bitte eine ganze Zahl von 0 bis 90.');

@@ -25,6 +25,7 @@ const stand = (mehr: Partial<PapierkorbStand> = {}): PapierkorbStand => ({
 	fristen: { leitung: 30, familie: 0 },
 	antraege: [],
 	eintraege: [eintrag(1)],
+	gruppen: [],
 	...mehr
 });
 let vomServer: PapierkorbStand;
