@@ -56,6 +56,7 @@ async function ueberall() {
 			`INSERT INTO abzeichen_vergaben VALUES ('${RAUM}', '${KIND}', 'feuer', '2026-01-01', 'z-gl', 1)`,
 			`INSERT INTO minis_kind (raum, sammlung, id, kind) VALUES ('${RAUM}', 'gewand', 'g', '${KIND}')`,
 			`INSERT INTO minis_vertretungen (raum, id, woche, termin, tag, von) VALUES ('${RAUM}', 'v', 'w', 't', '2030-01-01', '${KIND}')`,
+			`INSERT INTO protokoll_freigaben VALUES ('${KIND}', 'z-mutter', 1, 'z-admin')`,
 			`INSERT INTO foto_zustimmungen (kind, seite, zugestimmt, fassung, am) VALUES ('${KIND}', 'eltern', 1, 'x', 1)`,
 			`INSERT INTO einladungen (id, raum, pruefwert, art, von, erstellt, bis, kind) VALUES ('e', '${RAUM}', 'pw', 'person', 'z-gl', 1, 99999999999999, '${KIND}')`
 		].map((s) => w.db.prepare(s))

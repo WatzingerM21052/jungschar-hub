@@ -1642,7 +1642,7 @@ test('Echter Betrieb: Verwaltung mit Gruppen, Leitung, Anfragen und Ursprungs-Ad
 test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin stellt Fristen ein', async ({
 	welt
 }) => {
-	test.setTimeout(240_000);
+	test.setTimeout(300_000);
 	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
 	// Fristen rechnen Server und App mit der echten Uhr.
 	for (const p of [a, c]) await p.clock.setFixedTime(new Date());
@@ -1681,8 +1681,22 @@ test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin 
 	await c.getByRole('button', { name: 'Konto anlegen' }).click();
 	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
 
-	// Die Leitung löscht: 30 Tage im Papierkorb, der Admin holt zurück.
+	// Das Protokoll eines Kindes: für die Familie freigeben und als PDF laden.
 	const dialog = a.getByRole('dialog');
+	await a.goto('/leitung/verwaltung/protokoll?kind=Ida');
+	await a.getByRole('button', { name: 'Für die Familie freigeben' }).click();
+	await ohneVerstoss(a, 'Protokoll freigeben');
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(a.getByRole('button', { name: 'Für die Familie freigegeben' })).toBeVisible();
+	const datei = a.waitForEvent('download');
+	await a.getByRole('button', { name: 'PDF' }).click();
+	expect((await datei).suggestedFilename()).toMatch(/^protokoll-.*\.pdf$/);
+	await c.goto('/konto/kinder');
+	await c.getByRole('button', { name: 'Protokoll: Ida' }).click();
+	await expect(c.getByText(/Chef hat eine Einladung .*Ida Echt/)).toBeVisible();
+	await ohneVerstoss(c, 'Protokoll der Familie');
+
+	// Die Leitung löscht: 30 Tage im Papierkorb, der Admin holt zurück.
 	const teil = (name: RegExp) => a.getByRole('radio', { name }).click();
 	const zeile = (text: string) => a.getByRole('listitem').filter({ hasText: text });
 	await a.goto('/leitung/gruppe#kinder');

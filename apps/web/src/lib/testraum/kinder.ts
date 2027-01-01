@@ -47,6 +47,8 @@ export type EchtesKind = {
 	familie: boolean;
 	/** Gibt es eine Notfallkarte? Ihr Inhalt kommt nur beim Öffnen. */
 	karte: boolean;
+	/** Die Leitung hat das Protokoll für dieses Konto freigegeben. */
+	protokoll?: boolean;
 	/** Das Geburtsdatum ändern nur die Eltern. */
 	datumFest: boolean;
 	fotos: FotoStand;

@@ -1,3 +1,4 @@
+import { FREIGEGEBEN } from './protokollFreigabe';
 import { PFEFFER_FASSUNG } from './konto';
 import { FOTO_FASSUNG } from '../../web/src/lib/verwaltung/fotoZustimmung';
 import { FOTO_ANMERKUNG_MAX } from '../../web/src/lib/verwaltung/fotos';
@@ -99,7 +100,7 @@ kinder.get('/', async (c) => {
 				`SELECT k.id, k.vorname, k.nachname, k.rufname, k.geburtsdatum, k.tshirt, k.status, k.stand,
 					${LEITET} AS leitung, ${FAMILIE} AS familie, NOT ${DARF_DATUM} AS datumFest,
 					(SELECT json_group_array(gruppe) FROM kind_gruppen WHERE kind = k.id) AS gruppen,
-					EXISTS (SELECT 1 FROM notfallkarten n WHERE n.kind = k.id) AS karte,
+					EXISTS (SELECT 1 FROM notfallkarten n WHERE n.kind = k.id) AS karte, ${FREIGEGEBEN} AS protokoll,
 					${WIRKSAM} AS fotosGelten, ${ELTERN_ZAEHLEN} AS elternZaehlen, ${SELBST_ZAEHLT} AS selbstZaehlt, ${AUF_PAPIER} AS aufPapier,
 					(SELECT art FROM kind_konten m WHERE m.kind = k.id AND m.zugang = ?2) AS seite,
 					(SELECT json_group_object(z.seite, json_object('zugestimmt', json(iif(z.zugestimmt, 'true', 'false')),
@@ -149,6 +150,7 @@ kinder.get('/', async (c) => {
 				leitung: !!k.leitung,
 				familie: !!k.familie,
 				karte: !!k.karte,
+				protokoll: !!k.protokoll,
 				datumFest: !!k.datumFest,
 				loeschantrag: k.loeschantrag ? (JSON.parse(k.loeschantrag) as object) : null
 			})

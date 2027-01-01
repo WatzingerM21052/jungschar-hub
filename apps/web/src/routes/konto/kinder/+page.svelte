@@ -13,6 +13,7 @@
 	import FotoZustimmungWahl, {
 		type FotoVergleich
 	} from '#lib/components/meinkind/FotoZustimmungWahl.svelte';
+	import KindProtokollFamilie from '#lib/components/protokoll/KindProtokollFamilie.svelte';
 	import NotfallkarteFelder from '#lib/components/meinkind/NotfallkarteFelder.svelte';
 	import { allergene, type AllergenId } from '#lib/allergene.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
@@ -204,6 +205,9 @@
 		await laden();
 	}
 
+	/** Dessen freigegebenes Protokoll gerade offen ist. */
+	let protokollVon = $state('');
+
 	let widerrufOffen = $state(false);
 	async function widerrufen() {
 		if (!kind) return;
@@ -298,6 +302,13 @@
 							>Foto-Zustimmung</Knopf
 						>
 					{/if}
+					{#if k.protokoll}
+						<Knopf
+							aria-label="Protokoll: {k.vorname}"
+							aria-expanded={protokollVon === k.id}
+							onclick={() => (protokollVon = protokollVon === k.id ? '' : k.id)}>Protokoll</Knopf
+						>
+					{/if}
 					{#if k.karte}
 						<Knopf
 							variante="gefahr"
@@ -324,6 +335,7 @@
 						>
 					{/if}
 				</div>
+				{#if k.protokoll && protokollVon === k.id}<KindProtokollFamilie kindId={k.id} />{/if}
 			</section>
 		{:else}
 			<Leer
