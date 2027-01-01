@@ -3,7 +3,7 @@
  * Argon2id rechnet daraus einen Schlüssel, nur der geht an den Server.
  */
 import type { GlRecht } from '../verwaltung/modell';
-import { kontoMarke, lesen, MARKE, OHNE_TESTRAUM } from './art';
+import { kontoMarke, lesen, MARKE, MITGENOMMEN, OHNE_TESTRAUM } from './art';
 import { apiHolen } from './verbindung';
 export { kontoMarke, ohneTestraum } from './art';
 
@@ -38,6 +38,8 @@ const merken = (k: string, wert: string | null): boolean => {
 	}
 };
 export const kontoMerken = (email: string | null): boolean => {
+	// Ausgeloggt oder ein anderes Konto: Mitgenommenes gehört nicht mehr hierher.
+	if (email !== kontoMarke()) merken(MITGENOMMEN, null);
 	if (email === null) {
 		merken(ANSICHT, null);
 		merken(OHNE_TESTRAUM, null);

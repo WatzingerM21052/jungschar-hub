@@ -3089,7 +3089,8 @@ test('Echter Betrieb: Anhänge beim Spiel, eigene Datei und Vorlage, umbenennen 
 
 test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', async ({ welt }) => {
 	test.setTimeout(240_000);
-	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const [a, geraetC] = [(await welt.geraet(0)).page, await welt.geraet(1)];
+	const c = geraetC.page;
 	const { db } = welt;
 	await erstenAdminAusfuellen(a, welt, 'k');
 	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
@@ -3203,6 +3204,33 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 			violations.flatMap((v) => v.nodes.map((n) => `${modus} ${v.id}: ${n.target.join(' ')}`))
 		).toEqual([]);
 	}
+
+	// Fahrgemeinschaft (Entscheidung 0050).
+	await c.getByRole('button', { name: 'Platz anbieten' }).click();
+	await dialog.getByLabel(/^Telefon/).fill('0660 1234567');
+	await dialog.getByLabel(/^Abfahrt/).fill('Kirchenplatz, 8:30');
+	if (process.env.BILD)
+		await c.screenshot({ path: `${process.env.BILD}/fahrt-dialog-${c.viewportSize()!.width}.png` });
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await c.reload();
+	await expect(c.getByText('Eva nimmt 1 mit')).toBeVisible({ timeout: 20_000 });
+	if (process.env.BILD) {
+		await c.getByRole('region', { name: 'Fahrgemeinschaft' }).scrollIntoViewIfNeeded();
+		await c.screenshot({ path: `${process.env.BILD}/fahrt-${c.viewportSize()!.width}.png` });
+	}
+	await a.goto('/aktionen/a-see');
+	await expect(a.getByText('Kuchen', { exact: true })).toBeVisible({ timeout: 20_000 });
+	await expect(a.getByText('Eva nimmt 1 mit')).toHaveCount(0);
+
+	// Ohne Netz ist die mitgenommene Aktion noch da (Entscheidung 0051).
+	await c.getByRole('button', { name: 'Offline mitnehmen' }).click();
+	geraetC.netz(false);
+	await c.reload();
+	await expect(c.getByRole('heading', { name: 'Offline dabei' })).toBeVisible({ timeout: 40_000 });
+	await expect(c.getByText('Badesee, 9:00 bis 16:00 Uhr')).toBeVisible();
+	if (process.env.BILD)
+		await c.screenshot({ path: `${process.env.BILD}/offline-${c.viewportSize()!.width}.png` });
+	geraetC.netz(true);
 
 	// Kalender (Entscheidung 0036): nur die eigene Gruppe, Absagen stehen dabei.
 	const termin = (id: string, gruppe: string, titel: string, tag: string) =>

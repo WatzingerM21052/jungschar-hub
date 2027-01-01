@@ -3,6 +3,8 @@
 	import { resolve } from '$app/paths';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import Mitgenommen from '#lib/components/aktionen/Mitgenommen.svelte';
+	import { allesAuspacken } from '#lib/mitnehmen.svelte.ts';
 	import { kontoVergessen } from '#lib/testraum/abgleich.svelte.ts';
 
 	import { ansichtBeenden } from '#lib/echt/ansichtWechsel.svelte.ts';
@@ -11,6 +13,7 @@
 	/* Das Konto oder seine Daten kamen nicht vom Server: kein Netz oder die Sitzung ist abgelaufen. */
 	function neuEinloggen() {
 		kontoVergessen();
+		allesAuspacken();
 		void goto(resolve('/einloggen'));
 	}
 </script>
@@ -29,6 +32,7 @@
 		<Knopf variante="neben" onclick={neuEinloggen}>Neu einloggen</Knopf>
 	{/if}
 </div>
+{#if !inElternansicht()}<Mitgenommen />{/if}
 
 <style>
 	.knoepfe {

@@ -29,18 +29,20 @@
 	import AktionHeute from './AktionHeute.svelte';
 	import AktionBeitraege from './AktionBeitraege.svelte';
 	import Fahrten from './Fahrten.svelte';
+	import Mitnehmen from './Mitnehmen.svelte';
 	import AktionMenue from './AktionMenue.svelte';
 	import AnmeldeKasten from './AnmeldeKasten.svelte';
 	import AktionTeams from './AktionTeams.svelte';
 	import AnmeldeListe from './AnmeldeListe.svelte';
 	import { darfAktionenPflegen } from '#lib/demo/aktionPflege.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { geraet } from '#lib/testraum/art.ts';
 	import { goto } from '$app/navigation';
 
 	let { aktion }: { aktion: AktionDetail } = $props();
 	const status = $derived(aktionStatus(aktion, demoStichtag(tagSchluessel(new Date()))));
 	const beendet = $derived(status === 'geschlossen');
+	const vorbei = $derived(aktion.ende.slice(0, 10) < tagSchluessel(demoJetzt()));
 	const text = $derived(
 		aktionText(
 			aktion,
@@ -130,6 +132,7 @@
 					</div>
 				{/if}
 			</dl>
+			{#if !vorbei}<div><Mitnehmen {aktion} /></div>{/if}
 		</section>
 
 		{#if aktion.ablauf.length}

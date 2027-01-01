@@ -329,7 +329,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				absaetze: [
 					'Ohne Konto setzt die App keine Cookies. Loggst du dich ein, kommt eines dazu: Es hält dich eingeloggt, höchstens 90 Tage, und verschwindet beim Ausloggen. Mit zweitem Faktor gibt es zwischen Passwort und Code kurz ein zweites, beim Weg über Google oder GitHub ebenso, jeweils höchstens 10 Minuten. Deine E-Mail-Adresse und die zuletzt gewählte Ansicht merkt sich der Browser bis dahin ebenfalls. Im Speicher des Browsers liegen sonst nur Einstellungen, die du selbst wählst, zum Beispiel Theme, hell oder dunkel, die Designs der Seiten und deine Schnellzugriffe, und bis wann du „Neu in der App“ schon gesehen hast. Legt die Leitung eine Aktion, ein Rezept oder eine Idee an und macht mittendrin zu, bleibt das Angefangene höchstens 14 Tage auf diesem Gerät und verschwindet beim Ausloggen. Weil das für die gewünschte Funktion nötig ist, braucht es dafür keine Einwilligung (§ 165 Abs. 3 Telekommunikationsgesetz 2021) und keinen Cookie-Hinweis.',
 					'Es gibt keine Analyse- oder Werbewerkzeuge. Schriften und Bilder liefert die App selbst aus, ohne Verbindung zu Google Fonts oder anderen fremden Diensten.',
-					'Ohne Konto bleibt die gewählte Ansicht nur, solange der Tab offen ist. [[prüfen: Offline-Speicher fürs Lager kommt später dazu]]'
+					'Ohne Konto bleibt die gewählte Ansicht nur, solange der Tab offen ist.',
+					'Mit „Offline mitnehmen“ liegen Zeit, Ort, Ablauf und Packliste einer Aktion im Browser, für die Leitung auch das Lagerprogramm. Nie dabei sind Namen, Telefonnummern und Gesundheitsdaten. Beim Ausloggen und am Tag nach der Aktion wird das gelöscht.'
 				]
 			},
 			{

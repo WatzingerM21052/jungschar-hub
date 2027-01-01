@@ -23,6 +23,14 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Offline mitnehmen',
+		text: 'Ablauf und Packliste einer Aktion auch ohne Internet.',
+		icon: 'download',
+		fuer: 'alle',
+		pfad: '/aktionen'
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Fahrgemeinschaft',
 		text: 'Bei Aktionen Plätze im Auto anbieten oder suchen.',
 		icon: 'car',

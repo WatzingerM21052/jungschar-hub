@@ -28,6 +28,7 @@
 	import Meldungen from '#lib/components/Meldungen.svelte';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { altesAuspacken } from '#lib/mitnehmen.svelte.ts';
 	import { pwaStarten } from '#lib/pwa/zustand.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { seitenAufbau } from '#lib/suche/oeffnen.svelte.ts';
@@ -57,6 +58,8 @@
 
 	// PWA (Rework P9e2): Verbindung, neue Version und Installation beobachten.
 	$effect(() => pwaStarten());
+	// Mitgenommene Aktionen von gestern und früher weg (Entscheidung 0051).
+	$effect(() => untrack(() => altesAuspacken(new Date())));
 	// Paket 2 (Designplan 29.11.): Tageszeit am <html> für Seitenhimmel und Szenen.
 	$effect(() => tageszeitAmDokument());
 	// Themes-Editor (6.12.): gewähltes Farbkleid und Zeit des Kirchenjahrs am <html>.
