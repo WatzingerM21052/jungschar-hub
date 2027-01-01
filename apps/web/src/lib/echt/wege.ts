@@ -22,6 +22,8 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	// Schreiben darf jedes Konto, lesen nur die Verwaltung (Entscheidung 0026).
 	'/feedback',
 	'/aktionen',
+	// Familien und Gruppenleitungen lesen, was der Server ihnen zeigt (Entscheidung 0036).
+	'/kalender',
 	'/aktionen/[id]',
 	'/profil',
 	'/einstellungen',
@@ -48,11 +50,10 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	'/rituale',
 	'/rituale/[id]'
 ]);
-/** Dazu für Admin und Verantwortliche: Nur sie laden Termine und Rezepte vom Server. */
+/** Dazu für Admin und Verantwortliche: Nur sie pflegen Termine und Rezepte vom Server. */
 const FUER_VERWALTUNG: ReadonlySet<string> = new Set([
 	'/aktionen/[id]/organisation',
 	'/aktionen/[id]/programm',
-	'/kalender',
 	'/aktivitaeten',
 	'/organisation',
 	'/leitung',

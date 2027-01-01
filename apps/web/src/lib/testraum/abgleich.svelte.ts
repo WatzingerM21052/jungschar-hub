@@ -4,6 +4,7 @@ import { melden } from '../meldung.svelte';
 import { TESTFAMILIE_ID, testfamilieAbzeichen } from '../demo/testfamilie';
 import { demo } from '../demo/zustand.svelte';
 import { artVeraltet, geraet, kontoMarke, ohneTestraum } from './art';
+import { termineLaden } from '../echt/termine.svelte';
 import { aktionenLaden } from '../echt/aktionen.svelte';
 import { alsKontoAnmelden, gruppenLaden } from '../echt/anmelden.svelte';
 import { verwaltet } from '../echt/identitaet';
@@ -419,7 +420,7 @@ async function echtStarten(): Promise<void> {
 		minisLaden(),
 		fundLaden(),
 		galerieLaden(),
-		...(verwaltet(konto) ? [rueckmeldungenLaden()] : [])
+		verwaltet(konto) ? rueckmeldungenLaden() : termineLaden()
 	]);
 	if (verwaltet(konto)) {
 		try {

@@ -14,6 +14,7 @@
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { alleBriefe } from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
+	import { istAbgesagt } from '#lib/demo/termineJetzt.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import {
 		absageZuruecknehmen,
@@ -46,7 +47,7 @@
 	}: { offen?: boolean; termin: KalenderTermin; heute: string } = $props();
 
 	const vergangen = $derived(termin.start.slice(0, 10) < heute);
-	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
+	const abgesagt = $derived(istAbgesagt(termin.id));
 	const teilText = $derived(
 		terminText(
 			termin,

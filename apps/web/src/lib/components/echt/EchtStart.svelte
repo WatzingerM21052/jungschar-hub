@@ -14,6 +14,8 @@
 	import MinisGeladen from '#lib/components/minis/MinisGeladen.svelte';
 	import { naechsteDienstwoche, wochenZeitraum } from '#lib/demo/minis.ts';
 	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+	import { istAbgesagt, termineJetzt } from '#lib/demo/termineJetzt.svelte.ts';
+	import { formatTag } from '#lib/format.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { inElternansicht } from '#lib/echt/elternansicht.ts';
 	import { LEITUNG, rolleText } from '#lib/testraum/einladungen.ts';
@@ -34,6 +36,12 @@
 		].join(' · ')
 	);
 	const ungelesen = $derived(serverUngelesen().length);
+	/** Der nächste Termin, der stattfindet. */
+	const termin = $derived(
+		termineJetzt()
+			.filter((t) => (t.ende ?? t.start) >= jetztLokal() && !t.feiertag && !istAbgesagt(t.id))
+			.sort((a, b) => a.start.localeCompare(b.start))[0]
+	);
 	const dienstwoche = $derived(
 		naechsteDienstwoche(demo.dienstwochen, eigeneMinis(), [...minisTermine()], jetztLokal())
 	);
@@ -46,6 +54,17 @@
 						pfad: '/neuigkeiten',
 						icon: 'mail',
 						hinweis: ungelesen ? `${ungelesen} noch nicht gelesen` : 'Infos und Elternbriefe'
+					} as const
+				]
+			: []),
+		...(k && (k.rollen.length || k.kinder.length)
+			? [
+					{
+						id: 'kalender',
+						label: 'Kalender',
+						pfad: '/kalender',
+						icon: 'calendar-days',
+						hinweis: termin ? `${termin.titel}, ${formatTag(termin.start)}` : 'Alle Termine'
 					} as const
 				]
 			: []),

@@ -13,6 +13,7 @@ import { miniSeit } from '../minis/verlauf';
 import { dabeiSeit } from './gruppen';
 import { seitAngaben, type SeitAngaben } from '../meinkind/ausweis';
 import { eigeneMinis } from '../echt/minis.svelte';
+import { serverTermine } from '../echt/termine.svelte';
 import { geraet } from '../testraum/art';
 import { kontoStand } from '../testraum/kontoStand.svelte';
 import { istEigenesKind } from '../verwaltung/rechte';
@@ -101,6 +102,17 @@ export function eigeneKinder(): FamilienKind[] {
 	return meineKinder().map(alsFamilienKind);
 }
 
+/** Kinder für Marken und Auswahl im Kalender. Im echten Betrieb nennt sie der Server. */
+export function kalenderKinder(): FamilienKind[] {
+	const amServer = geraet.echt ? serverTermine() : null;
+	if (!amServer) return eigeneKinder();
+	return amServer.kinder.map((k, i) => ({
+		...k,
+		nachname: '',
+		farbe: farben[i % farben.length]
+	}));
+}
+
 /**
  * Kinder des angemeldeten Benutzerkontos zum ANZEIGEN, unabhängig vom Bereich
  * (GL zugleich Elternteil): Bei einem Leitungskonto die Kinder seines
@@ -185,7 +197,9 @@ export function termineFuer(
 	kindId: string | null
 ): KalenderTermin[] {
 	if (rolle === 'leitung') return termine;
-	const kinder = eigeneKinder();
+	const kinder = kalenderKinder();
+	// Im echten Betrieb schickt der Server Mitgliedern nur, was sie sehen dürfen.
+	if (rolle === 'jugend' && geraet.echt) return termine;
 	if (rolle === 'jugend')
 		// Elternabende (Block F2) sind für die Eltern, nicht für die Jugendlichen selbst.
 		return termine.filter(

@@ -20,7 +20,7 @@ export const ANSICHT_KIND = 'elternansicht-kind';
 
 /** Alles andere ist zu, auch Neues, bis es hier steht. */
 const ERLAUBT: readonly RegExp[] = [
-	/^GET \/api\/(konto|kinder|aktionen|post|zusagen|galerie|fundbuero|minis)$/,
+	/^GET \/api\/(konto|kinder|aktionen|termine|post|zusagen|galerie|fundbuero|minis)$/,
 	/^GET \/api\/(fundbuero\/archiv|abzeichen\/pass)$/,
 	/^GET \/api\/fotos\/album\/[^/]+$/,
 	/^GET \/api\/anhaenge\/liste\/[^/]+$/,

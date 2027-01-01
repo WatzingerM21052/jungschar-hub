@@ -25,12 +25,13 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			expect(seiteOffen(nein, true), nein).toBe(false);
 		expect(seiteOffen('/leitung/verwaltung/protokoll', false)).toBe(false);
 	});
-	it('gibt Termine und Leitungsraum nur der Verwaltung', () => {
+	it('gibt den Leitungsraum nur der Verwaltung', () => {
 		for (const ja of [
 			'/archiv',
 			'/feedback',
 			'/aktionen',
 			'/aktionen/[id]',
+			'/kalender',
 			'/fundbuero',
 			'/galerie',
 			'/galerie/[id]',
@@ -44,7 +45,6 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 		expect(seiteFertig('/leitung/aktionen', true)).toBe(true);
 		expect(seiteFertig('/aktionen/[id]/organisation', true)).toBe(true);
 		for (const nein of [
-			'/kalender',
 			'/leitung',
 			'/leitung/elternbriefe',
 			'/leitung/rezepte',

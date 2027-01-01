@@ -26,9 +26,18 @@
 		type Sondergruppe
 	} from '#lib/demo/termine.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
-	import { kinderDesKontos, kinderFuer, termineFuer } from '#lib/demo/familie.svelte.ts';
+	import {
+		kalenderKinder,
+		kinderDesKontos,
+		kinderFuer,
+		termineFuer
+	} from '#lib/demo/familie.svelte.ts';
 	import { darfGottesdienstAnlegen, demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
+	import { termineBekannt, termineJetzt } from '#lib/demo/termineJetzt.svelte.ts';
+	import KalenderFehlt from '#lib/components/kalender/KalenderFehlt.svelte';
+	import { kontoVerwaltet } from '#lib/echt/offen.svelte.ts';
+	import { serverTermine, termineLaden } from '#lib/echt/termine.svelte.ts';
 	import {
 		abTag,
 		monatsRaster,
@@ -86,34 +95,43 @@
 	let gemerktAusDemo = $state(false);
 	function detailOeffnen(termin: KalenderTermin) {
 		detail = termin;
-		gemerktAusDemo = demo.termine.some((t) => t.id === termin.id);
+		gemerktAusDemo = termineJetzt().some((t) => t.id === termin.id);
 		detailOffen = true;
 	}
 	// Aktuellen Stand zeigen, falls der Termin im Dialog bearbeitet wurde.
 	const detailAktuell = $derived(
 		detail
-			? (demo.termine.find((t) => t.id === detail!.id) ??
-					// Gelöscht: Dialog schließen; Feiertage/Aktionen stehen nicht in demo.termine.
+			? (termineJetzt().find((t) => t.id === detail!.id) ??
+					// Gelöscht: Dialog schließen; Feiertage/Aktionen stehen nicht in der Liste.
 					(gemerktAusDemo ? null : detail))
 			: null
 	);
 	// „Termin anlegen“ aus dem Leitungsraum: /kalender?neu
 	onMount(() => {
+		// Vielleicht ist inzwischen etwas abgesagt: beim Öffnen und beim Zurückkommen nachsehen.
+		if (!geraet.echt || kontoVerwaltet()) return;
+		const nachsehen = () => void (document.hidden || termineLaden());
+		nachsehen();
+		document.addEventListener('visibilitychange', nachsehen);
+		return () => document.removeEventListener('visibilitychange', nachsehen);
+	});
+	onMount(() => {
 		if (darfAnlegen && page.url.searchParams.has('neu')) neuOeffnen();
 		// Direkt zu einem Termin (Aufgaben im Leitungsraum): /kalender?termin=<id>
 		const id = page.url.searchParams.get('termin');
-		const termin = id && termineFuer(demo.termine, demo.rolle, demo.kind).find((t) => t.id === id);
+		const termin =
+			id && termineFuer(termineJetzt(), demo.rolle, demo.kind).find((t) => t.id === id);
 		if (termin) detailOeffnen(termin);
 	});
 
 	// Eltern filtern nach Kind, Jugendliche sehen nur das Eigene, die Leitung filtert nach Gruppe.
-	const sichtbar = $derived(termineFuer(demo.termine, demo.rolle, demo.kind));
+	const sichtbar = $derived(termineFuer(termineJetzt(), demo.rolle, demo.kind));
 	// GL zugleich Elternteil: zusätzlich die Auswahl „Meine Kinder“ (Termine der
 	// Gruppen der eigenen Kinder und Aktionen, für die sie angemeldet sind).
 	const mitMeinenKindern = $derived(navRolle() === 'leitung' && !!kontoSicht().elternKonto);
 	// Filter und Legende: die Jungschar-Gruppen aus dem Zustand, dann die Sondergruppen.
 	const gruppenOptionen = $derived([
-		...demo.gruppen.map((g) => g.id),
+		...(serverTermine()?.gruppen ?? demo.gruppen).map((g) => g.id),
 		...(Object.keys(sondergruppen) as Sondergruppe[])
 	]);
 	/*
@@ -137,7 +155,8 @@
 	]);
 	// Fällt die gewählte Gruppe weg (anderes Kind gewählt), gilt wieder „Alle“.
 	const wirksam = $derived<Filter>(filterOptionen.some((o) => o.id === filter) ? filter : 'alle');
-	const mitFilter = $derived(demo.rolle === 'eltern' || filterOptionen.length > 2);
+	const mitKindern = $derived(demo.rolle === 'eltern' && kalenderKinder().length > 0);
+	const mitFilter = $derived(mitKindern || filterOptionen.length > 2);
 
 	const gefiltert = $derived(
 		wirksam === 'alle'
@@ -344,13 +363,15 @@
 	</div>
 {/if}
 
+{#if !termineBekannt()}<div class="abstand"><KalenderFehlt /></div>{/if}
+
 <div class="werkzeuge">
 	{#if mitFilter}
 		<FilterLade
 			aktiv={[demo.rolle === 'eltern' && demo.kind, wirksam !== 'alle'].filter(Boolean).length}
 			kopf={ansichtWahl}
 		>
-			{#if demo.rolle === 'eltern'}
+			{#if mitKindern}
 				<div class="wahl"><KindAuswahl /></div>
 			{/if}
 			{#if filterOptionen.length > 2}
@@ -396,7 +417,7 @@
 {#if ansicht === 'liste'}
 	<div class="listen-bereich" class:mit-monat={breit}>
 		<div class="listen-spalte">
-			{#if liste.length === 0}
+			{#if liste.length === 0 && termineBekannt()}
 				<Leer
 					bild="lichtung"
 					titel="Keine Termine"

@@ -2632,6 +2632,45 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 		).toEqual([]);
 	}
 
+	// Kalender (Entscheidung 0036): nur die eigene Gruppe, Absagen stehen dabei.
+	const termin = (id: string, gruppe: string, titel: string, tag: string) =>
+		db
+			.prepare(
+				"INSERT INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'termine', ?1, ?2, 0, 1, 0)"
+			)
+			.bind(
+				id,
+				JSON.stringify({
+					id,
+					start: `${tag}T16:00`,
+					ende: `${tag}T17:30`,
+					titel,
+					ort: 'Heim',
+					gruppe
+				})
+			);
+	await db.batch([
+		termin('t-1', 'g-see', 'Sternenstunde', '2026-12-18'),
+		termin('t-2', 'g-see', 'Keksebacken', '2026-12-19'),
+		termin('t-3', 'g-andere', 'Fremde Stunde', '2026-12-18'),
+		db.prepare(
+			"INSERT INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'abgesagt', 't-2', '\"t-2\"', 0, 1, 0)"
+		)
+	]);
+	await c.goto('/');
+	await c
+		.getByRole('main')
+		.getByRole('link', { name: /^Kalender/ })
+		.click();
+	const eintrag = (titel: string) => c.getByRole('listitem').filter({ hasText: titel });
+	await expect(eintrag('Sternenstunde')).toContainText('Ida, Max · Gruppe Seesterne');
+	await expect(eintrag('Keksebacken')).toContainText('Abgesagt');
+	await expect(c.getByText('Fremde Stunde')).toHaveCount(0);
+	await expect(c.getByRole('button', { name: 'Neuer Termin' })).toHaveCount(0);
+	await c.getByRole('button', { name: 'Keksebacken' }).click();
+	await expect(dialog).toContainText('Abgesagt');
+	await expect(dialog.getByRole('button', { name: 'Bearbeiten' })).toHaveCount(0);
+
 	// Die Leitung sieht beide, meldet Ida ab, und Max rückt nach.
 	await a.goto('/leitung/aktionen');
 	const zeile = (wer: string) => a.getByRole('listitem').filter({ hasText: `${wer} Echt` });
@@ -2657,7 +2696,7 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 	await a.getByRole('button', { name: 'Aktion löschen', exact: true }).click();
 	await expect(a.getByRole('dialog')).toContainText('schon 1 Kind angemeldet');
 	expect(await zahl(db, 'Ida')).toBe(0);
-	await c.reload();
+	await c.goto('/aktionen/a-see');
 	await expect(stand).toContainText(/Max\s+angemeldet/, { timeout: 20_000 });
 });
 

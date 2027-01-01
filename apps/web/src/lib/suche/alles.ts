@@ -13,6 +13,7 @@ import { kinderDesKontos, termineFuer } from '../demo/familie.svelte';
 import { gruppenName } from '../demo/gruppenNamen.svelte';
 import { darfRezepteSehen } from '../demo/rezepteAktionen.svelte';
 import { demoStichtag, type KalenderTermin } from '../demo/termine';
+import { termineJetzt } from '../demo/termineJetzt.svelte';
 import { suchbareIdeen, suchbareWerkzeuge } from '../demo/werkzeuge.svelte';
 import { demo } from '../demo/zustand.svelte';
 import { serverAktionen } from '../echt/aktionen.svelte';
@@ -133,7 +134,7 @@ function seiten(): Suchbar[] {
 function termine(heute: string): Suchbar[] {
 	if (!routeOffen('/kalender')) return [];
 	const naechste = new Map<string, KalenderTermin>();
-	for (const t of termineFuer(demo.termine, demo.rolle, demo.kind)
+	for (const t of termineFuer(termineJetzt(), demo.rolle, demo.kind)
 		// Aktionen stehen selbst in der Liste.
 		.filter((t) => !t.aktionId && letzterTag(t) >= heute)
 		.sort((a, b) => a.start.localeCompare(b.start))) {

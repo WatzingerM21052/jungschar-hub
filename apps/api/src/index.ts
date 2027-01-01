@@ -33,6 +33,7 @@ import {
 	schreiben,
 	type Aenderung
 } from './testraum';
+import { termine } from './termine';
 import { zusagen } from './zusagen';
 
 // Bewusst nur Hono-APIs verwenden: Das Backend soll auch außerhalb von
@@ -115,6 +116,8 @@ app.use('/api/kinder/*', bremse);
 app.route('/api/kinder', kinder);
 app.use('/api/aktionen/*', bremse);
 app.route('/api/aktionen', aktionen);
+app.use('/api/termine/*', bremse);
+app.route('/api/termine', termine);
 app.use('/api/kueche/*', bremse);
 app.route('/api/kueche', kueche);
 app.use('/api/anwesenheit/*', bremse);
