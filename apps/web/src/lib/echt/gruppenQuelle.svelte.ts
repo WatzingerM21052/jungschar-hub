@@ -1,3 +1,4 @@
+import { resolve } from '$app/paths';
 import type { AbzeichenArt } from '../demo/gruppen';
 import type { KalenderTermin } from '../demo/termine';
 import { jetztLokal } from '../demo/minisAktionen.svelte';
@@ -191,7 +192,7 @@ export async function serverQuelle(
 			const k = alleKinder.find((x) => x.id === id);
 			return k && erkennungsAdresse(k);
 		},
-		stammblatt: () => undefined,
+		stammblatt: (id) => `${resolve('/leitung/gruppe/[kind]', { kind: id })}?gruppe=${gruppe.id}`,
 		umschalten(termin, kind) {
 			const da = !anwesenheit[termin]?.includes(kind);
 			lokal(termin, [kind], da);

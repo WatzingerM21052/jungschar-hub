@@ -16,6 +16,8 @@
 	import FotoZustimmungWahl, {
 		type FotoVergleich
 	} from '#lib/components/meinkind/FotoZustimmungWahl.svelte';
+	import ErlaubnisAbholDialog from '#lib/components/stammblatt/ErlaubnisAbholDialog.svelte';
+	import { blattHolen } from '#lib/testraum/stammblatt.ts';
 	import KindProtokollFamilie from '#lib/components/protokoll/KindProtokollFamilie.svelte';
 	import NotfallkarteFelder from '#lib/components/meinkind/NotfallkarteFelder.svelte';
 	import { allergene, type AllergenId } from '#lib/allergene.ts';
@@ -235,6 +237,17 @@
 		document.getElementById(`protokoll-${k.id}`)?.focus();
 	}
 
+	/* Erlaubnisse und Abholung (Entscheidung 0040). */
+	let blattDialog = $state<ErlaubnisAbholDialog>();
+	async function blattZeigen(k: EchtesKind) {
+		if (beschaeftigt) return;
+		beschaeftigt = true;
+		const e = await blattHolen(k.id);
+		beschaeftigt = false;
+		if (e.art === 'ok') blattDialog?.oeffnen(k, e.daten, e.daten.abholung ?? []);
+		else melden(absageText(e)!);
+	}
+
 	const beantragt = (k: EchtesKind) => !!k.loeschantrag && !k.loeschantrag.abgelehntAm;
 	/** Was man selten braucht, liegt im Menü neben dem Namen. */
 	const menue = (k: EchtesKind) => [
@@ -365,6 +378,14 @@
 						k.karte ? 'Ausgefüllt' : 'Fehlt',
 						k.karte,
 						() => void karteZeigen(k)
+					)}
+					{@render kachel(
+						k,
+						'user-round-check',
+						'Erlaubnisse, Abholung',
+						k.blatt ? 'Ausgefüllt' : 'Noch offen',
+						!!k.blatt,
+						() => void blattZeigen(k)
 					)}
 					{@render kachel(
 						k,
@@ -512,6 +533,8 @@
 		{/if}
 	</div>
 </Bestaetigung>
+
+<ErlaubnisAbholDialog bind:this={blattDialog} onfertig={() => fertig('Gespeichert.')} />
 
 <Bestaetigung
 	bind:offen={fotosOffen}

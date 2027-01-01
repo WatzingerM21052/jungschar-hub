@@ -1,8 +1,10 @@
 import {
+	ABHOLER_MAX,
 	HINWEIS_MAX,
 	erlaubnisKatalog,
 	type Abholplan
 } from '../../web/src/lib/verwaltung/stammblatt';
+import { telefonGueltig } from '../../web/src/lib/verwaltung/abholung';
 import type { Erlaubnisse, Kontaktperson } from '../../web/src/lib/verwaltung/modell';
 import { darfNoch, FAMILIE, LEITET, wer } from './kindrechte';
 import { PFEFFER_FASSUNG } from './konto';
@@ -17,7 +19,6 @@ import { AUF_PAPIER, ELTERN_ZAEHLEN } from './zustimmung';
  */
 export const stammblatt = eingeloggt();
 
-const ABHOLER_MAX = 10;
 /** Ohne verbundene Eltern trägt die Leitung ein, was auf dem Zettel steht. */
 const VOM_ZETTEL = `(${LEITET} AND ${AUF_PAPIER} AND ${darfNoch('stammblatt')})`;
 /** Erlaubnisse geben die Eltern, ab 18 mit eigenem Konto das Mitglied selbst. */
@@ -112,7 +113,7 @@ function abholForm(x: unknown): Kontaktperson[] | null {
 			text(p?.beziehung ?? '', 40),
 			text(p?.telefon, 30)
 		];
-		if (!name || beziehung === null || !telefon || !/^[\d +()/-]+$/.test(telefon)) return null;
+		if (!name || beziehung === null || !telefon || !telefonGueltig(telefon)) return null;
 		liste.push({ name, beziehung, telefon });
 	}
 	return liste;

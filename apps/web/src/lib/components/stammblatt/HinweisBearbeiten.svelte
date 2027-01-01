@@ -12,7 +12,16 @@
 	 * ein Kind, höchstens HINWEIS_MAX Zeichen. Leer speichern entfernt ihn.
 	 * Der Stichtag entscheidet, ob eine eingeteilte GL mithelfen darf (Paket 5c).
 	 */
-	let { kind, stichtag }: { kind: Kind; stichtag: string } = $props();
+	let {
+		kind,
+		stichtag,
+		absenden
+	}: {
+		kind: Pick<Kind, 'id' | 'vorname' | 'hinweisLeitung'>;
+		stichtag: string;
+		/** Im echten Konto speichert der Server. Zurück kommt der Fehlertext. */
+		absenden?: (text: string) => Promise<string | undefined>;
+	} = $props();
 
 	let offen = $state(false);
 	let entwurf = $state('');
@@ -53,7 +62,8 @@
 	titel="Hinweis zu {kind.vorname}"
 	bestaetigenText="Speichern"
 	{pruefen}
-	onbestaetigen={speichern}
+	absenden={absenden && (() => absenden(entwurf.trim()))}
+	onbestaetigen={absenden ? undefined : speichern}
 >
 	<p class="erklaerung">Die Familie kann ihn mitlesen. Leer speichern entfernt den Hinweis.</p>
 	<Feld id="hinweis-{kind.id}" label="Hinweis" pflicht hilfe="{laenge} / {HINWEIS_MAX}" {fehler}>

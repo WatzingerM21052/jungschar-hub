@@ -15,7 +15,7 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			null
 		])
 			expect(seiteFertig(ja, 'verwaltung'), String(ja)).toBe(true);
-		for (const nein of ['/leitung/gruppe/[kind]', '/einloggen', '/muster'])
+		for (const nein of ['/einloggen', '/muster'])
 			expect(seiteFertig(nein, 'verwaltung'), nein).toBe(false);
 	});
 	it('öffnet der Verwaltung die ganze App, außer den Seiten der Testversion', () => {
@@ -50,19 +50,25 @@ describe('Wege für echte Konten (Entscheidung 0015)', () => {
 			'/leitung/rezepte',
 			'/organisation',
 			'/aktionen/[id]/programm',
-			'/aktionen/[id]/organisation'
+			'/aktionen/[id]/organisation',
+			'/leitung/gruppe/[kind]'
 		])
 			expect(seiteOffen(nein, 'alle'), nein).toBe(false);
 	});
 	it('gibt Gruppenleitungen den Leitungsraum ohne Elternbriefe und Verwaltung', () => {
-		for (const ja of ['/leitung', '/leitung/aufgaben', '/leitung/rezepte/[id]', '/kalender'])
+		for (const ja of [
+			'/leitung',
+			'/leitung/aufgaben',
+			'/leitung/gruppe/[kind]',
+			'/leitung/rezepte/[id]',
+			'/kalender'
+		])
 			expect(seiteFertig(ja, 'gl'), ja).toBe(true);
 		for (const nein of [
 			'/leitung/verwaltung',
 			'/leitung/verwaltung/protokoll',
 			'/leitung/elternbriefe',
-			'/leitung/elternabend/[id]',
-			'/leitung/gruppe/[kind]'
+			'/leitung/elternabend/[id]'
 		])
 			expect(seiteOffen(nein, 'gl'), nein).toBe(false);
 	});

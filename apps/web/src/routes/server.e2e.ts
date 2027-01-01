@@ -3726,3 +3726,77 @@ test('Echter Betrieb: Als Elternteil ansehen zeigt die App wie Eltern und änder
 	await expect(streifen).toHaveCount(0);
 	expect(await stand()).toBe(vorher);
 });
+
+test('Echter Betrieb: Stammblatt mit Erlaubnissen, Abholung und Hinweis', async ({
+	welt
+}, info) => {
+	test.setTimeout(240_000);
+	const a = (await welt.geraet(0)).page;
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'b');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch([
+		db.prepare(
+			`INSERT INTO gruppen (id, raum, name, symbol, alter_von, alter_bis) VALUES
+			('g-1', 'betrieb', 'Seesterne', '🦔', 6, 12)`
+		),
+		db.prepare(
+			`INSERT INTO kinder (id, raum, vorname, nachname, geburtsdatum, tshirt, erstellt) VALUES
+			('ida', 'betrieb', 'Ida', 'Echt', '2018-01-01', '128', 0), ('max', 'betrieb', 'Max', 'Echt', NULL, '', 0)`
+		),
+		db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES ('ida', 'g-1'), ('max', 'g-1')"),
+		// Der Admin ist zugleich Elternteil von Ida.
+		db.prepare(
+			"INSERT INTO kind_konten (kind, zugang, art, erstellt) SELECT 'ida', id, 'eltern', 0 FROM zugaenge WHERE email = 'chef@example.org'"
+		)
+	]);
+
+	// Die Familie trägt Erlaubnisse und Abholung in einem Dialog ein.
+	await a.goto('/konto/kinder');
+	await a.getByRole('button', { name: /^Erlaubnisse, Abholung/ }).click({ timeout: 20_000 });
+	const dialog = a.getByRole('dialog', { name: 'Erlaubnisse und Abholung von Ida' });
+	await dialog.getByRole('radiogroup', { name: 'Schwimmen' }).getByText('Ja').click();
+	await dialog.getByRole('button', { name: 'Person hinzufügen' }).click();
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(dialog.getByText('Bitte gib einen Namen an.')).toBeVisible();
+	await dialog.getByLabel('Name').fill('Oma Test');
+	await dialog.getByLabel('Beziehung').fill('Oma');
+	await dialog.getByLabel('Telefon').fill('+43 660 000');
+	await ohneVerstoss(a, 'Erlaubnisse und Abholung');
+	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await expect(a.getByRole('button', { name: /^Erlaubnisse, Abholung.*Ausgefüllt/ })).toBeVisible();
+
+	// Von der Liste zum Stammblatt. Die Namen kommen erst beim Aufklappen.
+	await a.goto('/leitung/gruppe?gruppe=g-1#kinder');
+	await a.getByRole('link', { name: 'Ida Echt' }).click({ timeout: 20_000 });
+	await expect(a).toHaveURL(/\/leitung\/gruppe\/ida/);
+	await expect(a.getByRole('heading', { name: 'Ida Echt' })).toBeVisible();
+	await expect(a.getByText('Oma Test (Oma)')).toHaveCount(0);
+	await a.getByText('1 Person', { exact: true }).click();
+	await expect(a.getByText('Oma Test (Oma)')).toBeVisible();
+	if (info.project.name === 'handy') await a.locator('#hinweis > summary').click();
+	await a.getByRole('button', { name: 'Hinweis bearbeiten' }).click();
+	await a.getByRole('dialog').getByLabel('Hinweis').fill('Hat am Anfang Heimweh.');
+	await a.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+	await expect(a.getByText('Hat am Anfang Heimweh.')).toBeVisible();
+	await hellUndDunkel(a, async (modus) => {
+		await expect(a.getByRole('heading', { name: 'Ida Echt' })).toBeVisible();
+		await ohneVerstoss(a, `Stammblatt ${modus}`);
+		expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	});
+
+	// Ohne verbundene Eltern trägt die Leitung ein, was auf dem Zettel steht.
+	await a.goto('/leitung/gruppe/max');
+	await expect(a.getByRole('heading', { name: 'Max Echt' })).toBeVisible({ timeout: 20_000 });
+	if (info.project.name === 'handy') await a.locator('#erlaubnisse > summary').click();
+	await a.getByRole('button', { name: 'Vom Zettel eintragen' }).click();
+	await a.getByRole('radiogroup', { name: 'Mit dem Rad' }).getByText('Nein').click();
+	await a.getByRole('dialog').getByRole('button', { name: 'Speichern' }).click();
+	await expect(a.getByRole('button', { name: /^Rad ?: nein/ })).toBeVisible();
+	await a.getByRole('button', { name: 'Verwalten', exact: true }).click();
+	await expect(a.getByRole('dialog', { name: 'Max Echt' })).toBeVisible();
+});

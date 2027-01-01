@@ -7,6 +7,8 @@ import type { IconName } from '../icons';
 import type { Aenderung, ErlaubnisId, Erlaubnisse, Kind, Kontaktperson, Vorschlag } from './modell';
 
 export const HINWEIS_MAX = 200;
+/** So viele Personen dürfen höchstens abholen. */
+export const ABHOLER_MAX = 10;
 /** Was die Familie im Stammblatt einträgt, am Server ein Stück (Entscheidung 0040). */
 export type Abholplan = { erlaubnisse: Erlaubnisse; abholung: Kontaktperson[] };
 
@@ -110,7 +112,7 @@ export function feldWert(kind: Kind, feld: Feld): boolean | undefined {
 		: kind.erlaubnisse[feld.erlaubnis];
 }
 
-export function vorschlagFuer(kind: Kind, feld: Feld): Vorschlag | undefined {
+export function vorschlagFuer(kind: Pick<Kind, 'vorschlaege'>, feld: Feld): Vorschlag | undefined {
 	return [...kind.vorschlaege].reverse().find((v) => {
 		const a = v.aenderung;
 		if (a.bereich !== feld.bereich) return false;

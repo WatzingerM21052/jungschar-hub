@@ -58,6 +58,8 @@ const FUER_LEITUNG: ReadonlySet<string> = new Set([
 	'/organisation',
 	'/leitung',
 	'/leitung/aktionen',
+	// Welche Kinder jemand sieht, entscheidet der Server (Entscheidung 0040).
+	'/leitung/gruppe/[kind]',
 	'/leitung/aufgaben',
 	'/leitung/werkzeuge',
 	'/leitung/rezepte',

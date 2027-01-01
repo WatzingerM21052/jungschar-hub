@@ -6,7 +6,7 @@
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
-	/* Abzeichen eines Kindes ansehen und einzeln abnehmen, solange es am Server kein Stammblatt gibt. */
+	/* Abzeichen eines Kindes ansehen und einzeln abnehmen. */
 	let { quelle, kind }: { quelle: GruppenQuelle; kind: { id: string; vorname: string } } = $props();
 
 	let offen = $state(false);

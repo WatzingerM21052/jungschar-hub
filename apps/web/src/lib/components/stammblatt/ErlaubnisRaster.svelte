@@ -12,7 +12,7 @@
 	 * einem ganzen Satz mit dem Vornamen. Ja/Nein ändern bleibt beim Knopf
 	 * „Bearbeiten“ bzw. „Vorschlag machen“.
 	 */
-	let { kind }: { kind: Kind } = $props();
+	let { kind }: { kind: Pick<Kind, 'vorname' | 'erlaubnisse' | 'vorschlaege'> } = $props();
 
 	type Stand = 'ja' | 'nein' | 'offen';
 	const karten = $derived(
@@ -34,42 +34,47 @@
 	);
 </script>
 
-<ul class="raster">
-	{#each karten as k (k.id)}
-		<li>
-			<button
-				type="button"
-				aria-haspopup="dialog"
-				class="karte {k.stand}"
-				class:vorschlag={k.vorschlag}
-				onclick={() => {
-					gewaehlt = { id: k.id, stand: k.stand };
-					offen = true;
-				}}
-			>
-				<span class="punkt" aria-hidden="true"
-					>{#if k.stand === 'ja'}<Icon
-							name="check"
-							groesse={12}
-						/>{:else if k.stand === 'nein'}<Icon name="x" groesse={12} />{:else}?{/if}</span
+<div class="rahmen">
+	<ul class="raster">
+		{#each karten as k (k.id)}
+			<li>
+				<button
+					type="button"
+					aria-haspopup="dialog"
+					class="karte {k.stand}"
+					class:vorschlag={k.vorschlag}
+					onclick={() => {
+						gewaehlt = { id: k.id, stand: k.stand };
+						offen = true;
+					}}
 				>
-				<span class="symbol" aria-hidden="true"><Icon name={k.icon} groesse={24} /></span>
-				<span class="name"
-					>{k.kurz}<span class="unsichtbar"
-						>: {standText[k.stand]}{k.vorschlag
-							? `, Vorschlag von ${k.vorschlag.vonName}`
-							: ''}</span
-					></span
-				>
-			</button>
-		</li>
-	{/each}
-</ul>
+					<span class="punkt" aria-hidden="true"
+						>{#if k.stand === 'ja'}<Icon
+								name="check"
+								groesse={12}
+							/>{:else if k.stand === 'nein'}<Icon name="x" groesse={12} />{:else}?{/if}</span
+					>
+					<span class="symbol" aria-hidden="true"><Icon name={k.icon} groesse={24} /></span>
+					<span class="name"
+						>{k.kurz}<span class="unsichtbar"
+							>: {standText[k.stand]}{k.vorschlag
+								? `, Vorschlag von ${k.vorschlag.vonName}`
+								: ''}</span
+						></span
+					>
+				</button>
+			</li>
+		{/each}
+	</ul>
+</div>
 <Erklaerung bind:offen titel={satz?.titel ?? ''} text={satz?.text}>
 	{#snippet ausloeser()}{/snippet}
 </Erklaerung>
 
 <style>
+	.rahmen {
+		container-type: inline-size;
+	}
 	.raster {
 		list-style: none;
 		margin: 0;
@@ -77,11 +82,6 @@
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: var(--abstand-2);
-	}
-	@media (min-width: 640px) {
-		.raster {
-			grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-		}
 	}
 	.raster li {
 		display: flex;
@@ -169,5 +169,11 @@
 		clip: rect(0, 0, 0, 0);
 		white-space: nowrap;
 		border: 0;
+	}
+	/* Sechs Erlaubnisse: eine Reihe oder zwei volle, nie eine allein. */
+	@container (min-width: 600px) {
+		.raster {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
 	}
 </style>

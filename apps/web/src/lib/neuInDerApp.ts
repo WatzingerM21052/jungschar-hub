@@ -23,6 +23,24 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Stammblatt',
+		text: 'Tipp in der Gruppe auf einen Namen, und du siehst alles Wichtige auf einer Seite.',
+		icon: 'id-card',
+		fuer: 'leitung',
+		pfad: '/leitung/gruppe',
+		nurEcht: true
+	},
+	{
+		seit: '2027-01-03',
+		titel: 'Erlaubnisse und Abholung',
+		text: 'Trag ein, was dein Kind darf und wer es abholen kann.',
+		icon: 'user-round-check',
+		fuer: 'familie',
+		pfad: '/konto/kinder',
+		nurEcht: true
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Jahreswechsel',
 		text: 'Wer zu alt für die Gruppe ist, zieht mit einem Tipp in die nächste weiter.',
 		icon: 'arrow-left-right',
