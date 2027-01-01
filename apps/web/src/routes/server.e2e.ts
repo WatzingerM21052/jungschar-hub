@@ -1180,6 +1180,14 @@ async function erstenAdminAusfuellen(page: Page, welt: Welt, zeichen: string) {
 	await page.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
 	await page.getByLabel('Passwort wiederholen').fill(PASSWORT);
 }
+/** Rund um Sternsingen und Ratschen fragt „Neue Aktion“ zuerst nach einer Vorlage. */
+const leerBeginnen = async (dialog: Locator) => {
+	const leer = dialog.getByRole('button', { name: /^Leer beginnen/ });
+	const name = dialog.getByLabel('Name');
+	await expect(leer.or(name)).toBeVisible();
+	if (await leer.isVisible()) await leer.click();
+	await expect(name).toBeVisible();
+};
 /** Als hätte sich der Admin mit Passkey eingeloggt. */
 const starkMachen = (welt: Welt) =>
 	welt.db
@@ -1372,6 +1380,7 @@ test('Echter Betrieb: Aktion anlegen, ändern und löschen, der Kalender geht mi
 	await page.goto('/aktionen');
 	await page.getByRole('button', { name: 'Aktion anlegen' }).click();
 	const dialog = page.getByRole('dialog');
+	await leerBeginnen(dialog);
 	await dialog.getByLabel('Name').fill('Probe-Badetag');
 	await dialog.getByLabel('Beschreibung').fill('Nur ein Versuch.');
 	const weiter = dialog.getByRole('button', { name: 'Weiter', exact: true });
@@ -2289,6 +2298,10 @@ test('Echter Betrieb: Rezept über den Link einer Webseite holen', async ({ welt
 		await link.fill('https://kochen.example/impressum');
 		await d.getByRole('button', { name: 'Erkennen' }).click();
 		await expect(d.getByText(/steht kein lesbares Rezept/)).toBeVisible();
+		// Erst messen, wenn der Dialog fertig eingeblendet ist.
+		await d.evaluate((e) =>
+			Promise.all(e.getAnimations({ subtree: true }).map((x) => x.finished.catch(() => 0)))
+		);
 		await ohneVerstoss(a, 'Rezept per Link');
 		await link.fill('kochen.example/suppe');
 		await d.getByRole('button', { name: 'Erkennen' }).click();
@@ -2472,6 +2485,7 @@ test('Echter Betrieb: eigenes Bild für Fundstück und Aktion, auch nach dem Neu
 	await a.getByRole('button', { name: 'Aktion anlegen' }).first().click();
 	const ak = a.getByRole('dialog', { name: 'Neue Aktion' });
 	const weiter = ak.getByRole('button', { name: 'Weiter', exact: true });
+	await leerBeginnen(ak);
 	await ak.getByLabel('Name').fill('Bildprobe');
 	await ak.getByLabel('Beschreibung').fill('Nur ein Versuch.');
 	await weiter.click();

@@ -212,7 +212,8 @@ describe('Kein Weg zeigt ein gelöschtes Kind', () => {
 		await loeschen(p.admin);
 		for (const wer of Object.values(p)) expect(mit(await allesGelesen(wer))).toEqual([]);
 		await sql('UPDATE gruppen SET minis = 0');
-	});
+		// Fragt für jede Person alle Lese-Wege ab, das dauert mit jedem neuen Weg länger.
+	}, 180_000);
 
 	it('auch „wieder dabei“ und andere Änderungen gehen nicht', async () => {
 		await loeschen(p.admin);
