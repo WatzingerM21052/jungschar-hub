@@ -16,7 +16,7 @@ export type MeinKind = {
 };
 export type AktionenStand = {
 	aktionen: AktionDetail[];
-	meine: { aktion: string; kind: string; wartet: boolean }[];
+	meine: { aktion: string; kind: string; wartet: boolean; team: string }[];
 	kinder: MeinKind[];
 };
 /** Zeile der Leitung: nur Kinder, die sie leitet. */
@@ -27,6 +27,8 @@ export type Angemeldet = {
 	wartet: boolean;
 	/** War wirklich da (Entscheidung 0038). */
 	da: boolean;
+	/** Kennung der Gruppe an der Aktion, leer: noch in keiner (Entscheidung 0045). */
+	team: string;
 	gruppen: string[];
 };
 export type AnmeldeListe = { zahl: number; kinder: Angemeldet[] };
@@ -43,6 +45,9 @@ export const amServerAbmelden = (aktion: string, kind: string) =>
 
 export const amServerDa = (aktion: string, kinder: string[], da: boolean) =>
 	inTeilen(kinder, (teil) => aktionen<Geaendert>('/da', { aktion, kinder: teil, da }));
+
+export const amServerTeam = (aktion: string, kinder: string[], team: string) =>
+	inTeilen(kinder, (teil) => aktionen<Geaendert>('/team', { aktion, kinder: teil, team }));
 
 /** Fehlertext, oder nichts, wenn es geklappt hat. */
 export function anmeldeAbsage(e: Antwort<unknown>): string | undefined {

@@ -334,6 +334,8 @@ function startzustand() {
 		 */
 		aktionAnmeldungen: [] as AktionAnmeldung[],
 		aktionAbmeldungen: [] as AktionAnmeldung[],
+		/** In welcher Gruppe ein angemeldetes Kind unterwegs ist (`kindId` ist die Kennung der Anmeldung). */
+		aktionTeams: [] as { aktionId: string; kindId: string; team: string }[],
 		/** Anmeldungen über den Gruppen-Code, die auf die GL warten. */
 		wartend: structuredClone(startWartend) as WartendeAnmeldung[],
 		/** Offene Wechselanfragen zwischen Gruppen (Spez. §2.1). */

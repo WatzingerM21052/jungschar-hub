@@ -2,6 +2,7 @@
  * Formular „Aktion anlegen und bearbeiten“: Eingabe, Prüfung und Umwandlung.
  * Reine Funktionen, der heutige Tag kommt von außen.
  */
+import type { AktionTeam } from './aktionTeams';
 import type { AktionsMotiv } from './bilder';
 import type { EigenesBild } from './eigenesBild';
 import type { AktionDetail } from './demo/aktionen';
@@ -27,7 +28,9 @@ export type AktionEingabe = {
 	titel: string;
 	kurz: string;
 	beschreibung: string;
-	art: 'aktion' | 'lager';
+	art: 'aktion' | 'lager' | 'gruppen';
+	/** Gruppen der Aktion, gepflegt auf ihrer Seite. Hier nur zum Mitnehmen. */
+	teams?: AktionTeam[];
 	vonTag: string; // JJJJ-MM-TT
 	vonZeit: string; // HH:MM
 	bisTag: string;
@@ -71,6 +74,7 @@ export const aktionAlsEingabe = (a: AktionDetail): AktionEingabe => ({
 	kurz: a.kurz,
 	beschreibung: a.beschreibung,
 	art: a.art ?? 'aktion',
+	...(a.teams ? { teams: a.teams.map((t) => ({ ...t })) } : {}),
 	vonTag: a.beginn.slice(0, 10),
 	vonZeit: a.beginn.slice(11, 16),
 	bisTag: a.ende.slice(0, 10),
@@ -95,7 +99,18 @@ export function aktionAlsVorlage(a: AktionDetail): { eingabe: AktionEingabe; tag
 	const von = Date.parse(`${a.beginn.slice(0, 10)}T12:00Z`);
 	const bis = Date.parse(`${a.ende.slice(0, 10)}T12:00Z`);
 	return {
-		eingabe: { ...aktionAlsEingabe(a), vonTag: '', bisTag: '', anmeldeschluss: '' },
+		eingabe: {
+			...aktionAlsEingabe(a),
+			vonTag: '',
+			bisTag: '',
+			anmeldeschluss: '',
+			// Gebiete bleiben oft gleich, Zeiten und Begleitung nie.
+			...(a.teams
+				? {
+						teams: a.teams.map(({ id, name, gebiet }) => ({ id, name, ...(gebiet && { gebiet }) }))
+					}
+				: {})
+		},
 		tage: Math.max(0, Math.round((bis - von) / 86_400_000))
 	};
 }
@@ -170,6 +185,7 @@ export function aktionAusEingabe(
 				.map((m) => m.trim())
 				.filter(Boolean)
 		),
-		...(e.art === 'lager' ? { art: 'lager' as const, alterVon: alter[0], alterBis: alter[1] } : {})
+		...(e.art === 'lager' ? { art: 'lager' as const, alterVon: alter[0], alterBis: alter[1] } : {}),
+		...(e.art === 'gruppen' ? { art: 'gruppen' as const, teams: e.teams ?? [] } : {})
 	};
 }

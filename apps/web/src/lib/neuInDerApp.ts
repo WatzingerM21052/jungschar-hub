@@ -23,6 +23,14 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Sternsingen und Ratschen in Gruppen',
+		text: 'Teile die Angemeldeten auf. Familien sehen Gebiet, Zeit und Begleitung.',
+		icon: 'users',
+		fuer: 'leitung',
+		pfad: '/aktionen'
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Bastelideen und mehr Spiele',
 		text: 'Basteln hat einen eigenen Reiter, dazu kommen Spiele ab 11 und kurze für draußen.',
 		icon: 'palette',

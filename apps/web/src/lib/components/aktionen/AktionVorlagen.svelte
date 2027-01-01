@@ -2,22 +2,44 @@
 	import { zeitraumText } from '#lib/aktionDatum.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import WahlKnopf from '#lib/components/formular/WahlKnopf.svelte';
+	import type { SaisonVorlage } from '#lib/aktionTeams.ts';
 	import type { AktionDetail } from '#lib/demo/aktionen.ts';
 
 	/* Startwahl einer neuen Aktion: Werte einer anderen übernehmen. */
 	let {
 		fruehere,
-		onwahl
+		saison = [],
+		onwahl,
+		onsaison
 	}: {
 		/** Die neuesten zuerst. */
 		fruehere: readonly AktionDetail[];
+		/** Fertige Vorlagen, die gerade in die Zeit passen. */
+		saison?: readonly SaisonVorlage[];
 		onwahl: (a: AktionDetail) => void;
+		onsaison?: (v: SaisonVorlage) => void;
 	} = $props();
 
 	const uid = $props.id();
 	const GLEICH = 3;
 </script>
 
+{#if saison.length}
+	<section aria-labelledby="saison-{uid}">
+		<h3 id="saison-{uid}">Bald dran</h3>
+		{#each saison as v (v.id)}
+			<WahlKnopf
+				icon="sparkles"
+				titel={v.titel}
+				text={zeitraumText({
+					beginn: `${v.werte.vonTag}T${v.werte.vonZeit}`,
+					ende: `${v.werte.bisTag}T${v.werte.bisZeit}`
+				})}
+				onclick={() => onsaison?.(v)}
+			/>
+		{/each}
+	</section>
+{/if}
 {#if fruehere.length}
 	<section aria-labelledby="frueher-{uid}">
 		<h3 id="frueher-{uid}">Von einer anderen Aktion</h3>

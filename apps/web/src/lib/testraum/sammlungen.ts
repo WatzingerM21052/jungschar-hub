@@ -69,6 +69,7 @@ export const REGELN: Record<string, Regel> = {
 	aktionAbmeldungen: nach('aktionId', 'kindId'),
 	aktionAnmeldungen: nach('aktionId', 'kindId'),
 	aktionen: mitId,
+	aktionTeams: nach('aktionId', 'kindId'),
 	alben: mitId,
 	anwesenheit: objekt,
 	aufloesungen: mitId,

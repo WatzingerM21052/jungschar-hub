@@ -29,6 +29,7 @@
 	import AktionHeute from './AktionHeute.svelte';
 	import AktionMenue from './AktionMenue.svelte';
 	import AnmeldeKasten from './AnmeldeKasten.svelte';
+	import AktionTeams from './AktionTeams.svelte';
 	import AnmeldeListe from './AnmeldeListe.svelte';
 	import { darfAktionenPflegen } from '#lib/demo/aktionPflege.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -100,6 +101,7 @@
 				<LagerAnlegen aktionId={aktion.id} />
 			{/if}
 		{/if}
+		{#if aktion.art === 'gruppen' && darfLagerSehen()}<AktionTeams {aktion} />{/if}
 		<ElternbriefKarte aktionId={aktion.id} vorlage={aktion.art === 'lager' ? 'lager' : 'aktion'} />
 		<section class="karte">
 			<h2>Worum geht's?</h2>

@@ -63,7 +63,12 @@
 	absenden={vergeben}
 >
 	<div class="wahl">
-		{#if gewaehlt}<img src={abzeichenSrc(gewaehlt.motiv ?? gewaehlt.id)} alt="" width="96" height="96" />{/if}
+		{#if gewaehlt}<img
+				src={abzeichenSrc(gewaehlt.motiv ?? gewaehlt.id)}
+				alt=""
+				width="96"
+				height="96"
+			/>{/if}
 		<label for="wahl-{uid}">Für alle, die da waren</label>
 		<Klappwahl
 			id="wahl-{uid}"

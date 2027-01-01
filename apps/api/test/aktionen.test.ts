@@ -28,7 +28,7 @@ describe('Anmelden', () => {
 		});
 		const m = (await mutter.ruf('')).d;
 		expect(m.aktionen).toMatchObject([{ id: 'lager', titel: 'Lager', angemeldet: 1 }]);
-		expect(m.meine).toEqual([{ aktion: 'lager', kind: 'lena', wartet: false }]);
+		expect(m.meine).toEqual([{ aktion: 'lager', kind: 'lena', wartet: false, team: '' }]);
 		expect(m.kinder).toEqual([{ id: 'lena', vorname: 'lena', selbst: false, karte: false }]);
 		const a = await andere.ruf('');
 		expect(a.d.aktionen[0].angemeldet).toBe(1);
@@ -251,5 +251,64 @@ describe('Wer war da', () => {
 		await w.db.prepare('DELETE FROM entzogene_rechte').run();
 		expect((await da(admin, [], true)).status).toBe(400);
 		expect((await admin.ruf('/da', { aktion: 'lager', kinder: ['lena'] })).status).toBe(400);
+	});
+});
+
+describe('Gruppen bei einer Aktion (Entscheidung 0045)', () => {
+	const T = (team: unknown, ...kinder: string[]) => ({ aktion: 'lager', kinder, team });
+	const teams = [
+		{ id: 't1', name: 'Caspar', gebiet: 'Nord', begleitung: 'Eva' },
+		{ id: 't2', name: 'Melchior', gebiet: 'Süd' }
+	];
+	async function vorbereiten() {
+		const [mutter, andere] = [await person('mutter'), await person('andere')];
+		await kind('lena', 'eins', [[mutter]]);
+		await kind('ben', 'zwei', [[andere]]);
+		await aktion({ art: 'gruppen', teams });
+		await mutter.ruf('/anmelden', L('lena'));
+		await andere.ruf('/anmelden', L('ben'));
+		return { mutter, andere };
+	}
+	const teamVon = async (k: string) =>
+		(await w.db.prepare('SELECT team FROM aktion_anmeldungen WHERE kind = ?1').bind(k).first())
+			?.team;
+
+	it('Familien erfahren nur die Gruppe ihres eigenen Kindes', async () => {
+		const { mutter, andere } = await vorbereiten();
+		const admin = await person('admin', [['admin']]);
+		expect((await mutter.ruf('')).d.aktionen[0].teams).toEqual([]);
+		expect((await admin.ruf('/team', T('t1', 'lena'))).d).toEqual({ geaendert: ['lena'] });
+		await admin.ruf('/team', T('t2', 'ben'));
+		const m = (await mutter.ruf('')).d;
+		expect(m.aktionen[0].teams).toEqual([teams[0]]);
+		expect(m.meine).toMatchObject([{ kind: 'lena', team: 't1' }]);
+		expect(JSON.stringify((await andere.ruf('')).d)).not.toContain('Caspar');
+		expect((await admin.ruf('/liste', { aktion: 'lager' })).d.kinder).toMatchObject([
+			{ kind: 'lena', team: 't1' },
+			{ kind: 'ben', team: 't2' }
+		]);
+		// Abgemeldet und wieder angemeldet: Die alte Gruppe gilt nicht mehr.
+		await mutter.ruf('/abmelden', L('lena'));
+		await mutter.ruf('/anmelden', L('lena'));
+		expect(await teamVon('lena')).toBe('');
+	});
+
+	it('nur die Leitung teilt ein, und nur Kinder, die sie leitet', async () => {
+		const { mutter } = await vorbereiten();
+		const gl = await person('gl', [['gl', 'eins']]);
+		const schwach = await person('schwach', [['admin']], { stark: false });
+		const fremd = await person('fremd', [['admin']], { raum: 'testdaten' });
+		for (const p of [mutter, schwach, fremd])
+			expect((await p.ruf('/team', T('t1', 'lena'))).status).toBe(404);
+		expect((await gl.ruf('/team', T('t1', 'lena', 'ben'))).d).toEqual({ geaendert: ['lena'] });
+		expect([await teamVon('lena'), await teamVon('ben')]).toEqual(['t1', '']);
+		expect((await gl.ruf('/team', T('', 'lena'))).status).toBe(200);
+		await w.db
+			.prepare("INSERT INTO entzogene_rechte (zugang, recht) VALUES ('z-gl', 'planen')")
+			.run();
+		expect((await gl.ruf('/team', T('t1', 'lena'))).status).toBe(404);
+		for (const falsch of [T(5, 'lena'), T('x'.repeat(101), 'lena'), T('t1')])
+			expect((await gl.ruf('/team', falsch)).status).toBe(400);
+		expect(await teamVon('lena')).toBe('');
 	});
 });

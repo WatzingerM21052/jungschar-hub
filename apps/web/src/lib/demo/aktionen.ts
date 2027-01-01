@@ -1,4 +1,5 @@
 /** Fantasie-Aktionen mit Anmeldung (Testversion). */
+import type { AktionTeam } from '../aktionTeams';
 import type { AktionsMotiv } from '../bilder';
 import type { EigenesBild } from '../eigenesBild';
 import { tagSchluessel } from '../kalender';
@@ -25,7 +26,9 @@ export type AktionDetail = {
 	/** Titelbild aus der Bildwelt; ohne Angabe die Wanderung. */
 	motiv?: AktionsMotiv | EigenesBild;
 	/** Block E: Ein Lager bekommt ein Lagerprogramm (Tage × Blöcke) für die Leitung. */
-	art?: 'lager';
+	art?: 'lager' | 'gruppen';
+	/** Nur bei `gruppen` (Entscheidung 0045): kleine Gruppen wie beim Sternsingen, ohne Namen von Kindern. */
+	teams?: AktionTeam[];
 	/** Alter der Kinder, für die Prüfung des Lagerprogramms. */
 	alterVon?: number;
 	alterBis?: number;
@@ -58,6 +61,22 @@ const grunddaten: Omit<AktionDetail, 'ausgeschrieben'>[] = [
 	},
 	{
 		id: 'sternsingen-2027',
+		art: 'gruppen',
+		teams: [
+			{
+				id: 'team-caspar',
+				name: 'Gruppe Caspar',
+				gebiet: 'Ortsmitte',
+				wann: 'Samstag, 9 bis 15 Uhr',
+				begleitung: 'Katrin'
+			},
+			{
+				id: 'team-melchior',
+				name: 'Gruppe Melchior',
+				gebiet: 'Siedlung und Bachweg',
+				wann: 'Montag, 9 bis 15 Uhr'
+			}
+		],
 		titel: 'Sternsingen 2027',
 		kurz: 'Als Königinnen und Könige Segen bringen und Spenden sammeln',
 		beginn: '2027-01-02T09:00',

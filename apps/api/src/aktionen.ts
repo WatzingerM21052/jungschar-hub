@@ -37,7 +37,7 @@ aktionen.get('/', async (c) => {
 			ORDER BY s.json ->> '$.beginn' DESC, s.id LIMIT ${HOECHSTENS_AKTIONEN}`
 		).bind(...werte),
 		c.env.DB.prepare(
-			`SELECT a.aktion, a.kind, ${WARTET} AS wartet FROM aktion_anmeldungen a
+			`SELECT a.aktion, a.kind, a.team, ${WARTET} AS wartet FROM aktion_anmeldungen a
 			JOIN kinder k ON k.id = a.kind AND k.status = 'aktiv'
 			JOIN saetze s ON ${AKTION} AND s.id = a.aktion
 			WHERE a.raum = ?1 AND ${FAMILIE}`
@@ -49,11 +49,16 @@ aktionen.get('/', async (c) => {
 			FROM kinder k WHERE k.status = 'aktiv' AND ${FAMILIE} ORDER BY k.vorname, k.id`
 		).bind(...werte)
 	]);
+	// Wo und wann eine Gruppe unterwegs ist, erfahren nur die Familien ihrer Kinder (Entscheidung 0045).
+	const eigene = new Set(meine.results.map((m) => `${m.aktion}|${m.team}`));
 	return c.json({
-		aktionen: liste.results.map((a) => ({
-			...(JSON.parse(a.json as string) as object),
-			angemeldet: a.zahl
-		})),
+		aktionen: liste.results.map((a) => {
+			const aktion = JSON.parse(a.json as string) as { id: string; teams?: { id: string }[] };
+			const teams = Array.isArray(aktion.teams)
+				? { teams: aktion.teams.filter((t) => eigene.has(`${aktion.id}|${t?.id}`)) }
+				: {};
+			return { ...aktion, ...teams, angemeldet: a.zahl };
+		}),
 		meine: meine.results.map((m) => ({ ...m, wartet: !!m.wartet })),
 		kinder: kinder.results.map((k) => ({ ...k, selbst: !!k.selbst, karte: !!k.karte }))
 	});
@@ -69,7 +74,7 @@ aktionen.post('/liste', async (c) => {
 			`SELECT ${ZAHL} AS zahl FROM saetze s WHERE ${AKTION} AND s.id = ?5 AND ${IST_LEITUNG}`
 		).bind(...werte),
 		c.env.DB.prepare(
-			`SELECT k.id AS kind, k.vorname, k.nachname, a.am, ${WARTET} AS wartet, a.da_von IS NOT NULL AS da,
+			`SELECT k.id AS kind, k.vorname, k.nachname, a.am, ${WARTET} AS wartet, a.da_von IS NOT NULL AS da, a.team,
 				(SELECT json_group_array(g.name) FROM kind_gruppen x JOIN gruppen g ON g.id = x.gruppe
 					WHERE x.kind = k.id) AS gruppen
 			FROM aktion_anmeldungen a
@@ -115,6 +120,27 @@ aktionen.post('/da', async (c) => {
 			.bind(...werte)
 	]);
 	return erlaubt.results[0] ? c.json({ geaendert: r.results.map((x) => x.kind) }) : weg(c);
+});
+
+/**
+ * Wer geht in welcher Gruppe (Entscheidung 0045)? Die Gruppen selbst stehen an der Aktion.
+ * Gibt es eine nicht mehr, zählt das Kind in der App als „ohne Gruppe“.
+ */
+aktionen.post('/team', async (c) => {
+	const d = await daten(c);
+	const kinder = kennungen(d.kinder);
+	const { aktion, team } = d;
+	if (typeof aktion !== 'string' || !aktion || aktion.length > ID_MAX) return ungueltig(c);
+	if (!kinder || typeof team !== 'string' || team.length > 100) return ungueltig(c);
+	const r = await c.env.DB.prepare(
+		`UPDATE aktion_anmeldungen SET team = ?7 WHERE raum = ?1 AND aktion = ?5 AND kind IN (
+			SELECT k.id FROM kinder k JOIN saetze s ON ${AKTION} AND s.id = ?5
+			WHERE k.id IN (SELECT value FROM json_each(?6)) AND k.status = 'aktiv'
+				AND ${LEITET} AND ${darfNoch('planen')}) RETURNING kind`
+	)
+		.bind(...wer(c.get('ich')), aktion, JSON.stringify(kinder), team)
+		.all<{ kind: string }>();
+	return r.results.length ? c.json({ geaendert: r.results.map((x) => x.kind) }) : weg(c);
 });
 
 /** Anmelden kann nur die Familie, und nur bis zum Anmeldeschluss. */

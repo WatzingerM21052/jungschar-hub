@@ -69,9 +69,10 @@ beforeEach(() => {
 			});
 		}
 		stand.meine = stand.meine.filter((m) => m.kind !== kind);
-		if (pfad.endsWith('/anmelden')) stand.meine.push({ aktion: 'a1', kind, wartet: false });
+		if (pfad.endsWith('/anmelden'))
+			stand.meine.push({ aktion: 'a1', kind, wartet: false, team: '' });
 		stand.aktionen[0].angemeldet = stand.meine.length;
-		return json({ zahl: stand.meine.length, dabei: true, wartet: false });
+		return json({ zahl: stand.meine.length, dabei: true, wartet: false, team: '' });
 	});
 	serverAktionenSetzen(structuredClone(stand));
 });
@@ -121,7 +122,7 @@ describe('Anmeldung am Server', () => {
 	});
 
 	it('Warteliste steht auch so da', async () => {
-		stand.meine = [{ aktion: 'a1', kind: 'k1', wartet: true }];
+		stand.meine = [{ aktion: 'a1', kind: 'k1', wartet: true, team: '' }];
 		serverAktionenSetzen(structuredClone(stand));
 		await render(Liste);
 		await expect.element(page.getByText('Ida auf der Warteliste')).toBeVisible();
