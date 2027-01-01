@@ -9,6 +9,16 @@
 		fehlerText
 	} from '#lib/testraum/konto.ts';
 	import { mitPasskeyEinloggen, passkeysMoeglich } from '#lib/testraum/passkeys.ts';
+	import {
+		ANBIETER_NAME,
+		anbieterHolen,
+		eingeloggtAls,
+		mitAnbieterEinloggen,
+		rueckkehr,
+		rueckkehrText,
+		type Anbieter
+	} from '#lib/testraum/anbieter.ts';
+	import AnbieterZeichen from './konto/AnbieterZeichen.svelte';
 	import Feld from './Feld.svelte';
 	import Icon from './Icon.svelte';
 	import Knopf from './Knopf.svelte';
@@ -17,7 +27,17 @@
 	 * E-Mail und Passwort (Entscheidung 0007), danach bei eingeschaltetem zweitem
 	 * Faktor der Code (0008). Ein Passkey ersetzt beides (0009). `onfertig` bekommt die E-Mail des Kontos.
 	 */
-	let { onfertig }: { onfertig: (email: string) => Promise<string | void> } = $props();
+	let {
+		onfertig,
+		mitAnbieter = false,
+		oeffnen = (adresse: string) => location.assign(adresse)
+	}: {
+		onfertig: (email: string) => Promise<string | void>;
+		/** Auch Google und GitHub anbieten (0041). Von dort kommt man immer nach `/einloggen` zurück. */
+		mitAnbieter?: boolean;
+		/** Nur für Tests. */
+		oeffnen?: (adresse: string) => void;
+	} = $props();
 
 	const uid = $props.id();
 	let email = $state('');
@@ -66,6 +86,32 @@
 		beschaeftigt = false;
 	}
 
+	let anbieter = $state<Anbieter[]>([]);
+	let anbieterFehler = $state('');
+	onMount(async () => {
+		if (!mitAnbieter) return;
+		const r = rueckkehr();
+		if (r?.ergebnis === 'code') await zeigen('code');
+		else if (r?.ergebnis === 'ok') {
+			beschaeftigt = true;
+			const wer = await eingeloggtAls();
+			anbieterFehler = wer
+				? ((await onfertig(wer)) ?? '')
+				: rueckkehrText({ ...r, ergebnis: 'fehler' });
+			beschaeftigt = false;
+		} else if (r) anbieterFehler = rueckkehrText(r);
+		anbieter = (await anbieterHolen())?.moeglich ?? [];
+	});
+	async function mitKontoVon(a: Anbieter) {
+		if (beschaeftigt) return;
+		beschaeftigt = true;
+		anbieterFehler = '';
+		const e = await mitAnbieterEinloggen(a);
+		if (e.art === 'ok') return oeffnen(e.daten);
+		anbieterFehler = fehlerText(e);
+		beschaeftigt = false;
+	}
+
 	async function absenden(e: SubmitEvent) {
 		e.preventDefault();
 		if (beschaeftigt) return;
@@ -84,6 +130,13 @@
 		beschaeftigt = false;
 	}
 </script>
+
+<!-- Kommt man bei Google mit „Zurück“ wieder her, zeigt der Browser die Seite, wie sie war. -->
+<svelte:window
+	onpageshow={(e) => {
+		if (e.persisted) beschaeftigt = false;
+	}}
+/>
 
 {#if schritt === 'code'}
 	<form onsubmit={codeAbsenden} novalidate>
@@ -165,6 +218,19 @@
 			</Knopf>
 			<p class="fehler" role="alert">{passkeyFehler}</p>
 		{/if}
+		{#if anbieter.length}
+			<div class="anbieter">
+				{#each anbieter as a (a)}
+					<Knopf
+						disabled={beschaeftigt}
+						aria-label="Mit {ANBIETER_NAME[a]} einloggen"
+						onclick={() => void mitKontoVon(a)}
+						><AnbieterZeichen anbieter={a} /> {ANBIETER_NAME[a]}</Knopf
+					>
+				{/each}
+			</div>
+		{/if}
+		<p class="fehler" role="alert">{anbieterFehler}</p>
 		<a class="vergessen" href={resolve('/neues-passwort')}>Passwort vergessen?</a>
 	</form>
 {/if}
@@ -191,6 +257,12 @@
 	}
 	.fehler:empty {
 		display: none;
+	}
+	.anbieter {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
+		gap: var(--abstand-2);
 	}
 	.vergessen {
 		align-self: flex-start;

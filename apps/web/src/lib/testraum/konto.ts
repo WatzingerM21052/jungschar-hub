@@ -50,6 +50,7 @@ export const codeOffen = (): boolean => {
 	const bis = Number(lesen(CODE_OFFEN));
 	return bis > Date.now() && bis <= Date.now() + CODE_OFFEN_MS;
 };
+export const codeMerken = (): void => void merken(CODE_OFFEN, String(Date.now() + CODE_OFFEN_MS));
 export const codeVergessen = (): void => void merken(CODE_OFFEN, null);
 /** Zuletzt gewählte Ansicht: gilt mit Konto auch in neuen Tabs und in der installierten App. */
 export const letzteAnsicht = (): string | null => (kontoMarke() ? lesen(ANSICHT) : null);
@@ -85,6 +86,8 @@ type Absage =
 	| 'abgelaufen'
 	| 'ausgeloggt'
 	| 'schon-aktiv'
+	/** Google oder GitHub, zum Beispiel gerade in einem anderen Tab. */
+	| 'schon-verknuepft'
 	| 'zu-viele'
 	| 'email-vergeben'
 	| 'einladung-ungueltig'
@@ -131,6 +134,7 @@ const VOM_SERVER: readonly string[] = [
 	'abgelaufen',
 	'ausgeloggt',
 	'schon-aktiv',
+	'schon-verknuepft',
 	'zu-viele',
 	'email-vergeben',
 	'einladung-ungueltig',
@@ -193,7 +197,7 @@ export async function auswerten(r: Response): Promise<Ergebnis> {
 		return { art: 'ok', email: d.email };
 	}
 	if (r.ok && d.weiter === 'code') {
-		merken(CODE_OFFEN, String(Date.now() + CODE_OFFEN_MS));
+		codeMerken();
 		return { art: 'code' };
 	}
 	return absage(r.status, d);
@@ -409,6 +413,7 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		abgelaufen: 'Das hat zu lange gedauert. Bitte logg dich noch einmal ein.',
 		ausgeloggt: 'Deine Sitzung ist abgelaufen. Bitte logg dich neu ein.',
 		'schon-aktiv': 'Der zweite Faktor ist schon eingeschaltet. Lade die Seite neu.',
+		'schon-verknuepft': 'Das ist schon verknüpft. Lade die Seite neu.',
 		'zu-viele': 'Mehr Passkeys gehen nicht. Lösch zuerst einen, den du nicht mehr brauchst.',
 		'email-vergeben':
 			'Zu dieser E-Mail gibt es schon ein Konto. Logg dich damit ein und öffne die Einladung noch einmal.',

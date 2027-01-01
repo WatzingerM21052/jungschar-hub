@@ -35,7 +35,11 @@ const PASSWORT = 'Grüne Wiese im Frühling';
 const HERKUNFT = 'http://127.0.0.1:4173';
 
 type Geraet = { page: Page; netz: (an: boolean) => void };
-type Welt = { db: D1Database; geraet: (minute: number, adresse?: string) => Promise<Geraet> };
+type Welt = {
+	db: D1Database;
+	env: Env;
+	geraet: (minute: number, adresse?: string) => Promise<Geraet>;
+};
 
 /** Rechnet wie die App am Gerät (`argon.worker.ts`), einmal je Testlauf. */
 let gerechnet: ReturnType<typeof rechnen> | undefined;
@@ -67,12 +71,15 @@ const test = basis.extend<{ welt: Welt }>({
 			ALLOWED_ORIGIN: '',
 			DB: db,
 			DATEIEN: p.env.DATEIEN,
-			PFEFFER: btoa('nur-fuer-tests-32-zeichen-lang!!')
+			PFEFFER: btoa('nur-fuer-tests-32-zeichen-lang!!'),
+			GOOGLE_ID: 'google-id',
+			GITHUB_ID: 'github-id'
 		};
 		await testkontoAnlegen(db, env.PFEFFER!, await zugang());
 		const offen: BrowserContext[] = [];
 		await nutzen({
 			db,
+			env,
 			geraet: async (minute, adresse = HERKUNFT) => {
 				const kontext = await browser.newContext({ ...contextOptions, baseURL: adresse });
 				offen.push(kontext);
@@ -92,7 +99,13 @@ const test = basis.extend<{ welt: Welt }>({
 					await route
 						.fulfill({
 							status: antwort.status,
-							headers: Object.fromEntries(antwort.headers),
+							// Mehrere Cookies trennt Playwright mit einem Zeilenumbruch.
+							headers: {
+								...Object.fromEntries(antwort.headers),
+								...(antwort.headers.getSetCookie().length
+									? { 'set-cookie': antwort.headers.getSetCookie().join('\n') }
+									: {})
+							},
 							// Bilder sind kein Text.
 							body: Buffer.from(await antwort.arrayBuffer())
 						})
@@ -3800,4 +3813,96 @@ test('Echter Betrieb: Stammblatt mit Erlaubnissen, Abholung und Hinweis', async 
 	await expect(a.getByRole('button', { name: /^Rad ?: nein/ })).toBeVisible();
 	await a.getByRole('button', { name: 'Verwalten', exact: true }).click();
 	await expect(a.getByRole('dialog', { name: 'Max Echt' })).toBeVisible();
+});
+
+test('Google verknüpfen, damit einloggen, abbrechen und wieder lösen', async ({ welt }) => {
+	test.setTimeout(180_000);
+	Object.assign(welt.env, { GOOGLE_GEHEIMNIS: 'g', GITHUB_GEHEIMNIS: 'g' });
+	// Googles Seite und Googles Server sind nachgestellt, unser Ablauf dazwischen ist echt.
+	let nonce = '';
+	let abbrechen = false;
+	const echt = globalThis.fetch;
+	globalThis.fetch = async (wohin, init) => {
+		if (String(wohin) !== 'https://oauth2.googleapis.com/token') return echt(wohin, init);
+		const inhalt = {
+			iss: 'https://accounts.google.com',
+			aud: welt.env.GOOGLE_ID,
+			exp: Math.floor(Date.now() / 1000) + 3600,
+			nonce,
+			sub: '4711'
+		};
+		return Response.json({ id_token: `x.${btoa(JSON.stringify(inhalt))}.x` });
+	};
+	const google = (p: Page) =>
+		p.route('https://accounts.google.com/**', async (route) => {
+			const q = new URL(route.request().url()).searchParams;
+			nonce = q.get('nonce')!;
+			const zurueck = new URL(q.get('redirect_uri')!);
+			zurueck.search = new URLSearchParams({
+				state: q.get('state')!,
+				...(abbrechen ? { error: 'access_denied' } : { code: 'einmal' })
+			}).toString();
+			await route.fulfill({
+				contentType: 'text/html; charset=utf-8',
+				body: `<h1>Google</h1><a href="${zurueck.href.replace(/&/g, '&amp;')}">Weiter</a>`
+			});
+		});
+	try {
+		const a = (await welt.geraet(0)).page;
+		await google(a);
+		await erstenAdminAusfuellen(a, welt, 'g');
+		await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+		await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+			timeout: 30_000
+		});
+		await a.goto('/konto');
+		const verknuepfen = a.getByRole('button', { name: 'Google verknüpfen' });
+		await expect(verknuepfen).toBeVisible({ timeout: 20_000 });
+		await hellUndDunkel(a, async (modus) => {
+			await expect(verknuepfen).toBeVisible({ timeout: 20_000 });
+			await ohneVerstoss(a, `Konto ${modus}`);
+		});
+		const zuGoogle = async () => {
+			await verknuepfen.click();
+			await a.getByLabel('Dein Passwort').fill(PASSWORT);
+			await a.getByRole('button', { name: 'Weiter zu Google' }).click();
+			await a.getByRole('link', { name: 'Weiter' }).click({ timeout: 30_000 });
+		};
+		abbrechen = true;
+		await zuGoogle();
+		await expect(a.getByText('Abgebrochen. Du kannst es')).toBeVisible({ timeout: 20_000 });
+		abbrechen = false;
+		await zuGoogle();
+		await expect(a.getByText('Google ist verknüpft.')).toBeVisible({ timeout: 20_000 });
+		expect(new URL(a.url()).search).toBe('');
+		const loesen = a.getByRole('button', { name: 'Google lösen' });
+		await expect(loesen).toBeVisible();
+
+		// Ein anderes Gerät kommt damit ohne Passwort hinein, aber ohne Leitungsrechte.
+		const b = (await welt.geraet(1)).page;
+		await google(b);
+		await b.goto('/einloggen');
+		const mitGoogle = b.getByRole('button', { name: 'Mit Google einloggen' });
+		await expect(mitGoogle).toBeVisible({ timeout: 20_000 });
+		await hellUndDunkel(b, async (modus) => {
+			await expect(mitGoogle).toBeVisible({ timeout: 20_000 });
+			await ohneVerstoss(b, `Einloggen ${modus}`);
+		});
+		await mitGoogle.click();
+		await b.getByRole('link', { name: 'Weiter' }).click({ timeout: 30_000 });
+		await expect(b.getByRole('button', { name: 'Google lösen' })).toHaveCount(0);
+		await b.waitForURL((u) => u.pathname === '/', { timeout: 30_000 });
+		expect(
+			await welt.db.prepare('SELECT count(*) AS n FROM sitzungen WHERE stark = 0').first('n')
+		).toBe(2);
+
+		await loesen.click();
+		await a.getByLabel('Dein Passwort').fill(PASSWORT);
+		await a.getByRole('dialog').getByRole('button', { name: 'Lösen' }).click();
+		await expect(verknuepfen).toBeVisible({ timeout: 30_000 });
+		expect(await welt.db.prepare('SELECT count(*) AS n FROM anbieter_konten').first('n')).toBe(0);
+		expect(await welt.db.prepare('SELECT count(*) AS n FROM sitzungen').first('n')).toBe(1);
+	} finally {
+		globalThis.fetch = echt;
+	}
 });

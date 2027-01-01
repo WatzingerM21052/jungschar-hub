@@ -23,6 +23,15 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Mit Google oder GitHub einloggen',
+		text: 'Einmal unter „Konto & Sicherheit“ verknüpfen, dann brauchst du kein Passwort mehr.',
+		icon: 'link',
+		fuer: 'alle',
+		pfad: '/konto',
+		nurEcht: true
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Stammblatt',
 		text: 'Tipp in der Gruppe auf einen Namen, und du siehst alles Wichtige auf einer Seite.',
 		icon: 'id-card',

@@ -5,6 +5,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import AnbieterKonten from '#lib/components/konto/AnbieterKonten.svelte';
 	import EmailAendern from '#lib/components/konto/EmailAendern.svelte';
 	import KontoRollen from '#lib/components/konto/KontoRollen.svelte';
 	import Geraete from '#lib/components/konto/Geraete.svelte';
@@ -142,6 +143,11 @@
 					<GesperrtKnopf>Passkey einrichten</GesperrtKnopf>
 				{/if}
 			</div>
+			{#if server.konto && kontoStand.wert && !kontoStand.wert.testkonto}
+				<div class="zeile">
+					<AnbieterKonten email={server.konto} fertig={() => void geraete?.laden()} />
+				</div>
+			{/if}
 			<div class="zeile">
 				{#if server.konto}
 					<ZweiterFaktor email={server.konto} />
@@ -217,6 +223,10 @@
 {/if}
 
 <style>
+	/* Ohne Google und GitHub bleibt ihre Zeile leer. */
+	.zeile:not(:has(*)) {
+		display: none;
+	}
 	.hinweis {
 		margin-top: var(--abstand-4);
 		max-width: 760px;
