@@ -13,6 +13,7 @@ import { aktionen } from './aktionen';
 import { alben } from './alben';
 import { anwesenheit } from './anwesenheit';
 import { anhaenge } from './anhaenge';
+import anbieter from './anbieter';
 import { bilder } from './bilder';
 import { feedback } from './feedback';
 import { erkennung } from './erkennung';
@@ -52,6 +53,11 @@ export type Env = {
 	DATEIEN?: R2Bucket;
 	/** Geheimnis für die Passwörter: 32 zufällige Bytes in Base64 (Entscheidung 0007). */
 	PFEFFER?: string;
+	/** Einloggen mit Google und GitHub (Entscheidung 0041). Fehlt etwas, gibt es den Anbieter nicht. */
+	GOOGLE_ID?: string;
+	GOOGLE_GEHEIMNIS?: string;
+	GITHUB_ID?: string;
+	GITHUB_GEHEIMNIS?: string;
 	/** Grobe Bremse je Anschluss, bevor die Datenbank gefragt wird. */
 	BREMSE?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 };
@@ -110,6 +116,8 @@ const zutritt: MiddlewareHandler<App> = async (c, next) => {
 };
 app.use('/api/konto/*', bremse);
 app.route('/api/konto', konto);
+app.use('/api/anbieter/*', bremse);
+app.route('/api/anbieter', anbieter);
 app.use('/api/einladung/*', bremse);
 app.route('/api/einladung', einladung);
 app.use('/api/neues-passwort/*', bremse);
