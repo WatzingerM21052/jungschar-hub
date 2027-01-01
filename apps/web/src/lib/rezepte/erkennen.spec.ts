@@ -83,6 +83,29 @@ describe('Zahlen und Zutatenzeilen', () => {
 		expect(zutatAusZeile('  - ', 1)).toBeNull();
 	});
 
+	it('steht eine Menge da, bleibt sie, auch mit „zum Bestreuen“', () => {
+		expect(z('30 g Mehl zum Bestreuen')).toMatchObject({ name: 'Mehl', menge: 30 });
+		expect(z('1 EL Öl (zum Braten)')).toMatchObject({ name: 'Öl', menge: 15, einheit: 'ml' });
+		expect(z('125 ml Milch (plus Milch nach Bedarf)')).toMatchObject({
+			name: 'Milch (plus Milch nach Bedarf)',
+			menge: 125
+		});
+	});
+
+	it('das Gewicht in der Klammer schlägt Tasse, Löffel und Pfund, nicht aber die Dose', () => {
+		for (const [zeile, name, menge] of [
+			['½ Tasse brauner Zucker (100g)', 'Brauner Zucker', 100],
+			['¼ Tasse + 2 EL (75g) Zucker', 'Zucker', 75],
+			['3½–4 Tassen (420–480g) Weizenmehl', 'Weizenmehl', 480],
+			['2 1/3 Pfund (ca. 1050g) Hühnerbrust', 'Hühnerbrust', 1050],
+			['1 Pfund Kartoffeln', 'Kartoffeln', 500],
+			['285 g (3 Stück) Banane', 'Banane', 285],
+			['1 gestrichener Teelöffel Salz', 'Salz', 5]
+		] as const)
+			expect(z(zeile), zeile).toMatchObject({ name, menge, einheit: 'g' });
+		expect(z('1 Dose Mais (400 g)')).toMatchObject({ menge: 1, einheit: 'Stk' });
+	});
+
 	it('Spiegelstriche und Nummern fallen weg', () => {
 		expect(z('- 200 g Reis')).toMatchObject({ name: 'Reis', menge: 200 });
 		expect(z('• 1 Bund Petersilie')).toMatchObject({ name: 'Bund Petersilie' });
@@ -96,6 +119,14 @@ describe('Wörterbuch', () => {
 		expect(abteilungFuer('Petersilie, gehackt')).toBe('Obst & Gemüse');
 		expect(abteilungFuer('Sonnenblumenöl')).toBe('Gewürze & Öl');
 		expect(abteilungFuer('Klopapier')).toBe('Sonstiges');
+	});
+
+	it('Tamarinde ist kein Rind, Maishähnchen kein Mais aus der Dose', () => {
+		expect(abteilungFuer('Tamarindenpaste')).not.toBe('Fleisch & Wurst');
+		expect(ernaehrungAus(['Tamarindenpaste']).vegetarisch).toBe(true);
+		expect(abteilungFuer('(Mais-)Hähnchen')).toBe('Fleisch & Wurst');
+		expect(abteilungFuer('Kartoffelstärke')).toBe('Trockenware');
+		expect(abteilungFuer('Semmelbrösel')).toBe('Trockenware');
 	});
 
 	it('Allergene und Ernährung als Vorschlag', () => {
@@ -237,6 +268,21 @@ ergibt ca. 40 Stück
 		const b = rezeptAusText('Hausbrot\nfür 6 Personen, ergibt 2 Laibe\n1 kg Mehl')!;
 		expect(b).toMatchObject({ portionen: 6, ergibt: { menge: 2, einheit: 'Laibe' } });
 		expect(rezeptAusText('Suppe\nfür 4 Personen\n1 l Wasser')!.ergibt).toBeUndefined();
+	});
+
+	it('ein langer Satz ohne Menge beendet die Zutaten nicht, wenn „Zubereitung“ noch kommt', () => {
+		const r = rezeptAusText(
+			`1-2-3-Brot\nFür 4 Personen\nZutaten\n500 g Mehl\nMarmelade zum Bestreichen (am besten passierte Ribiselmarmelade aus dem Glas)\n1 Ei\nZubereitung\n1. Alles verrühren.`
+		)!;
+		expect(r.name).toBe('1-2-3-Brot');
+		expect(r.zutaten).toHaveLength(3);
+		expect(r.zubereitung).toEqual(['Alles verrühren.']);
+	});
+
+	it('ohne Mengen und Überschriften geht nichts verloren', () => {
+		const r = rezeptAusText('Erbsensuppe\nErbsen\nSalz\nDie Erbsen weich kochen und salzen.')!;
+		expect(r.zutaten.map((x) => x.name)).toEqual(['Erbsen', 'Salz']);
+		expect(r.zubereitung).toEqual(['Die Erbsen weich kochen und salzen.']);
 	});
 
 	it('leerer Text gibt nichts, Text ohne Titel einen Hinweis', () => {

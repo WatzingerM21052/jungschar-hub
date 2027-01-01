@@ -41,7 +41,8 @@ const BRUECHE: Record<string, number> = {
 	'⅜': 0.375
 };
 const ZAHL = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?(?:\s*[¼½¾⅓⅔⅛⅜])?|[¼½¾⅓⅔⅛⅜])`;
-const MENGE = new RegExp(String.raw`^(${ZAHL})(?:\s*(?:-|–|bis)\s*(${ZAHL}))?`);
+/** „1-2-3-Brot“ ist ein Name, keine Menge. */
+const MENGE = new RegExp(String.raw`^(?!\d+-\d+-)(${ZAHL})(?:\s*(?:-|–|bis)\s*(${ZAHL}))?`);
 
 /** Hochgestellte Brüche aus PDFs („¹⁄₈“, „⅟₁₀“) als „1/8“ lesen. */
 const HOCH = '⁰¹²³⁴⁵⁶⁷⁸⁹';
@@ -78,6 +79,7 @@ const EINHEITEN_TEXT: Record<string, EinheitRegel> = {
 	gramm: { faktor: 1, einheit: 'g' },
 	kg: { faktor: 1000, einheit: 'g' },
 	kilo: { faktor: 1000, einheit: 'g' },
+	pfund: { faktor: 500, einheit: 'g' },
 	dag: { faktor: 10, einheit: 'g' },
 	dkg: { faktor: 10, einheit: 'g' },
 	ml: { faktor: 1, einheit: 'ml' },
@@ -108,6 +110,10 @@ const EINHEITEN_TEXT: Record<string, EinheitRegel> = {
 	prisen: 'bedarf',
 	msp: 'bedarf',
 	messerspitze: 'bedarf',
+	messerspitzen: 'bedarf',
+	kaffeelöffelspitze: 'bedarf',
+	priese: 'bedarf',
+	tropfen: 'bedarf',
 	schuss: 'bedarf',
 	spritzer: 'bedarf',
 	etwas: 'bedarf',
@@ -124,6 +130,7 @@ const EINHEITEN_TEXT: Record<string, EinheitRegel> = {
 	dosen: { stueckWort: 'Dose' },
 	becher: { stueckWort: 'Becher' },
 	bund: { stueckWort: 'Bund' },
+	büschel: { stueckWort: 'Büschel' },
 	zehe: { stueckWort: 'Zehe' },
 	zehen: { stueckWort: 'Zehe' },
 	scheibe: { stueckWort: 'Scheibe' },
@@ -153,39 +160,55 @@ const TASSE: [RegExp, number][] = [
 ];
 
 /** Zutaten, die meist ohne Menge dastehen („Salz und Pfeffer“). */
-const NACH_BEDARF =
-	/nach (bedarf|geschmack)|zum (würzen|bestreuen|garnieren|braten|ausbacken)|n\. ?b\.?$/i;
+const BEDARF_WORT =
+	'(?:nach (?:bedarf|geschmack|belieben)|zum (?:würzen|bestreuen|garnieren|braten|ausbacken)|n\\. ?b\\.?)';
+/** Nur am Ende, mit oder ohne Klammer: „Öl (zum Braten)“. */
+const NACH_BEDARF = new RegExp(`(?:\\s*\\(${BEDARF_WORT}\\)|[,\\s]+${BEDARF_WORT})$`, 'i');
+/** „gestrichener Teelöffel“ ist ein Teelöffel. */
+const LOEFFEL_ART = /^(?:gestr|geh|flach)[a-zäöü]*\.?\s+(?=(?:el|tl|essl|teel|kaffeel|löffel))/i;
+/** Zweite Angabe in Klammern gleich nach der Menge: „285 g (3 Stück) Banane“. */
+const ZWEITE_MENGE =
+	/^\((?:ca\.?\s*)?[\d.,¼½¾⅓⅔⅛⅜/–-]+\s*(?:tsp|tbsp|tl|el|dl|cl|ml|l|g|stück|stk|pcs)\.?\)\s*/i;
+/** „½ Tasse Zucker (100 g)“: Gewogen ist genauer als jede Tasse. */
+const GEWOGEN =
+	/\s*\((?:ca\.?\s*)?(?:\d+(?:[.,]\d+)?\s*(?:-|–)\s*)?(\d+(?:[.,]\d+)?)\s*(g|ml)\)\s*/i;
 
 // ---------- Wörterbuch: Abteilung, Allergene, Ernährung ----------
 
 const ABTEILUNG_REGELN: [RegExp, Abteilung][] = [
 	[/tiefkühl|\btk\b|gefroren|fischstäbchen|(?<!kicher)erbsen/i, 'Tiefkühl'],
 	[
-		/passiert|gehackte tomaten|tomatenmark|dose|marmelade|konfitüre|honig|gurkerl|essiggurk|kichererbsen|kokosmilch|apfelmus|nougatcreme|ketchup|mayonnaise|pesto|senf|mais\b/i,
+		/passiert|gehackte tomaten|tomatenmark|dose|marmelade|konfitüre|honig|gurkerl|essiggurk|kichererbsen|kokosmilch|apfelmus|nougatcreme|ketchup|mayonnaise|pesto|senf|mais\b(?!-)/i,
 		'Konserven & Gläser'
 	],
 	[
-		/salz|pfeffer|öl\b|essig|gewürz|paprikapulver|curry|zimt|muskat|oregano|thymian|majoran|kümmel|brühe|suppenwürfel|rosmarin|chili|lorbeer|sojasauce|sojasoße/i,
+		/salz|pfeffer|(?:zwiebel|knoblauch)pulver|sesam|nelken|anis\b|safran|austernsauce|worcester|italienische kräuter|öl\b|essig|gewürz|paprikapulver|curry|zimt|muskat|oregano|thymian|majoran|kümmel|brühe|suppenwürfel|rosmarin|chili|lorbeer|sojasauce|sojasoße/i,
 		'Gewürze & Öl'
 	],
 	[
-		/fleisch|faschiert|hackfleisch|speck|schinken|wurst|würstel|huhn|hühner|hähnchen|pute|rind(?!en?\b)|schwein|kalb|(?<!f)lamm|salami|leberkäse|schnitzel/i,
+		/fleisch|faschiert|hackfleisch|speck|schinken|wurst|würstel|huhn|hühner|hähnchen|pute|steak|(?<!ma)rind(?!en?\b)|schwein|kalb|(?<!f)lamm|salami|leberkäse|schnitzel/i,
 		'Fleisch & Wurst'
 	],
 	[
-		/milch|butter|käse|sahne|obers|rahm|joghurt|jogurt|topfen|quark|\bei(?:er(?!schwamm)[a-zäöüß]*|dotter)?\b|margarine|parmesan|mozzarella|feta|tofu|schmand|hefe|germ\b/i,
+		/milch|butter|käse|sahne|obers|rahm|joghurt|jogurt|topfen|quark|\bei(?:er(?!schwamm)[a-zäöüß]*|dotter)?\b|dotter|eigelb|eiklar|eiweiß|margarine|parmesan|mozzarella|mascarpone|emmentaler|gouda|gorgonzola|quimiq|cr[eè]me fra[iî]che|feta|tofu|schmand|hefe|germ\b/i,
 		'Kühlregal'
 	],
-	[/brot|semmel|toast|gebäck|brötchen|baguette|weckerl|tortilla|wrap/i, 'Brot & Gebäck'],
 	[
-		/mehl|zucker|nudel|spaghetti|penne|fusilli|reis|haferflocken|grieß|linsen|couscous|bulgur|kakao|backpulver|natron|brösel|müsli|cornflakes|nüsse|mandel|rosinen|schokolade|polenta|lasagne/i,
+		/brot(?!h)|semmel(?!brösel)|toast|gebäck|brötchen|baguette|weckerl|tortilla|wrap/i,
+		'Brot & Gebäck'
+	],
+	[
+		/mehl|zucker|stärke|maizena|puddingpulver|gelatine|glasur|kuvertüre|nougat|biskotten|biskuit|kokosette|kokosflocken|backmalz|vanille|mohn\b|pistazien|nudel|pasta\b|spaghetti|penne|fusilli|reis|haferflocken|grieß|linsen|couscous|bulgur|kakao|backpulver|natron|brösel|müsli|cornflakes|nuss|nüsse|mandel|rosinen|schokolade|polenta|lasagne/i,
 		'Trockenware'
 	],
 	[
-		/apfel|äpfel|birne|banane|zitrone|orange|karotte|möhre|zwiebel|knoblauch|kartoffel|erdäpfel|tomate|paprika|zucchini|gurke|salat|kraut|kohl|brokkoli|lauch|porree|sellerie|petersilie|schnittlauch|basilikum|spinat|champignon|pilz|beere|kürbis|ingwer|melone|kiwi|trauben|radieschen|avocado|aubergine/i,
+		/apfel|äpfel|birne|banane|zitrone|orange|karotte|möhre|zwiebel|knoblauch|kartoffel|erdäpfel|tomate|paprika|zucchini|gurke|salat|kraut|kohl|brokkoli|lauch|porree|sellerie|petersilie|schnittlauch|basilikum|spinat|champignon|pilz|beere|kürbis|ingwer|melone|kiwi|trauben|radieschen|avocado|aubergine|melanzani|fenchel|spargel|bohnen?\b|limette|broccoli|suppengrün|wurzelwerk|dille|minze|\bkren\b|marille|pfirsich|zwetschk|kirsche|ribisel/i,
 		'Obst & Gemüse'
 	],
-	[/wasser|saft|sirup|\btee\b|limo|mineral/i, 'Getränke']
+	[
+		/wasser|saft|sirup|\btee\b|kaffee|\brum\b|wein\b|schnaps|likör|\bmost\b|\bcola\b|limo|mineral/i,
+		'Getränke'
+	]
 ];
 
 export function abteilungFuer(name: string): Abteilung {
@@ -220,7 +243,7 @@ const ALLERGEN_REGELN: [RegExp, AllergenId][] = [
 ];
 
 const FLEISCH =
-	/fleisch(?!tomate)|faschiert|hackfleisch|speck|schinken|wurst|würstel|huhn|hühner|hähnchen|pute|rind(?!en?\b)|schwein|kalb|(?<!f)lamm|salami|leberkäse|schnitzel|gelatine|fisch|thunfisch|lachs|sardelle|garnele|shrimp/i;
+	/fleisch(?!tomate)|faschiert|hackfleisch|speck|schinken|wurst|würstel|huhn|hühner|hähnchen|pute|steak|(?<!ma)rind(?!en?\b)|schwein|kalb|(?<!f)lamm|salami|leberkäse|schnitzel|gelatine|fisch|thunfisch|lachs|sardelle|garnele|shrimp/i;
 const TIERISCH =
 	/milch|butter|käse|sahne|obers|rahm|joghurt|jogurt|topfen|quark|parmesan|mozzarella|feta|schmand|\bei(?:er(?!schwamm)[a-zäöüß]*|dotter)?\b|eigelb|eiweiß|eiklar|dotter|honig/i;
 
@@ -278,6 +301,7 @@ export function zutatAusZeile(
 	let wort = '';
 	let loeffel = false;
 	let bedarf = !mitMenge;
+	if (mitMenge) rest = rest.replace(LOEFFEL_ART, '');
 	const e = /^([A-Za-zÄÖÜäöüß]+)\.?(?=\s|$)/.exec(rest);
 	const regel = e ? EINHEITEN_TEXT[e[1].toLowerCase()] : undefined;
 	if (regel && e) {
@@ -292,13 +316,21 @@ export function zutatAusZeile(
 			faktor = regel.faktor;
 		}
 	}
+	// Löffel, Tassen und Pfund sind ungenau: Steht das Gewicht dabei, gilt das.
+	const gewogen = mitMenge && (loeffel || faktor === 500) ? GEWOGEN.exec(rest) : null;
+	if (gewogen) {
+		menge = zahlLesen(gewogen[1]);
+		einheit = gewogen[2].toLowerCase() as Einheit;
+		faktor = 1;
+		loeffel = false;
+		// „¼ Tasse + 2 EL (75 g) Zucker“: Die 75 g sind schon alles zusammen.
+		rest = `${rest.slice(0, gewogen.index)} ${rest.slice(gewogen.index + gewogen[0].length)}`
+			.replace(/^\s*\+\s*\S+\s+(?:el|tl)\b/i, '')
+			.trim();
+	} else if (mitMenge) rest = rest.replace(ZWEITE_MENGE, '');
 	// Klammern mit Hinweisen am Ende („(gehackt)“) bleiben im Namen, Kommas danach nicht.
 	let name = rest.replace(/^(?:von|vom)\s+/i, '').replace(/,\s*(?:z\. ?b\.|ca\.|etwa).*$/i, '');
-	if (NACH_BEDARF.test(name)) {
-		bedarf = true;
-		name = name.replace(NACH_BEDARF, '').replace(/[,\s]+$/, '');
-	}
-	name = name.trim();
+	name = name.replace(NACH_BEDARF, '').trim();
 	if (!name) return null;
 	if (loeffel) {
 		einheit = FLUESSIG.test(name) ? 'ml' : 'g';
@@ -415,8 +447,11 @@ export function rezeptAusText(text: string, quelle?: string): Erkannt | null {
 	const schritte: string[] = [];
 	let abschnitt: 'kopf' | 'zutaten' | 'schritte' = 'kopf';
 	let schrittOffen = false;
+	const kopf: string[] = [];
+	/** Kommt noch eine Überschrift „Zubereitung“, ist bis dahin alles Zutat. */
+	const schritteAb = zeilen.findIndex((z) => UEBERSCHRIFT_SCHRITTE.test(putzen(z)));
 
-	for (const roh of zeilen) {
+	for (const [nr, roh] of zeilen.entries()) {
 		const z = putzen(roh);
 		if (UEBERSCHRIFT_ZUTATEN.test(z)) {
 			abschnitt = 'zutaten';
@@ -439,7 +474,7 @@ export function rezeptAusText(text: string, quelle?: string): Erkannt | null {
 				continue;
 			// Ein langer Satz ohne Menge beendet die Zutaten (Zubereitung ohne Überschrift).
 			const satz = z.length > 60 || (/[.!]$/.test(z) && z.includes(' '));
-			if (!MENGE.test(bruecheGlaetten(z)) && satz) {
+			if (!MENGE.test(bruecheGlaetten(z)) && satz && nr > schritteAb) {
 				abschnitt = 'schritte';
 			} else {
 				const r = zutatAusZeile(z, portionen);
@@ -455,10 +490,12 @@ export function rezeptAusText(text: string, quelle?: string): Erkannt | null {
 				continue;
 			}
 			if (!titel && z.length <= 80 && !/^(?:rezept:?|seite \d+.*)$/i.test(z)) {
-				titel = z.replace(/[:.]$/, '');
+				// „nach Kathi F.“ behält den Punkt.
+				titel = z.replace(/:$|(?<!\s\p{Lu})\.$/u, '');
 				continue;
 			}
-			// Einleitungstext vor den Zutaten fällt weg.
+			// Einleitungstext vor den Zutaten fällt weg, außer es kommt sonst nichts mehr.
+			kopf.push(z);
 			continue;
 		}
 		// Schritte
@@ -470,6 +507,12 @@ export function rezeptAusText(text: string, quelle?: string): Erkannt | null {
 		schrittOffen = !/[.!?]$/.test(satz);
 	}
 
+	if (!zutaten.length && !schritte.length)
+		for (const z of kopf) {
+			const r = z.length <= 60 && !/[.!?]$/.test(z) ? zutatAusZeile(z, portionen) : null;
+			if (r && !schritte.length) zutaten.push(r.zutat);
+			else schritte.push(z);
+		}
 	if (!titel) {
 		titel = 'Neues Rezept';
 		hinweise.push('Kein Titel gefunden.');
