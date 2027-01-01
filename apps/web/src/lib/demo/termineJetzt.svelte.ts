@@ -30,3 +30,7 @@ export const istAbgesagt = (id: string): boolean =>
 
 /** Ist der Kalender da? Vorher darf nirgends „Keine Termine“ stehen. */
 export const termineBekannt = (): boolean => !vomServer() || serverTermine() !== null;
+
+/** Im echten Konto gibt es noch keine Benachrichtigungen, nur den neuen Stand im Kalender. */
+export const familienErfahren = (): string =>
+	geraet.echt ? 'Die Familien sehen es im Kalender.' : 'Die Familien werden benachrichtigt.';

@@ -74,7 +74,9 @@ export async function lesen(
 	db: D1Database,
 	raum: string,
 	seit: number,
-	nach: { s: string; id: string } | null
+	nach: { s: string; id: string } | null,
+	/** Nur diese Sammlungen, sonst alle. */
+	nur: readonly string[] | null = null
 ): Promise<string> {
 	const k = await kopf(db, raum);
 	const z = await db
@@ -84,10 +86,11 @@ export async function lesen(
 			FROM (
 				SELECT sammlung, id, pos, stand, geloescht, json FROM saetze
 				WHERE raum = ?1 AND stand > ?2 AND (sammlung, id) > (?3, ?4)
+					AND (?5 IS NULL OR sammlung IN (SELECT value FROM json_each(?5)))
 				ORDER BY sammlung, id LIMIT ${SEITE}
 			)`
 		)
-		.bind(raum, seit, nach?.s ?? '', nach?.id ?? '')
+		.bind(raum, seit, nach?.s ?? '', nach?.id ?? '', nur && JSON.stringify(nur))
 		.first<{ saetze: string; zahl: number }>();
 	const voll = (z?.zahl ?? 0) === SEITE;
 	return `{"stand":${k.stand},"epoche":${k.epoche},"voll":${voll},"saetze":${z?.saetze ?? '[]'}}`;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { familienErfahren } from '#lib/demo/termineJetzt.svelte.ts';
 	import { tick, untrack } from 'svelte';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -62,10 +63,7 @@
 			melden('Das war nicht möglich.');
 			return;
 		}
-		melden(
-			`„${eingabe.titel.trim()}“ ist geändert.` +
-				(familien ? ' Die Familien werden benachrichtigt.' : '')
-		);
+		melden(`„${eingabe.titel.trim()}“ ist geändert.` + (familien ? ` ${familienErfahren()}` : ''));
 	}
 </script>
 
