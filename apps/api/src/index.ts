@@ -24,6 +24,7 @@ import { GL_DARF, glDarfSchreiben } from './inhalteRechte';
 import { kinder } from './kinder';
 import { kueche } from './kueche';
 import { minis } from './minis';
+import { rezeptSeite } from './rezeptSeite';
 import { wochenordnung } from './wochenordnung';
 import { neuesPasswort } from './neues-passwort';
 import { papierkorb } from './papierkorb';
@@ -159,8 +160,10 @@ app.route('/api/zusagen', zusagen);
 
 app.use('/api/minis/*', bremse);
 app.use('/api/wochenordnung/*', bremse);
+app.use('/api/rezept-seite/*', bremse);
 app.route('/api/minis', minis);
 app.route('/api/wochenordnung', wochenordnung);
+app.route('/api/rezept-seite', rezeptSeite);
 
 app.use('/api/fundbuero/*', bremse);
 app.route('/api/fundbuero', fundbuero);

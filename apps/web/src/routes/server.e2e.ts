@@ -2239,6 +2239,50 @@ test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweite
 	).toEqual([{ raum: 'betrieb' }]);
 });
 
+test('Echter Betrieb: Rezept über den Link einer Webseite holen', async ({ welt }) => {
+	test.setTimeout(150_000);
+	const { page: a } = await welt.geraet(0);
+	await erstenAdminAusfuellen(a, welt, 'z');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	const rezept = {
+		...{ '@type': 'Recipe', name: 'Linsensuppe vom Testherd', recipeYield: '4 Portionen' },
+		recipeIngredient: ['200 g Linsen', '1 Zwiebel', '1 l Gemüsebrühe'],
+		recipeInstructions: [{ '@type': 'HowToStep', text: 'Alles weich kochen.' }]
+	};
+	const echt = globalThis.fetch;
+	globalThis.fetch = async (wohin, init) => {
+		if (!String(wohin).startsWith('https://kochen.example/')) return echt(wohin, init);
+		const daten = String(wohin).endsWith('/suppe') ? JSON.stringify(rezept) : '{}';
+		return new Response(`<script type="application/ld+json">${daten}</script>`, {
+			headers: { 'content-type': 'text/html; charset=utf-8' }
+		});
+	};
+	try {
+		await a.goto('/leitung/rezepte');
+		await a.getByRole('button', { name: 'Neues Rezept' }).first().click();
+		await a.getByRole('button', { name: 'Von einer Webseite' }).click();
+		const d = a.getByRole('dialog', { name: 'Rezepte importieren' });
+		const link = d.getByLabel('Link zum Rezept');
+		await link.fill('https://kochen.example/impressum');
+		await d.getByRole('button', { name: 'Erkennen' }).click();
+		await expect(d.getByText(/steht kein lesbares Rezept/)).toBeVisible();
+		await ohneVerstoss(a, 'Rezept per Link');
+		await link.fill('kochen.example/suppe');
+		await d.getByRole('button', { name: 'Erkennen' }).click();
+		const vorschau = a.getByRole('dialog', { name: 'Erkanntes Rezept' });
+		await expect(vorschau).toContainText('3 Zutaten · 1 Schritt');
+		await vorschau.getByRole('button', { name: 'Übernehmen' }).click();
+		await expect(a.getByRole('heading', { level: 1 })).toHaveText('Linsensuppe vom Testherd');
+		await expect.poll(() => zahl(welt.db, 'https://kochen.example/suppe')).toBeGreaterThan(0);
+	} finally {
+		globalThis.fetch = echt;
+	}
+});
+
 test('Echter Betrieb: Fundbüro, Familie meldet sich, nur die Leitung sieht den Namen', async ({
 	welt
 }) => {

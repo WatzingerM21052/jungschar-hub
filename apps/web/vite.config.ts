@@ -4,7 +4,7 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
 import { nurBildschirm } from './nurBildschirm.ts';
 import { schriftGroesse } from './schriftGroesse.ts';
@@ -35,9 +35,46 @@ function pdfjsAlsDatei(): Plugin {
 	};
 }
 
+/*
+ * Texterkennung (Entscheidung 0043): Tesseract, sein Rechenkern und die deutschen
+ * Sprachdaten, zusammen etwa 5 MB. Wie pdf.js unter eigenem Pfad, damit sie nicht
+ * ins Offline-Paket kommen und nie von einem fremden Server geladen werden. Das
+ * Gerät holt nur den einen Kern, den es kann.
+ */
+function texterkennungAlsDatei(): Plugin {
+	const finden = createRequire(import.meta.url);
+	const wurzel = dirname(finden.resolve('tesseract.js/package.json'));
+	const kern = dirname(
+		createRequire(join(wurzel, 'package.json')).resolve('tesseract.js-core/package.json')
+	);
+	const sprache = dirname(finden.resolve('@tesseract.js-data/deu/package.json'));
+	const version = JSON.parse(readFileSync(join(wurzel, 'package.json'), 'utf8')).version;
+	const dateien = [
+		join(wurzel, 'dist/tesseract.esm.min.js'),
+		join(wurzel, 'dist/worker.min.js'),
+		...['', '-simd', '-relaxedsimd'].map((a) => join(kern, `tesseract-core${a}-lstm.wasm.js`)),
+		join(sprache, '4.0.0_best_int/deu.traineddata.gz')
+	];
+	return {
+		name: 'texterkennung-als-datei',
+		apply: 'build',
+		config: () => ({ define: { __TEXTERKENNUNG_VERSION__: JSON.stringify(version) } }),
+		generateBundle(optionen) {
+			if (!optionen.dir?.replace(/\\/g, '/').includes('/client')) return;
+			for (const datei of dateien)
+				this.emitFile({
+					type: 'asset',
+					fileName: `_app/texterkennung/${version}/${basename(datei)}`,
+					source: readFileSync(datei)
+				});
+		}
+	};
+}
+
 export default defineConfig({
 	plugins: [
 		pdfjsAlsDatei(),
+		texterkennungAlsDatei(),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

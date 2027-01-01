@@ -34,6 +34,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Zuletzt erledigt
 
+- **1.1. (Rezepte):** Aus dem Link einer Webseite oder von einem Foto ([0043](entscheidungen/0043-rezepte-aus-link-und-foto.md)).
 - **1.1. (Wochenordnung):** Gottesdienste aus dem PDF der Pfarre übernehmen, ohne Namen und nur mit Haken ([0042](entscheidungen/0042-wochenordnung.md)).
 - **1.1. (Kalender und Leitungsraum für alle):** Familien sehen im echten Konto den Kalender, Gruppenleitungen dazu Leitungsraum, Rezepte und Lagerplanung ([0036](entscheidungen/0036-gruppenleitungen-planen-mit.md)).
 - **1.1. (Gruppen löschen und auflösen):** Leere Gruppen lassen sich löschen, Gruppen mit Kindern auflösen. 30 Tage lang holt man sie samt Kindern zurück.
@@ -67,7 +68,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
 2. **Bedienung:** ganz am Schluss alle Ansichten am Handy noch einmal verbessern.
-3. **E-Mails, Push, Sicherungen und Rezept-Import** ([backend.md](backend.md)).
+3. **E-Mails, Push, Sicherungen** ([backend.md](backend.md)).
 4. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.
 5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung, unabhängig vom Programmieren.
 

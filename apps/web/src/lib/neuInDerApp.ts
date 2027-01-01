@@ -23,6 +23,14 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Rezepte von Webseiten und Fotos',
+		text: 'Link einfügen oder Rezept fotografieren, die App liest die Zutaten heraus.',
+		icon: 'camera',
+		fuer: 'leitung',
+		pfad: '/leitung/rezepte'
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Gottesdienste aus der Wochenordnung',
 		text: 'Im Minis-Plan übernimmst du sie mit ein paar Tipps, auch neue Uhrzeiten.',
 		icon: 'church',

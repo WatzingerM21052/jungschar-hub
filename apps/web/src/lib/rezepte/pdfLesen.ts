@@ -5,8 +5,7 @@
  * (Plugin `pdfjsAlsDatei` in `vite.config.ts`), den Pfad kennt der Service
  * Worker nicht. Beim Entwickeln und im Test kommen sie wie gewohnt aus
  * `node_modules`. Die Datei verlässt
- * das Gerät nicht. Gescannte PDFs ohne Text brauchen Texterkennung (OCR),
- * die kommt mit dem Server.
+ * das Gerät nicht. Für gescannte Seiten gibt es `texterkennung.ts`.
  */
 import { asset } from '$app/paths';
 import { zeilenAusStuecken, type TextStueck } from './pdfZeilen';
@@ -79,7 +78,7 @@ export async function pdfText(daten: ArrayBuffer): Promise<string> {
 	const text = zeilen.join('\n');
 	if (text.replace(/\s/g, '').length < 20)
 		throw new PdfFehler(
-			'In diesem PDF steht kein lesbarer Text (wohl ein Scan). Texterkennung kommt mit dem Server; bis dahin den Text abtippen oder einfügen.'
+			'In diesem PDF steht kein lesbarer Text (wohl ein Scan). Mach ein Foto davon und nimm „Foto“.'
 		);
 	return text;
 }

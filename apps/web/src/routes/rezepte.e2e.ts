@@ -60,6 +60,42 @@ test('Rezepte: Reiter unter Anmeldungen & Küche, PDF importieren, eigene Rezept
 	await expect(page.getByRole('link', { name: /Gemüsereis/ })).toBeVisible();
 });
 
+test('Rezept von einem Foto: Texterkennung am Gerät, nichts von fremden Servern', async ({
+	page,
+	context,
+	baseURL
+}) => {
+	test.setTimeout(120_000);
+	// Das „Foto“ entsteht hier, mit selbst geschriebenem Text und leicht schief.
+	const blatt = await context.newPage();
+	await blatt.setViewportSize({ width: 1000, height: 1100 });
+	await blatt.setContent(`<body style="margin:0;background:#e9e4d8"><div style="transform:rotate(0.6deg);
+		padding:70px;font:30px/1.6 Georgia,serif;color:#222"><h1 style="font-size:46px">Gemüsereis</h1>
+		Zutaten für 6 Personen<br>450 g Reis<br>2 Karotten<br>1 l Gemüsebrühe<br>3 EL Öl<br><br>Zubereitung<br>
+		1. Karotten schneiden und in Öl anbraten.<br>2. Reis dazugeben und köcheln lassen.</div></body>`);
+	const buffer = await blatt.screenshot({ type: 'jpeg', quality: 80 });
+	await blatt.close();
+
+	await alsLeitung(page);
+	await page.goto('/leitung/rezepte');
+	const geladen: string[] = [];
+	context.on('request', (r) => geladen.push(r.url()));
+	await page.getByRole('button', { name: 'Neues Rezept' }).click();
+	await page.getByRole('button', { name: 'Von einem Foto' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog
+		.locator('input[type=file]')
+		.setInputFiles({ name: 'seite.jpg', mimeType: 'image/jpeg', buffer });
+	const text = dialog.getByRole('textbox', { name: /Text vom Foto/ });
+	await expect(text).toHaveValue(/450 g Reis/, { timeout: 90_000 });
+	await expect(text).toHaveValue(/^1 l Gemüsebrühe$/m);
+	expect(geladen.some((u) => u.includes('/_app/texterkennung/'))).toBe(true);
+	const fremd = geladen.filter((u) => !u.startsWith(baseURL!) && !/^(blob|data):/.test(u));
+	expect(fremd).toEqual([]);
+	await dialog.getByRole('button', { name: 'Erkennen' }).click();
+	await expect(page.getByRole('dialog')).toContainText('4 Zutaten · 2 Schritte · Vorlage für 6');
+});
+
 test('Rezeptseite und Sammlung direkt aufrufbar (vorab gebaut), Kochmodus', async ({ page }) => {
 	await alsLeitung(page);
 	await page.goto('/leitung/rezepte/kaiserschmarrn');

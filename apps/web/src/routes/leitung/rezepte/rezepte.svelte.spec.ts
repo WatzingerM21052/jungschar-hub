@@ -141,11 +141,17 @@ describe('Rezeptsammlung (E2b/E2c)', () => {
 		expect(demo.rezepte.at(-1)!.name).toBe('Dal für alle');
 	});
 
-	it('Von Webseite oder Foto: Hinweis, kommt später', async () => {
+	it('Von einem Foto: eigener Weg, den Link gibt es nur im echten Konto', async () => {
 		render(Seite);
 		await page.getByRole('button', { name: 'Neues Rezept' }).click();
-		await page.getByRole('button', { name: 'Von Webseite oder Foto' }).click();
-		await expect.poll(dialogText).toMatch(/Kommt später/);
+		await expect
+			.element(page.getByRole('button', { name: 'Von einer Webseite' }))
+			.not.toBeInTheDocument();
+		await page.getByRole('button', { name: 'Von einem Foto' }).click();
+		await expect.element(page.getByRole('radio', { name: 'Foto' })).toBeChecked();
+		await expect.element(page.getByRole('radio', { name: 'Link' })).not.toBeInTheDocument();
+		await page.getByRole('button', { name: 'Erkennen' }).click();
+		await expect.poll(dialogText).toMatch(/Bitte ein Foto wählen/);
 	});
 
 	it('Familien sehen nur, ändern nichts', async () => {
