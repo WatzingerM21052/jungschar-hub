@@ -23,7 +23,7 @@ import { galerieLaden } from '../echt/galerie.svelte';
 import { postLaden } from '../echt/post.svelte';
 import { ausloggenAmServer, kontoMerken, ohneTestraumMerken } from './konto';
 import { kontoLaden, kontoStand } from './kontoStand.svelte';
-import { BETRIEB_SAMMLUNGEN, REGELN, VERSCHMELZEN } from './sammlungen';
+import { BETRIEB_SAMMLUNGEN, INHALTE, REGELN, VERSCHMELZEN } from './sammlungen';
 import {
 	altenCodeVergessen,
 	hatServer,
@@ -344,6 +344,14 @@ async function laden(): Promise<void> {
 	// Eine Sammlung ganz ohne Datensätze ist neu in der App: Dann gelten die Startdaten.
 	const da = NAMEN.filter((s) => vonSammlung(s).size > 0);
 	if (gefuellt) {
+		// Neu mitgelieferte Ideen kommen dazu. Gelöschtes kennt der Server noch, es bleibt weg.
+		const dazu = da
+			.filter((s) => INHALTE.includes(s))
+			.flatMap((s) => unterschiede(s).filter((a) => a.j !== null && !vonSammlung(s).has(a.id)));
+		for (const p of pakete(dazu)) {
+			const a = await senden(epoche, p);
+			bestaetigen(p, a.stand, a.abgelehnt);
+		}
 		for (const s of da) einsetzen(s);
 		const neue = NAMEN.filter((s) => !da.includes(s)).flatMap(unterschiede);
 		for (const p of pakete(neue)) {

@@ -2218,6 +2218,24 @@ test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweite
 	await page.goto('/kalender');
 	await expect(page.getByText('Erste echte Stunde').first()).toBeVisible();
 
+	// Ein Update bringt neue Spiele mit: Sie kommen dazu, Gelöschtes bleibt weg.
+	await welt.db.batch([
+		welt.db.prepare("DELETE FROM saetze WHERE sammlung = 'spiele' AND id = 'waldmarkt'"),
+		welt.db.prepare(
+			"UPDATE saetze SET geloescht = 1, json = 'null' WHERE sammlung = 'spiele' AND id = 'wegelagerer'"
+		)
+	]);
+	await page.goto('/spiele');
+	const spielStand = (id: string) =>
+		welt.db
+			.prepare("SELECT geloescht FROM saetze WHERE sammlung = 'spiele' AND id = ?1")
+			.bind(id)
+			.first('geloescht');
+	await expect.poll(() => spielStand('waldmarkt')).toBe(0);
+	await page.goto('/spiele/waldmarkt');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Waldmarkt');
+	expect(await spielStand('wegelagerer')).toBe(1);
+
 	const { page: zweites } = await welt.geraet(1);
 	await zweites.goto('/einloggen');
 	await zweites.getByLabel('E-Mail').fill('chef@example.org');
