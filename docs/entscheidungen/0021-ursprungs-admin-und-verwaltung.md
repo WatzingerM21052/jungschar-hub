@@ -21,4 +21,4 @@ Jeder Admin konnte jedem anderen die Rechte nehmen, sein Konto löschen oder mit
 
 - Ein Ursprungs-Admin bekommt keinen Passwort-Link. Er sollte mindestens zwei Passkeys haben oder die Rolle mit jemandem teilen.
 - Die Admin-Übergabe durch zwei Verantwortliche (V27) fehlt am Server noch, weil die Hinweise per E-Mail dafür nötig sind.
-- Das Einschränken einzelner Rechte fehlt am Server noch. Das Protokoll folgte mit [0027](0027-protokoll.md), der Papierkorb mit [0034](0034-papierkorb.md).
+- Das Protokoll folgte mit [0027](0027-protokoll.md), der Papierkorb mit [0034](0034-papierkorb.md), das Einschränken einzelner Rechte mit [0035](0035-rechte-einschraenken.md).

@@ -59,6 +59,7 @@ export type Aktion =
 	| 'email'
 	| 'admin-rolle'
 	| 'rollen-setzen'
+	| 'rechte-setzen'
 	| 'ursprung';
 type AnmeldeOptionen = Parameters<typeof startAuthentication>[0]['optionsJSON'];
 /** Eingeloggt noch einmal zeigen, dass man es ist. */

@@ -1,4 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
+import { GL_RECHTE, type GlRecht } from '../../web/src/lib/verwaltung/modell';
 
 /*
  * Rollen am Server (Entscheidung 0010). Hier steht die einzige Stelle, die
@@ -8,6 +9,8 @@ import type { D1Database } from '@cloudflare/workers-types';
 export type RollenArt = 'admin' | 'verantwortlich' | 'gl' | 'minis' | 'eltern' | 'jugend';
 /** `gruppe` leer: gilt für alle Gruppen. */
 export type Rolle = { art: RollenArt; gruppe: string };
+/** Was der Admin einer Gruppenleitung einzeln wegnehmen kann (Entscheidung 0035). */
+export type { GlRecht };
 /** Rollen eines Kontos. `ursprung` steht nur bei der Admin-Rolle (Entscheidung 0021). */
 export type EigeneRolle = Rolle & { ursprung?: number };
 
@@ -61,6 +64,25 @@ export const darfGruppe = (rollen: readonly Rolle[], gruppe: string): boolean =>
 export function darfEinladen(rollen: readonly Rolle[], art: RollenArt, gruppe: string): boolean {
 	if (!EINLADBAR.includes(art) || JE_GRUPPE.includes(art) !== (gruppe !== '')) return false;
 	return LEITUNG.includes(art) ? istAdmin(rollen) : darfGruppe(rollen, gruppe);
+}
+
+/** Prüft die Liste der Rechte, die jemand nicht mehr haben soll. `null`: ungültig. */
+export const entzogenAus = (x: unknown): GlRecht[] | null =>
+	Array.isArray(x) && x.every((r) => GL_RECHTE.some((g) => g.recht === r))
+		? [...new Set(x as GlRecht[])]
+		: null;
+/** Wirksam entzogene Rechte eines Kontos als JSON-Liste. `konto` ist ein SQL-Ausdruck. */
+export const ENTZOGEN = (
+	konto: string
+) => `(SELECT json_group_array(er.recht) FROM entzogene_rechte er
+	WHERE er.zugang = ${konto} AND EXISTS (SELECT 1 FROM rollen r WHERE r.zugang = er.zugang AND r.art = 'gl')
+		AND NOT EXISTS (SELECT 1 FROM rollen r WHERE r.zugang = er.zugang AND r.art IN ('admin', 'verantwortlich')))`;
+export async function entzogenVon(db: D1Database, zugang: string): Promise<GlRecht[]> {
+	const r = await db
+		.prepare(`SELECT ${ENTZOGEN('?1')} AS e`)
+		.bind(zugang)
+		.first<string>('e');
+	return JSON.parse(r ?? '[]') as GlRecht[];
 }
 
 /** Raum des echten Betriebs (Entscheidung 0014). Alles andere ist der Testbereich. */

@@ -106,20 +106,22 @@
 					<span class="auch"><Icon name="clock" groesse={16} /> {ablauf}</span>
 				{/if}
 			</div>
-			<div class="knoepfe">
-				<Knopf
-					aria-label="Ablehnen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
-					onclick={() => {
-						ablehnen = a;
-						ablehnenOffen = true;
-					}}>Ablehnen</Knopf
-				>
-				<Knopf
-					variante="haupt"
-					aria-label="Bestätigen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
-					onclick={() => bestaetigenOeffnen(a)}>Bestätigen</Knopf
-				>
-			</div>
+			{#if !daten.entzogen?.includes('aufnehmen')}
+				<div class="knoepfe">
+					<Knopf
+						aria-label="Ablehnen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
+						onclick={() => {
+							ablehnen = a;
+							ablehnenOffen = true;
+						}}>Ablehnen</Knopf
+					>
+					<Knopf
+						variante="haupt"
+						aria-label="Bestätigen: {a.name}{wer(a) ? ` für ${wer(a)}` : ''}"
+						onclick={() => bestaetigenOeffnen(a)}>Bestätigen</Knopf
+					>
+				</div>
+			{/if}
 		</li>
 	{/each}
 </ul>

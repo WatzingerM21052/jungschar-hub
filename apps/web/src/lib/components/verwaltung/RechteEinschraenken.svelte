@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
-	import Schalter from '#lib/components/Schalter.svelte';
 	import { rechteSetzen } from '#lib/demo/rechteAktionen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { GL_RECHTE, type GlRecht, type Person } from '#lib/verwaltung/modell.ts';
+	import type { Person } from '#lib/verwaltung/modell.ts';
+	import RechteSchalter, { entzogenAus, erlaubtAus } from './RechteSchalter.svelte';
 
 	/*
 	 * „Rechte einschränken…“ (Paket 5b Task 6, Spez. §1, Entscheidung 23.10.):
@@ -15,21 +15,14 @@
 	 */
 	let { person, offen = $bindable(false) }: { person: Person; offen?: boolean } = $props();
 
-	const uid = $props.id();
-	let erlaubt = $state<Record<GlRecht, boolean>>(werteAus(undefined));
-
-	function werteAus(entzogen: GlRecht[] | undefined): Record<GlRecht, boolean> {
-		return Object.fromEntries(
-			GL_RECHTE.map((r) => [r.recht, !(entzogen ?? []).includes(r.recht)])
-		) as Record<GlRecht, boolean>;
-	}
+	let erlaubt = $state(erlaubtAus());
 
 	$effect(() => {
-		if (offen) untrack(() => (erlaubt = werteAus(person.eingeschraenkt)));
+		if (offen) untrack(() => (erlaubt = erlaubtAus(person.eingeschraenkt)));
 	});
 
 	function speichern() {
-		const entzogen = GL_RECHTE.map((r) => r.recht).filter((r) => !erlaubt[r]);
+		const entzogen = entzogenAus(erlaubt);
 		const vorher = person.eingeschraenkt ?? [];
 		const gleich = entzogen.length === vorher.length && entzogen.every((r) => vorher.includes(r));
 		// Ohne Änderung gibt `rechteSetzen` absichtlich `false`: Das ist kein Fehler.
@@ -46,26 +39,5 @@
 	bestaetigenText="Speichern"
 	onbestaetigen={speichern}
 >
-	<p class="satz">Nimm nur weg, was gerade nicht klappt. Ansehen bleibt immer erlaubt.</p>
-	<div class="schalter">
-		{#each GL_RECHTE as r (r.recht)}
-			<Schalter
-				id="recht-{uid}-{r.recht}"
-				label={r.titel}
-				beschreibung={r.text}
-				bind:an={erlaubt[r.recht]}
-			/>
-		{/each}
-	</div>
+	<RechteSchalter bind:erlaubt />
 </Bestaetigung>
-
-<style>
-	.satz {
-		margin: 0 0 var(--abstand-1);
-		color: var(--text);
-	}
-	/* Die letzte Zeile braucht keine Linie darunter, die Knöpfe folgen. */
-	.schalter {
-		display: grid;
-	}
-</style>

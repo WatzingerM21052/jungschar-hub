@@ -139,4 +139,12 @@
 			translate: 0 -3px;
 		}
 	}
+	/* Fest: Der Text bleibt lesbar, aber es schaut nicht zum Hineinschreiben aus. */
+	.feld :global(:is(input, textarea):disabled) {
+		border-style: dashed;
+		background: var(--flaeche-zart);
+		color: var(--text-leise);
+		-webkit-text-fill-color: currentColor;
+		opacity: 1;
+	}
 </style>

@@ -1,6 +1,7 @@
 import { geraet } from '../testraum/art';
 import { kontoStand } from '../testraum/kontoStand.svelte';
 import { nichtInAnsicht } from './elternansicht';
+import type { GlRecht } from '../verwaltung/modell';
 import { stufeVon, verwaltet } from './identitaet';
 import { hinweisFuer, seiteFertig, seiteOffen, wegFuer } from './wege';
 
@@ -11,6 +12,9 @@ export const kontoVerwaltet = (): boolean =>
 /** Gruppenleitung ohne Verwaltung, in einer starken Sitzung: sieht Listen nur für ihre Gruppen. */
 export const leitetGruppe = (): boolean =>
 	geraet.echt && !!kontoStand.wert && !kontoVerwaltet() && stufeVon(kontoStand.wert) === 'gl';
+
+/** Hat der Admin diesem Konto das Recht weggenommen (Entscheidung 0035)? Der Server prüft es noch einmal. */
+export const rechtFehlt = (recht: GlRecht): boolean => !!kontoStand.wert?.entzogen?.includes(recht);
 
 /** Mit wie vielen Kindern ist das echte Konto verbunden? */
 export const kontoKinder = (): number => (geraet.echt ? (kontoStand.wert?.kinder.length ?? 0) : 0);

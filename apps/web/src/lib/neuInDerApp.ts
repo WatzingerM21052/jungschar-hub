@@ -22,6 +22,14 @@ export type AppNeuheit = {
 
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
+		seit: '2027-01-02',
+		titel: 'Rechte einschränken',
+		text: 'Der Admin kann einer Gruppenleitung einzelne Rechte wegnehmen und zurückgeben.',
+		icon: 'lock',
+		fuer: 'leitung',
+		nurEcht: true
+	},
+	{
 		seit: '2027-01-01',
 		titel: 'Löschung beantragen',
 		text: 'Bei „Meine Kinder“ kannst du alle Daten eines Kindes löschen lassen.',

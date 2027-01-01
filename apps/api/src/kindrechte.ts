@@ -7,10 +7,18 @@
  * `k` ist immer das Kind.
  */
 import type { Zugang } from './konto';
+import type { GlRecht } from './rollen';
 
 /** Admin und Verantwortliche: alle Kinder ihres Raums, aber nur in einer starken Sitzung. */
 export const VERWALTUNG = `(?3 = 1 AND EXISTS (
 	SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art IN ('admin', 'verantwortlich')))`;
+
+/**
+ * Hat der Admin dieses Recht nicht weggenommen (Entscheidung 0035)? Gehört zusätzlich in jede
+ * Änderung einer Gruppenleitung, nie ins Ansehen. Die Verwaltung betrifft es nicht.
+ */
+export const darfNoch = (recht: GlRecht) => `(${VERWALTUNG} OR NOT EXISTS (
+	SELECT 1 FROM entzogene_rechte er WHERE er.zugang = ?2 AND er.recht = '${recht}'))`;
 
 /** Irgendeine Leitung, in einer starken Sitzung: für Zahlen ohne Namen. */
 export const IST_LEITUNG = `(?3 = 1 AND EXISTS (

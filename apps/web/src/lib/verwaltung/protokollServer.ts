@@ -62,6 +62,7 @@ export const SERVER_AKTIONEN: Readonly<Record<string, ProtokollAktion>> = {
 	'papierkorb-fristen': 'papierkorb-fristen',
 	'post-zurueckgezogen': 'post-zurueckgezogen',
 	'protokoll-angesehen': 'protokoll-angesehen',
+	'rechte-geaendert': 'rechte-geaendert',
 	'rollen-geaendert': 'rollen-geaendert',
 	'ursprung-abgegeben': 'ursprung-abgegeben',
 	'ursprung-hinzugefuegt': 'ursprung-hinzugefuegt',

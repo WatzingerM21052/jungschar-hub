@@ -13,6 +13,9 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import { allergenName } from '#lib/allergene.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
+	import { rechtFehlt } from '#lib/echt/offen.svelte.ts';
+	import type { Antwort } from '#lib/testraum/konto.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
 		absageText,
@@ -64,6 +67,24 @@
 		zusatz?: Snippet<[EchtesKind]>;
 	} = $props();
 	const heute = tagSchluessel(new Date());
+	const darf = $derived({
+		aufnehmen: !rechtFehlt('aufnehmen'),
+		stammblatt: !rechtFehlt('stammblatt'),
+		wechsel: !rechtFehlt('wechsel'),
+		herausnehmen: !rechtFehlt('herausnehmen'),
+		gruppe: !rechtFehlt('gruppe-bearbeiten')
+	});
+	const darfSpeichern = $derived(darf.stammblatt || darf.wechsel || darf.herausnehmen);
+	/** Dazugeben und herausnehmen sind zwei Rechte: Es zählt, ob das Kind schon in der Gruppe ist. */
+	const gruppeFest = (id: string) =>
+		kind?.gruppen.includes(id) ? !darf.herausnehmen : !darf.wechsel;
+	const etwasFehlt = $derived(!darf.stammblatt || !darf.wechsel || !darf.herausnehmen);
+
+	/** Was nicht ging. Hat sich inzwischen etwas geändert, auch ein Recht, stimmt danach die Ansicht. */
+	async function absage(e: Antwort<unknown>) {
+		if (e.art === 'inzwischen-geaendert' || e.art === 'nicht-gefunden') await laden();
+		return absageText(e);
+	}
 
 	async function fertig(text: string) {
 		melden(text);
@@ -129,7 +150,7 @@
 	}
 	async function neuSenden() {
 		const e = await kindAnlegen({ vorname, nachname, gruppe: neuGruppe });
-		if (e.art !== 'ok') return absageText(e);
+		if (e.art !== 'ok') return absage(e);
 		await fertig('Kind angelegt.');
 	}
 
@@ -148,10 +169,7 @@
 		if (!k) return;
 		if (vorname.trim() !== k.vorname || nachname.trim() !== k.nachname) {
 			const e = await nameAendern({ id: k.id, stand: k.stand, vorname, nachname });
-			if (e.art !== 'ok') {
-				if (e.art === 'inzwischen-geaendert') await laden();
-				return absageText(e);
-			}
+			if (e.art !== 'ok') return absage(e);
 			kind = { ...k, vorname: vorname.trim(), nachname: nachname.trim(), stand: e.daten.stand };
 		}
 		// Erst dazugeben, dann herausnehmen: Sonst fiele das Kind dazwischen aus der eigenen Zuständigkeit.
@@ -182,7 +200,7 @@
 	async function zettelSenden() {
 		if (!kind) return;
 		const e = await fotosVomZettel(kind.id, zettelJa, zettelJa ? zettelText.trim() : '');
-		if (e.art !== 'ok') return absageText(e);
+		if (e.art !== 'ok') return absage(e);
 		await fertig('Gespeichert.');
 	}
 
@@ -191,10 +209,7 @@
 	let wegOffen = $state(false);
 	async function statusSetzen(k: EchtesKind, gesperrt: boolean) {
 		const e = await sperren({ id: k.id, stand: k.stand, gesperrt });
-		if (e.art !== 'ok') {
-			if (e.art === 'inzwischen-geaendert') await laden();
-			return absageText(e);
-		}
+		if (e.art !== 'ok') return absage(e);
 		await fertig(
 			gesperrt ? `${k.vorname} ist nicht mehr dabei.` : `${k.vorname} ist wieder dabei.`
 		);
@@ -234,7 +249,8 @@
 			/>
 		{/if}
 		<input type="search" aria-label="Name suchen" placeholder="Name suchen" bind:value={suche} />
-		{#if gruppe}<Knopf onclick={() => gruppeOeffnen(gruppe)}>Gruppe bearbeiten</Knopf>{/if}
+		{#if gruppe && darf.gruppe}<Knopf onclick={() => gruppeOeffnen(gruppe)}>Gruppe bearbeiten</Knopf
+			>{/if}
 	</div>
 	<p class="leise" role="status">
 		{treffer.length === 1 ? '1 Kind' : `${treffer.length} Kinder`}
@@ -282,7 +298,7 @@
 								onclick={() => void loeschen?.oeffnen(k)}>Löschen</Knopf
 							>
 						{/if}
-					{:else}
+					{:else if darfSpeichern || darf.aufnehmen}
 						<Knopf aria-label="Verwalten: {name(k)}" onclick={() => verwalten(k)}>Verwalten</Knopf>
 					{/if}
 				</div>
@@ -301,15 +317,29 @@
 	{/if}
 </section>
 
-{#snippet namen(id: string)}
+{#snippet namen(id: string, fest = false)}
 	<Feld id="{id}-vorname" label="Vorname" pflicht fehler={namenFehler.vorname}>
 		{#snippet children(a)}
-			<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={vorname} />
+			<input
+				{...a}
+				type="text"
+				autocomplete="off"
+				maxlength="40"
+				disabled={fest}
+				bind:value={vorname}
+			/>
 		{/snippet}
 	</Feld>
 	<Feld id="{id}-nachname" label="Nachname" pflicht fehler={namenFehler.nachname}>
 		{#snippet children(a)}
-			<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={nachname} />
+			<input
+				{...a}
+				type="text"
+				autocomplete="off"
+				maxlength="40"
+				disabled={fest}
+				bind:value={nachname}
+			/>
 		{/snippet}
 	</Feld>
 {/snippet}
@@ -356,18 +386,19 @@
 	absenden={verwaltenSenden}
 >
 	<div class="formular">
-		{@render namen('verwalten')}
+		{@render namen('verwalten', !darf.stammblatt)}
 		<fieldset>
 			<legend>Gruppen</legend>
 			{#each gruppen as g (g.id)}
 				<label class="haken">
-					<input type="checkbox" value={g.id} bind:group={dabei} />
+					<input type="checkbox" value={g.id} disabled={gruppeFest(g.id)} bind:group={dabei} />
 					<span>{g.name}</span>
 				</label>
 			{/each}
 		</fieldset>
+		{#if etwasFehlt}<NichtFreigeschaltet teilweise />{/if}
 		<div class="knoepfe">
-			{#if kind?.gruppen.length}
+			{#if kind?.gruppen.length && darf.aufnehmen}
 				<a class="weg" href="{resolve('/konto/einladen')}?kind={kind.id}">Eltern einladen</a>
 			{/if}
 			{#if verwaltet && kind}
@@ -375,16 +406,18 @@
 					>Protokoll ansehen</a
 				>
 			{/if}
-			{#if kind?.fotos.aufPapier}
+			{#if kind?.fotos.aufPapier && darf.stammblatt}
 				<Knopf onclick={() => kind && zettelOeffnen(kind)}>Foto-Zustimmung vom Zettel</Knopf>
 			{/if}
-			<Knopf
-				variante="gefahr"
-				onclick={() => {
-					verwaltenOffen = false;
-					wegOffen = true;
-				}}>Nicht mehr dabei</Knopf
-			>
+			{#if darf.herausnehmen}
+				<Knopf
+					variante="gefahr"
+					onclick={() => {
+						verwaltenOffen = false;
+						wegOffen = true;
+					}}>Nicht mehr dabei</Knopf
+				>
+			{/if}
 			{#if verwaltet}
 				<Knopf
 					variante="gefahr"
@@ -584,6 +617,9 @@
 		align-items: center;
 		gap: var(--abstand-2);
 		min-height: 44px;
+	}
+	.haken:has(:disabled) {
+		color: var(--text-leise);
 	}
 	.haken input {
 		width: 22px;

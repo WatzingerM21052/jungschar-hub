@@ -606,3 +606,112 @@ describe('Rollen bestehender Konten', () => {
 		expect((await setzen(chef, gl.id, [{ art: 'gl', gruppe }])).status).toBe(403);
 	}, 40_000);
 });
+
+describe('Rechte einer Gruppenleitung einschränken', () => {
+	const entzogen = async (id: string) =>
+		(
+			await db
+				.prepare('SELECT recht FROM entzogene_rechte WHERE zugang = ?1 ORDER BY recht')
+				.bind(id)
+				.all<{ recht: string }>()
+		).results.map((x) => x.recht);
+	const protokoll = () =>
+		db
+			.prepare("SELECT count(*) AS n FROM konto_protokoll WHERE aktion = 'rechte-geaendert'")
+			.first<number>('n');
+	const setzen = (wer: { ruf: Ruf }, id: string, rechte: unknown, mehr = {}) =>
+		wer.ruf('/api/leitung/rechte', {
+			id,
+			entzogen: rechte,
+			schluessel: b64(1),
+			...mehr
+		});
+	const rollen = (wer: { ruf: Ruf }, id: string, liste: unknown) =>
+		wer.ruf('/api/leitung/rollen', { id, rollen: liste, schluessel: b64(1) });
+	async function mitGl() {
+		const welt = await raumMit('betrieb');
+		const gl = [{ art: 'gl', gruppe: welt.gruppe }];
+		expect((await rollen(welt.admin, welt.gast.id, gl)).status).toBe(200);
+		await staerken();
+		return { ...welt, gl };
+	}
+
+	it('nehmen und zurückgeben, mit Protokoll nur bei einer Änderung', async () => {
+		const { admin, gast } = await mitGl();
+		expect((await setzen(admin, gast.id, ['planen', 'abzeichen', 'planen'])).status).toBe(200);
+		expect(await entzogen(gast.id)).toEqual(['abzeichen', 'planen']);
+		expect((await gast.ruf('/api/konto')).d.entzogen.sort()).toEqual(['abzeichen', 'planen']);
+		const sicht = (await admin.ruf('/api/leitung')).d.konten as {
+			id: string;
+			entzogen: string[];
+		}[];
+		expect(sicht.find((k) => k.id === gast.id)!.entzogen.sort()).toEqual(['abzeichen', 'planen']);
+		await setzen(admin, gast.id, ['abzeichen', 'planen']);
+		expect(await protokoll()).toBe(1);
+		expect((await setzen(admin, gast.id, [])).status).toBe(200);
+		expect(await entzogen(gast.id)).toEqual([]);
+		expect(await protokoll()).toBe(2);
+	});
+
+	it('nur der Admin, mit Bestätigung, nur bei Gruppenleitungen im eigenen Raum', async () => {
+		const { admin, gast, gruppe } = await mitGl();
+		const chef = await konto('betrieb', 'vera', 'verantwortlich');
+		const zweiter = await konto('betrieb', 'anna', 'admin');
+		const minis = await konto('betrieb', 'mina', 'minis');
+		const fremd = await raumMit('testdaten');
+		await rollen(fremd.admin, fremd.gast.id, [{ art: 'gl', gruppe: fremd.gruppe }]);
+		await rollen(admin, admin.id, [{ art: 'gl', gruppe }]);
+		await staerken();
+		for (const r of [
+			await setzen(chef, gast.id, ['planen']),
+			await setzen(gast, gast.id, ['planen']),
+			await setzen(admin, admin.id, ['planen']),
+			await setzen(zweiter, admin.id, ['planen']),
+			await setzen(admin, chef.id, ['planen']),
+			await setzen(admin, minis.id, ['planen']),
+			await setzen(admin, fremd.gast.id, ['planen']),
+			await setzen(admin, gast.id, ['planen'], { schluessel: b64(2) }),
+			await setzen(admin, gast.id, ['ansehen']),
+			await setzen(admin, gast.id, 'planen')
+		])
+			expect(r.status >= 400 && r.status < 500).toBe(true);
+		expect(await db.prepare('SELECT count(*) AS n FROM entzogene_rechte').first('n')).toBe(0);
+		expect(await protokoll()).toBe(0);
+	}, 40_000);
+
+	it('ohne „aufnehmen“ gelten eigene Codes nicht weiter und es gibt keine neuen', async () => {
+		const { admin, gast, gruppe } = await mitGl();
+		const code = async () => (await gast.ruf('/api/leitung/gruppencode', { gruppe })).status;
+		const offen = () =>
+			db.prepare('SELECT count(*) AS n FROM einladungen WHERE von = ?1').bind(gast.id).first('n');
+		expect(await code()).toBe(200);
+		await setzen(admin, gast.id, ['planen']);
+		expect(await offen()).toBe(1);
+		await setzen(admin, gast.id, ['aufnehmen']);
+		expect(await offen()).toBe(0);
+		expect(await code()).toBe(403);
+		expect((await gast.ruf('/api/leitung')).status).toBe(200);
+	});
+
+	it('Verantwortliche heben nichts auf, erst die höhere Rolle beendet die Einschränkung', async () => {
+		const { admin, gast, gl } = await mitGl();
+		const chef = await konto('betrieb', 'vera', 'verantwortlich');
+		await staerken();
+		await setzen(admin, gast.id, ['planen']);
+		// Über den Umweg „nur Minis“ und wieder zurück kommt das Recht nicht wieder.
+		expect((await rollen(chef, gast.id, [{ art: 'minis', gruppe: '' }])).status).toBe(200);
+		expect((await rollen(chef, gast.id, gl)).status).toBe(200);
+		expect(await entzogen(gast.id)).toEqual(['planen']);
+		const v = { art: 'verantwortlich', gruppe: '' };
+		expect((await rollen(admin, gast.id, [...gl, v])).status).toBe(200);
+		expect(await entzogen(gast.id)).toEqual([]);
+	}, 40_000);
+
+	it('auch ein Einladungs-Link zur höheren Rolle beendet die Einschränkung', async () => {
+		const { admin, gast } = await mitGl();
+		await setzen(admin, gast.id, ['planen']);
+		const { code } = (await admin.ruf('/api/leitung/einladen', { rolle: 'verantwortlich' })).d;
+		expect((await gast.ruf('/api/einladung/annehmen', { code })).status).toBe(200);
+		expect(await entzogen(gast.id)).toEqual([]);
+	});
+});

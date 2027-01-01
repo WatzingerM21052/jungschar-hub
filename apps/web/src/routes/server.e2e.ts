@@ -1745,6 +1745,100 @@ test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin 
 	await expect(c.getByRole('button', { name: 'Löschung beantragen: Ida' })).toHaveCount(0);
 });
 
+test('Echter Betrieb: Der Admin nimmt einer Gruppenleitung Rechte weg und gibt sie zurück', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, g] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'r');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-1', 'betrieb', 'Seesterne', '', 1), ('g-2', 'betrieb', 'Delfine', '', 1)"
+		),
+		db.prepare(
+			"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES ('ida', 'betrieb', 'Ida', 'Echt', 0)"
+		),
+		db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES ('ida', 'g-1')")
+	]);
+	await a.goto('/konto/einladen?rolle=gl');
+	await a.getByLabel('Gruppe', { exact: true }).first().click();
+	await a.getByRole('option', { name: 'Seesterne' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await g.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await g.getByLabel('Dein Name').fill('Gerda');
+	await g.getByLabel('E-Mail').fill('gerda@example.org');
+	await g.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await g.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await g.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(g.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	await db.prepare('UPDATE sitzungen SET stark = 1').run();
+	await g.goto('/leitung/gruppe#kinder');
+	await expect(g.getByRole('button', { name: 'Kind anlegen' })).toBeVisible();
+
+	const dialog = a.getByRole('dialog');
+	const gerda = a.getByRole('listitem').filter({ hasText: 'Gerda' });
+	const rechte = async () => {
+		await a.getByRole('button', { name: 'Weitere Aktionen: Gerda' }).click();
+		await a.getByRole('button', { name: 'Rechte einschränken…' }).click();
+	};
+	const speichern = async () => {
+		await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+	};
+	await a.goto('/leitung/verwaltung');
+	const leitung = () => a.getByRole('radio', { name: /^Leitung$/ }).click();
+	await leitung();
+	await rechte();
+	for (const name of [/^Kinder aufnehmen/, /^Kinder bearbeiten/, /^Infos/])
+		await dialog.getByRole('switch', { name }).click();
+	await ohneVerstoss(a, 'Rechte');
+	await speichern();
+	await expect(gerda).toContainText('Gruppenleitung (eingeschränkt)');
+	await expect(gerda).toContainText(
+		'Darf gerade nicht: Kinder aufnehmen, Kinder bearbeiten, Infos'
+	);
+	await hellUndDunkel(a, async (modus) => {
+		await leitung();
+		await expect(gerda).toContainText('eingeschränkt');
+		await ohneVerstoss(a, `Leitung ${modus}`);
+		expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	});
+
+	// Gerda hat die Seite noch offen: Der Server sagt nein, danach stimmen auch die Knöpfe.
+	await g.getByRole('button', { name: 'Kind anlegen' }).click();
+	await g.getByRole('dialog').getByLabel('Vorname').fill('Neu');
+	await g.getByRole('dialog').getByLabel('Nachname').fill('Echt');
+	await g.getByRole('dialog').getByRole('button', { name: 'Anlegen' }).click();
+	await expect(g.getByText(/dein Konto darf es nicht/)).toBeVisible();
+	await g.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(g.getByRole('button', { name: 'Kind anlegen' })).toHaveCount(0);
+	expect(await db.prepare('SELECT count(*) AS n FROM kinder').first('n')).toBe(1);
+	await g.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await expect(g.getByRole('dialog').getByLabel('Vorname')).toBeDisabled();
+	await expect(g.getByRole('dialog').getByText(/^Was grau ist/)).toBeVisible();
+	await ohneVerstoss(g, 'Verwalten ohne Rechte');
+	await g.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
+	await g.goto('/konto/einladen');
+	await expect(g.getByText(/gerade nicht freigeschaltet/)).toBeVisible();
+	await expect(g.getByRole('button', { name: /erstellen/ })).toHaveCount(0);
+
+	await leitung();
+	await rechte();
+	for (const name of [/^Kinder aufnehmen/, /^Kinder bearbeiten/, /^Infos/])
+		await dialog.getByRole('switch', { name }).click();
+	await speichern();
+	await expect(gerda).not.toContainText('eingeschränkt');
+	await g.reload();
+	await expect(g.getByRole('button', { name: 'Link erstellen' })).toBeVisible();
+});
+
 test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweiten Gerät an', async ({
 	welt
 }) => {

@@ -29,12 +29,16 @@ import {
 	BETRIEB,
 	darfEinladen,
 	darfGruppe,
+	ENTZOGEN,
+	entzogenAus,
+	entzogenVon,
 	istAdmin,
 	istLeitung,
 	istUrsprung,
 	istVerwaltung,
 	leitungsrollenAus,
 	rollenVon,
+	type GlRecht,
 	type Rolle,
 	type RollenArt
 } from './rollen';
@@ -338,6 +342,15 @@ einladung.post('/registrieren', async (c) => {
 	return c.json({ email, testkonto: false });
 });
 
+/** Wer zur Verwaltung kommt, fängt mit allen Rechten an, auch falls die Person später wieder nur eine Gruppe leitet. */
+const wiederAlles = (db: D1Database, zugang: string) =>
+	db
+		.prepare(
+			`DELETE FROM entzogene_rechte WHERE zugang = ?1 AND EXISTS (
+				SELECT 1 FROM rollen WHERE zugang = ?1 AND art IN ('admin', 'verantwortlich'))`
+		)
+		.bind(zugang);
+
 /** Wer schon ein Konto hat, bekommt die Rolle dazu, z. B. für ein zweites Kind. */
 einladung.post('/annehmen', async (c) => {
 	const z = await zugang(c);
@@ -379,14 +392,17 @@ einladung.post('/annehmen', async (c) => {
 		...(s.anspruch ? [s.anspruch] : []),
 		...(s.datum ? [s.datum] : []),
 		s.danach,
-		eingeloest(db, e, z.id, Date.now())
+		eingeloest(db, e, z.id, Date.now()),
+		wiederAlles(db, z.id)
 	]);
-	return r.at(-2)!.meta.changes
+	return r.at(-3)!.meta.changes
 		? c.json({ ok: true })
 		: c.json({ fehler: 'einladung-ungueltig' }, 404);
 });
 
-type MitLeitung = MitPfeffer & { Variables: { ich: Zugang; rollen: Rolle[] } };
+type MitLeitung = MitPfeffer & {
+	Variables: { ich: Zugang; rollen: Rolle[]; entzogen: GlRecht[] };
+};
 export const leitung = new Hono<MitLeitung>();
 leitung.use('*', passkeyGross, mitPfeffer, async (c, next) => {
 	const ich = await zugang(c as unknown as Context<MitPfeffer>);
@@ -396,9 +412,12 @@ leitung.use('*', passkeyGross, mitPfeffer, async (c, next) => {
 	if (!ich.stark) return c.json({ fehler: 'zweiter-faktor' }, 403);
 	c.set('ich', ich);
 	c.set('rollen', rollen);
+	c.set('entzogen', await entzogenVon(c.env.DB, ich.id));
 	return next();
 });
 const nein = (c: Context) => c.json({ fehler: 'kein-zutritt' }, 403);
+/** Familien einladen und aufnehmen: Das kann der Admin einer Gruppenleitung wegnehmen (Entscheidung 0035). */
+const darfAufnehmen = (c: Context<MitLeitung>) => !c.get('entzogen').includes('aufnehmen');
 
 const gruppenVon = async (c: Context<MitLeitung>) => {
 	const r = await c.env.DB.prepare('SELECT id, name FROM gruppen WHERE raum = ?1 ORDER BY name')
@@ -455,7 +474,7 @@ leitung.get('/', async (c) => {
 					.prepare(
 						`SELECT z.id, z.name, z.email, z.testkonto, ${GESCHUETZT} AS geschuetzt,
 							(SELECT json_group_array(json_object('art', art, 'gruppe', gruppe)) FROM rollen WHERE zugang = z.id) AS rollen,
-							${ursprung('z.id')} AS ursprung,
+							${ENTZOGEN('z.id')} AS entzogen, ${ursprung('z.id')} AS ursprung,
 							(SELECT json_group_array(k.vorname) FROM kind_konten kk JOIN kinder k ON k.id = kk.kind AND k.weg_am IS NULL WHERE kk.zugang = z.id) AS kinder
 						FROM zugaenge z WHERE z.raum = ?1
 							AND (?2 OR EXISTS (SELECT 1 FROM rollen WHERE zugang = z.id AND art IN ('admin', 'verantwortlich', 'gl', 'minis')))
@@ -469,6 +488,7 @@ leitung.get('/', async (c) => {
 						testkonto: number;
 						geschuetzt: number;
 						rollen: string;
+						entzogen: string;
 						ursprung: number;
 						kinder: string;
 					}>()
@@ -478,6 +498,7 @@ leitung.get('/', async (c) => {
 		admin,
 		verwaltet,
 		ursprung: istUrsprung(c.get('rollen')),
+		entzogen: c.get('entzogen'),
 		gruppen,
 		einladungen: einladungen.results,
 		anfragen: anfragen.results,
@@ -487,6 +508,7 @@ leitung.get('/', async (c) => {
 				testkonto: !!k.testkonto,
 				geschuetzt: !!k.geschuetzt,
 				ursprung: !!k.ursprung,
+				entzogen: JSON.parse(k.entzogen) as GlRecht[],
 				ich: k.id === id,
 				// Verantwortliche sehen, wer mitleitet. Adresse und Familie gehen nur den Admin etwas an.
 				email: admin ? k.email : '',
@@ -512,6 +534,7 @@ leitung.post('/einladen', async (c) => {
 	const { id: von, raum } = c.get('ich');
 	const kind = d.kind === undefined ? null : String(d.kind);
 	const familie = rolle === 'eltern' || rolle === 'jugend';
+	if (familie && !darfAufnehmen(c)) return nein(c);
 	// Ohne Kind gäbe es nur eine Rolle, die nichts öffnet (Entscheidung 0011).
 	if (familie && kind === null) return c.json({ fehler: 'kind-waehlen' }, 409);
 	if (kind !== null) {
@@ -563,7 +586,7 @@ leitung.post('/einladen', async (c) => {
 leitung.post('/gruppencode', async (c) => {
 	const { gruppe } = await daten(c as unknown as Context<MitPfeffer>);
 	const g = (await gruppenVon(c)).find((x) => x.id === gruppe);
-	if (!g) return nein(c);
+	if (!g || !darfAufnehmen(c)) return nein(c);
 	const db = c.env.DB;
 	const { id: von, raum } = c.get('ich');
 	const code = gruppenCode();
@@ -635,7 +658,7 @@ leitung.post('/anfrage', async (c) => {
 		)
 		.bind(id, raum)
 		.first<{ zugang: string; art: Als; gruppe: string; vorname: string }>();
-	if (!a || !darfGruppe(c.get('rollen'), a.gruppe)) return nein(c);
+	if (!a || !darfGruppe(c.get('rollen'), a.gruppe) || !darfAufnehmen(c)) return nein(c);
 	if (typeof d.annehmen !== 'boolean') return c.json({ fehler: 'ungültig' }, 400);
 	const weg = db.prepare('DELETE FROM anfragen WHERE id = ?1').bind(id);
 	if (!d.annehmen) {
@@ -943,7 +966,64 @@ leitung.post('/rollen', async (c) => {
 					SELECT 1 FROM rollen r WHERE r.zugang = ?1 AND (r.art IN ('admin', 'verantwortlich')
 						OR (r.art = 'gl' AND r.gruppe = einladungen.gruppe)))`
 			)
-			.bind(id)
+			.bind(id),
+		wiederAlles(db, id)
+	]);
+	return c.json({ ok: true });
+});
+
+/** `?1` Ziel, `?3` wer es tut. Nur bei reinen Gruppenleitungen, damit nie beim eigenen Konto. */
+const DARF_RECHTE = `(${darfAnfassen('?1', '?3')} AND ${hatRolle('?1', 'gl')}
+	AND NOT ${hatRolle('?1', 'admin', 'verantwortlich')})`;
+
+/** Einer Gruppenleitung einzelne Rechte nehmen oder zurückgeben: nur der Admin (Entscheidung 0035). */
+leitung.post('/rechte', async (c) => {
+	if (!istAdmin(c.get('rollen'))) return nein(c);
+	const r = await starkBestaetigt(c as unknown as Context<MitPfeffer>, 'rechte-setzen');
+	if (r instanceof Response) return r;
+	const entzogen = entzogenAus(r.d.entzogen);
+	if (!entzogen) return c.json({ fehler: 'ungültig' }, 400);
+	const db = c.env.DB;
+	const id = String(r.d.id);
+	const liste = JSON.stringify(entzogen);
+	const ziel = await db
+		.prepare(
+			`SELECT 1 FROM zugaenge WHERE id = ?1 AND raum = ?2 AND testkonto = 0 AND ${DARF_RECHTE}`
+		)
+		.bind(id, r.z.raum, r.z.id)
+		.first();
+	if (!ziel) return nein(c);
+	await db.batch([
+		// Zuerst das Protokoll: Danach ist nicht mehr zu sehen, ob sich etwas ändert.
+		db
+			.prepare(
+				`INSERT INTO konto_protokoll (id, raum, zugang, von, aktion, am)
+				SELECT ?4, ?5, ?1, ?3, 'rechte-geaendert', ?6 WHERE ${DARF_RECHTE} AND EXISTS (
+					SELECT recht FROM (
+						SELECT recht FROM entzogene_rechte WHERE zugang = ?1
+						UNION ALL SELECT value FROM json_each(?2)
+					) GROUP BY recht HAVING count(*) = 1)`
+			)
+			.bind(id, liste, r.z.id, crypto.randomUUID(), r.z.raum, Date.now()),
+		db
+			.prepare(
+				`INSERT OR IGNORE INTO entzogene_rechte (zugang, recht)
+				SELECT ?1, value FROM json_each(?2) WHERE ${DARF_RECHTE}`
+			)
+			.bind(id, liste, r.z.id),
+		db
+			.prepare(
+				`DELETE FROM entzogene_rechte WHERE zugang = ?1 AND ${DARF_RECHTE}
+					AND recht NOT IN (SELECT value FROM json_each(?2))`
+			)
+			.bind(id, liste, r.z.id),
+		// Wer niemanden mehr aufnehmen darf, soll das auch nicht über alte Links tun.
+		db
+			.prepare(
+				`DELETE FROM einladungen WHERE von = ?1 AND einloesung IS NULL AND ${DARF_RECHTE.replaceAll('?3', '?2')}
+					AND EXISTS (SELECT 1 FROM entzogene_rechte WHERE zugang = ?1 AND recht = 'aufnehmen')`
+			)
+			.bind(id, r.z.id)
 	]);
 	return c.json({ ok: true });
 });

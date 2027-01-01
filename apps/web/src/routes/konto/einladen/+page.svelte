@@ -4,6 +4,7 @@
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import AnfragenAmServer from '#lib/components/verwaltung/AnfragenAmServer.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
@@ -60,11 +61,14 @@
 		if (kinder.some((k) => k.id === id)) kind = id!;
 	});
 
+	/** Hat der Admin das weggenommen (Entscheidung 0035), bleibt nur das Ansehen. */
+	const darfAufnehmen = $derived(!daten?.entzogen?.includes('aufnehmen'));
 	const gruppenname = (id: string) => daten?.gruppen.find((g) => g.id === id)?.name ?? '';
 	const gruppenWahl = $derived((daten?.gruppen ?? []).map((g) => ({ wert: g.id, text: g.name })));
 	const rollenWahl = $derived(
 		(['eltern', 'jugend', 'gl', 'verantwortlich', 'minis'] as const)
 			.filter((r) => daten?.admin || !LEITUNG.includes(r))
+			.filter((r) => darfAufnehmen || LEITUNG.includes(r))
 			// Ganz am Anfang gibt es noch keine Gruppe: Dann gehen nur Rollen für alle Gruppen.
 			.filter((r) => gruppenWahl.length || !JE_GRUPPE.includes(r))
 			.map((r) => ({ wert: r, text: ROLLE_TEXT[r] }))
@@ -210,6 +214,7 @@
 			</section>
 		{/if}
 
+		{#if !darfAufnehmen}<NichtFreigeschaltet />{/if}
 		{#if rollenWahl.length}
 			<div class="zwei">
 				<section class="karte" aria-labelledby="t-link">

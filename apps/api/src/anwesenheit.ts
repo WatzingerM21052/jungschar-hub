@@ -1,4 +1,4 @@
-import { LEITET, leitetGruppe, tagVor, wer } from './kindrechte';
+import { darfNoch, LEITET, leitetGruppe, tagVor, wer } from './kindrechte';
 import { daten, eingeloggt, kennung, kennungen, ungueltig, weg } from './mitKonto';
 
 /*
@@ -70,7 +70,8 @@ anwesenheit.post('/stunden', async (c) => {
 const KINDER = `FROM saetze s JOIN kind_gruppen g ON g.gruppe = ${GRUPPE}
 	JOIN kinder k ON k.id = g.kind AND k.status = 'aktiv'
 	WHERE ${STUNDE} AND s.id = ?5 AND ${TAG} <= ?7 AND NOT ${ABGESAGT}
-		AND ${leitetGruppe(GRUPPE)} AND ${LEITET} AND k.id IN (SELECT value FROM json_each(?6))`;
+		AND ${leitetGruppe(GRUPPE)} AND ${LEITET} AND ${darfNoch('anwesenheit')}
+		AND k.id IN (SELECT value FROM json_each(?6))`;
 
 /** Setzt für diese Kinder „da“ oder „nicht da“. Noch einmal geschickt ändert sich nichts. */
 anwesenheit.post('/setzen', async (c) => {
@@ -119,7 +120,8 @@ anwesenheit.post('/leeren', async (c) => {
 	if (!termin) return ungueltig(c);
 	const db = c.env.DB;
 	const [raum, zugang, stark] = wer(c.get('ich'));
-	const darf = `EXISTS (SELECT 1 FROM saetze s WHERE ${STUNDE} AND s.id = ?4 AND ${leitetGruppe(GRUPPE)})`;
+	const darf = `EXISTS (SELECT 1 FROM saetze s WHERE ${STUNDE} AND s.id = ?4 AND ${leitetGruppe(GRUPPE)})
+		AND ${darfNoch('anwesenheit')}`;
 	const [erlaubt] = await db.batch([
 		db.prepare(`SELECT 1 WHERE ${darf}`).bind(raum, zugang, stark, termin),
 		...(d.nurLeer === true

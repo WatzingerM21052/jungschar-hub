@@ -17,7 +17,9 @@ import {
 import { absageText, type EchtesKind, type Gruppe } from '../testraum/kinder';
 import type { Antwort } from '../testraum/konto';
 import type { VergebenesAbzeichen } from '../verwaltung/modell';
+import { kontoLaden } from '../testraum/kontoStand.svelte';
 import { listeMerken } from './listen.svelte';
+import { rechtFehlt } from './offen.svelte';
 
 const alsKind = (k: EchtesKind): GruppenKind => ({
 	id: k.id,
@@ -96,6 +98,8 @@ export async function serverQuelle(
 	async function gescheitert(e: Antwort<unknown>) {
 		wuensche = {};
 		const text = absageText(e);
+		// Vielleicht hat der Admin gerade ein Recht weggenommen.
+		if (e.art === 'nicht-gefunden') void kontoLaden();
 		await laden();
 		melden(`Das wurde nicht gespeichert. ${text ?? ''}`.trim());
 	}
@@ -169,7 +173,16 @@ export async function serverQuelle(
 		get katalog() {
 			return verwaltet ? demo.abzeichenKatalog : katalog;
 		},
-		darf: { abhaken: true, vergeben: true, katalog: verwaltet, termine: verwaltet },
+		darf: {
+			get abhaken() {
+				return !rechtFehlt('anwesenheit');
+			},
+			get vergeben() {
+				return !rechtFehlt('abzeichen');
+			},
+			katalog: verwaltet,
+			termine: verwaltet
+		},
 		get speichert() {
 			return unterwegs > 0;
 		},
