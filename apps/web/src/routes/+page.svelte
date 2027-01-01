@@ -8,6 +8,7 @@
 	import Landschaft from '#lib/components/Landschaft.svelte';
 	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
+	import Umfragen from '#lib/components/umfragen/Umfragen.svelte';
 	import Schnellkacheln from '#lib/components/Schnellkacheln.svelte';
 	import { schnellAn } from '#lib/darstellung/schnellzugriffe.svelte.ts';
 	import { meineSchnellwege } from '#lib/demo/schnellwege.svelte.ts';
@@ -332,6 +333,7 @@
 					</nav>
 				{/if}
 
+				<div class="umfragen"><Umfragen nurOffene /></div>
 				<section class="neuigkeiten" aria-labelledby="neuigkeiten-titel">
 					<h2 class="etikett" id="neuigkeiten-titel">
 						<Icon name="sparkles" groesse={14} /> Neuigkeiten

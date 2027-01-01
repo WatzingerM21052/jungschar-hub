@@ -45,6 +45,7 @@ import {
 } from './testraum';
 import { stammblatt } from './stammblatt';
 import { termine } from './termine';
+import { umfragen } from './umfragen';
 import { zusagen } from './zusagen';
 
 // Bewusst nur Hono-APIs verwenden: Das Backend soll auch außerhalb von
@@ -141,7 +142,10 @@ app.use('/api/wechsel/*', bremse);
 app.route('/api/wechsel', wechsel);
 app.use('/api/aktionen/*', bremse);
 app.route('/api/aktionen', aktionen);
+app.use('/api/fahrten/*', bremse);
 app.route('/api/fahrten', fahrten);
+app.use('/api/umfragen/*', bremse);
+app.route('/api/umfragen', umfragen);
 app.use('/api/termine/*', bremse);
 app.route('/api/termine', termine);
 // Ohne Login: Kalender-Programme holen die Datei selbst, der Link ist das Geheimnis (0048).

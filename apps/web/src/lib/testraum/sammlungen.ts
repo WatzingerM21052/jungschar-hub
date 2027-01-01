@@ -135,6 +135,8 @@ export const REGELN: Record<string, Regel> = {
 	termine: mitId,
 	termineGeloescht: nach('termin.id'),
 	uebergaben: mitId,
+	umfragen: mitId,
+	umfrageStimmen: nach('umfrageId', 'kontoId'),
 	vertretungen: mitId,
 	wartend: mitId,
 	wechsel: mitId,

@@ -59,6 +59,8 @@ Ohne Konto steht die gewählte Test-Ansicht nur im `sessionStorage` und verschwi
 
 **Fahrgemeinschaften** ([0050](entscheidungen/0050-fahrgemeinschaften.md)): freiwillig Name, Telefon, Plätze und Abfahrt, verschlüsselt. Nur für Eltern (ab 18 das Mitglied selbst), die bei derselben Aktion angemeldet sind, nicht für die Leitung. Gelöscht mit der Abmeldung und in der Nacht nach der Aktion.
 
+**Umfragen** ([0052](entscheidungen/0052-umfragen.md)): Frage, Antworten, Gruppen, wer gefragt hat und welches Konto was gewählt hat. Die App zeigt nur Zahlen, auch der Leitung. Gelöscht 30 Tage nach dem Ende.
+
 **Gruppenwechsel am Server** ([0039](entscheidungen/0039-gruppenwechsel.md)): welches Kind in welche Gruppe wechseln soll, seit wann und von wem vorgeschlagen. Die Leitung der neuen Gruppe sieht vor dem Annehmen nur Name, Alter und bisherige Gruppe. Mit der Antwort verschwindet der Vorschlag, im Protokoll steht, wer vorgeschlagen und geantwortet hat.
 
 **Stammblatt am Server** ([0040](entscheidungen/0040-stammblatt.md)): Erlaubnisse, wer abholen darf (Name, Beziehung, Telefon) und der Hinweis für die Leitung, verschlüsselt wie die Notfallkarte. Die Leitung sieht zuerst nur, wie viele Personen abholen dürfen. Die Namen kommen erst beim Aufklappen, und das steht im Protokoll. Den Hinweis liest auch die Familie.

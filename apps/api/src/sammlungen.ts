@@ -76,6 +76,8 @@ export const SAMMLUNGEN = [
 	'termine',
 	'termineGeloescht',
 	'uebergaben',
+	'umfragen',
+	'umfrageStimmen',
 	'vertretungen',
 	'wartend',
 	'wechsel',

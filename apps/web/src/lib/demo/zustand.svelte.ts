@@ -2,6 +2,8 @@
  * Gemeinsamer Zustand der Testversion. Lebt nur im Browser-Tab und wird beim
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
+import { startUmfragen, startUmfrageStimmen } from './umfragenBeispiel';
+import type { DemoUmfrage } from './umfragen.svelte';
 import type { FahrtEingabe } from '../fahrten';
 import type { FuehrerscheinPunkt } from '../minis/fuehrerschein';
 import { neueKennung } from '../kennung';
@@ -373,6 +375,13 @@ function startzustand() {
 		 * Backend (#38).
 		 */
 		protokollArchivGeloeschtBis: undefined as string | undefined,
+		/** Umfragen und Stimmen je Konto (Entscheidung 0052). */
+		umfragen: startUmfragen() as DemoUmfrage[],
+		umfrageStimmen: startUmfrageStimmen() as {
+			umfrageId: string;
+			kontoId: string;
+			antworten: string[];
+		}[],
 		infos: startInfos(demoStichtag(tagSchluessel(new Date()))),
 		/** Termine, die abgesagt wurden (bleiben sichtbar, damit Familien es merken). */
 		abgesagt: [] as string[],

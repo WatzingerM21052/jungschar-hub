@@ -102,3 +102,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0049](0049-mitbringliste.md)                      | Mitbringliste bei Aktionen                                                                                         | angenommen                                      |
 | [0050](0050-fahrgemeinschaften.md)                 | Fahrgemeinschaften bei Aktionen                                                                                    | angenommen                                      |
 | [0051](0051-lagermodus-offline.md)                 | Lagermodus ohne Internet                                                                                           | angenommen                                      |
+| [0052](0052-umfragen.md) | Kurze Umfragen | angenommen |
