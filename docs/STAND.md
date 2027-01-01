@@ -35,6 +35,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 ## Zuletzt erledigt
 
 - **1.1. (Rezepte):** Aus dem Link einer Webseite oder von einem Foto ([0043](entscheidungen/0043-rezepte-aus-link-und-foto.md)).
+- **1.1. (Videos):** Kurze Videos in Alben, am Gerät verkleinert, mit denselben Regeln wie Fotos ([0044](entscheidungen/0044-videos-in-alben.md)).
 - **1.1. (Wochenordnung):** Gottesdienste aus dem PDF der Pfarre übernehmen, ohne Namen und nur mit Haken ([0042](entscheidungen/0042-wochenordnung.md)).
 - **1.1. (Kalender und Leitungsraum für alle):** Familien sehen im echten Konto den Kalender, Gruppenleitungen dazu Leitungsraum, Rezepte und Lagerplanung ([0036](entscheidungen/0036-gruppenleitungen-planen-mit.md)).
 - **1.1. (Gruppen löschen und auflösen):** Leere Gruppen lassen sich löschen, Gruppen mit Kindern auflösen. 30 Tage lang holt man sie samt Kindern zurück.

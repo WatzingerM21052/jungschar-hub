@@ -1,13 +1,14 @@
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { ANFRAGE_MS } from './aufraeumen';
 import { GROSS_MAX, KLEIN_MAX, teil } from './bilder';
+import { FILM_MAX, FILM_SEKUNDEN, filmAusliefern, filmSchluessel } from './film';
 import { SIEHT } from './galerie';
 import { jpegMasse } from './jpeg';
 import { IST_LEITUNG, LEITET, wer } from './kindrechte';
 import { ablegen, ABGEBROCHEN_MS, ausliefern, KENNUNG, passtNoch } from './lager';
 import { daten, eingeloggt, kennung, protokoll, text, ungueltig, weg, type C } from './mitKonto';
 import { BETRIEB } from './rollen';
-import { FOTO_SICHTBAR, FOTOS_AN, IST_ADMIN, WIRKSAM } from './zustimmung';
+import { FOTO_SICHTBAR, FOTOS_AN, IST_ADMIN, WIRKSAM, WIRKSAM_HIER } from './zustimmung';
 
 /*
  * Fotos in Alben (Entscheidung 0029). Familien bekommen ein Foto nur, wenn der
@@ -17,7 +18,8 @@ import { FOTO_SICHTBAR, FOTOS_AN, IST_ADMIN, WIRKSAM } from './zustimmung';
 export const FOTO_TEXT_MAX = 120;
 /** Reicht für ein Lager und hält eine Anfrage klein. */
 export const JE_ALBUM = 500;
-const JE_NACHT = 400;
+/** Mal drei Dateien: R2 löscht höchstens 1000 auf einmal. */
+const JE_NACHT = 300;
 const JE_ANFRAGE = 100;
 const GROESSEN = ['klein', 'gross'] as const;
 const schluessel = (id: string, g: string) => `fotos/${id}/${g}.jpg`;
@@ -67,7 +69,7 @@ fotos.get('/album/:id', async (c) => {
 			.bind(...werte),
 		db
 			.prepare(
-				`SELECT f.id, f.breite, f.hoehe, f.text, f.frei_am IS NOT NULL AS frei,
+				`SELECT f.id, f.breite, f.hoehe, f.text, f.sekunden, f.frei_am IS NOT NULL AS frei,
 					${FOTO_SICHTBAR} AS sichtbar, ${DARF_FREIGEBEN} AS darfFreigeben
 				FROM fotos f WHERE f.album = ?5 AND ${DARF_SEHEN} ORDER BY f.erstellt, f.id`
 			)
@@ -75,7 +77,7 @@ fotos.get('/album/:id', async (c) => {
 		// Namen nur von Kindern, die diese Leitung ohnehin sieht.
 		db
 			.prepare(
-				`SELECT x.foto, k.id AS kind, k.vorname || ' ' || k.nachname AS name, ${WIRKSAM} AS erlaubt
+				`SELECT x.foto, k.id AS kind, k.vorname || ' ' || k.nachname AS name, ${WIRKSAM_HIER} AS erlaubt
 				FROM foto_kinder x JOIN fotos f ON f.id = x.foto JOIN kinder k ON k.id = x.kind
 				WHERE f.album = ?5 AND f.raum = ?1 AND ${IST_LEITUNG} AND ${LEITET} ORDER BY name`
 			)
@@ -194,6 +196,12 @@ fotos.post('/:id', async (c: C) => {
 	const id = String(c.req.param('id'));
 	const album = kennung(c.req.query('album'));
 	const lager = c.env.DATEIEN;
+	// Ein Video kündigt seinen Film an, der kommt gleich danach (`film.ts`).
+	const film = Number(c.req.query('film') ?? 0);
+	const sekunden = Number(c.req.query('sekunden') ?? 0);
+	const passt = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
+	if (!passt(film, FILM_MAX) || !passt(sekunden, FILM_SEKUNDEN) || film > 0 !== sekunden > 0)
+		return ungueltig(c);
 	if (!KENNUNG.test(id) || !album) return ungueltig(c);
 	if (ich.raum !== BETRIEB) return weg(c);
 	if (!lager) return c.json({ fehler: 'nicht-eingerichtet' }, 503);
@@ -221,8 +229,8 @@ fotos.post('/:id', async (c: C) => {
 		id,
 		db
 			.prepare(
-				`INSERT INTO fotos (id, raum, album, von, bytes, breite, hoehe, text, erstellt)
-				SELECT ?6, ?1, ?5, ?2, ?7, ?8, ?9, ?10, ?11
+				`INSERT INTO fotos (id, raum, album, von, bytes, breite, hoehe, text, erstellt, film, sekunden)
+				SELECT ?6, ?1, ?5, ?2, ?7, ?8, ?9, ?10, ?11, ?12, ?13
 				WHERE ?4 IS NOT NULL AND ${DARF_LADEN} AND ${passtNoch('?7')}
 				ON CONFLICT (id) DO NOTHING`
 			)
@@ -230,26 +238,31 @@ fotos.post('/:id', async (c: C) => {
 				...wer(ich),
 				album,
 				id,
-				gross.length + klein.length,
+				gross.length + klein.length + film,
 				masse.breite,
 				masse.hoehe,
 				unterschrift,
-				Date.now()
+				Date.now(),
+				film,
+				sekunden
 			),
 		[
 			{ schluessel: schluessel(id, 'gross'), inhalt: gross, typ: 'image/jpeg' },
 			{ schluessel: schluessel(id, 'klein'), inhalt: klein, typ: 'image/jpeg' }
-		]
+		],
+		film
 	);
 });
 
 fotos.get('/:id/:groesse', async (c) => {
 	const { id, groesse } = c.req.param();
-	if (!KENNUNG.test(id) || !(GROESSEN as readonly string[]).includes(groesse)) return weg(c);
-	const da = await c.env.DB.prepare(`SELECT 1 FROM fotos f WHERE f.id = ?5 AND ${DARF_SEHEN}`)
+	const bild = (GROESSEN as readonly string[]).includes(groesse);
+	if (!KENNUNG.test(id) || (!bild && groesse !== 'film')) return weg(c);
+	const da = await c.env.DB.prepare(`SELECT f.film FROM fotos f WHERE f.id = ?5 AND ${DARF_SEHEN}`)
 		.bind(...wer(c.get('ich')), id)
-		.first();
-	return da ? ausliefern(c, schluessel(id, groesse), { typ: 'image/jpeg' }) : weg(c);
+		.first<{ film: number }>();
+	if (da?.film && !bild) return filmAusliefern(c, id, da.film);
+	return da && bild ? ausliefern(c, schluessel(id, groesse), { typ: 'image/jpeg' }) : weg(c);
 });
 
 /** Gelöschtes nach 30 Tagen, auch mit dem Album, und Abgebrochenes. Zuerst die Dateien, dann die Zeilen. */
@@ -269,7 +282,9 @@ export async function alteFotosLoeschen(
 		.all<{ id: string }>();
 	if (!alt.results.length) return;
 	const liste = alt.results.map((x) => x.id);
-	await lager.delete(liste.flatMap((id) => GROESSEN.map((g) => schluessel(id, g))));
+	await lager.delete(
+		liste.flatMap((id) => [...GROESSEN.map((g) => schluessel(id, g)), filmSchluessel(id)])
+	);
 	await db
 		.prepare('DELETE FROM fotos WHERE id IN (SELECT value FROM json_each(?1))')
 		.bind(JSON.stringify(liste))

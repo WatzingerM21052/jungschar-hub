@@ -2866,6 +2866,93 @@ test('Echter Betrieb: Fotos in Alben, Schalter, Freigabe und Zustimmung der Fami
 	await expect(c.getByText('Noch keine Fotos', { exact: true })).toBeVisible();
 });
 
+/** Ein kurzes Video mit Ton, im Browser aufgenommen. So liegt keine Datei im Repository. */
+const video = async (page: Page) =>
+	Buffer.from(
+		await page.evaluate(async () => {
+			const canvas = Object.assign(document.createElement('canvas'), { width: 1600, height: 900 });
+			const ctx = canvas.getContext('2d')!;
+			const ton = new AudioContext();
+			const ziel = ton.createMediaStreamDestination();
+			const summer = ton.createOscillator();
+			summer.connect(ziel);
+			summer.start();
+			const strom = canvas.captureStream(25);
+			strom.addTrack(ziel.stream.getAudioTracks()[0]);
+			const teile: Blob[] = [];
+			const rekorder = new MediaRecorder(strom, { mimeType: 'video/webm;codecs=vp8,opus' });
+			rekorder.ondataavailable = (e) => teile.push(e.data);
+			const fertig = new Promise((ja) => (rekorder.onstop = ja));
+			rekorder.start(200);
+			for (let i = 0; i < 50; i++) {
+				ctx.fillStyle = `hsl(${i * 7} 60% 45%)`;
+				ctx.fillRect(0, 0, 1600, 900);
+				ctx.fillStyle = 'white';
+				ctx.fillRect(i * 28, 400, 160, 160);
+				await new Promise((ja) => setTimeout(ja, 40));
+			}
+			rekorder.stop();
+			await fertig;
+			const bytes = new Uint8Array(await new Blob(teile).arrayBuffer());
+			let text = '';
+			for (const b of bytes) text += String.fromCharCode(b);
+			return btoa(text);
+		}),
+		'base64'
+	);
+
+test('Echter Betrieb: Video im Album, verkleinert, geprüft, abspielbar', async ({ welt }) => {
+	test.setTimeout(240_000);
+	const { page: a } = await welt.geraet(0);
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'v');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch([
+		db.prepare("INSERT INTO schalter (raum, name, an) VALUES ('betrieb', 'fotos', 1)"),
+		db
+			.prepare(
+				"INSERT INTO alben (id, raum, titel, tag, sichtbarkeit, bild, erstellt) VALUES ('al-v', 'betrieb', 'Badetag', ?1, 'jungschar', 'lagerfeuer', ?2)"
+			)
+			.bind(tagSchluessel(new Date()), Date.now())
+	]);
+	await a.goto('/galerie');
+	await a.getByRole('link', { name: 'Badetag' }).click({ timeout: 20_000 });
+	const buffer = await video(a);
+	await a.getByRole('button', { name: 'Fotos hinzufügen' }).click();
+	const laden = a.getByRole('dialog', { name: 'Fotos hinzufügen' });
+	await laden
+		.getByLabel('Fotos wählen')
+		.setInputFiles({ name: 'sprung.webm', mimeType: 'video/webm', buffer });
+	await laden.getByLabel('Bildunterschrift: sprung.webm').fill('Sprung ins Wasser');
+	await laden.getByRole('button', { name: 'Hochladen' }).click();
+	await expect(laden).toHaveCount(0, { timeout: 90_000 });
+	const zeile = await db
+		.prepare('SELECT breite, hoehe, sekunden, film, fertig FROM fotos')
+		.first<Record<string, number>>();
+	expect(zeile).toMatchObject({ breite: 1600, hoehe: 900, sekunden: 2, fertig: 1 });
+
+	await a.getByRole('button', { name: 'Durchsehen' }).click();
+	const pruefen = a.getByRole('dialog', { name: 'Foto freigeben' });
+	await expect(pruefen.locator('video')).toBeVisible();
+	await pruefen.getByRole('button', { name: 'Freigeben', exact: true }).click();
+	await a.getByRole('button', { name: 'Video 1 von 1 öffnen: Sprung ins Wasser' }).click();
+	const film = a.locator('dialog[open] video');
+	const stand = await film.evaluate(async (v: HTMLVideoElement) => {
+		v.muted = true;
+		await v.play();
+		await new Promise((ja) => setTimeout(ja, 600));
+		v.currentTime = 1.5;
+		await new Promise((ja) => (v.onseeked = ja));
+		return [v.videoWidth, v.videoHeight, Math.round(v.duration), v.currentTime >= 1.4];
+	});
+	expect(stand).toEqual([1280, 720, 2, true]);
+	await ohneVerstoss(a, 'Video im Album');
+});
+
 test('Echter Betrieb: Anhänge beim Spiel, eigene Datei und Vorlage, umbenennen und löschen', async ({
 	welt
 }) => {

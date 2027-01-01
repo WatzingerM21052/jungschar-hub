@@ -4,6 +4,8 @@
 	import type { AlbumFoto } from '#lib/demo/galerie.ts';
 	import { ruhig } from '#lib/rueckmeldung.ts';
 	import Bildbetrachter from './Bildbetrachter.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { filmDauer } from '#lib/film.ts';
 	import { fotoUrl } from './fotoUrl.ts';
 
 	/*
@@ -59,7 +61,9 @@
 			<button
 				type="button"
 				class="kachel"
-				aria-label="Foto {i + 1} von {fotos.length} öffnen{f.text ? `: ${f.text}` : ''}"
+				aria-label="{f.film ? 'Video' : 'Foto'} {i + 1} von {fotos.length} öffnen{f.text
+					? `: ${f.text}`
+					: ''}{f.film ? `, ${filmDauer(f.film.sekunden)}` : ''}"
 				onclick={(e) => oeffnen(i, e)}
 			>
 				<img
@@ -69,6 +73,9 @@
 					width={f.breite}
 					height={f.hoehe}
 				/>
+				{#if f.film}
+					<span class="film"><Icon name="play" groesse={14} /> {filmDauer(f.film.sekunden)}</span>
+				{/if}
 				{@render marke?.(i)}
 			</button>
 		</li>
@@ -113,6 +120,20 @@
 		height: 100%;
 		object-fit: cover;
 		transition: filter 0.15s;
+	}
+	.film {
+		position: absolute;
+		top: 6px;
+		right: 6px;
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 2px 8px;
+		border-radius: var(--radius-pille);
+		background: rgb(13 23 24 / 0.82);
+		color: #fff;
+		font-size: var(--text-etikett);
+		font-weight: 700;
 	}
 	.kachel:hover img {
 		filter: brightness(1.06);

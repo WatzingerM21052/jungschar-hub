@@ -17,6 +17,7 @@ import anbieter from './anbieter';
 import { bilder } from './bilder';
 import { feedback } from './feedback';
 import { erkennung } from './erkennung';
+import { filme } from './film';
 import { fotos } from './fotos';
 import { fundbuero } from './fundbuero';
 import { galerie } from './galerie';
@@ -180,6 +181,8 @@ app.route('/api/alben', alben);
 
 app.use('/api/fotos/*', bremse);
 app.route('/api/fotos', fotos);
+app.use('/api/filme/*', bremse);
+app.route('/api/filme', filme);
 /** Foto zum Erkennen beim Abhaken (Entscheidung 0037). */
 app.route('/api/erkennung', erkennung);
 

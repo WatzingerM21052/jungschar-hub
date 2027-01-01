@@ -12,6 +12,7 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { dateiFehler, istPdf, ohneEndung, type DateiArt, type Posten } from '#lib/dateien.ts';
+	import { istFilm } from '#lib/film.ts';
 	import { dateigroesse } from '#lib/dateigroesse.ts';
 	import { mehrzahl } from '#lib/format.ts';
 
@@ -104,7 +105,7 @@
 				name: foto ? '' : ohneEndung(datei.name).slice(0, NAME_MAX),
 				stand: 'bereit'
 			});
-			if (!istPdf(datei)) vorschau.set(id, URL.createObjectURL(datei));
+			if (!istPdf(datei) && !istFilm(datei)) vorschau.set(id, URL.createObjectURL(datei));
 		}
 	}
 	function heraus(id: string) {
@@ -183,7 +184,7 @@
 		<input
 			type="file"
 			multiple
-			accept={foto ? 'image/*' : 'application/pdf,image/*'}
+			accept={foto ? 'image/*,video/*' : 'application/pdf,image/*'}
 			disabled={sendet}
 			onchange={gewaehlt}
 		/>
@@ -222,7 +223,9 @@
 					>
 					<strong class="nur-finger">{foto ? 'Fotos vom Handy' : 'Dateien vom Handy'}</strong>
 					<span class="leise"
-						>{foto ? 'Auch viele auf einmal.' : 'PDF oder Bild, höchstens 10 MB.'}</span
+						>{foto
+							? 'Auch viele auf einmal, Videos bis 2 Minuten.'
+							: 'PDF oder Bild, höchstens 10 MB.'}</span
 					>
 				</div>
 			{/if}
@@ -263,7 +266,10 @@
 									onerror={() => vorschauWeg(p.id)}
 								/>
 							{:else}
-								<Icon name={istPdf(p.datei) ? 'file-text' : 'galerie'} groesse={22} />
+								<Icon
+									name={istPdf(p.datei) ? 'file-text' : istFilm(p.datei) ? 'play' : 'galerie'}
+									groesse={22}
+								/>
 							{/if}
 						</span>
 						<div class="angaben">
@@ -279,7 +285,10 @@
 								bind:value={p.name}
 							/>
 							{#if p.stand === 'laeuft'}
-								<span class="balken" aria-hidden="true"></span>
+								{#if p.prozent !== undefined}
+									<progress max="100" value={p.prozent} aria-label="Video wird verkleinert"
+									></progress>
+								{:else}<span class="balken" aria-hidden="true"></span>{/if}
 							{:else if p.fehler}
 								<span class="fehler klein">{p.fehler}</span>
 							{:else if gesendet && ohneName(p)}

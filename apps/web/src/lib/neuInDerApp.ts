@@ -23,6 +23,15 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Videos in Alben',
+		text: 'Bis 2 Minuten lang. Die App verkleinert sie vor dem Hochladen.',
+		icon: 'play',
+		fuer: 'leitung',
+		pfad: '/galerie',
+		nurEcht: true
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Rezepte von Webseiten und Fotos',
 		text: 'Link einfügen oder Rezept fotografieren, die App liest die Zutaten heraus.',
 		icon: 'camera',

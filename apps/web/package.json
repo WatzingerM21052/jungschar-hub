@@ -67,6 +67,7 @@
 		"@tesseract.js-data/deu": "^1.0.0",
 		"hash-wasm": "4.13.0",
 		"jspdf": "^4.2.1",
+		"mediabunny": "^1.66.8",
 		"pdfjs-dist": "6.5.438",
 		"qr": "0.7.2",
 		"tesseract.js": "^7.0.0"

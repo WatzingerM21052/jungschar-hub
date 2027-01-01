@@ -240,8 +240,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 						text: 'Termine, Anmeldungen zu Aktionen, Anwesenheit in Gruppenstunden und bei Aktionen, Abzeichen und die Dienste bei den Minis.'
 					},
 					{
-						titel: 'Fotos',
-						text: 'Nur mit Einwilligung, dazu eine freiwillige Anmerkung. Vor dem Zeigen gibt ein Admin oder eine zweite Person der Leitung jedes Foto frei, Ortsangaben im Foto werden entfernt. Alben der Stufe „Öffentlich“ sieht man auch ohne Einloggen.'
+						titel: 'Fotos und Videos',
+						text: 'Nur mit Einwilligung, dazu eine freiwillige Anmerkung. Vor dem Zeigen gibt ein Admin oder eine zweite Person der Leitung jedes Foto frei, Ortsangaben werden entfernt. Alben der Stufe „Öffentlich“ sieht man auch ohne Einloggen.'
 					},
 					{
 						titel: 'Foto zum Erkennen',
@@ -375,7 +375,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Löschantrag der Familie: nach der Bestätigung üblicherweise sofort endgültig, spätestens einen Monat nach dem Antrag',
 					'Sicherung der Datenbank: Endgültig Gelöschtes verschwindet dort nach sieben Tagen',
 					'Gruppen-Code und Einladungs-Link: 14 Tage',
-					'Fotos: bis zum Widerruf oder bis das Album gelöscht wird',
+					'Fotos und Videos: bis zum Widerruf oder bis das Album gelöscht wird',
 					'Foto zum Erkennen: bis zum Widerruf, oder bis das Kind nicht mehr dabei ist',
 					'Fundstücke: bis die Leitung sie austrägt',
 					'Feedback und Anfragen: ein Jahr, nachdem sie erledigt sind',

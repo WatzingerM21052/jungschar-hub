@@ -123,7 +123,9 @@ describe('Mein Kind: Elias (19) ohne Elternkonto, erstes Ausfüllen', () => {
 
 		await karte.getByRole('button', { name: 'Fotos ändern' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Fotos von dir' });
-		await dialog.getByRole('switch', { name: /^Ja, ich darf fotografiert werden/ }).click();
+		await dialog
+			.getByRole('switch', { name: /^Ja, ich darf fotografiert und gefilmt werden/ })
+			.click();
 		await dialog.getByRole('button', { name: 'Übernehmen' }).click();
 		await expect.element(karte.getByText('Fotos erlaubt', { exact: true })).toBeVisible();
 

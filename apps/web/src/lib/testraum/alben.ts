@@ -1,5 +1,5 @@
 /** Öffentliche Alben, auch ohne Konto (Entscheidung 0029). */
-import { alsAlbumFoto, type ServerFoto } from './fotos';
+import { alsAlbumFoto, type FotoTeil, type ServerFoto } from './fotos';
 import { holen } from './konto';
 import { API } from './verbindung';
 
@@ -15,6 +15,6 @@ export type OffenesAlbum = {
 export const offeneAlbenHolen = () => holen<{ alben: OffenesAlbum[] }>('/alben');
 export const offeneFotosHolen = (album: string) =>
 	holen<{ fotos: ServerFoto[] }>(`/alben/${encodeURIComponent(album)}`);
-export const offeneAdresse = (id: string, groesse: 'klein' | 'gross') =>
+export const offeneAdresse = (id: string, groesse: FotoTeil) =>
 	`${API}/api/alben/foto/${id}/${groesse}`;
 export const alsOffenesFoto = (f: ServerFoto) => alsAlbumFoto(f, offeneAdresse);

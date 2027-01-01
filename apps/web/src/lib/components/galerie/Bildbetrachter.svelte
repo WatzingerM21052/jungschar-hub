@@ -52,6 +52,8 @@
 		index = (index + d + fotos.length) % fotos.length;
 	}
 	function taste(e: KeyboardEvent) {
+		// Im Video springen die Pfeiltasten ein paar Sekunden weiter.
+		if (e.target instanceof HTMLVideoElement) return;
 		if (e.key === 'ArrowRight') gehe(1);
 		else if (e.key === 'ArrowLeft') gehe(-1);
 	}
@@ -100,16 +102,30 @@
 			</button>
 			<div class="rahmen">
 				{#key index}
-					<img
-						class="bild"
-						src={fotoUrl(foto.src)}
-						alt={foto.text ?? `Foto ${index + 1} aus „${titel}“`}
-						width={foto.breite}
-						height={foto.hoehe}
-						style:--b="{foto.breite}px"
-						style:--h="{foto.hoehe}px"
-						draggable="false"
-					/>
+					{#if foto.film}
+						<!-- svelte-ignore a11y_media_has_caption -->
+						<video
+							class="bild"
+							src={foto.film.src}
+							poster={fotoUrl(foto.src)}
+							aria-label={foto.text ?? `Video ${index + 1} aus „${titel}“`}
+							controls
+							playsinline
+							preload="metadata"
+							onpointerdown={(e) => e.stopPropagation()}
+						></video>
+					{:else}
+						<img
+							class="bild"
+							src={fotoUrl(foto.src)}
+							alt={foto.text ?? `Foto ${index + 1} aus „${titel}“`}
+							width={foto.breite}
+							height={foto.hoehe}
+							style:--b="{foto.breite}px"
+							style:--h="{foto.hoehe}px"
+							draggable="false"
+						/>
+					{/if}
 				{/key}
 			</div>
 			<button

@@ -94,3 +94,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0041](0041-google-und-github.md)                  | Einloggen mit Google und GitHub                                                                                    | angenommen                                      |
 | [0042](0042-wochenordnung.md)                      | Gottesdienste aus der Wochenordnung                                                                                | angenommen                                      |
 | [0043](0043-rezepte-aus-link-und-foto.md)          | Rezepte aus Link und Foto                                                                                          | angenommen                                      |
+| [0044](0044-videos-in-alben.md)                    | Videos in Alben                                                                                                    | angenommen                                      |

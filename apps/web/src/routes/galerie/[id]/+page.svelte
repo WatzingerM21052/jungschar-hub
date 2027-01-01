@@ -48,6 +48,17 @@
 	);
 	let leitungsTeil = $state<AlbumFotosLeitung>();
 	const anzahl = $derived(amServer?.length ?? album?.anzahl ?? 0);
+	/** „ · 12 Fotos · 1 Video“ */
+	const umfang = $derived.by(() => {
+		const videos = amServer?.filter((f) => f.sekunden).length ?? 0;
+		return [
+			anzahl - videos && mehrzahl(anzahl - videos, 'Foto', 'Fotos'),
+			videos && mehrzahl(videos, 'Video', 'Videos')
+		]
+			.filter(Boolean)
+			.map((t) => ` · ${t}`)
+			.join('');
+	});
 </script>
 
 <svelte:head><title>{album?.titel ?? 'Album'} · Galerie · Jungschar-Hub</title></svelte:head>
@@ -65,10 +76,7 @@
 		text="Die Leitung legt bei jedem Album fest, wer es sehen darf."
 	/>
 {:else}
-	<SeitenKopf
-		titel={album.titel}
-		untertitel="{album.datum}{anzahl ? ` · ${mehrzahl(anzahl, 'Foto', 'Fotos')}` : ''}"
-	>
+	<SeitenKopf titel={album.titel} untertitel="{album.datum}{umfang}">
 		{#snippet aktionen()}
 			{#if galerieLeitung()}
 				{#if geraet.echt && serverGalerie()?.fotos}

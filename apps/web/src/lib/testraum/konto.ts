@@ -269,6 +269,16 @@ export const formularSenden = (pfad: string, form: FormData) =>
 	antwortAus<unknown>(
 		apiHolen(pfad, { method: 'POST', body: form, signal: AbortSignal.timeout(60_000) })
 	);
+/** Schickt eine einzelne große Datei, so wie sie ist. */
+export const dateiSenden = (pfad: string, datei: Blob) =>
+	antwortAus<unknown>(
+		apiHolen(pfad, {
+			method: 'POST',
+			headers: { 'Content-Type': datei.type },
+			body: datei,
+			signal: AbortSignal.timeout(10 * 60_000)
+		})
+	);
 /** Passwort (und Code) oder die Unterschrift eines Passkeys (Entscheidung 0012). */
 export type Beweis = { passwort: string; code?: string } | { antwort: unknown };
 /** Heikle Änderungen brauchen eine frische Bestätigung, auch wenn man eingeloggt ist. */

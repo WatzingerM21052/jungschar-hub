@@ -1,6 +1,7 @@
 import { bildVorbereiten, GROSS } from './bildHochladen';
 import { bildVerkleinern, verkleinernFehlerText } from './fotoVerkleinern';
-import { fehlerText, formularSenden, type Antwort } from './testraum/konto';
+import { FILM_DATEI_MAX, filmVorbereiten, istFilm } from './film';
+import { dateiSenden, fehlerText, formularSenden, type Antwort } from './testraum/konto';
 
 /*
  * Mehrere Dateien hochladen (Entscheidung 0029), für Album-Fotos und Anhänge.
@@ -15,6 +16,8 @@ export type Posten = {
 	name: string;
 	stand: 'bereit' | 'laeuft' | 'fehler';
 	fehler?: string;
+	/** Video: wie weit das Verkleinern ist, danach lädt es hoch. */
+	prozent?: number;
 };
 export type DateiArt = 'foto' | 'dokument';
 
@@ -24,13 +27,15 @@ export const istPdf = (d: File) => d.type === 'application/pdf' || /\.pdf$/i.tes
 /** Was sich schon vor dem Hochladen sagen lässt. */
 export function dateiFehler(d: File, art: DateiArt): string | undefined {
 	if (istPdf(d)) {
-		if (art === 'foto') return 'Hier gehen nur Fotos.';
+		if (art === 'foto') return 'Hier gehen nur Fotos und Videos.';
 		return d.size > PDF_MAX ? 'Zu groß, höchstens 10 MB.' : undefined;
 	}
+	if (art === 'foto' && istFilm(d))
+		return d.size > FILM_DATEI_MAX ? 'Zu groß. Kürze das Video zuerst am Handy.' : undefined;
 	const bild = d.type.startsWith('image/') || /\.(hei[cf]|jpe?g|png|webp|avif)$/i.test(d.name);
 	if (bild) return undefined;
 	return art === 'foto'
-		? 'Hier gehen nur Fotos.'
+		? 'Hier gehen nur Fotos und Videos.'
 		: 'Nur PDF oder Bild. Word bitte als PDF sichern.';
 }
 export const ohneEndung = (name: string) => name.replace(/\.[a-z0-9]{2,5}$/i, '');
@@ -45,13 +50,22 @@ function grund(e: Exclude<Antwort<unknown>, { art: 'ok' }>, voll: string): strin
 
 /** Ergebnis: Fehlertext oder nichts. */
 export async function fotoSenden(album: string, p: Posten): Promise<string | undefined> {
-	const v = await bildVorbereiten(p.datei);
+	const film = istFilm(p.datei)
+		? await filmVorbereiten(p.datei, (n) => (p.prozent = n))
+		: undefined;
+	if (film && 'fehler' in film) return film.fehler;
+	const v = await bildVorbereiten(film?.standbild ?? p.datei);
 	if ('fehler' in v) return v.fehler;
 	const form = new FormData();
 	form.set('gross', v.gross, 'gross.jpg');
 	form.set('klein', v.klein, 'klein.jpg');
 	form.set('text', p.name.trim());
-	const e = await formularSenden(`/fotos/${p.id}?album=${encodeURIComponent(album)}`, form);
+	const dazu = film ? `&film=${film.film.size}&sekunden=${film.sekunden}` : '';
+	let e = await formularSenden(`/fotos/${p.id}?album=${encodeURIComponent(album)}${dazu}`, form);
+	if (film && e.art === 'ok') {
+		p.prozent = undefined;
+		e = await dateiSenden(`/filme/${p.id}`, film.film);
+	}
 	return e.art === 'ok' ? undefined : grund(e, 'In diesem Album ist kein Platz mehr.');
 }
 
