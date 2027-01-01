@@ -1,11 +1,16 @@
 <script lang="ts">
+	import Icon from '#lib/components/Icon.svelte';
+	import type { IconName } from '#lib/icons.ts';
+
 	let {
 		id,
 		label,
 		beschreibung,
 		an = $bindable(false),
 		gesperrt = false,
-		beschriebenVon
+		beschriebenVon,
+		icon,
+		dicht = false
 	}: {
 		id: string;
 		label: string;
@@ -14,11 +19,16 @@
 		gesperrt?: boolean;
 		/** IDs zusätzlicher Erklärungen außerhalb des Labels (`aria-describedby`). */
 		beschriebenVon?: string;
+		/** Symbol vor dem Titel. */
+		icon?: IconName;
+		/** Niedrige Zeilen für lange Listen ohne Beschreibung. */
+		dicht?: boolean;
 	} = $props();
 </script>
 
-<div class="schalter-zeile">
-	<label for={id} class="text">
+<div class="schalter-zeile" class:dicht>
+	<label for={id} class="text" class:mit-icon={icon}>
+		{#if icon}<Icon name={icon} groesse={20} />{/if}
 		<strong>{label}</strong>
 		{#if beschreibung}<span>{beschreibung}</span>{/if}
 	</label>
@@ -50,6 +60,23 @@
 		flex-direction: column;
 		gap: var(--abstand-1);
 		cursor: pointer;
+	}
+	.dicht {
+		padding: 0;
+	}
+	.dicht .text {
+		flex: 1;
+		min-height: 44px;
+		justify-content: center;
+	}
+	.text.mit-icon {
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-start;
+		gap: var(--abstand-3);
+	}
+	.mit-icon :global(.icon) {
+		color: var(--akzent);
 	}
 	.text span {
 		font-size: var(--text-klein);

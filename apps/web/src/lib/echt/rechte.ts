@@ -22,8 +22,6 @@ const TEXTE: Record<GlRecht, { titel?: string; text: string }> = {
 };
 export const RECHTE_ECHT: typeof GL_RECHTE = GL_RECHTE.map((r) => ({ ...r, ...TEXTE[r.recht] }));
 
-/** „Abzeichen, Infos“: was jemand gerade nicht darf. */
-export const entzogenText = (entzogen: readonly GlRecht[]): string =>
-	RECHTE_ECHT.filter((r) => entzogen.includes(r.recht))
-		.map((r) => r.titel)
-		.join(', ');
+/** Was jemand gerade nicht darf, je Recht der Titel. */
+export const entzogenTitel = (entzogen: readonly GlRecht[] = []): string[] =>
+	RECHTE_ECHT.filter((r) => entzogen.includes(r.recht)).map((r) => r.titel);

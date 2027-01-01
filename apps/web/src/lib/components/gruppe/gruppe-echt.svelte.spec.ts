@@ -167,7 +167,7 @@ it('ohne alle Rechte sieht eine Gruppenleitung alles, kann aber nichts ändern',
 	entzogen = GL_RECHTE.map((r) => r.recht);
 	await render(GruppeEcht);
 	const teile = page.getByRole('radiogroup', { name: 'Teil der Gruppe' });
-	const gesperrt = page.getByText(/^Diese Aktion ist für dich gerade nicht/);
+	const gesperrt = page.getByText('Gerade nicht freigeschaltet');
 	await expect.element(gesperrt).toBeVisible();
 	await teile.getByText('Kinder (2)').click();
 	await expect.element(page.getByText('Max Test')).toBeVisible();
@@ -191,9 +191,21 @@ it('beim Verwalten ist nur fest, was fehlt', async () => {
 	await page.getByRole('radiogroup', { name: 'Teil der Gruppe' }).getByText('Kinder (2)').click();
 	await page.getByRole('button', { name: 'Verwalten: Max Test' }).click();
 	const dialog = page.getByRole('dialog');
-	await expect.element(dialog.getByLabelText('Vorname')).toBeDisabled();
+	expect(dialog.getByLabelText('Vorname').elements()).toHaveLength(0);
+	await expect.element(dialog.getByRole('button', { name: 'Speichern' })).toBeVisible();
 	await expect.element(dialog.getByRole('checkbox', { name: 'Bären' })).toBeDisabled();
 	await expect.element(dialog.getByRole('checkbox', { name: 'Adler' })).toBeEnabled();
 	await expect.element(dialog.getByRole('link', { name: 'Eltern einladen' })).toBeVisible();
 	expect(dialog.getByRole('button', { name: 'Nicht mehr dabei' }).elements()).toHaveLength(0);
+});
+
+it('lässt sich beim Verwalten nichts ändern, gibt es nur „Fertig“', async () => {
+	entzogen = ['stammblatt', 'herausnehmen', 'wechsel'];
+	await render(GruppeEcht);
+	await page.getByRole('radiogroup', { name: 'Teil der Gruppe' }).getByText('Kinder (2)').click();
+	await page.getByRole('button', { name: 'Verwalten: Max Test' }).click();
+	const dialog = page.getByRole('dialog');
+	expect(dialog.getByRole('button', { name: 'Speichern' }).elements()).toHaveLength(0);
+	await dialog.getByRole('button', { name: 'Fertig' }).click();
+	await expect.element(dialog).not.toBeInTheDocument();
 });

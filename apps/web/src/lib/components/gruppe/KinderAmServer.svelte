@@ -9,11 +9,11 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import { allergenName } from '#lib/allergene.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
-	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
 	import { rechtFehlt } from '#lib/echt/offen.svelte.ts';
 	import type { Antwort } from '#lib/testraum/konto.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
@@ -78,7 +78,6 @@
 	/** Dazugeben und herausnehmen sind zwei Rechte: Es zählt, ob das Kind schon in der Gruppe ist. */
 	const gruppeFest = (id: string) =>
 		kind?.gruppen.includes(id) ? !darf.herausnehmen : !darf.wechsel;
-	const etwasFehlt = $derived(!darf.stammblatt || !darf.wechsel || !darf.herausnehmen);
 
 	/** Was nicht ging. Hat sich inzwischen etwas geändert, auch ein Recht, stimmt danach die Ansicht. */
 	async function absage(e: Antwort<unknown>) {
@@ -156,6 +155,7 @@
 
 	let kind = $state<EchtesKind>();
 	let verwaltenOffen = $state(false);
+	const nurAnsehen = $derived(!darf.stammblatt && gruppen.every((g) => gruppeFest(g.id)));
 	let dabei = $state<string[]>([]);
 	function verwalten(k: EchtesKind) {
 		kind = k;
@@ -167,7 +167,7 @@
 	async function verwaltenSenden() {
 		const k = kind;
 		if (!k) return;
-		if (vorname.trim() !== k.vorname || nachname.trim() !== k.nachname) {
+		if (darf.stammblatt && (vorname.trim() !== k.vorname || nachname.trim() !== k.nachname)) {
 			const e = await nameAendern({ id: k.id, stand: k.stand, vorname, nachname });
 			if (e.art !== 'ok') return absage(e);
 			kind = { ...k, vorname: vorname.trim(), nachname: nachname.trim(), stand: e.daten.stand };
@@ -317,29 +317,15 @@
 	{/if}
 </section>
 
-{#snippet namen(id: string, fest = false)}
+{#snippet namen(id: string)}
 	<Feld id="{id}-vorname" label="Vorname" pflicht fehler={namenFehler.vorname}>
 		{#snippet children(a)}
-			<input
-				{...a}
-				type="text"
-				autocomplete="off"
-				maxlength="40"
-				disabled={fest}
-				bind:value={vorname}
-			/>
+			<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={vorname} />
 		{/snippet}
 	</Feld>
 	<Feld id="{id}-nachname" label="Nachname" pflicht fehler={namenFehler.nachname}>
 		{#snippet children(a)}
-			<input
-				{...a}
-				type="text"
-				autocomplete="off"
-				maxlength="40"
-				disabled={fest}
-				bind:value={nachname}
-			/>
+			<input {...a} type="text" autocomplete="off" maxlength="40" bind:value={nachname} />
 		{/snippet}
 	</Feld>
 {/snippet}
@@ -381,22 +367,23 @@
 <Bestaetigung
 	bind:offen={verwaltenOffen}
 	titel={kind ? name(kind) : ''}
-	bestaetigenText="Speichern"
-	pruefen={namenPruefen}
-	absenden={verwaltenSenden}
+	bestaetigenText={nurAnsehen ? 'Fertig' : 'Speichern'}
+	abbrechen={!nurAnsehen}
+	pruefen={nurAnsehen ? undefined : namenPruefen}
+	absenden={nurAnsehen ? undefined : verwaltenSenden}
 >
 	<div class="formular">
-		{@render namen('verwalten', !darf.stammblatt)}
+		{#if darf.stammblatt}{@render namen('verwalten')}{/if}
 		<fieldset>
 			<legend>Gruppen</legend>
 			{#each gruppen as g (g.id)}
 				<label class="haken">
 					<input type="checkbox" value={g.id} disabled={gruppeFest(g.id)} bind:group={dabei} />
 					<span>{g.name}</span>
+					{#if gruppeFest(g.id)}<Icon name="lock" groesse={14} />{/if}
 				</label>
 			{/each}
 		</fieldset>
-		{#if etwasFehlt}<NichtFreigeschaltet teilweise />{/if}
 		<div class="knoepfe">
 			{#if kind?.gruppen.length && darf.aufnehmen}
 				<a class="weg" href="{resolve('/konto/einladen')}?kind={kind.id}">Eltern einladen</a>

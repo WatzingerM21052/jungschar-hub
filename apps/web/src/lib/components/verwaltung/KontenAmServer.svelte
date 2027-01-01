@@ -12,8 +12,9 @@
 		type Uebersicht
 	} from '#lib/testraum/einladungen.ts';
 	import type { RollenArt } from '#lib/testraum/konto.ts';
-	import { entzogenText } from '#lib/echt/rechte.ts';
+	import { entzogenTitel } from '#lib/echt/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
+	import RechteMarken from './RechteMarken.svelte';
 	import KontoDialog, { type KontoAktion } from './KontoDialog.svelte';
 
 	/*
@@ -74,8 +75,6 @@
 		const arten = (['verantwortlich', 'gl', 'eltern', 'jugend'] as const).filter((a) => hat(k, a));
 		const texte = arten.map((a) => ROLLE_TEXT[a]);
 		if (!arten.length && hat(k, 'minis')) texte.push(ROLLE_TEXT.minis);
-		const gl = texte.indexOf(ROLLE_TEXT.gl);
-		if (k.entzogen?.length && gl >= 0) texte[gl] += ' (eingeschränkt)';
 		if (k.kinder.length) texte.push(`Verbunden mit ${k.kinder.join(', ')}`);
 		return texte.join(' · ') || 'Noch keine Rolle';
 	}
@@ -173,9 +172,7 @@
 								{#each gruppenVon(k) as g (g)}<span class="marke">{g}</span>{/each}
 							</div>
 						{/if}
-						{#if k.entzogen?.length}<span class="stufe breit"
-								>Darf gerade nicht: {entzogenText(k.entzogen)}</span
-							>{/if}
+						<RechteMarken titel={entzogenTitel(k.entzogen)} />
 						{#if daten.ursprung && !istAdmin(k) && hat(k, 'verantwortlich') && !k.geschuetzt}
 							<span class="stufe breit"
 								>Kann Admin werden, sobald ein Passkey oder die Code-App eingerichtet ist.</span

@@ -1801,15 +1801,15 @@ test('Echter Betrieb: Der Admin nimmt einer Gruppenleitung Rechte weg und gibt s
 	await rechte();
 	for (const name of [/^Kinder aufnehmen/, /^Kinder bearbeiten/, /^Infos/])
 		await dialog.getByRole('switch', { name }).click();
+	// Alles auf einen Blick, ohne Scrollen (Handy und PC).
+	expect(await dialog.evaluate((d) => d.scrollHeight <= d.clientHeight + 1)).toBe(true);
 	await ohneVerstoss(a, 'Rechte');
 	await speichern();
-	await expect(gerda).toContainText('Gruppenleitung (eingeschränkt)');
-	await expect(gerda).toContainText(
-		'Darf gerade nicht: Kinder aufnehmen, Kinder bearbeiten, Infos'
-	);
+	const gesperrt = gerda.getByRole('list', { name: 'Darf gerade nicht' }).getByRole('listitem');
+	await expect(gesperrt).toHaveText(['Kinder aufnehmen', 'Kinder bearbeiten', 'Infos']);
 	await hellUndDunkel(a, async (modus) => {
 		await leitung();
-		await expect(gerda).toContainText('eingeschränkt');
+		await expect(gesperrt).toHaveCount(3);
 		await ohneVerstoss(a, `Leitung ${modus}`);
 		expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 	});
@@ -1824,12 +1824,12 @@ test('Echter Betrieb: Der Admin nimmt einer Gruppenleitung Rechte weg und gibt s
 	await expect(g.getByRole('button', { name: 'Kind anlegen' })).toHaveCount(0);
 	expect(await db.prepare('SELECT count(*) AS n FROM kinder').first('n')).toBe(1);
 	await g.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
-	await expect(g.getByRole('dialog').getByLabel('Vorname')).toBeDisabled();
-	await expect(g.getByRole('dialog').getByText(/^Was grau ist/)).toBeVisible();
+	await expect(g.getByRole('dialog').getByRole('checkbox', { name: 'Seesterne' })).toBeVisible();
+	await expect(g.getByRole('dialog').getByLabel('Vorname')).toHaveCount(0);
 	await ohneVerstoss(g, 'Verwalten ohne Rechte');
 	await g.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
 	await g.goto('/konto/einladen');
-	await expect(g.getByText(/gerade nicht freigeschaltet/)).toBeVisible();
+	await expect(g.getByText('Gerade nicht freigeschaltet')).toBeVisible();
 	await expect(g.getByRole('button', { name: /erstellen/ })).toHaveCount(0);
 
 	await leitung();
@@ -1837,7 +1837,7 @@ test('Echter Betrieb: Der Admin nimmt einer Gruppenleitung Rechte weg und gibt s
 	for (const name of [/^Kinder aufnehmen/, /^Kinder bearbeiten/, /^Infos/])
 		await dialog.getByRole('switch', { name }).click();
 	await speichern();
-	await expect(gerda).not.toContainText('eingeschränkt');
+	await expect(gesperrt).toHaveCount(0);
 	await g.reload();
 	await expect(g.getByRole('button', { name: 'Link erstellen' })).toBeVisible();
 });

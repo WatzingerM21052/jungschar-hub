@@ -3,6 +3,7 @@
  * und Helfer, ohne Svelte-Zustand, damit sie ohne Browser testbar sind.
  */
 import type { AllergenId } from '../allergene';
+import type { IconName } from '../icons';
 import type { MinisSchnappschuss } from '../minis/schnappschuss';
 
 /**
@@ -51,36 +52,57 @@ export type GlRecht =
 	| 'planen';
 
 /** Reihenfolge und Beschriftung für die Oberfläche (Paket 5b Task 2). */
-export const GL_RECHTE: readonly { recht: GlRecht; titel: string; text: string }[] = [
+export const GL_RECHTE: readonly {
+	recht: GlRecht;
+	titel: string;
+	text: string;
+	icon: IconName;
+}[] = [
 	{
 		recht: 'aufnehmen',
+		icon: 'plus',
 		titel: 'Kinder aufnehmen',
 		text: 'Kind anlegen, Einladungs-Link und Gruppen-Code, Anmeldungen bestätigen'
 	},
 	{
 		recht: 'stammblatt',
+		icon: 'pencil',
 		titel: 'Stammblatt',
 		text: 'Vorschläge, Hinweis für die Leitung, Papier-Erklärungen'
 	},
-	{ recht: 'abzeichen', titel: 'Abzeichen', text: 'Abzeichen vergeben und entfernen' },
-	{ recht: 'anwesenheit', titel: 'Anwesenheit', text: 'Anwesenheit eintragen' },
+	{
+		recht: 'abzeichen',
+		icon: 'abzeichen',
+		titel: 'Abzeichen',
+		text: 'Abzeichen vergeben und entfernen'
+	},
+	{
+		recht: 'anwesenheit',
+		icon: 'list-checks',
+		titel: 'Anwesenheit',
+		text: 'Anwesenheit eintragen'
+	},
 	{
 		recht: 'wechsel',
+		icon: 'arrow-left-right',
 		titel: 'Gruppenwechsel',
 		text: 'Wechsel vorschlagen, annehmen und ablehnen'
 	},
 	{
 		recht: 'herausnehmen',
+		icon: 'log-out',
 		titel: 'Herausnehmen',
 		text: 'Aus der Gruppe nehmen, „nicht mehr dabei“ melden, Auflösung beantragen'
 	},
 	{
 		recht: 'gruppe-bearbeiten',
+		icon: 'users-round',
 		titel: 'Gruppe bearbeiten',
 		text: 'Name, Symbol und Alter der Gruppe ändern'
 	},
 	{
 		recht: 'planen',
+		icon: 'megaphone',
 		titel: 'Termine und Infos',
 		text: 'Termine anlegen und absagen, Infos an die Gruppe schicken'
 	}

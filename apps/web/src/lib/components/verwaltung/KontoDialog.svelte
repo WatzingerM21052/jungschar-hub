@@ -288,12 +288,13 @@
 					</fieldset>
 				{:else if was === 'rechte'}
 					<div class="rechte">
-						<RechteSchalter bind:erlaubt rechte={RECHTE_ECHT} />
-						{#if !erlaubt.aufnehmen && !ziel.entzogen?.includes('aufnehmen')}
-							<p class="hinweis">
-								Offene Einladungen und Gruppen-Codes von {ziel.name} gelten dann nicht mehr.
-							</p>
-						{/if}
+						<RechteSchalter
+							bind:erlaubt
+							rechte={RECHTE_ECHT}
+							folgen={!erlaubt.aufnehmen && !ziel.entzogen?.includes('aufnehmen')
+								? { aufnehmen: 'Offene Einladungen und Codes werden ungültig.' }
+								: {}}
+						/>
 					</div>
 				{:else if was === 'rollen'}
 					<fieldset>

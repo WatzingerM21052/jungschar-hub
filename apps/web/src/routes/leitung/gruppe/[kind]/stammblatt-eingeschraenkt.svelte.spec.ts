@@ -11,8 +11,7 @@ import Seite from './+page.svelte';
  * Aktion ist ausgeblendet, Ansehen bleibt. Katrin leitet die Füchse (Lena).
  * Am PC, damit alle Abschnitte offen im Dokument stehen.
  */
-const ERKLAERUNG =
-	'Diese Aktion ist für dich gerade nicht freigeschaltet. Frag bei der Jungschar-Leitung nach.';
+const ERKLAERUNG = 'Gerade nicht freigeschaltet';
 const katrinOhne = (rechte: GlRecht[]) => {
 	demo.personen.find((p) => p.id === 'p-katrin')!.eingeschraenkt = rechte;
 };
