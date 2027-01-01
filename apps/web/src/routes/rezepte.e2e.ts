@@ -89,6 +89,7 @@ test('Rezept von einem Foto: Texterkennung am Gerät, nichts von fremden Servern
 	const text = dialog.getByRole('textbox', { name: /Text vom Foto/ });
 	await expect(text).toHaveValue(/450 g Reis/, { timeout: 90_000 });
 	await expect(text).toHaveValue(/^1 l Gemüsebrühe$/m);
+	await expect(text).toHaveValue(/^3 EL Öl$/m);
 	expect(geladen.some((u) => u.includes('/_app/texterkennung/'))).toBe(true);
 	const fremd = geladen.filter((u) => !u.startsWith(baseURL!) && !/^(blob|data):/.test(u));
 	expect(fremd).toEqual([]);

@@ -11,6 +11,8 @@ const LITER = new RegExp(
 );
 /** „3EL“, „3 El“ und „200g“ bekommen ihre übliche Schreibweise. */
 const LOEFFEL = /(\d|[½¼¾])\s?([ET])[L1I|](?=\s)/gi;
+/** „3ELÖl“ und „450gReis“: Zwischen Einheit und Zutat fehlt der Abstand. */
+const GEKLEBT = /^(\P{L}*[\d½¼¾])\s?(EL|TL|kg|dag|g|ml|cl|dl|l)(?=\p{Lu}\p{Ll})/u;
 
 export const fotoZeilen = (text: string): string =>
 	text
@@ -18,6 +20,8 @@ export const fotoZeilen = (text: string): string =>
 		.map((z) =>
 			z
 				.trim()
+				.replace(/([Öö])[I|](?!\p{L})/gu, '$1l')
+				.replace(GEKLEBT, '$1 $2 ')
 				.replace(LITER, '$1$2 l ')
 				.replace(LOEFFEL, (_, n: string, x: string) => `${n} ${x.toUpperCase()}L`)
 		)

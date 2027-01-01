@@ -10,6 +10,11 @@ it.each([
 	['21 Apfelsaft', '2 l Apfelsaft'],
 	['3EL Öl', '3 EL Öl'],
 	['2 Tl Salz', '2 TL Salz'],
+	['3ELÖl', '3 EL Öl'],
+	['3ELÖI', '3 EL Öl'],
+	['½ TLSalz', '½ TL Salz'],
+	['450gReis', '450 g Reis'],
+	['1lMilch', '1 l Milch'],
 	// Alles andere bleibt, wie es gelesen wurde.
 	['11 Eier', '11 Eier'],
 	['21 Erdäpfel', '21 Erdäpfel'],
