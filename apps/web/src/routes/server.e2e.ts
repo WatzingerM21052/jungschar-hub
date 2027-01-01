@@ -751,6 +751,9 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await b.getByRole('dialog').getByRole('button', { name: 'Ablehnen' }).click();
 	await expect(karl).toHaveCount(0);
 
+	// Das Geburtsjahr oben kommt von der echten Uhr, also rechnet auch der Browser damit.
+	await b.clock.setFixedTime(new Date());
+	await b.reload();
 	await b.getByRole('button', { name: 'Bestätigen: Eva für Eva Echt' }).click();
 	await expect(b.getByRole('dialog', { name: 'Anfrage bestätigen' })).toContainText(
 		'also 20 Jahre'
