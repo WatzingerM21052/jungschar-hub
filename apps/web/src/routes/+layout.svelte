@@ -21,7 +21,7 @@
 	import NichtGeladen from '#lib/components/echt/NichtGeladen.svelte';
 	import NochNicht from '#lib/components/echt/NochNicht.svelte';
 	import SpeichertNochNicht from '#lib/components/echt/SpeichertNochNicht.svelte';
-	import { kontoVerwaltet, routeOffen, speichertNochNicht } from '#lib/echt/offen.svelte.ts';
+	import { hatInhalte, routeOffen, speichertNochNicht } from '#lib/echt/offen.svelte.ts';
 	import { endetAnsicht, inElternansicht } from '#lib/echt/elternansicht.ts';
 	import { artVeraltet, geraet } from '#lib/testraum/art.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
@@ -215,7 +215,7 @@
 	<AppRahmen wiese={mitWiese} himmel={mitHimmel}>
 		{#if !routeOffen(page.route.id)}
 			<NochNicht />
-		{:else if page.route.id === '/' && geraet.echt && !kontoVerwaltet()}
+		{:else if page.route.id === '/' && geraet.echt && !hatInhalte()}
 			<EchtStart />
 		{:else}
 			{#if speichertNochNicht(page.route.id)}<SpeichertNochNicht />{/if}

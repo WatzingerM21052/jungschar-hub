@@ -125,6 +125,18 @@ kueche.post('/', async (c) => {
 	});
 });
 
+/** Wer plant mit? Namen der Jungschar-Leitung für „Wer übernimmt das?“ im Lager (Entscheidung 0036). */
+kueche.post('/team', async (c) => {
+	const { results } = await c.env.DB.prepare(
+		`SELECT z.id, z.name FROM zugaenge z WHERE z.raum = ?1 AND ${IST_LEITUNG}
+			AND EXISTS (SELECT 1 FROM rollen x WHERE x.zugang = z.id AND x.art IN ('admin', 'verantwortlich', 'gl'))
+		ORDER BY z.name, z.id`
+	)
+		.bind(...wer(c.get('ich')).slice(0, 3))
+		.all<{ id: string; name: string }>();
+	return results.length ? c.json({ team: results }) : weg(c);
+});
+
 /** Wer braucht was? Nur Kinder, die man leitet. Jede geöffnete Karte steht vorher im Protokoll. */
 kueche.post('/namen', async (c) => {
 	const a = await anfrage(c);

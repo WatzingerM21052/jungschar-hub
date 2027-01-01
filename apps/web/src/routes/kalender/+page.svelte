@@ -36,7 +36,7 @@
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { termineBekannt, termineJetzt } from '#lib/demo/termineJetzt.svelte.ts';
 	import KalenderFehlt from '#lib/components/kalender/KalenderFehlt.svelte';
-	import { kontoVerwaltet } from '#lib/echt/offen.svelte.ts';
+	import { hatInhalte } from '#lib/echt/offen.svelte.ts';
 	import { serverTermine, termineLaden } from '#lib/echt/termine.svelte.ts';
 	import {
 		abTag,
@@ -109,7 +109,7 @@
 	// „Termin anlegen“ aus dem Leitungsraum: /kalender?neu
 	onMount(() => {
 		// Vielleicht ist inzwischen etwas abgesagt: beim Öffnen und beim Zurückkommen nachsehen.
-		if (!geraet.echt || kontoVerwaltet()) return;
+		if (!geraet.echt || hatInhalte()) return;
 		const nachsehen = () => void (document.hidden || termineLaden());
 		nachsehen();
 		document.addEventListener('visibilitychange', nachsehen);

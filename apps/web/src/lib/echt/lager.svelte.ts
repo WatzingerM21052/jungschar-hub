@@ -1,7 +1,6 @@
 import type { KuechenZahlen } from '../kueche';
-import { uebersichtHolen } from '../testraum/einladungen';
 import { fehlerText } from '../testraum/konto';
-import { kuechenZahlenHolen } from '../testraum/kueche';
+import { kuechenZahlenHolen, lagerTeamHolen } from '../testraum/kueche';
 
 /*
  * Was die Lagerplanung echter Konten vom Server braucht (Entscheidung 0022):
@@ -23,11 +22,8 @@ export async function lagerKuecheLaden(aktion: string): Promise<void> {
 		e.art === 'ok' ? { stand: 'ok', daten: e.daten } : { stand: 'fehler', text: fehlerText(e) };
 }
 export async function lagerTeamLaden(): Promise<void> {
-	const e = await uebersichtHolen();
-	if (e.art !== 'ok') return;
-	team.da = e.daten.konten
-		.filter((k) => k.rollen.some((r) => ['admin', 'verantwortlich', 'gl'].includes(r.art)))
-		.map((k) => ({ id: k.id, name: k.name }));
+	const e = await lagerTeamHolen();
+	if (e.art === 'ok') team.da = e.daten.team;
 }
 
 export const lagerKueche = (aktion: string): Zahlen => kueche[aktion] ?? { stand: 'laedt' };

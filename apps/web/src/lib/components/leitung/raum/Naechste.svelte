@@ -30,7 +30,7 @@
 
 	const alle = $derived(kommendeTermine(heute).filter((t) => t.id !== ohne));
 	const wochentag = new Intl.DateTimeFormat('de-AT', { weekday: 'short' });
-	const lang = new Intl.DateTimeFormat('de-AT', { weekday: 'long', day: 'numeric', month: 'long' });
+	const lang = new Intl.DateTimeFormat('de-AT', { day: 'numeric', month: 'long' });
 	const tage = $derived(
 		Array.from({ length: 7 }, (_, i) => {
 			const tag = tagPlus(heute, i);
@@ -58,12 +58,12 @@
 					class={['streifen-tag', { heute: t.tag === heute, voll: t.zahl > 0 }]}
 					disabled={t.zahl === 0}
 					aria-pressed={gewaehlt === t.tag}
-					aria-label="{t.lang}: {t.zahl === 0
+					aria-label="{t.kurz} {t.lang}: {t.zahl === 0
 						? 'kein Termin'
 						: mehrzahl(t.zahl, 'Termin', 'Termine')}"
 					onclick={() => (gewaehlt = gewaehlt === t.tag ? null : t.tag)}
 				>
-					<span>{t.kurz}</span><strong>{Number(t.tag.slice(8))}</strong><i></i>
+					<span>{t.kurz}</span> <strong>{Number(t.tag.slice(8))}</strong><i></i>
 				</button>
 			{/each}
 		</div>

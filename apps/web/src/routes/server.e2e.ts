@@ -12,7 +12,7 @@ import { getPlatformProxy } from 'wrangler';
 import api, { type Env } from '../../../api/src/index';
 import { einrichtungsWert } from '../../../api/src/einrichtung';
 import { schrittVon, totp } from '../../../api/src/faktor';
-import { tabellenAnlegen } from '../../../api/test/datenbank';
+import { mitZweitemVersuch, tabellenAnlegen } from '../../../api/test/datenbank';
 import { testkontoAnlegen } from '../../../api/test/testkonto';
 import { VERFAHREN } from '../../../api/src/konto';
 import { readdirSync } from 'node:fs';
@@ -22,6 +22,7 @@ import { START_REZEPTE, START_SAMMLUNGEN } from '#lib/demo/rezepte.ts';
 import { startSpielgeschichten } from '#lib/demo/spielgeschichten.ts';
 import { startKinder, startKonten, startPersonen } from '#lib/demo/verwaltung.ts';
 import { ANMELDUNG_SCHLUESSEL } from '#lib/demo/anmeldung.ts';
+import { tagSchluessel } from '#lib/kalender.ts';
 import { glocke, profilMenueOeffnen, profilPunkt, spielAusfuellen } from '#lib/e2e-hilfen.ts';
 
 /*
@@ -60,8 +61,8 @@ const test = basis.extend<{ welt: Welt }>({
 			configPath: '../api/wrangler.toml',
 			persist: false
 		});
-		const db = p.env.DB;
-		await tabellenAnlegen(db);
+		await tabellenAnlegen(p.env.DB);
+		const db = mitZweitemVersuch(p.env.DB);
 		const env: Env = {
 			ALLOWED_ORIGIN: '',
 			DB: db,
@@ -1799,14 +1800,14 @@ test('Echter Betrieb: Der Admin nimmt einer Gruppenleitung Rechte weg und gibt s
 	const leitung = () => a.getByRole('radio', { name: /^Leitung$/ }).click();
 	await leitung();
 	await rechte();
-	for (const name of [/^Kinder aufnehmen/, /^Kinder bearbeiten/, /^Infos/])
+	for (const name of [/^Kinder aufnehmen/, /^Kinder bearbeiten/, /^Termine und Infos/])
 		await dialog.getByRole('switch', { name }).click();
 	// Alles auf einen Blick, ohne Scrollen (Handy und PC).
 	expect(await dialog.evaluate((d) => d.scrollHeight <= d.clientHeight + 1)).toBe(true);
 	await ohneVerstoss(a, 'Rechte');
 	await speichern();
 	const gesperrt = gerda.getByRole('list', { name: 'Darf gerade nicht' }).getByRole('listitem');
-	await expect(gesperrt).toHaveText(['Kinder aufnehmen', 'Kinder bearbeiten', 'Infos']);
+	await expect(gesperrt).toHaveText(['Kinder aufnehmen', 'Kinder bearbeiten', 'Termine und Infos']);
 	await hellUndDunkel(a, async (modus) => {
 		await leitung();
 		await expect(gesperrt).toHaveCount(3);
@@ -1834,12 +1835,153 @@ test('Echter Betrieb: Der Admin nimmt einer Gruppenleitung Rechte weg und gibt s
 
 	await leitung();
 	await rechte();
-	for (const name of [/^Kinder aufnehmen/, /^Kinder bearbeiten/, /^Infos/])
+	for (const name of [/^Kinder aufnehmen/, /^Kinder bearbeiten/, /^Termine und Infos/])
 		await dialog.getByRole('switch', { name }).click();
 	await speichern();
 	await expect(gesperrt).toHaveCount(0);
 	await g.reload();
 	await expect(g.getByRole('button', { name: 'Link erstellen' })).toBeVisible();
+});
+
+test('Echter Betrieb: Gruppenleitung plant Termine, Rezepte und Lager mit, die Kassa bleibt zu', async ({
+	welt
+}) => {
+	test.setTimeout(300_000);
+	const [a, g] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	// Der Server lässt Gruppenleitungen nur an kommende Termine, und er hat die echte Uhr.
+	for (const p of [a, g]) await p.clock.setFixedTime(new Date());
+	const bald = tagSchluessel(new Date(Date.now() + 6 * 86_400_000));
+	await erstenAdminAusfuellen(a, welt, 'n');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	const satz = (sammlung: string, id: string, inhalt: object) =>
+		db
+			.prepare(
+				"INSERT OR REPLACE INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', ?1, ?2, ?3, 0, 1, 0)"
+			)
+			.bind(sammlung, id, JSON.stringify(inhalt));
+	const lager = {
+		...{ id: 'a-lager', titel: 'Probelager', kurz: '', beschreibung: '', art: 'lager' },
+		...{ motiv: 'lagerfeuer', beginn: '2027-07-11T09:00', ende: '2027-07-13T16:00' },
+		...{ ort: 'Badesee', fuer: '', kosten: '', plaetze: 20, angemeldet: 0 },
+		...{ anmeldeschluss: '2099-01-05', ausgeschrieben: '2026-12-01', ablauf: [], mitbringen: [] }
+	};
+	await db.batch([
+		satz('aktionen', lager.id, lager),
+		satz('termine', 't-fremd', {
+			...{ id: 't-fremd', titel: 'Delfin-Stunde', ort: 'Heim', gruppe: 'g-2' },
+			...{ start: `${bald}T10:00`, ende: `${bald}T11:00` }
+		}),
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-1', 'betrieb', 'Seesterne', '', 1), ('g-2', 'betrieb', 'Delfine', '', 1)"
+		)
+	]);
+	// Der Admin füllt beim ersten Öffnen die Ideenkiste und legt die Lagerplanung an.
+	await a.goto('/aktionen/a-lager');
+	await a.getByRole('button', { name: 'Lagerplanung anlegen' }).click();
+	const json = async (sammlung: string, id: string) =>
+		JSON.parse(
+			(await db
+				.prepare('SELECT json FROM saetze WHERE sammlung = ?1 AND id = ?2 AND geloescht = 0')
+				.bind(sammlung, id)
+				.first<string>('json')) ?? 'null'
+		);
+	await expect.poll(() => json('lagerorga', 'a-lager')).not.toBeNull();
+
+	await a.goto('/konto/einladen?rolle=gl');
+	await a.getByLabel('Gruppe', { exact: true }).first().click();
+	await a.getByRole('option', { name: 'Seesterne' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await g.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await g.getByLabel('Dein Name').fill('Gerda');
+	await g.getByLabel('E-Mail').fill('gerda@example.org');
+	await g.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await g.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await g.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(g.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	await db.prepare('UPDATE sitzungen SET stark = 1').run();
+
+	// Nur öffnen ändert nichts: Die App schickt dabei keine Inhalte.
+	const geschickt: string[] = [];
+	const merken = (r: { method(): string; url(): string; postData(): string | null }) => {
+		if (r.method() === 'POST' && r.url().endsWith('/api/inhalte'))
+			geschickt.push(r.postData()?.slice(0, 200) ?? '');
+	};
+	g.on('request', merken);
+	for (const seite of [
+		...['/', '/leitung', '/leitung/aufgaben', '/leitung/werkzeuge', '/leitung/aktionen'],
+		...['/leitung/rezepte', '/leitung/rezepte/sammlungen', '/leitung/gruppe', '/organisation'],
+		...['/aktivitaeten', '/kalender', '/archiv', '/mehr', '/neuigkeiten', '/spiele'],
+		...['/aktionen', '/aktionen/a-lager', '/aktionen/a-lager/programm'],
+		'/aktionen/a-lager/organisation'
+	]) {
+		await g.goto(seite);
+		await expect(g.getByRole('heading', { level: 1 }).first(), seite).toBeVisible({
+			timeout: 20_000
+		});
+		// Länger als die App Änderungen sammelt.
+		await g.waitForTimeout(800);
+		await expect(g.getByText('Diese Seite gibt es noch nicht'), seite).toHaveCount(0);
+		await expect(g.getByText(/^Speichert noch nicht/), seite).toHaveCount(0);
+		expect(geschickt, seite).toEqual([]);
+		expect(await g.evaluate(() => document.documentElement.scrollWidth <= innerWidth), seite).toBe(
+			true
+		);
+	}
+	// Elternbriefe und Verwaltung stehen nirgends zur Wahl.
+	await g.goto('/leitung/werkzeuge');
+	await expect(g.getByRole('link', { name: /Elternbriefe|Personen & Gruppen/ })).toHaveCount(0);
+
+	// Fremde Termine nur ansehen, eigene anlegen, absagen und löschen.
+	await g.goto('/kalender?termin=t-fremd');
+	await expect(g.getByText('Delfin-Stunde').first()).toBeVisible();
+	await expect(g.getByText('Delfine').first()).toBeVisible();
+	await expect(g.getByRole('button', { name: /absagen/i })).toHaveCount(0);
+	await g.goto('/kalender?neu');
+	const dialog = g.getByRole('dialog');
+	await dialog.getByLabel('Titel').fill('Stunde von Gerda');
+	await dialog.getByLabel('Datum').fill(bald);
+	await dialog.getByLabel('Beginn').fill('16:00');
+	await dialog.getByRole('combobox', { name: 'Ort' }).fill('Pfarrheim');
+	await dialog.getByRole('button', { name: 'Termin speichern' }).click();
+	await expect.poll(() => zahl(db, 'Stunde von Gerda')).toBeGreaterThan(0);
+
+	// Im Lager mitplanen: ja. Die Kassa nur ansehen.
+	await g.goto('/aktionen/a-lager/organisation?bereich=kassa');
+	await expect(g.getByText(/Kassa/).first()).toBeVisible({ timeout: 20_000 });
+	await expect(g.getByRole('button', { name: 'Buchung', exact: true })).toHaveCount(0);
+	await expect(g.getByText('Zahlen aus den Anmeldungen fehlen')).toHaveCount(0);
+	await hellUndDunkel(g, async (modus) => {
+		await g.goto('/leitung');
+		await expect(g.getByRole('heading', { name: 'Leitungsraum' })).toBeVisible();
+		await ohneVerstoss(g, `Leitungsraum Gruppenleitung ${modus}`);
+	});
+
+	// Der Admin sieht den Termin auch. Gerda sagt ihn ab und löscht ihn wieder.
+	const { id } = (await db
+		.prepare("SELECT id FROM saetze WHERE sammlung = 'termine' AND json LIKE '%Stunde von Gerda%'")
+		.first<{ id: string }>())!;
+	await a.goto(`/kalender?termin=${id}`);
+	await expect(a.getByText('Stunde von Gerda').first()).toBeVisible({ timeout: 20_000 });
+	const weg = (sammlung: string) =>
+		db
+			.prepare('SELECT geloescht FROM saetze WHERE sammlung = ?1 AND id = ?2')
+			.bind(sammlung, id)
+			.first<number>('geloescht');
+	await g.goto(`/kalender?termin=${id}`);
+	await g.getByRole('button', { name: 'Absagen', exact: true }).click();
+	await g.getByRole('button', { name: 'Ja, absagen' }).click();
+	await expect.poll(() => weg('abgesagt')).toBe(0);
+	await g.goto(`/kalender?termin=${id}`);
+	await g.getByRole('button', { name: 'Löschen', exact: true }).click();
+	await g.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect.poll(() => weg('termine')).toBe(1);
+	await expect.poll(() => weg('abgesagt')).toBe(1);
+	expect(await weg('termineGeloescht')).toBe(0);
 });
 
 test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweiten Gerät an', async ({

@@ -39,7 +39,7 @@ function terminErlaubt(t: Objekt | null, r: Recht): boolean {
 	);
 }
 /** Die Kassa führt nur die Verwaltung: So kann keine Buchung verschwinden (0022). */
-const kassa = (x: Objekt | null) => JSON.stringify([x?.buchungen, x?.kassaKategorien]);
+const kassa = (x: Objekt | null) => JSON.stringify([x?.buchungen, x?.kassaKategorien, x?.budget]);
 
 function erlaubt(a: Aenderung, alt: Alt, r: Recht): boolean {
 	// Inzwischen geändert: `schreiben` lehnt das ab und schickt die neue Fassung.

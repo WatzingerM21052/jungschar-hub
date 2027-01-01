@@ -7,7 +7,8 @@ import { artVeraltet, geraet, kontoMarke, ohneTestraum } from './art';
 import { termineLaden } from '../echt/termine.svelte';
 import { aktionenLaden } from '../echt/aktionen.svelte';
 import { alsKontoAnmelden, gruppenLaden } from '../echt/anmelden.svelte';
-import { verwaltet } from '../echt/identitaet';
+import { GL_SCHREIBT } from '../echt/glInhalte';
+import { imLeitungsraum, verwaltet } from '../echt/identitaet';
 import { listenLaden } from '../echt/listen.svelte';
 import {
 	minisBeobachten,
@@ -78,6 +79,8 @@ type Drei = [basis: unknown, mein: unknown, server: unknown];
 
 const INFO = '_info';
 const NAMEN = geraet.echt ? BETRIEB_SAMMLUNGEN : Object.keys(REGELN);
+/** Was dieses Konto ändern darf. Nur das wird beobachtet und geschickt. */
+let schreibbar: readonly string[] = NAMEN;
 const zustand = demo as unknown as Record<string, unknown>;
 
 let epoche = 1;
@@ -304,7 +307,7 @@ const SAMMELN_MS = 500;
 
 function beobachten(): void {
 	$effect.root(() => {
-		for (const s of NAMEN) {
+		for (const s of schreibbar) {
 			$effect(() => {
 				// Liest die ganze Sammlung und läuft darum bei jeder Änderung darin.
 				lokal(s);
@@ -334,6 +337,8 @@ async function laden(): Promise<void> {
 	for (const [s, id, pos, st, weg, wert] of alles.saetze)
 		vonSammlung(s).set(id, { j: weg ? null : JSON.stringify(wert), pos, stand: st });
 
+	// Gruppenleitungen füllen nichts auf: Was der Server nicht schickt, ist für sie leer.
+	if (schreibbar !== NAMEN) return NAMEN.forEach(einsetzen);
 	const gefuellt = vonSammlung(INFO).has('gefuellt');
 	// Eine Sammlung ganz ohne Datensätze ist neu in der App: Dann gelten die Startdaten.
 	const da = NAMEN.filter((s) => vonSammlung(s).size > 0);
@@ -420,9 +425,11 @@ async function echtStarten(): Promise<void> {
 		minisLaden(),
 		fundLaden(),
 		galerieLaden(),
+		// Gruppenleitungen brauchen daraus die Namen der anderen Gruppen.
 		verwaltet(konto) ? rueckmeldungenLaden() : termineLaden()
 	]);
-	if (verwaltet(konto)) {
+	if (imLeitungsraum(konto)) {
+		if (!verwaltet(konto)) schreibbar = GL_SCHREIBT;
 		try {
 			if (!(await gruppenLaden())) throw new ServerFehler('server');
 			await Promise.all([abgleichStarten(), listenLaden()]);

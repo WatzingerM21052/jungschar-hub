@@ -22,7 +22,12 @@ describe('Echtes Konto als Person der App', () => {
 			stufe: 'verantwortlich',
 			minis: true
 		});
-		expect(personVon(konto(['gl']))).toBeUndefined();
+		expect(personVon(konto(['gl'], { entzogen: ['planen'] }))).toMatchObject({
+			stufe: 'gl',
+			eingeschraenkt: ['planen']
+		});
+		expect(personVon(konto(['minis']))).toBeUndefined();
+		expect(personVon(konto(['gl'], { testbereich: true }))).toBeUndefined();
 		expect(anzeigeVon(konto(['admin']))).toMatchObject({ titel: 'Admin', start: '/leitung' });
 	});
 	it('gibt ohne Passkey oder Code keine Leitungsrechte', () => {
@@ -39,7 +44,7 @@ describe('Echtes Konto als Person der App', () => {
 		expect(rolleVon(konto(['jugend']))).toBe('jugend');
 		expect(rolleVon(konto([]))).toBe('eltern');
 	});
-	it('speichern dürfen nur Admin und Verantwortliche', () => {
+	it('alles ändern dürfen nur Admin und Verantwortliche', () => {
 		expect(
 			['admin', 'verantwortlich', 'gl', 'minis', 'eltern'].filter((a) => verwaltet(konto([a])))
 		).toEqual(['admin', 'verantwortlich']);

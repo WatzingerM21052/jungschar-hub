@@ -277,6 +277,19 @@ describe('Rechte', () => {
 		);
 	});
 
+	it('nennt das Team nur der Jungschar-Leitung, ohne E-Mail und ohne Minis-Verantwortliche', async () => {
+		const gl = await person('gl', ['gl', 'eins']);
+		await person('admin', ['admin']);
+		const draussen = [
+			await person('minis', ['minis']),
+			await person('eva', ['eltern', 'eins']),
+			await person('schwach', ['gl', 'eins'], { stark: 0 })
+		];
+		const leute = ['admin', 'gl', 'schwach'].map((id) => ({ id, name: id }));
+		expect((await gl('/team')).d).toEqual({ team: leute });
+		for (const ruf of draussen) expect((await ruf('/team')).status).toBe(404);
+	});
+
 	it('ungültige Anfragen und unbekannte Aktionen', async () => {
 		const admin = await person('admin', ['admin']);
 		for (const x of [{ seite: -1 }, { seite: 1.5 }, { seite: 'x' }, { aktion: '' }, { aktion: 5 }])

@@ -1,13 +1,13 @@
 /** Die Termine, die das Konto sieht. Lesen den Zustand, darum in `$derived` aufrufen. */
 import { serverAktionen } from '../echt/aktionen.svelte';
-import { kontoVerwaltet } from '../echt/offen.svelte';
+import { hatInhalte } from '../echt/offen.svelte';
 import { serverTermine } from '../echt/termine.svelte';
 import { geraet } from '../testraum/art';
 import type { KalenderTermin } from './termine';
 import { demo } from './zustand.svelte';
 
-/** Familien und Gruppenleitung lesen nur. Die Verwaltung arbeitet mit dem Zustand, den sie pflegt. */
-const vomServer = (): boolean => geraet.echt && !kontoVerwaltet();
+/** Familien lesen nur. Die Leitung arbeitet mit dem Zustand, den sie pflegt. */
+const vomServer = (): boolean => geraet.echt && !hatInhalte();
 
 /** Die eigenen angemeldeten Kinder einer Aktion. */
 const angemeldet = (aktionId: string): string[] =>

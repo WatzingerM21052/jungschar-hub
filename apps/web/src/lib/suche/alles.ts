@@ -18,7 +18,7 @@ import { suchbareIdeen, suchbareWerkzeuge } from '../demo/werkzeuge.svelte';
 import { demo } from '../demo/zustand.svelte';
 import { serverAktionen } from '../echt/aktionen.svelte';
 import { fuehrtMinis } from '../echt/minis.svelte';
-import { kontoVerwaltet, leitetGruppe, mitOffenemWeg, routeOffen } from '../echt/offen.svelte';
+import { hatInhalte, mitOffenemWeg, routeOffen } from '../echt/offen.svelte';
 import { postBekannt } from '../echt/post.svelte';
 import { formatTag, formatTagJahr, formatUhrzeit } from '../format';
 import { alben } from '../galerie.svelte';
@@ -38,8 +38,7 @@ const JE_BLOCK = 4;
 const leitung = (): boolean => kontoSicht().leitung;
 
 /** Lädt die Suche die Kinder vom Server? Nur für die Leitung im echten Konto. */
-export const suchtKinderAmServer = (): boolean =>
-	geraet.echt && (kontoVerwaltet() || leitetGruppe());
+export const suchtKinderAmServer = (): boolean => hatInhalte();
 
 /** Andere Wörter, unter denen man eine Seite sucht. */
 const AUCH: Readonly<Record<string, string>> = {
@@ -97,16 +96,6 @@ function seiten(): Suchbar[] {
 				hinweis: 'Infos, Briefe, Aktionen und Alben'
 			}
 		]),
-		...(leitetGruppe()
-			? [
-					{
-						label: 'Gruppen und Kinder',
-						pfad: '/leitung/gruppe',
-						icon: 'gruppen' as const,
-						hinweis: 'Kinder, Anwesenheit, Abzeichen'
-					}
-				]
-			: []),
 		...(geraet.echt && fuehrtMinis()
 			? [{ label: 'Minis-Dienstplan', pfad: '/leitung/minis', icon: 'minisplan' as const }]
 			: []),

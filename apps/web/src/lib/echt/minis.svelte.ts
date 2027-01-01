@@ -15,7 +15,7 @@ import {
 	type TerminEingabe
 } from '../testraum/minis';
 import { kontoStand } from '../testraum/kontoStand.svelte';
-import { verwaltet } from './identitaet';
+import { imLeitungsraum } from './identitaet';
 import { unterschied, zeilenAus, zustandAus, type Aenderung, type Zeilen } from './minisZeilen';
 
 /*
@@ -57,12 +57,12 @@ const jetzigeZeilen = () => zeilenAus(demo, tagVon);
 const kopie = () => structuredClone($state.snapshot(untrack(jetzigeZeilen)) as Zeilen);
 
 /*
- * Extra-Dienste und Proben stehen im Kalender. Die Verwaltung hat ihn ganz und
- * speichert ihn über den allgemeinen Abgleich. Alle anderen Konten bekommen
+ * Extra-Dienste und Proben stehen im Kalender. Im Leitungsraum ist er ganz da und
+ * wird über den allgemeinen Abgleich gespeichert. Alle anderen Konten bekommen
  * hier nur diese Termine, Minis-Verantwortliche speichern sie auch hier.
  */
-// Ist das Konto gerade nicht bekannt, bleibt der Kalender unberührt: Er könnte der Verwaltung gehören.
-const ohneKalender = () => !!kontoStand.wert && !verwaltet(kontoStand.wert);
+// Ist das Konto gerade nicht bekannt, bleibt der Kalender unberührt: Er könnte der Leitung gehören.
+const ohneKalender = () => !!kontoStand.wert && !imLeitungsraum(kontoStand.wert);
 const vonMinis = (t: { extra?: true; probe?: unknown }) => !!(t.extra || t.probe);
 const jetzigeTermine = (): TerminEingabe[] =>
 	demo.termine.filter(vonMinis).map(({ id, start, ende, titel, ort, probe }) => ({

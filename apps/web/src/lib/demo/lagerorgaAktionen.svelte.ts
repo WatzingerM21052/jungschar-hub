@@ -42,11 +42,15 @@ import { materialStatus } from './materialkiste';
 import { geraet } from '../testraum/art';
 import { zuruecknehmen } from '../testraum/verschmelzen';
 import { lagerKueche } from '../echt/lager.svelte';
+import { kontoVerwaltet } from '../echt/offen.svelte';
 import { melden } from '../meldung.svelte';
 import { anmeldelisteMitApp } from './aktionAnmeldungen.svelte';
 import { demo, type Umkehr } from './zustand.svelte';
 
 export { darfLagerPlanen as darfOrgaAendern, darfLagerSehen as darfOrgaSehen };
+/** Im echten Konto führt die Kassa nur die Verwaltung (Entscheidung 0036), der Server prüft es. */
+export const darfKassaFuehren = (): boolean =>
+	darfLagerPlanen() && (!geraet.echt || kontoVerwaltet());
 
 const kopie = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const kurz = (t: string, max: number) => t.replace(/\s+/g, ' ').trim().slice(0, max);
@@ -500,6 +504,7 @@ export function budgetSetzen(
 	kategorie: string,
 	cent: number | null
 ): Umkehr | null {
+	if (!darfKassaFuehren()) return null;
 	return aendern(aktionId, (o) => {
 		const k = o.kassaKategorien.find((x) => x.id === kategorie);
 		if (cent !== null && cent > 0 && (!k || k.aus || k.art !== 'ausgabe')) return false;
@@ -516,7 +521,7 @@ export function buchen(
 	b: { datum: string; text: string; cent: number; einnahme: boolean; kategorie: string }
 ): { nr: number; umkehr: Umkehr } | null {
 	const text = kurz(b.text, MAX.text);
-	if (!text || !istDatum(b.datum) || !(b.cent > 0)) return null;
+	if (!darfKassaFuehren() || !text || !istDatum(b.datum) || !(b.cent > 0)) return null;
 	let nr = 0;
 	const umkehr = aendern(aktionId, (o) => {
 		if (o.buchungen.length >= MAX.buchungen) return false;
@@ -536,7 +541,7 @@ export function buchen(
 
 /** Storno: Gegenbuchung mit eigener Belegnummer, das Original bleibt sichtbar. */
 export function stornieren(aktionId: string, nr: number, datum: string): Umkehr | null {
-	if (!istDatum(datum)) return null;
+	if (!darfKassaFuehren() || !istDatum(datum)) return null;
 	return aendern(aktionId, (o) => {
 		const b = o.buchungen.find((x) => x.nr === nr);
 		if (!b || b.stornoVon || b.storniertDurch) return false;
@@ -568,6 +573,7 @@ export function kassaKategorienSetzen(aktionId: string, liste: KassaKategorie[])
 		art: k.art,
 		...(k.aus ? { aus: true as const } : {})
 	}));
+	if (!darfKassaFuehren()) return null;
 	return aendern(aktionId, (o) => {
 		if (kassaKategorienFehler(sauber, o.buchungen)) return false;
 		if (JSON.stringify(sauber) === JSON.stringify(o.kassaKategorien)) return false;

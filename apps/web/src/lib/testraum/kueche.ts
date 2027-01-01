@@ -113,3 +113,7 @@ export async function kuechenNamenHolen(aktion: string): Promise<Antwort<Kuechen
 		}
 	};
 }
+
+/** Kennungen und Namen der Jungschar-Leitung, damit sie sich im Lager einteilen kann. */
+export const lagerTeamHolen = () =>
+	ruf<{ team: { id: string; name: string }[] }>('/team', {}, 'kueche');
