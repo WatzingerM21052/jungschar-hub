@@ -617,6 +617,7 @@
 		align-items: center;
 		gap: var(--abstand-2);
 		min-height: 44px;
+		color: var(--text);
 	}
 	.haken:has(:disabled) {
 		color: var(--text-leise);
