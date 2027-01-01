@@ -23,6 +23,15 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Kalender abonnieren',
+		text: 'Termine und Minis-Dienste kommen von selbst in den Kalender am Handy.',
+		icon: 'calendar-plus',
+		fuer: 'alle',
+		pfad: '/kalender',
+		nurEcht: true
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Mini-Führerschein',
 		text: 'Neue Minis sammeln Haken bis zur Aufnahme, am Ende wartet die Urkunde.',
 		icon: 'sparkles',

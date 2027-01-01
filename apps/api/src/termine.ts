@@ -10,7 +10,7 @@ import { eingeloggt } from './mitKonto';
  */
 const HOECHSTENS = 1000;
 
-const GRUPPE = `(s.json ->> '$.gruppe')`;
+export const GRUPPE = `(s.json ->> '$.gruppe')`;
 /** Eigene Kinder, `k` ist das Kind. */
 const MEINS = `k.status = 'aktiv' AND ${FAMILIE}`;
 const ALS_ELTERN = `EXISTS (
@@ -27,7 +27,7 @@ const EINGELADEN = `saetze e, json_each(e.json, '$.gruppen') g JOIN kinder k
  * Was ein Termin die Familie angeht. Die Sondergruppen sind einzeln genannt:
  * Termine einer gelöschten Gruppe sieht so nur die Leitung.
  */
-const FUER_FAMILIE = `(${GRUPPE} IN ('pfarre', 'aktion')
+export const FUER_FAMILIE = `(${GRUPPE} IN ('pfarre', 'aktion')
 	OR EXISTS (SELECT 1 FROM kinder k JOIN kind_gruppen kg ON kg.kind = k.id
 		WHERE kg.gruppe = ${GRUPPE} AND ${MEINS})
 	OR (${GRUPPE} = 'minis' AND (${FUEHRT_MINIS}

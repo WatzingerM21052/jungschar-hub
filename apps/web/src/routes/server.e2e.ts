@@ -2267,6 +2267,59 @@ test('Echter Betrieb: normale App, Termin und Spiel bleiben und kommen am zweite
 	).toEqual([{ raum: 'betrieb' }]);
 });
 
+test('Echter Betrieb: Kalender abonnieren, neuer Link, beenden', async ({ welt }) => {
+	test.setTimeout(150_000);
+	const { page: a } = await welt.geraet(0);
+	await erstenAdminAusfuellen(a, welt, 'z');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await welt.db
+		.prepare(
+			"INSERT OR REPLACE INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'termine', 't-abo', ?1, 0, 1, 0)"
+		)
+		.bind(
+			JSON.stringify({
+				...{ id: 't-abo', start: '2099-03-01T10:00', titel: 'Pfarrfest' },
+				...{ ort: 'Pfarrplatz', gruppe: 'pfarre' }
+			})
+		)
+		.run();
+	await a.goto('/kalender');
+	await a.getByRole('button', { name: 'Abonnieren' }).click();
+	const d = a.getByRole('dialog', { name: 'Kalender abonnieren' });
+	await d.getByRole('button', { name: 'Link erstellen' }).click();
+	const link = d.getByLabel('Oder den Link kopieren');
+	await expect(link).toBeVisible();
+	const erster = await link.inputValue();
+	const datei = (adresse: string) =>
+		a.evaluate(
+			(x) => fetch(x, { credentials: 'omit' }).then(async (r) => [r.status, await r.text()]),
+			adresse
+		);
+	expect((await datei(erster))[1]).toContain('SUMMARY:Pfarrfest');
+	await expect(d.getByRole('link', { name: 'iPhone, Mac, Outlook' })).toHaveAttribute(
+		'href',
+		erster.replace(/^https?:/, 'webcal:')
+	);
+	await ohneVerstoss(a, 'Kalender-Abo');
+	if (process.env.BILD)
+		await a.screenshot({ path: `${process.env.BILD}/abo-${test.info().project.name}.png` });
+
+	await d.getByRole('button', { name: 'Neuer Link' }).click();
+	const neu = a.getByRole('dialog', { name: 'Neuer Link?' });
+	await neu.getByRole('button', { name: 'Neuer Link' }).click();
+	await expect(link).not.toHaveValue(erster);
+	expect((await datei(erster))[0]).toBe(404);
+	await d.getByRole('button', { name: 'Beenden' }).click();
+	const ende = a.getByRole('dialog', { name: 'Abo beenden?' });
+	await ende.getByRole('button', { name: 'Beenden' }).click();
+	await expect(d.getByRole('button', { name: 'Link erstellen' })).toBeVisible();
+	expect(await welt.db.prepare('SELECT count(*) AS n FROM kalender_abos').first('n')).toBe(0);
+});
+
 test('Echter Betrieb: Rezept über den Link einer Webseite holen', async ({ welt }) => {
 	test.setTimeout(150_000);
 	const { page: a } = await welt.geraet(0);

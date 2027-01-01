@@ -3,13 +3,13 @@
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { listeMerken } from '#lib/listeMerken.ts';
+	import KalenderAbo from '#lib/components/kalender/KalenderAbo.svelte';
 	import TerminAnlegen from '#lib/components/kalender/TerminAnlegen.svelte';
 	import TerminDetail from '#lib/components/kalender/TerminDetail.svelte';
 	import { sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
-	import InfoBox from '#lib/components/InfoBox.svelte';
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
 	import FilterLade from '#lib/components/FilterLade.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
@@ -36,6 +36,7 @@
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import { termineBekannt, termineJetzt } from '#lib/demo/termineJetzt.svelte.ts';
 	import KalenderFehlt from '#lib/components/kalender/KalenderFehlt.svelte';
+	import { inElternansicht } from '#lib/echt/elternansicht.ts';
 	import { hatInhalte } from '#lib/echt/offen.svelte.ts';
 	import { serverTermine, termineLaden } from '#lib/echt/termine.svelte.ts';
 	import {
@@ -71,7 +72,7 @@
 	const aktuellerMonat = $derived(
 		monat.jahr === monatVon(heute).jahr && monat.monat === monatVon(heute).monat
 	);
-	let aboHinweis = $state(false);
+	let aboOffen = $state(false);
 
 	/*
 	 * User 30.11.: Planen fällt weg, Termine entstehen direkt hier. Die Leitung
@@ -340,28 +341,15 @@
 				<Icon name="plus" groesse="1.1em" />Neuer Termin
 			</button>
 		{/if}
-		<!-- Das Abo gibt es noch nicht; die Testversion zeigt, was kommt. -->
-		{#if !geraet.echt}
-			<button
-				type="button"
-				class="abo"
-				onclick={() => (aboHinweis = !aboHinweis)}
-				aria-expanded={aboHinweis}
-			>
-				Im Handy-Kalender abonnieren
+		{#if !inElternansicht()}
+			<button type="button" class="abo" onclick={() => (aboOffen = true)}>
+				<Icon name="calendar-plus" groesse="1.1em" />Abonnieren
 			</button>
 		{/if}
 	{/snippet}
 </SeitenKopf>
 
-{#if aboHinweis}
-	<div class="abstand">
-		<InfoBox titel="Kalender-Abo">
-			Im Echtbetrieb gibt es hier einen Link für deinen Google-, Apple- oder Outlook-Kalender, ohne
-			Namen.
-		</InfoBox>
-	</div>
-{/if}
+<KalenderAbo bind:offen={aboOffen} />
 
 {#if !termineBekannt()}<div class="abstand"><KalenderFehlt /></div>{/if}
 
@@ -535,6 +523,9 @@
 		padding-bottom: var(--abstand-4);
 	}
 	.abo {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
 		min-height: 44px;
 		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-knopf);

@@ -35,6 +35,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 ## Zuletzt erledigt
 
 - **1.1. (Rezepte):** Aus dem Link einer Webseite oder von einem Foto ([0043](entscheidungen/0043-rezepte-aus-link-und-foto.md)).
+- **2.1. (Kalender-Abo):** Termine kommen über einen geheimen Link in den eigenen Kalender ([0048](entscheidungen/0048-kalender-abo.md)).
 - **1.1. (Patron-Teams):** Minis-Teams können einen Patron haben ([0047](entscheidungen/0047-patron-teams.md)).
 - **1.1. (Mini-Führerschein):** Neue Minis sammeln zehn Haken bis zur Aufnahme ([0046](entscheidungen/0046-mini-fuehrerschein.md)).
 - **1.1. (Gruppen unterwegs):** Sternsingen und Ratschen mit Einteilung in kleine Gruppen, Vorlagen zur passenden Zeit ([0045](entscheidungen/0045-gruppen-unterwegs.md)).

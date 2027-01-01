@@ -22,6 +22,7 @@ import { fotos } from './fotos';
 import { fundbuero } from './fundbuero';
 import { galerie } from './galerie';
 import { GL_DARF, glDarfSchreiben } from './inhalteRechte';
+import { kalenderAbo, kalenderDatei } from './kalenderAbo';
 import { kinder } from './kinder';
 import { kueche } from './kueche';
 import { minis } from './minis';
@@ -141,6 +142,10 @@ app.use('/api/aktionen/*', bremse);
 app.route('/api/aktionen', aktionen);
 app.use('/api/termine/*', bremse);
 app.route('/api/termine', termine);
+// Ohne Login: Kalender-Programme holen die Datei selbst, der Link ist das Geheimnis (0048).
+app.get('/api/kalender-abo/datei/:datei', kalenderDatei);
+app.use('/api/kalender-abo/*', bremse);
+app.route('/api/kalender-abo', kalenderAbo);
 app.use('/api/kueche/*', bremse);
 app.route('/api/kueche', kueche);
 app.use('/api/anwesenheit/*', bremse);
@@ -260,8 +265,8 @@ app.on(
 app.post('/api/testraum/zuruecksetzen', async (c) => c.json(await leeren(c.env.DB, c.get('raum'))));
 
 app.onError((fehler, c) => {
-	// Nur die Art ins Log, nie Inhalte.
-	console.error(c.req.method, c.req.path, fehler.name);
+	// Nur die Art ins Log, nie Inhalte und nie den Link eines Kalender-Abos.
+	console.error(c.req.method, c.req.path.replace(/(\/datei\/).+/, '$1…'), fehler.name);
 	return c.json({ fehler: 'server' }, 500);
 });
 

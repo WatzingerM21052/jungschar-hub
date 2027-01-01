@@ -46,7 +46,8 @@ export type Zweck =
 	| 'passwort-link'
 	| 'stammblatt'
 	| 'hinweis'
-	| 'anbieter';
+	| 'anbieter'
+	| 'kalender-abo';
 export type Pfeffer = (zweck: Zweck, inhalt: string) => Promise<Uint8Array>;
 
 /** HMAC-SHA-256 mit dem Geheimnis PFEFFER. `null`: nicht oder falsch eingerichtet. */
