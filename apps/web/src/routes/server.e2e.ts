@@ -1807,6 +1807,10 @@ test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin 
 	// Sonst misst die Prüfung mitten im Wechsel der Reiter.
 	await a.emulateMedia({ reducedMotion: 'reduce' });
 	await ohneVerstoss(a, 'Papierkorb mit Gruppe');
+	await expect(a.getByRole('list', { name: 'Gruppen' }).locator('img')).toHaveAttribute(
+		'src',
+		/#rund$/
+	);
 	await a.getByRole('button', { name: 'Zurückholen: Seesterne' }).click();
 	await dialog.getByRole('button', { name: 'Zurückholen' }).click();
 	await expect(a.getByText('Der Papierkorb ist leer')).toBeVisible();

@@ -4,6 +4,7 @@
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import FilterChips from '#lib/components/FilterChips.svelte';
+	import { gruppenEmoji } from '#lib/gruppe/symbol.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import MarkenKreis from '#lib/components/MarkenKreis.svelte';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
@@ -122,7 +123,7 @@
 	const gruppeVon = (id: string) => demo.gruppen.find((g) => g.id === id);
 	const gruppeName = (id: string) => gruppeVon(id)?.name ?? id;
 	const zeichenVon = (g: Verwaltungsgruppe) =>
-		g.symbol?.trim() || (Array.from(g.name)[0] ?? '?').toUpperCase();
+		gruppenEmoji(g.symbol) || (Array.from(g.name)[0] ?? '?').toUpperCase();
 
 	type Status = 'offen' | 'ohne' | 'vorgeschlagen';
 	type Eintrag = {

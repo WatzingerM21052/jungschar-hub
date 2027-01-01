@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { randVerlauf } from '#lib/randVerlauf.ts';
+	import { gruppenEmoji } from '#lib/gruppe/symbol.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { mehrzahl } from '#lib/format.ts';
 	import { resolve } from '$app/paths';
@@ -232,9 +233,9 @@
 {:else if gruppe}
 	<SeitenKopf
 		titel="Gruppe {gruppe.name}"
-		untertitel="{gruppe.symbol ? `${gruppe.symbol} ` : ''}{alterText(
+		untertitel="{gruppenEmoji(gruppe.symbol)} {alterText(gruppe)} · Leitung {leitungNamen(
 			gruppe
-		)} · Leitung {leitungNamen(gruppe).join(' und ')}"
+		).join(' und ')}"
 	>
 		{#snippet aktionen()}
 			{#if darfVerwalten}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import GruppenBild from '#lib/components/GruppenBild.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
@@ -106,7 +107,7 @@
 		<ul class="liste" aria-label="Gruppen">
 			{#each stand.gruppen as x (x.id)}
 				<li class="zeile">
-					<span class="symbol" aria-hidden="true">{x.symbol || [...x.name][0]}</span>
+					<GruppenBild name={x.name} symbol={x.symbol} />
 					<div class="text">
 						<strong>{x.name}</strong>
 						<span class="info"
@@ -291,16 +292,6 @@
 </Bestaetigung>
 
 <style>
-	.symbol {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 40px;
-		height: 40px;
-		border-radius: var(--radius-klein);
-		background: var(--akzent-hell);
-		font-size: var(--text-h2);
-	}
 	.papierkorb {
 		display: grid;
 		gap: var(--abstand-3);
