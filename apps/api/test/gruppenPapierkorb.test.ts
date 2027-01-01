@@ -188,10 +188,11 @@ describe('Gruppe mit Kindern auflösen', () => {
 		expect(await inGruppe()).toEqual(['ida', 'jan']);
 	});
 
-	it('herausnehmen: Die Kinder bleiben ohne Gruppe', async () => {
+	it('herausnehmen: Wer eine andere Gruppe hat, bleibt dort, der Rest ist ohne', async () => {
 		await auf('herausnehmen');
 		expect(await zahl("kinder WHERE status = 'aktiv'")).toBe(3);
 		expect(await zahl('kind_gruppen')).toBe(1);
+		expect(await inGruppe('eins')).toEqual(['jan']);
 	});
 });
 

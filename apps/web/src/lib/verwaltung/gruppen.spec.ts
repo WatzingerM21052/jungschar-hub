@@ -224,6 +224,7 @@ describe('aufloesungFolgen', () => {
 		expect(aufloesungFolgen('herausnehmen', 2)).toBe(
 			'Die 2 Kinder stehen dann bei den Verantwortlichen unter ‚Nicht zugeordnet‘.'
 		);
+		expect(aufloesungFolgen('herausnehmen', 0)).toBe('Alle bleiben in ihrer anderen Gruppe.');
 		expect(aufloesungFolgen('nicht-mehr-dabei', 1)).toBe(
 			'Das Kind wird gesperrt, und es entsteht je Kind eine Löschanfrage.'
 		);

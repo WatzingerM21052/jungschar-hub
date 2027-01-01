@@ -92,12 +92,39 @@ describe('Daten und Notfallkarte', () => {
 		kinder = [kind(1, { familie: true, leitung: false })];
 		antwort['/api/kinder/stammdaten'] = [409, { fehler: 'inzwischen-geaendert' }];
 		await render(Kinder);
-		await page.getByRole('button', { name: /^Daten ändern/ }).click();
+		await page.getByRole('button', { name: /^Daten von/ }).click();
 		await page.getByLabelText(/^Rufname/).fill('Neu');
 		await page.getByRole('button', { name: 'Speichern' }).click();
 		await expect.element(page.getByText(/gerade geändert/)).toBeVisible();
 		await expect.element(page.getByLabelText(/^Rufname/)).toHaveValue('Neu');
 		expect(rufe.filter((r) => r === '/api/kinder/stammdaten')).toHaveLength(1);
+	});
+	it('zeigt den Stand auf den Kacheln, Seltenes im Menü', async () => {
+		kinder = [
+			kind(1, { familie: true, karte: false, protokoll: true }),
+			kind(2, {
+				familie: true,
+				loeschantrag: { am: 1, abgelehntAm: null, begruendung: '' }
+			} as Partial<EchtesKind>)
+		];
+		await render(Kinder);
+		await expect
+			.element(page.getByRole('button', { name: 'Notfallkarte von Vorname00001: Fehlt' }))
+			.toBeVisible();
+		// Ohne eigene Seite bei den Fotos ist nur der Stand zu sehen.
+		expect(page.getByRole('button', { name: /^Fotos von/ }).elements()).toHaveLength(0);
+		await page.getByRole('button', { name: 'Weitere Aktionen: Vorname00001' }).click();
+		await expect.element(page.getByRole('button', { name: 'Protokoll ansehen' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Löschung beantragen…' })).toBeVisible();
+		expect(page.getByRole('button', { name: 'Einwilligung widerrufen…' }).query()).toBeNull();
+		await page.getByRole('button', { name: 'Weitere Aktionen: Vorname00002' }).click();
+		await expect
+			.element(page.getByRole('button', { name: 'Einwilligung widerrufen…' }))
+			.toBeVisible();
+		expect(page.getByRole('button', { name: 'Löschung beantragen…' }).query()).toBeNull();
+		await expect
+			.element(page.getByRole('button', { name: 'Löschantrag zurückziehen: Vorname00002' }))
+			.toBeVisible();
 	});
 	it('zeigt nur Kinder der Familie, nicht die geleiteten', async () => {
 		kinder = [kind(1), kind(2, { familie: true })];

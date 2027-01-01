@@ -127,7 +127,8 @@ export const AUFLOESUNG_ANDERE_GRUPPEN =
 /**
  * Was mit den Kindern einer aufgelösten Gruppe passiert, als ein Satz für
  * beide Dialoge. Beim Verschieben ohne Zielgruppe (die wird im Dialog erst
- * gewählt) bleibt nur die Annahme durch die neue Leitung.
+ * gewählt) bleibt nur die Annahme durch die neue Leitung. Sonst zählen nur
+ * Kinder ohne andere Gruppe, alle übrigen bleiben dort.
  */
 export function aufloesungFolgen(
 	art: AufloesungsWahl['art'],
@@ -141,6 +142,7 @@ export function aufloesungFolgen(
 		if (!zielName) return annahme;
 		return `${kinder} ${eins ? 'wechselt' : 'wechseln'} zu ${zielName}. ${annahme}`;
 	}
+	if (!anzahl) return 'Alle bleiben in ihrer anderen Gruppe.';
 	if (art === 'herausnehmen')
 		return `${kinder} ${eins ? 'steht' : 'stehen'} dann bei den Verantwortlichen unter ‚Nicht zugeordnet‘.`;
 	return `${kinder} ${eins ? 'wird' : 'werden'} gesperrt, und es entsteht je Kind eine Löschanfrage.`;

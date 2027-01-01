@@ -17,21 +17,24 @@ const gruppe = (id: string, name: string) => ({
 	minis: false,
 	leitung: true
 });
-const bestand = {
-	gruppen: [gruppe('a', 'Igel'), gruppe('b', 'Dachse'), gruppe('c', 'Füchse')],
-	kinder: ['x', 'y'].map((id) => ({
-		id,
-		vorname: id,
-		nachname: '',
-		leitung: true,
-		status: 'aktiv',
-		gruppen: ['a']
-	}))
-} as unknown as Bestand;
+let bestand: Bestand;
+const mitKindern = (...gruppen: string[][]) =>
+	({
+		gruppen: [gruppe('a', 'Igel'), gruppe('b', 'Dachse'), gruppe('c', 'Füchse')],
+		kinder: gruppen.map((g, i) => ({
+			id: `k${i}`,
+			vorname: `k${i}`,
+			nachname: '',
+			leitung: true,
+			status: 'aktiv',
+			gruppen: g
+		}))
+	}) as unknown as Bestand;
 let gesendet: unknown[];
 let antwort: () => Response;
 const laden = vi.fn(async () => {});
 beforeEach(() => {
+	bestand = mitKindern(['a'], ['a']);
 	gesendet = [];
 	laden.mockClear();
 	antwort = () => Response.json({ ok: true });
@@ -79,6 +82,33 @@ it('Auflösen verlangt eine Wahl und beim Verschieben eine Gruppe', async () => 
 	await expect
 		.poll(() => gesendet)
 		.toEqual([{ id: 'a', stand: 3, kinder: 2, wahl: 'verschieben', ziel: 'c' }]);
+});
+
+it('sagt, für wen die Wahl gilt, wenn manche noch eine andere Gruppe haben', async () => {
+	bestand = mitKindern(['a'], ['a'], ['a', 'b']);
+	await zeigen(true);
+	await menue('Igel');
+	await page.getByRole('button', { name: 'Auflösen…' }).click();
+	await expect
+		.element(page.getByText('1 davon ist auch in einer anderen Gruppe und bleibt dort.'))
+		.toBeVisible();
+	for (const name of [/^Ohne Gruppe lassen/, /^Nicht mehr dabei/])
+		await expect
+			.element(page.getByRole('radio', { name }))
+			.toHaveAccessibleName(expect.stringContaining('Gilt nur für die anderen 2.'));
+});
+
+it('haben alle eine andere Gruppe, steht niemand ohne da', async () => {
+	bestand = mitKindern(['a', 'b'], ['a', 'c']);
+	await zeigen(true);
+	await menue('Igel');
+	await page.getByRole('button', { name: 'Auflösen…' }).click();
+	await page.getByRole('radio', { name: 'In ihren anderen Gruppen lassen' }).click();
+	expect(page.getByRole('radio').elements()).toHaveLength(2);
+	await page.getByRole('dialog').getByRole('button', { name: 'Auflösen' }).click();
+	await expect
+		.poll(() => gesendet)
+		.toEqual([{ id: 'a', stand: 3, kinder: 2, wahl: 'herausnehmen' }]);
 });
 
 it('hat sich etwas geändert, bleibt der Dialog offen und die Liste lädt neu', async () => {

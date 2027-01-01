@@ -15,11 +15,14 @@
 	let {
 		gruppen,
 		kinderIn,
+		nurIn,
 		tage,
 		laden
 	}: {
 		gruppen: Gruppe[];
 		kinderIn: (id: string) => number;
+		/** Kinder, die sonst in keiner Gruppe sind. */
+		nurIn: (id: string) => number;
 		/** So lange bleibt sie im Papierkorb. */
 		tage: number;
 		laden: () => Promise<void>;
@@ -29,6 +32,7 @@
 	let offen = $state(false);
 	let gruppe = $state.raw<Gruppe>();
 	let anzahl = $state(0);
+	let nurHier = $state(0);
 	let wahl = $state<GruppenWahl | ''>('');
 	let ziel = $state('');
 	let versucht = $state(false);
@@ -37,26 +41,48 @@
 	export function oeffnen(g: Gruppe) {
 		gruppe = g;
 		anzahl = kinderIn(g.id);
+		nurHier = nurIn(g.id);
 		wahl = anzahl ? '' : 'leer';
 		ziel = ziele.length === 1 ? ziele[0].id : '';
 		versucht = false;
 		offen = true;
 	}
 
+	/** Wer noch eine andere Gruppe hat, bleibt dort, egal was gewählt wird. */
+	const woanders = $derived(anzahl - nurHier);
+	const nurFuer = $derived(
+		nurHier === 1 ? 'Gilt nur für das andere Kind.' : `Gilt nur für die anderen ${nurHier}.`
+	);
 	const optionen = $derived([
 		...(ziele.length
-			? [{ id: 'verschieben' as const, text: 'In eine andere Gruppe geben', hilfe: '' }]
+			? [
+					{
+						id: 'verschieben' as const,
+						text: 'In eine andere Gruppe geben',
+						hilfe: woanders ? `Gilt für alle ${anzahl}.` : ''
+					}
+				]
 			: []),
-		{
-			id: 'herausnehmen' as const,
-			text: 'Ohne Gruppe lassen',
-			hilfe: 'Du findest sie unter „Ohne Gruppe“.'
-		},
-		{
-			id: 'nicht-mehr-dabei' as const,
-			text: 'Nicht mehr dabei',
-			hilfe: 'Wer noch in einer anderen Gruppe ist, bleibt.'
-		}
+		...(nurHier
+			? [
+					{
+						id: 'herausnehmen' as const,
+						text: 'Ohne Gruppe lassen',
+						hilfe: woanders ? nurFuer : ''
+					},
+					{
+						id: 'nicht-mehr-dabei' as const,
+						text: 'Nicht mehr dabei',
+						hilfe: woanders ? nurFuer : ''
+					}
+				]
+			: [
+					{
+						id: 'herausnehmen' as const,
+						text: anzahl === 1 ? 'In der anderen Gruppe lassen' : 'In ihren anderen Gruppen lassen',
+						hilfe: ''
+					}
+				])
 	]);
 	const fehler = $derived(
 		!versucht
@@ -111,6 +137,12 @@
 					? 'Was passiert mit dem Kind?'
 					: `Was passiert mit den ${anzahl} Kindern?`}</legend
 			>
+			{#if woanders && nurHier}
+				<p class="bleiben">
+					{woanders === 1 ? '1 davon ist' : `${woanders} davon sind`} auch in einer anderen Gruppe und
+					{woanders === 1 ? 'bleibt' : 'bleiben'} dort.
+				</p>
+			{/if}
 			{#each optionen as o (o.id)}
 				<label class="option">
 					<input type="radio" name="wahl-{uid}" value={o.id} bind:group={wahl} />
@@ -200,6 +232,10 @@
 	}
 	p {
 		margin: 0;
+	}
+	.bleiben {
+		color: var(--text-leise);
+		font-size: var(--text-mittel);
 	}
 	.fehler {
 		color: var(--warnung);

@@ -34,6 +34,8 @@
 	const gruppen = $derived(bestand.gruppen.filter((g) => g.leitung));
 	const aktive = $derived(bestand.kinder.filter((k) => k.leitung && k.status === 'aktiv'));
 	const kinderIn = (id: string) => aktive.filter((k) => k.gruppen.includes(id)).length;
+	const nurIn = (id: string) =>
+		aktive.filter((k) => k.gruppen.length === 1 && k.gruppen[0] === id).length;
 	const leitung = (id: string) =>
 		konten
 			.filter((k) => k.rollen.some((r) => r.art === 'gl' && r.gruppe === id))
@@ -113,7 +115,7 @@
 {/if}
 
 <GruppeDialog bind:this={dialog} {gruppen} verwaltet {laden} />
-<GruppeLoeschen bind:this={weg} {gruppen} {kinderIn} tage={tage ?? 0} {laden} />
+<GruppeLoeschen bind:this={weg} {gruppen} {kinderIn} {nurIn} tage={tage ?? 0} {laden} />
 
 <style>
 	.gruppen {

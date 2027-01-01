@@ -28,6 +28,9 @@
 	const admin = $derived(istAdmin(ich()));
 	// Alle Kinder mit dieser Gruppe, auch gesperrte: genau die bewegt die Auflösung.
 	const anzahl = $derived(demo.kinder.filter((k) => k.gruppen.includes(gruppe.id)).length);
+	const nurHier = $derived(
+		demo.kinder.filter((k) => k.gruppen.length === 1 && k.gruppen[0] === gruppe.id).length
+	);
 	const ziele = $derived(demo.gruppen.filter((g) => g.id !== gruppe.id));
 
 	let art = $state<AufloesungsWahl['art'] | ''>('');
@@ -95,12 +98,12 @@
 		{
 			id: 'herausnehmen' as const,
 			text: 'Nur aus der Gruppe nehmen',
-			hilfe: aufloesungFolgen('herausnehmen', anzahl)
+			hilfe: aufloesungFolgen('herausnehmen', nurHier)
 		},
 		{
 			id: 'nicht-mehr-dabei' as const,
 			text: 'Als ‚nicht mehr dabei‘ melden',
-			hilfe: aufloesungFolgen('nicht-mehr-dabei', anzahl)
+			hilfe: aufloesungFolgen('nicht-mehr-dabei', nurHier)
 		}
 	]);
 </script>

@@ -781,7 +781,7 @@ test('Einladen: Link für die Gruppenleitung, Gruppen-Code für eine Familie', a
 	await c.addInitScript(() => sessionStorage.clear());
 	await c.goto('/konto/kinder');
 	await expect(c.getByRole('heading', { level: 2 })).toHaveText(['Ida Echt', 'Max Echt']);
-	await c.getByRole('button', { name: 'Notfallkarte ausfüllen: Ida' }).click();
+	await c.getByRole('button', { name: /^Notfallkarte von Ida/ }).click();
 	const karte = c.getByRole('dialog', { name: 'Notfallkarte von Ida' });
 	const kontakt = karte.getByRole('group', { name: 'Kontakt 1' });
 	await kontakt.getByLabel('Name').fill('Oma Test');
@@ -998,13 +998,13 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 
 	// Die Familie ergänzt Daten und Notfallkarte.
 	await c.goto('/konto/kinder');
-	await c.getByRole('button', { name: /^Daten ändern/ }).click();
+	await c.getByRole('button', { name: /^Daten von/ }).click();
 	await c.getByLabel(/^Rufname/).fill('Idi');
 	await c.getByLabel(/^Geburtsdatum/).fill('2011-05-04');
 	await speichern(c);
-	await expect(c.getByText('Idi', { exact: true })).toBeVisible();
+	await expect(c.getByText('„Idi“')).toBeVisible();
 	const ausfuellen = async () => {
-		await c.getByRole('button', { name: /^Notfallkarte ausfüllen/ }).click();
+		await c.getByRole('button', { name: /^Notfallkarte von/ }).click();
 		const k = c.getByRole('dialog');
 		const kontakt = k.getByRole('group', { name: 'Kontakt 1' });
 		await kontakt.getByLabel('Name').fill('Oma Test');
@@ -1016,7 +1016,8 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 		await expect(c.getByText('Ausgefüllt')).toBeVisible();
 	};
 	await ausfuellen();
-	await c.getByRole('button', { name: /^Einwilligung widerrufen/ }).click();
+	await c.getByRole('button', { name: /^Weitere Aktionen/ }).click();
+	await c.getByRole('button', { name: 'Einwilligung widerrufen…' }).click();
 	await speichern(c, 'Widerrufen und löschen');
 	await expect(c.getByText('Fehlt', { exact: true })).toBeVisible();
 	expect(await db.prepare('SELECT count(*) AS n FROM notfallkarten').first('n')).toBe(0);
@@ -1037,11 +1038,11 @@ test('Gruppen und Kinder: verwalten, Eltern einladen, Daten ändern, Einwilligun
 		)
 		.run();
 	await c.reload();
-	await c.getByRole('button', { name: /^Daten ändern/ }).click();
+	await c.getByRole('button', { name: /^Daten von/ }).click();
 	await expect(c.getByLabel(/^Geburtsdatum/)).toBeDisabled();
 	await c.getByLabel(/^Rufname/).fill('Ida-M.');
 	await speichern(c);
-	await expect(c.getByText('Ida-M.', { exact: true })).toBeVisible();
+	await expect(c.getByText('„Ida-M.“')).toBeVisible();
 });
 
 test('Erster Admin: Testkonto ausloggen, Konto anlegen, Rechte erst nach dem Absichern', async ({
@@ -1692,7 +1693,9 @@ test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin 
 	await a.getByRole('button', { name: 'PDF' }).click();
 	expect((await datei).suggestedFilename()).toMatch(/^protokoll-.*\.pdf$/);
 	await c.goto('/konto/kinder');
-	await c.getByRole('button', { name: 'Protokoll: Ida' }).click();
+	await c.getByRole('button', { name: 'Weitere Aktionen: Ida' }).click();
+	await ohneVerstoss(c, 'Menü der Familie');
+	await c.getByRole('button', { name: 'Protokoll ansehen' }).click();
 	await expect(c.getByText(/Chef hat eine Einladung .*Ida Echt/)).toBeVisible();
 	await ohneVerstoss(c, 'Protokoll der Familie');
 
@@ -1826,7 +1829,8 @@ test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin 
 	// Die Familie verlangt es, zuerst abgelehnt, dann sofort endgültig.
 	const beantragen = async () => {
 		await c.goto('/konto/kinder');
-		await c.getByRole('button', { name: 'Löschung beantragen: Ida' }).click();
+		await c.getByRole('button', { name: 'Weitere Aktionen: Ida' }).click();
+		await c.getByRole('button', { name: 'Löschung beantragen…' }).click();
 		await c.getByRole('dialog').getByRole('button', { name: 'Löschung beantragen' }).click();
 		await expect(c.getByText('Löschung beantragt', { exact: true })).toBeVisible();
 	};
@@ -1857,7 +1861,7 @@ test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin 
 	await expect(a.getByText('Keine offenen Anfragen')).toBeVisible();
 	expect(await kinder()).toBe(1);
 	await c.reload();
-	await expect(c.getByRole('button', { name: 'Löschung beantragen: Ida' })).toHaveCount(0);
+	await expect(c.getByRole('button', { name: 'Weitere Aktionen: Ida' })).toHaveCount(0);
 });
 
 test('Echter Betrieb: Der Admin nimmt einer Gruppenleitung Rechte weg und gibt sie zurück', async ({
@@ -2439,7 +2443,7 @@ test('Echter Betrieb: Protokoll, der Blick in die Notfallkarte steht darin, Fami
 	await c.getByRole('button', { name: 'Konto anlegen' }).click();
 	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
 	await c.goto('/konto/kinder');
-	await c.getByRole('button', { name: 'Notfallkarte ausfüllen: Ida' }).click();
+	await c.getByRole('button', { name: /^Notfallkarte von Ida/ }).click();
 	const karte = c.getByRole('dialog', { name: 'Notfallkarte von Ida' });
 	const kontakt = karte.getByRole('group', { name: 'Kontakt 1' });
 	await kontakt.getByLabel('Name').fill('Oma Test');
@@ -2689,7 +2693,7 @@ test('Echter Betrieb: Fotos in Alben, Schalter, Freigabe und Zustimmung der Fami
 
 	// Mit der Zustimmung ist auch das andere da, ohne dass jemand etwas tun muss.
 	await c.goto('/konto/kinder');
-	await c.getByRole('button', { name: 'Foto-Zustimmung: Ida' }).click();
+	await c.getByRole('button', { name: /^Fotos von Ida/ }).click();
 	const zustimmung = c.getByRole('dialog', { name: 'Fotos von Ida' });
 	await zustimmung.getByRole('switch').check();
 	await zustimmung.getByLabel(/^Anmerkung/).fill('Bitte keine Nahaufnahmen');
