@@ -87,3 +87,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0034](0034-papierkorb.md)                         | Papierkorb für echte Konten                                                                                        | angenommen                                      |
 | [0035](0035-rechte-einschraenken.md)               | Rechte einer Gruppenleitung einschränken                                                                           | angenommen                                      |
 | [0036](0036-gruppenleitungen-planen-mit.md)        | Gruppenleitungen planen mit                                                                                        | angenommen                                      |
+| [0037](0037-foto-zum-erkennen.md)                  | Foto zum Erkennen                                                                                                  | angenommen                                      |

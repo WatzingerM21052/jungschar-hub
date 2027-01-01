@@ -244,6 +244,10 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 						text: 'Nur mit Einwilligung, dazu eine freiwillige Anmerkung. Vor dem Zeigen gibt ein Admin oder eine zweite Person der Leitung jedes Foto frei, Ortsangaben im Foto werden entfernt. Alben der Stufe „Öffentlich“ sieht man auch ohne Einloggen.'
 					},
 					{
+						titel: 'Foto zum Erkennen',
+						text: 'Nur mit eigener Erlaubnis und wenn die Jungschar es eingeschaltet hat: ein verschlüsselt gespeichertes Foto deines Kindes, das nur deine Familie und die eigene Gruppenleitung sehen. Nimmst du die Erlaubnis zurück, ist es sofort gelöscht.'
+					},
+					{
 						titel: 'Protokoll',
 						text: 'Wer wann was bei wem getan oder angesehen hat, zum Beispiel das Öffnen einer Notfallkarte. Nie der Inhalt selbst.'
 					},
@@ -372,6 +376,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Sicherung der Datenbank: Endgültig Gelöschtes verschwindet dort nach sieben Tagen',
 					'Gruppen-Code und Einladungs-Link: 14 Tage',
 					'Fotos: bis zum Widerruf oder bis das Album gelöscht wird',
+					'Foto zum Erkennen: bis zum Widerruf, oder bis das Kind nicht mehr dabei ist',
 					'Fundstücke: bis die Leitung sie austrägt',
 					'Feedback und Anfragen: ein Jahr, nachdem sie erledigt sind',
 					'Konto: Löschst du es selbst, ist es 90 Tage stillgelegt und wiederherstellbar, dann endgültig gelöscht. Löscht es der Admin oder lehnt die Leitung eine Anfrage ab, ist es sofort weg',

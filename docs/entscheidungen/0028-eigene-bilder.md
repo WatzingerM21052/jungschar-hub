@@ -17,4 +17,5 @@ Stand: 27.12.2026. Ergänzt 0002 (Speicherort), 0023 (Fundbüro) und 0024 (Galer
 
 - Neue Tabellen `bilder` und `speicher` (Migration 0022) und die Bindung `DATEIEN` in `wrangler.toml`.
 - Wo ein Bild verwendet wird, steht `eigen:<Kennung>` statt einer Vorlage. Neue Stellen müssen in `VERWENDET` (`apps/api/src/bilder.ts`) stehen, sonst löscht das Aufräumen ihre Bilder.
+- Seit 1.1.2027 auch für Abzeichen und Gruppen. Bei Gruppen steht in `symbol` ein Emoji, `motiv:<Aufnäher>` oder `eigen:<Kennung>`.
 - Seit 28.12. auch in der Ideenkiste. PDFs und andere Anhänge haben eigene Regeln ([0029](0029-fotos-und-anhaenge.md)).

@@ -22,6 +22,32 @@ export type AppNeuheit = {
 
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
+		seit: '2027-01-03',
+		titel: 'Kalender für Familien',
+		text: 'Gruppenstunden, Aktionen und Termine der Pfarre auf einen Blick.',
+		icon: 'calendar',
+		fuer: 'familie',
+		pfad: '/kalender',
+		nurEcht: true
+	},
+	{
+		seit: '2027-01-03',
+		titel: 'Mehr für Gruppenleitungen',
+		text: 'Leitungsraum, Kalender, Rezepte und Lagerplanung sind jetzt auch für euch da.',
+		icon: 'users',
+		fuer: 'leitung',
+		pfad: '/leitung',
+		nurEcht: true
+	},
+	{
+		seit: '2027-01-03',
+		titel: 'Bilder für Gruppen und Abzeichen',
+		text: 'Zehn neue Aufnäher oder ein eigenes Bild.',
+		icon: 'galerie',
+		fuer: 'leitung',
+		nurEcht: true
+	},
+	{
 		seit: '2027-01-02',
 		titel: 'Rechte einschränken',
 		text: 'Der Admin kann einer Gruppenleitung einzelne Rechte wegnehmen und zurückgeben.',
