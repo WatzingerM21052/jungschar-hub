@@ -58,6 +58,7 @@ export const SAMMLUNGEN = [
 	'minisGewandVerlauf',
 	'minisMerkmale',
 	'minisMerkmalVerlauf',
+	'minisPatrone',
 	'minisProbenAntworten',
 	'minisVertretungenZurueck',
 	'minisVorDienstText',

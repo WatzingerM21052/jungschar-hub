@@ -5,6 +5,10 @@
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import type { Umkehr } from '#lib/demo/zustand.svelte.ts';
+	import { darfPlanFuehren } from '#lib/demo/minisAktionen.svelte.ts';
+	import { patronSetzen, teamName } from '#lib/demo/minisPatrone.svelte.ts';
+	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { patron, PATRONE } from '#lib/minis/patrone.ts';
 	import { formatTag } from '#lib/format.ts';
 	import {
 		hinweisText,
@@ -48,6 +52,8 @@
 	// Datum nie mitten durch („So.,“ / „22. Nov.“).
 	const tag = (iso: string) => formatTag(`${iso}T12:00`).replaceAll(' ', ' ');
 
+	const heiliger = $derived(patron(demo.minisPatrone[nr - 1]));
+
 	let wer = $state('');
 	let ziel = $state('');
 	let ergebnis = $state<{ text: string; umkehr?: Umkehr } | null>(null);
@@ -77,7 +83,7 @@
 
 <Bestaetigung
 	bind:offen
-	titel="Team {nr}"
+	titel={teamName(nr)}
 	groesse="mittel"
 	icon="users"
 	erklaerung={minisZahl(mitglieder.length)}
@@ -87,6 +93,24 @@
 	onschliessen={() => (ergebnis = null)}
 >
 	<div class="inhalt">
+		{#if heiliger || darfPlanFuehren()}
+			<section aria-labelledby="patron-{uid}">
+				<h3 class="titel" id="patron-{uid}">Patron</h3>
+				{#if darfPlanFuehren()}
+					<Klappwahl
+						aria-label="Patron"
+						art="feld"
+						wert={heiliger?.id ?? ''}
+						optionen={[
+							{ wert: '', text: 'Kein Patron' },
+							...PATRONE.map((p) => ({ wert: p.id, text: p.name }))
+						]}
+						onwahl={(id) => patronSetzen(nr, id)}
+					/>
+				{/if}
+				{#if heiliger}<p class="leise">{heiliger.text}, Gedenktag {heiliger.tag}</p>{/if}
+			</section>
+		{/if}
 		<section aria-labelledby="mitglieder-{uid}">
 			<h3 class="titel" id="mitglieder-{uid}">Mitglieder</h3>
 			<ul class="marken">

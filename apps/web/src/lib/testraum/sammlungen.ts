@@ -117,6 +117,7 @@ export const REGELN: Record<string, Regel> = {
 	minisGewandVerlauf: nach('miniId', 'am', 'id'),
 	minisMerkmale: objekt,
 	minisMerkmalVerlauf: nach('miniId', 'am', 'art', 'id'),
+	minisPatrone: wert,
 	minisProbenAntworten: nach('terminId', 'miniId'),
 	minisVertretungenZurueck: mitId,
 	minisVorDienstText: wert,

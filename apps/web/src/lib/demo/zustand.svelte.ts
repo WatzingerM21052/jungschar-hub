@@ -213,6 +213,8 @@ function startzustand() {
 		minisGewaender: structuredClone(startGewaender) as Gewand[],
 		/** P9f2b: Text der Karte „Vor dem Dienst“; null = Standardtext. */
 		minisVorDienstText: null as string | null,
+		/** Patron je Team, die erste Stelle gehört zu Team 1 (Entscheidung 0047). */
+		minisPatrone: ['tarzisius', 'florian', 'klara'] as string[],
 		/** P9f2b: Schulferien der Pfarre (Start: OÖ-Tabelle), von der Leitung änderbar. */
 		// Jedes Schuljahr von selbst (Schulzeitgesetz), voriges bis nächstes.
 		minisFerien: ooeFerien(tagSchluessel(demoJetzt())),

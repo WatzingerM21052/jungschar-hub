@@ -6,6 +6,7 @@
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import { teamDerWoche } from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import { dieseWoche, minisDerWoche } from '#lib/minis/leitung.ts';
+	import { teamName } from '#lib/demo/minisPatrone.svelte.ts';
 	import { teamFarbe, teamsJetzt, teamUebersicht } from '#lib/minis/wochenband.ts';
 	import { dranText } from '#lib/minis/zuletzt.ts';
 	import { miniName } from '#lib/minis/namen.ts';
@@ -696,7 +697,7 @@
 					{:else}
 						<p class="gross">
 							<span class="punkt" aria-hidden="true"></span>{dieseTeam
-								? `Team ${dieseTeam}`
+								? teamName(dieseTeam)
 								: minisZahl(dieseMinis.length)}
 						</p>
 						{#if dieseMinis.length}
@@ -742,8 +743,10 @@
 									onclick={() => teamOeffnen(t)}
 								>
 									<span class="wer-team"
-										><span class="punkt" aria-hidden="true"></span><b>Team {t.nr}</b
-										>{TRENNER}{minisZahl(t.anzahl)}</span
+										><span class="punkt" aria-hidden="true"></span><b>{teamName(t.nr)}</b><span
+											class="anzahl"
+											><span class="trenner">{TRENNER}</span>{minisZahl(t.anzahl)}</span
+										></span
 									>
 									<span class="wann" class:jetzt={t.laeuft}
 										>{t.laeuft ? 'diese Woche' : tagKurz(t.beginn)}<Icon
@@ -1348,6 +1351,27 @@
 	.wann.jetzt {
 		color: var(--akzent-dunkel);
 		font-weight: 700;
+	}
+	.wann {
+		white-space: nowrap;
+	}
+	@container (min-width: 960px) {
+		/* Schmale Spalte: die Anzahl steht unter dem Namen des Teams. */
+		.wer-team {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			row-gap: 0;
+			padding-block: 6px;
+			line-height: 1.35;
+		}
+		.anzahl {
+			grid-column: 2;
+			color: var(--text-leise);
+		}
+		.trenner {
+			display: none;
+		}
 	}
 	.link-knopf {
 		min-height: 44px;

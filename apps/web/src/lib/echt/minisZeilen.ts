@@ -40,13 +40,14 @@ export type MinisZustand = {
 	minisMerkmalVerlauf: MerkmalAenderung[];
 	minisGewaender: Gewand[];
 	minisVorDienstText: string | null;
+	minisPatrone: string[];
 	minisAbschiede: Abschied[];
 	minisVertretungenZurueck: ZurueckgenommeneVertretung[];
 };
 /** Sätze ohne Kinder. Nur der Entwurf nennt welche, ihn bekommt nur die Leitung. */
 export const SATZ_ARTEN = [
 	...(['wochen', 'ausgaben', 'entwurf', 'entwurfText', 'geaendert'] as const),
-	...(['extras', 'anwesenheit', 'ferien', 'abfragen', 'gewaender', 'vorDienst'] as const)
+	...(['extras', 'anwesenheit', 'ferien', 'abfragen', 'gewaender', 'vorDienst', 'patrone'] as const)
 ] as const;
 /** Eine Zeile je Kind. */
 export const KIND_ARTEN = [
@@ -147,6 +148,7 @@ export function zeilenAus(z: MinisZustand, tagVon: (termin: string) => string): 
 		if (miniId) zeile('gewandBei', id, miniId, {});
 	}
 	if (z.minisVorDienstText !== null) satz('vorDienst', '', { text: z.minisVorDienstText });
+	if (z.minisPatrone.length) satz('patrone', '', z.minisPatrone);
 	return { saetze, zeilen, vertretungen: z.vertretungen };
 }
 
@@ -257,7 +259,8 @@ export function zustandAus({ saetze, zeilen, vertretungen }: Zeilen): MinisZusta
 				return miniId ? { ...g, miniId } : g;
 			})
 			.sort(nach((g) => g.nummer)),
-		minisVorDienstText: eins<{ text: string }>('vorDienst')?.text ?? null
+		minisVorDienstText: eins<{ text: string }>('vorDienst')?.text ?? null,
+		minisPatrone: eins<string[]>('patrone') ?? []
 	};
 }
 
