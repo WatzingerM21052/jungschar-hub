@@ -52,7 +52,8 @@ export const beispielplan = (): MinisZustand => ({
 		{ id: 'k1', nummer: 4, groesse: '140', zustand: 'gut', miniId: 'lena' },
 		{ id: 'k2', nummer: 7, groesse: '150', zustand: 'reparieren' }
 	],
-	minisPatrone: ['florian', '', 'klara'],
+	minisPatrone: ['florian', '', 'eigen:Pfarrpatron'],
+	minisFuehrerschein: [{ id: 'glocken', text: 'Glocken läuten', mehr: 'Am Seil' }],
 	minisVorDienstText: 'Bitte 15 Minuten vorher da sein.',
 	minisAbschiede: [
 		{

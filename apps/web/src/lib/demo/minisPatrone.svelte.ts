@@ -1,7 +1,7 @@
 /* Patrone der Minis-Teams (Entscheidung 0047). Wählen kann, wer den Plan führt. */
-import { patron, teamWort } from '../minis/patrone';
+import { patron, patronVorschlag, teamWort } from '../minis/patrone';
 import { darfPlanFuehren } from './minisAktionen.svelte';
-import { demo } from './zustand.svelte';
+import { demo, type Umkehr } from './zustand.svelte';
 
 const TEAMS_HOECHSTENS = 30;
 
@@ -18,4 +18,21 @@ export function patronSetzen(nr: number, id: string): boolean {
 	while (neu.length && !neu.at(-1)) neu.pop();
 	demo.minisPatrone = neu;
 	return true;
+}
+
+export const ohnePatron = (teams: readonly number[]): number[] =>
+	teams.filter((nr) => !patron(demo.minisPatrone[nr - 1]));
+
+/** Gibt jedem Team ohne Patron einen freien. Mit Rückgängig, `null`: nichts zu tun. */
+export function patroneVorschlagen(teams: readonly number[], zufall?: () => number): Umkehr | null {
+	const alt = [...demo.minisPatrone];
+	for (const nr of ohnePatron(teams)) {
+		const id = patronVorschlag(demo.minisPatrone, zufall);
+		if (!id || !patronSetzen(nr, id)) break;
+	}
+	const neu = demo.minisPatrone;
+	if (JSON.stringify(alt) === JSON.stringify(neu)) return null;
+	return () => {
+		if (JSON.stringify(demo.minisPatrone) === JSON.stringify(neu)) demo.minisPatrone = alt;
+	};
 }

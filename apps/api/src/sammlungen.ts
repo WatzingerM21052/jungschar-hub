@@ -52,6 +52,7 @@ export const SAMMLUNGEN = [
 	'minisFamilien',
 	'minisFerien',
 	'minisFerienAbfragen',
+	'minisFuehrerschein',
 	'minisGeaendert',
 	'minisGewaender',
 	'minisGewandMeldungen',

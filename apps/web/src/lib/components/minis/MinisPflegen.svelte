@@ -6,7 +6,8 @@
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import { teamDerWoche } from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import { dieseWoche, minisDerWoche } from '#lib/minis/leitung.ts';
-	import { teamName } from '#lib/demo/minisPatrone.svelte.ts';
+	import { ohnePatron, patroneVorschlagen, teamName } from '#lib/demo/minisPatrone.svelte.ts';
+	import FuehrerscheinDialog from './FuehrerscheinDialog.svelte';
 	import { teamFarbe, teamsJetzt, teamUebersicht } from '#lib/minis/wochenband.ts';
 	import { dranText } from '#lib/minis/zuletzt.ts';
 	import { miniName } from '#lib/minis/namen.ts';
@@ -326,6 +327,7 @@
 	}
 
 	let vorDienstOffen = $state(false);
+	let scheinOffen = $state(false);
 	// Detail-Dialog je Mini (Wunschliste 30.11.).
 	let detailId = $state<string | null>(null);
 	let detailOffen = $state(false);
@@ -461,6 +463,11 @@
 			: []
 	);
 	const teamZeilen = $derived(teamUebersicht(veroeffentlicht, teamDerWoche, heute));
+	const teamNrn = $derived(teamZeilen.map((t) => t.nr));
+	function patroneFuellen() {
+		const umkehr = patroneVorschlagen(teamNrn);
+		if (umkehr) melden('Jedes Team hat jetzt einen Patron.', { rueckgaengig: umkehr });
+	}
 	const gewandFehlt = $derived(minis.filter((m) => !demo.minisMerkmale[m.id]?.gewand).length);
 	const abwesendListe = $derived(
 		demo.zeitraeume
@@ -758,6 +765,11 @@
 							</li>
 						{/each}
 					</ul>
+					{#if darfPlanFuehren() && ohnePatron(teamNrn).length}
+						<button type="button" class="link-knopf" onclick={patroneFuellen}
+							>Patrone vorschlagen</button
+						>
+					{/if}
 				</section>
 			{/if}
 			<section class="glas-karte auffaellig" aria-labelledby="auffaellig-{uid}">
@@ -828,6 +840,18 @@
 					></span
 				><Icon name="chevron-right" groesse={18} /></button
 			>
+			{#if darfPlanFuehren()}
+				<button
+					type="button"
+					class="glas-karte vor-dienst-knopf"
+					aria-haspopup="dialog"
+					onclick={() => (scheinOffen = true)}
+					><Icon name="sparkles" groesse={18} /><span
+						><b>Mini-Führerschein</b><span class="leise-text">Punkte für Neulinge anpassen</span
+						></span
+					><Icon name="chevron-right" groesse={18} /></button
+				>
+			{/if}
 		</aside>
 
 		<section class="alle" aria-label="Alle Minis">
@@ -926,6 +950,7 @@
 	</div>
 </div>
 
+<FuehrerscheinDialog bind:offen={scheinOffen} />
 <Bestaetigung
 	bind:offen={vorDienstOffen}
 	titel="Vor dem Dienst"
@@ -1142,6 +1167,9 @@
 </Bestaetigung>
 
 <style>
+	.anzahl {
+		white-space: nowrap;
+	}
 	/*
 	 * Fläche „mehr Leben“ (P9f2c Teil B): Karten links, Überblick rechts ab
 	 * 960 px Inhaltsbreite, darunter am Handy eine Spalte (Überblick zuerst).

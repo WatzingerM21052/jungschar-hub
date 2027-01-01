@@ -3,12 +3,20 @@
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ErfolgKnopf from '#lib/components/ErfolgKnopf.svelte';
+	import Knopf from '#lib/components/Knopf.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import type { Umkehr } from '#lib/demo/zustand.svelte.ts';
 	import { darfPlanFuehren } from '#lib/demo/minisAktionen.svelte.ts';
 	import { patronSetzen, teamName } from '#lib/demo/minisPatrone.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
-	import { patron, PATRONE } from '#lib/minis/patrone.ts';
+	import {
+		eigenerPatron,
+		istEigen,
+		patron,
+		PATRON_MAX,
+		PATRONE,
+		patronVorschlag
+	} from '#lib/minis/patrone.ts';
 	import { formatTag } from '#lib/format.ts';
 	import {
 		hinweisText,
@@ -53,6 +61,26 @@
 	const tag = (iso: string) => formatTag(`${iso}T12:00`).replaceAll(' ', ' ');
 
 	const heiliger = $derived(patron(demo.minisPatrone[nr - 1]));
+	const alphabetisch = [...PATRONE].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+	const SELBST = 'selbst';
+	/** Das Feld für einen eigenen Namen, `null`: zu. */
+	let eigener = $state<string | null>(null);
+	function patronWaehlen(id: string) {
+		if (id === SELBST) return void (eigener = istEigen(heiliger?.id) ? heiliger!.name : '');
+		eigener = null;
+		patronSetzen(nr, id);
+	}
+	function eigenenSpeichern(e: SubmitEvent) {
+		e.preventDefault();
+		// Das Formular steht im Dialog, der selbst eines sein kann.
+		e.stopPropagation();
+		const id = eigenerPatron(eigener ?? '');
+		if (id && patronSetzen(nr, id)) eigener = null;
+	}
+	function vorschlagen() {
+		const id = patronVorschlag(demo.minisPatrone);
+		if (id) patronWaehlen(id);
+	}
 
 	let wer = $state('');
 	let ziel = $state('');
@@ -90,25 +118,46 @@
 	abbrechen={false}
 	bestaetigenText="Fertig"
 	onbestaetigen={() => {}}
-	onschliessen={() => (ergebnis = null)}
+	onschliessen={() => ((ergebnis = null), (eigener = null))}
 >
 	<div class="inhalt">
 		{#if heiliger || darfPlanFuehren()}
 			<section aria-labelledby="patron-{uid}">
 				<h3 class="titel" id="patron-{uid}">Patron</h3>
 				{#if darfPlanFuehren()}
-					<Klappwahl
-						aria-label="Patron"
-						art="feld"
-						wert={heiliger?.id ?? ''}
-						optionen={[
-							{ wert: '', text: 'Kein Patron' },
-							...PATRONE.map((p) => ({ wert: p.id, text: p.name }))
-						]}
-						onwahl={(id) => patronSetzen(nr, id)}
-					/>
+					<div class="patron">
+						<Klappwahl
+							aria-label="Patron"
+							art="feld"
+							wert={eigener === null ? (heiliger?.id ?? '') : SELBST}
+							optionen={[
+								{ wert: '', text: 'Kein Patron' },
+								...(istEigen(heiliger?.id) ? [{ wert: heiliger!.id, text: heiliger!.name }] : []),
+								{ wert: SELBST, text: 'Eigener Name …' },
+								...alphabetisch.map((p) => ({ wert: p.id, text: p.name }))
+							]}
+							onwahl={patronWaehlen}
+						/>
+						<Knopf onclick={vorschlagen}><Icon name="shuffle" groesse={18} />Vorschlag</Knopf>
+					</div>
+					{#if eigener !== null}
+						<form class="patron" onsubmit={eigenenSpeichern}>
+							<input
+								type="text"
+								aria-label="Eigener Name"
+								placeholder="z. B. Pfarrpatron"
+								maxlength={PATRON_MAX}
+								bind:value={eigener}
+							/>
+							<Knopf variante="haupt" type="submit" disabled={!eigenerPatron(eigener)}
+								>Übernehmen</Knopf
+							>
+						</form>
+					{/if}
 				{/if}
-				{#if heiliger}<p class="leise">{heiliger.text}, Gedenktag {heiliger.tag}</p>{/if}
+				{#if heiliger?.text && eigener === null}<p class="leise">
+						{heiliger.text}, Gedenktag {heiliger.tag}
+					</p>{/if}
 			</section>
 		{/if}
 		<section aria-labelledby="mitglieder-{uid}">
@@ -207,6 +256,29 @@
 		font-size: var(--text-klein);
 		font-weight: 700;
 		color: var(--text-leise);
+	}
+	.patron {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--abstand-2);
+		margin-bottom: var(--abstand-2);
+	}
+	.patron > :global(:first-child) {
+		flex: 1 1 180px;
+		min-width: 0;
+	}
+	.patron input {
+		min-height: 44px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: var(--flaeche);
+		color: var(--text);
+		font: inherit;
+	}
+	.patron input:focus-visible {
+		outline: 3px solid var(--farbe-petrol-500);
+		outline-offset: 1px;
 	}
 	.marken {
 		display: flex;

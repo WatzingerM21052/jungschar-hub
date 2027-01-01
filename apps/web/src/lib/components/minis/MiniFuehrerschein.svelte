@@ -4,17 +4,23 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import { darfPlanFuehren } from '#lib/demo/minisAktionen.svelte.ts';
-	import { fuehrerscheinSetzen, fuehrerscheinVon } from '#lib/demo/minisFuehrerschein.svelte.ts';
+	import {
+		fuehrerscheinPunkte,
+		fuehrerscheinSetzen,
+		fuehrerscheinVon
+	} from '#lib/demo/minisFuehrerschein.svelte.ts';
 	import { merkmalSetzen } from '#lib/demo/minisPlanAktionen.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { FUEHRERSCHEIN } from '#lib/minis/fuehrerschein.ts';
+	import FuehrerscheinDialog from './FuehrerscheinDialog.svelte';
 
 	/* Mini-Führerschein (Entscheidung 0046): Die Leitung hakt ab, die Familie schaut zu. */
 	let { kindId, name }: { kindId: string; name: string } = $props();
 	const uid = $props.id();
 	const kann = $derived(fuehrerscheinVon(kindId));
 	const fuehrt = $derived(darfPlanFuehren());
-	const fertig = $derived(kann?.length === FUEHRERSCHEIN.length);
+	const punkte = $derived(fuehrerscheinPunkte());
+	const fertig = $derived(kann?.length === punkte.length);
+	let aendern = $state(false);
 
 	function aufnehmen() {
 		const umkehr = merkmalSetzen(kindId, 'inVorbereitung', false);
@@ -29,13 +35,22 @@
 		<div class="kopf">
 			<span class="siegel" aria-hidden="true"><Icon name="sparkles" groesse={22} /></span>
 			<h2 id="schein-{uid}">Mini-Führerschein</h2>
-			<span class="zahl">{kann.length} von {FUEHRERSCHEIN.length}</span>
+			<span class="zahl">{kann.length} von {punkte.length}</span>
+			{#if fuehrt}
+				<button
+					type="button"
+					class="stift"
+					aria-label="Punkte ändern"
+					title="Punkte ändern"
+					onclick={() => (aendern = true)}><Icon name="pencil" groesse={18} /></button
+				>
+			{/if}
 		</div>
 		<div class="weg" aria-hidden="true">
-			{#each FUEHRERSCHEIN as p (p.id)}<span class:an={kann.includes(p.id)}></span>{/each}
+			{#each punkte as p (p.id)}<span class:an={kann.includes(p.id)}></span>{/each}
 		</div>
 		<ul>
-			{#each FUEHRERSCHEIN as p (p.id)}
+			{#each punkte as p (p.id)}
 				{@const an = kann.includes(p.id)}
 				<li class:an>
 					{#if fuehrt}
@@ -71,6 +86,7 @@
 			{/if}
 		{/if}
 	</section>
+	{#if fuehrt}<FuehrerscheinDialog bind:offen={aendern} />{/if}
 {/if}
 
 <style>
@@ -112,6 +128,21 @@
 		margin-left: auto;
 		font-weight: 700;
 		white-space: nowrap;
+	}
+	.stift {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: var(--radius-pille);
+		background: none;
+		color: var(--akzent);
+		cursor: pointer;
+	}
+	.stift:hover {
+		background: var(--akzent-hell);
 	}
 	.weg {
 		display: flex;

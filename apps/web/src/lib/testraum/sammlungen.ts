@@ -111,6 +111,7 @@ export const REGELN: Record<string, Regel> = {
 	minisFamilien: objekt,
 	minisFerien: mitId,
 	minisFerienAbfragen: mitId,
+	minisFuehrerschein: wert,
 	minisGeaendert: texte,
 	minisGewaender: mitId,
 	minisGewandMeldungen: mitId,

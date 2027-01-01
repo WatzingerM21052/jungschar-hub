@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { fuehrerscheinSetzen, fuehrerscheinVon } from '#lib/demo/minisFuehrerschein.svelte.ts';
+import {
+	fuehrerscheinPunkte,
+	fuehrerscheinSetzen,
+	fuehrerscheinVon,
+	punkteSetzen
+} from '#lib/demo/minisFuehrerschein.svelte.ts';
 import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { FUEHRERSCHEIN, gekonnt } from '#lib/minis/fuehrerschein.ts';
@@ -32,6 +37,36 @@ describe('Mini-Führerschein', () => {
 		expect(demo.minisMerkmale[AMELIE]).toBeUndefined();
 		expect(fuehrerscheinVon(AMELIE)).toBeNull();
 		expect(goto).toHaveBeenCalledWith(`/minis/urkunde/${AMELIE}`);
+	});
+
+	it('Punkte ändern: entfernen und dazu, der Fortschritt zählt mit', async () => {
+		await zeigen();
+		await page.getByRole('button', { name: 'Punkte ändern' }).click();
+		const dialog = page.getByRole('dialog');
+		await dialog.getByRole('button', { name: /Sakristei kennen/ }).click();
+		await dialog.getByRole('button', { name: 'Entfernen' }).click();
+		await dialog.getByRole('button', { name: 'Punkt dazu' }).click();
+		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		await expect.element(dialog.getByRole('alert')).toBeVisible();
+		await dialog.getByRole('textbox', { name: 'Name' }).fill('Glocken läuten');
+		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		await expect.poll(() => fuehrerscheinPunkte().at(-1)?.text).toBe('Glocken läuten');
+		expect(fuehrerscheinPunkte()).toHaveLength(10);
+		await expect.element(page.getByText('3 von 10')).toBeVisible();
+		await expect.element(page.getByRole('checkbox', { name: /^Glocken läuten/ })).toBeVisible();
+	});
+
+	it('der Standard wird nicht gespeichert, Rückgängig und Rechte', () => {
+		expect(punkteSetzen(FUEHRERSCHEIN)).toBeNull();
+		expect(punkteSetzen([])).toBeNull();
+		const umkehr = punkteSetzen([{ id: 'neu', text: ' Neu ', mehr: '' }]);
+		expect(demo.minisFuehrerschein).toEqual([{ id: 'neu', text: 'Neu', mehr: '' }]);
+		expect(fuehrerscheinVon(AMELIE)).toEqual([]);
+		umkehr!();
+		expect(demo.minisFuehrerschein).toBeNull();
+		expect(fuehrerscheinVon(AMELIE)).toHaveLength(4);
+		anmelden('eltern');
+		expect(punkteSetzen([{ id: 'neu', text: 'Neu', mehr: '' }])).toBeNull();
 	});
 
 	it('nur für Minis in Vorbereitung, Unbekanntes fällt weg', () => {
