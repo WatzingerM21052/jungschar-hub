@@ -33,7 +33,12 @@ export const PDF_MAX_SEITEN = 20;
 
 export class PdfFehler extends Error {}
 
-export async function pdfText(daten: ArrayBuffer): Promise<string> {
+/** Öffnet das PDF, gibt jede Seite an `seite` und räumt danach auf. */
+async function seitenLesen(
+	daten: ArrayBuffer,
+	hoechstens: number,
+	seite: (stuecke: TextStueck[]) => void
+): Promise<void> {
 	if (daten.byteLength > PDF_MAX_BYTES) throw new PdfFehler('Das PDF ist größer als 10 MB.');
 	const { pdfjs, worker } = await pdfjsLaden();
 	pdfjs.GlobalWorkerOptions.workerSrc = worker;
@@ -58,20 +63,30 @@ export async function pdfText(daten: ArrayBuffer): Promise<string> {
 		);
 	}
 	try {
-		const zeilen: string[] = [];
-		const seiten = Math.min(dok.numPages, PDF_MAX_SEITEN);
+		const seiten = Math.min(dok.numPages, hoechstens);
 		for (let i = 1; i <= seiten; i++) {
-			const seite = await dok.getPage(i);
-			const inhalt = await seite.getTextContent();
-			zeilen.push(...zeilenAusStuecken(inhalt.items as TextStueck[]));
+			const inhalt = await (await dok.getPage(i)).getTextContent();
+			seite(inhalt.items as TextStueck[]);
 		}
-		const text = zeilen.join('\n');
-		if (text.replace(/\s/g, '').length < 20)
-			throw new PdfFehler(
-				'In diesem PDF steht kein lesbarer Text (wohl ein Scan). Texterkennung kommt mit dem Server; bis dahin den Text abtippen oder einfügen.'
-			);
-		return text;
 	} finally {
 		await aufgabe.destroy();
 	}
+}
+
+export async function pdfText(daten: ArrayBuffer): Promise<string> {
+	const zeilen: string[] = [];
+	await seitenLesen(daten, PDF_MAX_SEITEN, (s) => void zeilen.push(...zeilenAusStuecken(s)));
+	const text = zeilen.join('\n');
+	if (text.replace(/\s/g, '').length < 20)
+		throw new PdfFehler(
+			'In diesem PDF steht kein lesbarer Text (wohl ein Scan). Texterkennung kommt mit dem Server; bis dahin den Text abtippen oder einfügen.'
+		);
+	return text;
+}
+
+/** Die Textstücke der ersten Seite mit ihrem Platz, für Blätter mit festem Aufbau. */
+export async function pdfErsteSeite(daten: ArrayBuffer): Promise<TextStueck[]> {
+	let stuecke: TextStueck[] = [];
+	await seitenLesen(daten, 1, (s) => void (stuecke = s));
+	return stuecke;
 }

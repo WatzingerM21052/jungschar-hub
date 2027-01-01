@@ -21,12 +21,18 @@
 		onoeffnen,
 		oneintragen,
 		onansetzen,
+		onwochenordnung,
+		neueWochenordnung = false,
 		onganzerPlan
 	}: {
 		gruppen: DemnaechstGruppe[];
 		onoeffnen: (e: DemnaechstEintrag) => void;
 		oneintragen: () => void;
 		onansetzen: () => void;
+		/** Gottesdienste aus der Wochenordnung der Pfarre übernehmen (0042). */
+		onwochenordnung: () => void;
+		/** Die Pfarre hat ein neues Blatt: gleich oben zum Antippen. */
+		neueWochenordnung?: boolean;
 		onganzerPlan: () => void;
 	} = $props();
 
@@ -60,11 +66,17 @@
 			text="Neu"
 			icon="plus"
 			eintraege={[
+				{ text: 'Gottesdienste übernehmen', aktion: onwochenordnung },
 				{ text: 'Extra-Dienst eintragen', aktion: oneintragen },
 				{ text: 'Probe oder Mini-Stunde ansetzen', aktion: onansetzen }
 			]}
 		/>
 	</div>
+	{#if neueWochenordnung}
+		<Knopf onclick={onwochenordnung}
+			><Icon name="church" groesse={18} />Neue Wochenordnung ansehen</Knopf
+		>
+	{/if}
 	{#if gruppen.length === 0}
 		<Leer bild="kalender-leer" titel="In den nächsten drei Wochen steht nichts an." />
 	{:else}

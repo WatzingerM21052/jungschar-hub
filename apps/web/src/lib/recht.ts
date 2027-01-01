@@ -268,7 +268,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				kurz: 'Von dir, den Eltern oder der Leitung; vieles ist freiwillig.',
 				liste: [
 					'Die meisten Angaben trägst du selbst ein. Angaben zu Kindern tragen die Eltern ein, Gruppen, Anwesenheit und Abzeichen die Leitung.',
-					'Bei der Anmeldung mit Google oder GitHub übernimmt die App nur Name und E-Mail-Adresse [[prüfen: mit dem Backend bestätigen]].',
+					'Verknüpfst du Google oder GitHub, speichert die App nur deine Kennnummer dort, weder Name noch E-Mail-Adresse.',
 					'Name und E-Mail-Adresse braucht es für das Konto, ohne sie geht es nicht.',
 					'Notfall- und Gesundheitsdaten, Fotos und Erlaubnisse sind freiwillig. Fehlen Notfalldaten, kann die Leitung bei Aktionen im Ernstfall schlechter helfen [[prüfen: Teilnahme an Lagern ohne Notfalldaten?]].'
 				]

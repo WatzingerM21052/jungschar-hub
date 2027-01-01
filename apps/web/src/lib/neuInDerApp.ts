@@ -23,6 +23,14 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Gottesdienste aus der Wochenordnung',
+		text: 'Im Minis-Plan übernimmst du sie mit ein paar Tipps, auch neue Uhrzeiten.',
+		icon: 'church',
+		fuer: 'leitung',
+		pfad: '/leitung/minis'
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Mit Google oder GitHub einloggen',
 		text: 'Einmal unter „Konto & Sicherheit“ verknüpfen, dann brauchst du kein Passwort mehr.',
 		icon: 'link',

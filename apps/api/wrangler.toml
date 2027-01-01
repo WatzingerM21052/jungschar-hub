@@ -39,6 +39,8 @@ ALLOWED_ORIGIN = ""
 # Kennungen der App bei Google und GitHub (Entscheidung 0041). Nicht geheim, sie stehen in jeder Anmeldeadresse.
 GOOGLE_ID = "1023040927307-fts4ij8748o0n3mpiiq8rtpj2tets1qn.apps.googleusercontent.com"
 GITHUB_ID = "Ov23lioNXDIptgK0Gugm"
+# Hier veröffentlicht die Pfarre ihre Wochenordnung als PDF (Entscheidung 0042).
+WOCHENORDNUNG = "https://www.dioezese-linz.at/pfarre/4132/leben/gottesdienst"
 
 # Grobe Bremse je Anschluss fürs Einloggen und Registrieren (im Pfarrheim teilen sich viele einen), die genaue Zählung macht die Datenbank (src/bremse.ts).
 [[ratelimits]]

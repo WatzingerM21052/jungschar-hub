@@ -648,6 +648,7 @@ describe('Demnaechst (P9f2b §0b.2)', () => {
 		onoeffnen: vi.fn(),
 		oneintragen: vi.fn(),
 		onansetzen: vi.fn(),
+		onwochenordnung: vi.fn(),
 		onganzerPlan: vi.fn(),
 		...mehr
 	});

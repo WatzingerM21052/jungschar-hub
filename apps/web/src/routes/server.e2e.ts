@@ -8,6 +8,7 @@ import {
 	type Page
 } from '@playwright/test';
 import { argon2id } from 'hash-wasm';
+import { jsPDF } from 'jspdf';
 import { getPlatformProxy } from 'wrangler';
 import api, { type Env } from '../../../api/src/index';
 import { einrichtungsWert } from '../../../api/src/einrichtung';
@@ -3578,6 +3579,68 @@ test('Echter Betrieb: Minis-Plan veröffentlichen, Familie meldet sich ab, Extra
 	await m.goto('/leitung/minis');
 	expect(fehler).toEqual([]);
 
+	// Die Pfarre hat ein neues Blatt: Die Verantwortliche übernimmt daraus, was angehakt ist.
+	const samstag = new Date(`${sonntag(3)}T12:00`);
+	samstag.setDate(samstag.getDate() - 1);
+	const vorabend = tagSchluessel(samstag);
+	const blatt = wochenordnungPdf([
+		[vorabend, ['17.00', 'Rosenkranzgebet'], ['19.00', 'Vorabendgottesdienst']],
+		[sonntag(3), ['10.00', 'Familiengottesdienst']]
+	]);
+	const seite = 'https://pfarre.example/gottesdienst';
+	welt.env.WOCHENORDNUNG = seite;
+	const echt = globalThis.fetch;
+	globalThis.fetch = async (wohin, init) =>
+		String(wohin) === seite
+			? new Response('<a href="/dl/neu/02_pdf">Download Wochenordnung KW 2</a>')
+			: String(wohin) === 'https://pfarre.example/dl/neu/02_pdf'
+				? new Response(blatt, { headers: { 'content-type': 'application/pdf' } })
+				: echt(wohin, init);
+	const gottesdienste = async () =>
+		(
+			await db
+				.prepare(
+					"SELECT json ->> '$.start' AS start FROM saetze WHERE sammlung = 'termine' AND geloescht = 0 AND json ->> '$.gottesdienst' = 1 AND json ->> '$.start' >= ?1 AND json ->> '$.start' < ?2 ORDER BY 1"
+				)
+				.bind(vorabend, `${sonntag(3)}T99`)
+				.all<{ start: string }>()
+		).results.map((t) => t.start);
+	try {
+		await m.reload();
+		await m.getByRole('button', { name: 'Neue Wochenordnung ansehen' }).click({ timeout: 20_000 });
+		const d = m.getByRole('dialog', { name: 'Gottesdienste übernehmen' });
+		await expect(d.getByRole('checkbox', { name: /^Vorabendgottesdienst/ })).toBeChecked({
+			timeout: 20_000
+		});
+		await expect(d.getByRole('checkbox', { name: /^Rosenkranz/ })).not.toBeChecked();
+		await expect(d.getByText('bisher 9:30')).toBeVisible();
+		await hellUndDunkel(m, async (modus) => {
+			await m.getByRole('button', { name: 'Neu', exact: true }).first().click({ timeout: 20_000 });
+			await m.getByText('Gottesdienste übernehmen').first().click();
+			await expect(d.getByText('bisher 9:30')).toBeVisible({ timeout: 20_000 });
+			await ohneVerstoss(m, `Wochenordnung ${modus}`);
+		});
+		await m.reload();
+		await m.getByRole('button', { name: 'Neu', exact: true }).first().click({ timeout: 20_000 });
+		await m.getByText('Gottesdienste übernehmen').first().click();
+		await d.getByRole('button', { name: '2 eintragen' }).click({ timeout: 20_000 });
+		await expect.poll(gottesdienste).toEqual([`${vorabend}T19:00`, `${sonntag(3)}T10:00`]);
+		await expect(m.getByText('2 Gottesdienste eingetragen.')).toBeVisible();
+
+		// Der Admin sieht beides als eingetragen und nimmt das Rosenkranzgebet dazu.
+		await a.reload();
+		await a.getByRole('button', { name: 'Neue Wochenordnung ansehen' }).click({ timeout: 20_000 });
+		const e = a.getByRole('dialog', { name: 'Gottesdienste übernehmen' });
+		await expect(e.getByText('eingetragen', { exact: true })).toHaveCount(2, { timeout: 20_000 });
+		await e.getByRole('checkbox', { name: /^Rosenkranz/ }).check();
+		await e.getByRole('button', { name: '1 eintragen' }).click();
+		await expect.poll(gottesdienste, { timeout: 20_000 }).toHaveLength(3);
+		// Kein Name aus dem Blatt kommt am Server an.
+		expect((await zahl(db, 'Anna Muster')) + (await zahl(db, 'Erna Beispiel'))).toBe(0);
+	} finally {
+		globalThis.fetch = echt;
+	}
+
 	// Beim Admin sind danach alle drei da, der Kalender ist heil.
 	await a.reload();
 	await expect(demnaechst(a).getByRole('button', { name: /^Hochzeit/ })).toHaveCount(2, {
@@ -3615,6 +3678,32 @@ test('Echter Betrieb: Minis-Plan veröffentlichen, Familie meldet sich ab, Extra
 	// Kein Kind steht bei den Inhalten.
 	expect(await zahl(db, 'Ida')).toBe(0);
 });
+
+/** Wie das Blatt der Pfarre aufgebaut, mit erfundenen Namen. `tage`: Datum, dann je Termin Uhrzeit und Art. */
+function wochenordnungPdf(tage: [string, ...[string, string][]][]): ArrayBuffer {
+	const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
+	const d = (tag: string) => new Date(`${tag}T12:00`);
+	const monat = (tag: string) => d(tag).toLocaleDateString('de-AT', { month: 'long' });
+	const [erster, letzter] = [tage[0][0], tage.at(-1)![0]];
+	const text = (x: number, y: number, groesse: number, t: string) =>
+		void pdf.setFontSize(groesse).text(t, x, y);
+	const kopf = (tag: string) => `${tag.slice(8)}. ${monat(tag)} ${tag.slice(0, 4)}`;
+	text(28, 60, 14, `2.Woche: ${kopf(erster)} - ${kopf(letzter)}`);
+	let y = 100;
+	for (const [tag, ...termine] of tage) {
+		text(39, y, 11, d(tag).toLocaleDateString('de-AT', { weekday: 'long' }));
+		text(34, y + 15, 11, `${tag.slice(8)}. ${monat(tag).slice(0, 3)}. ${tag.slice(0, 4)}`);
+		for (const [uhr, art] of termine) {
+			text(115, y + 8, 17, uhr);
+			text(165, y + 8, 17, art);
+			text(400, y + 8, 10, '(Wtgdl. Erna Beispiel)');
+			text(132, y + 24, 11, 'Fam. Muster f. + Oma Anna Muster');
+			y += 40;
+		}
+		y += 40;
+	}
+	return pdf.output('arraybuffer');
+}
 
 test('Echter Betrieb: Als Elternteil ansehen zeigt die App wie Eltern und ändert nichts', async ({
 	welt

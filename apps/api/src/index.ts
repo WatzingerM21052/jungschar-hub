@@ -24,6 +24,7 @@ import { GL_DARF, glDarfSchreiben } from './inhalteRechte';
 import { kinder } from './kinder';
 import { kueche } from './kueche';
 import { minis } from './minis';
+import { wochenordnung } from './wochenordnung';
 import { neuesPasswort } from './neues-passwort';
 import { papierkorb } from './papierkorb';
 import { post } from './post';
@@ -57,6 +58,8 @@ export type Env = {
 	GOOGLE_ID?: string;
 	GOOGLE_GEHEIMNIS?: string;
 	GITHUB_ID?: string;
+	/** Seite der Pfarre mit den Wochenordnungen (0042). Leer: nur Hochladen. */
+	WOCHENORDNUNG?: string;
 	GITHUB_GEHEIMNIS?: string;
 	/** Grobe Bremse je Anschluss, bevor die Datenbank gefragt wird. */
 	BREMSE?: { limit(o: { key: string }): Promise<{ success: boolean }> };
@@ -155,7 +158,9 @@ app.use('/api/zusagen/*', bremse);
 app.route('/api/zusagen', zusagen);
 
 app.use('/api/minis/*', bremse);
+app.use('/api/wochenordnung/*', bremse);
 app.route('/api/minis', minis);
+app.route('/api/wochenordnung', wochenordnung);
 
 app.use('/api/fundbuero/*', bremse);
 app.route('/api/fundbuero', fundbuero);

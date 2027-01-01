@@ -92,3 +92,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0039](0039-gruppenwechsel.md)                     | Gruppenwechsel und Jahreswechsel am Server                                                                         | angenommen                                      |
 | [0040](0040-stammblatt.md)                         | Stammblatt am Server                                                                                               | angenommen                                      |
 | [0041](0041-google-und-github.md)                  | Einloggen mit Google und GitHub                                                                                    | angenommen                                      |
+| [0042](0042-wochenordnung.md)                      | Gottesdienste aus der Wochenordnung                                                                                | angenommen                                      |
