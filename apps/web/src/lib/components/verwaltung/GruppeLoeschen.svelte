@@ -140,7 +140,7 @@
 		</fieldset>
 	{/if}
 	<p class="frist">
-		{tage === 0 ? 'Die Gruppe ist sofort endgültig weg.' : `Die Gruppe liegt ${fristText(tage)}.`}
+		{tage === 0 ? 'Die Gruppe ist sofort endgültig weg.' : `Die Gruppe bleibt ${fristText(tage)}.`}
 	</p>
 </Bestaetigung>
 

@@ -1,6 +1,6 @@
 # 0034: Papierkorb für echte Konten
 
-Stand: 31.12.2026.
+Stand: 1.1.2027.
 
 ## Fristen
 
@@ -29,10 +29,14 @@ Stand: 31.12.2026.
 - **Was bleibt:** Fotos, auf denen das Kind markiert war, bleiben gespeichert, aber für Familien und Besucher verborgen, weil keine Zustimmung mehr gilt. Die Leitung kann sie löschen. Darum bleibt auch die zufällige Kennung am Foto stehen, ohne sie wäre das Foto wieder sichtbar. Im Entwurf des Minis-Plans fällt die Kennung beim nächsten Öffnen weg.
 - **Sicherung:** Cloudflare hält für D1 sieben Tage lang alte Stände der Datenbank. Aus der App ist etwas sofort weg, aus dieser Sicherung erst danach. Das steht so in der Datenschutzinformation.
 
+## Gruppen
+
+- Leere Gruppen löschen Admin und Verantwortliche. Eine Gruppe mit Kindern löst nur der Admin auf und wählt: in eine andere Gruppe geben, ohne Gruppe lassen oder „nicht mehr dabei“. Eine offene Anfrage muss vorher beantwortet sein.
+- Es gilt die Frist „Die Leitung löscht“. Zurückholen und sofort endgültig löschen kann nur der Admin.
+- Anders als beim Kind verschwindet die Zeile in `gruppen` wirklich. In `gruppen_papierkorb` (Migration 0026) liegt, was es zum Zurückholen braucht: Name, Alter und die Kennungen von Kindern, Leitung und Nachrichten.
+- Beim Zurückholen kommt alles wieder, was es noch gibt. Hat jemand die Rollen einer Leitung inzwischen geändert, bekommt sie die Gruppe nicht von selbst zurück. Die Gruppe wird nur dann wieder die Minis-Gruppe, wenn es keine andere gibt.
+- Einladungen in die Gruppe gelten nicht mehr, auch nicht nach dem Zurückholen. Alte Termine heißen „Gelöschte Gruppe“.
+
 ## Testbereich
 
 Dort gelten die Standardwerte fest: 30 Tage bzw. sofort endgültig bei einem Antrag der Familie. Einstellen lassen sie sich nur im echten Konto.
-
-## Noch offen
-
-Leere Gruppen am Server löschen.

@@ -86,3 +86,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0033](0033-aktionstag-neues-schnellzugriffe.md)   | Aktionstag, „Neu in der App“, Schnellzugriffe                                                                      | angenommen                                      |
 | [0034](0034-papierkorb.md)                         | Papierkorb für echte Konten                                                                                        | angenommen                                      |
 | [0035](0035-rechte-einschraenken.md)               | Rechte einer Gruppenleitung einschränken                                                                           | angenommen                                      |
+| [0036](0036-gruppenleitungen-planen-mit.md)        | Gruppenleitungen planen mit                                                                                        | angenommen                                      |
