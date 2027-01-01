@@ -34,6 +34,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Zuletzt erledigt
 
+- **1.1. (Weniger Text):** Untertitel, die nur den Seitennamen umschreiben, sind weg, lange Erklärungen gekürzt oder hinter dem ⓘ. Einwilligungen, Datenschutz und Warnungen vor dem Löschen bleiben ausführlich.
 - **1.1. (Rechte einschränken):** Der Admin nimmt einer Gruppenleitung auch im echten Konto einzelne Rechte weg und gibt sie zurück. Ansehen bleibt erlaubt, der Server prüft jede Änderung selbst ([0035](entscheidungen/0035-rechte-einschraenken.md)).
 - **31.12. (Papierkorb):** Gelöschte Kinder bleiben im echten Konto 30 Tage im Papierkorb, der Admin holt sie zurück. Verlangt die Familie die Löschung, ist nach der Bestätigung sofort alles weg. Beide Fristen stellt der Admin ein, auch für ein einzelnes Kind ([0034](entscheidungen/0034-papierkorb.md)).
 - **31.12. (Aktionstag, Neues, Schnellzugriffe):** Am Tag der Aktion steht oben auf ihrer Seite, was gerade dran ist. Nach einem Update kommt einmal ein kleiner Hinweis „Neues in der App“. Wer mag, sucht sich vier Schnellzugriffe aus ([0033](entscheidungen/0033-aktionstag-neues-schnellzugriffe.md)).
