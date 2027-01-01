@@ -1,5 +1,5 @@
-import { FAMILIE, IST_LEITUNG, LEITET, tagVor, wer } from './kindrechte';
-import { daten, eingeloggt, protokoll, ungueltig, weg, type C } from './mitKonto';
+import { darfNoch, FAMILIE, IST_LEITUNG, LEITET, tagVor, wer } from './kindrechte';
+import { daten, eingeloggt, kennungen, protokoll, ungueltig, weg, type C } from './mitKonto';
 
 /*
  * Aktionen für Familien und Leitung, samt Anmeldungen (Entscheidung 0016).
@@ -69,7 +69,7 @@ aktionen.post('/liste', async (c) => {
 			`SELECT ${ZAHL} AS zahl FROM saetze s WHERE ${AKTION} AND s.id = ?5 AND ${IST_LEITUNG}`
 		).bind(...werte),
 		c.env.DB.prepare(
-			`SELECT k.id AS kind, k.vorname, k.nachname, a.am, ${WARTET} AS wartet,
+			`SELECT k.id AS kind, k.vorname, k.nachname, a.am, ${WARTET} AS wartet, a.da_von IS NOT NULL AS da,
 				(SELECT json_group_array(g.name) FROM kind_gruppen x JOIN gruppen g ON g.id = x.gruppe
 					WHERE x.kind = k.id) AS gruppen
 			FROM aktion_anmeldungen a
@@ -85,9 +85,36 @@ aktionen.post('/liste', async (c) => {
 		kinder: liste.results.map((k) => ({
 			...k,
 			wartet: !!k.wartet,
+			da: !!k.da,
 			gruppen: JSON.parse(k.gruppen as string) as string[]
 		}))
 	});
+});
+
+/** Wer war wirklich da (Entscheidung 0038)? Ab dem ersten Tag, nur angemeldete Kinder, die man leitet. */
+aktionen.post('/da', async (c) => {
+	const d = await daten(c);
+	const kinder = kennungen(d.kinder);
+	const { aktion } = d;
+	if (typeof aktion !== 'string' || !aktion || aktion.length > ID_MAX) return ungueltig(c);
+	if (!kinder || typeof d.da !== 'boolean') return ungueltig(c);
+	const db = c.env.DB;
+	const werte = [...wer(c.get('ich')), aktion, JSON.stringify(kinder), tagVor(0)] as const;
+	const gemeint = `SELECT k.id FROM kinder k JOIN saetze s ON ${AKTION} AND s.id = ?5
+		WHERE k.id IN (SELECT value FROM json_each(?6)) AND k.status = 'aktiv'
+			AND substr(s.json ->> '$.beginn', 1, 10) <= ?7
+			AND ${LEITET} AND ${darfNoch('anwesenheit')}`;
+	const [erlaubt, r] = await db.batch<{ kind: string }>([
+		db.prepare(`${gemeint} LIMIT 1`).bind(...werte),
+		db
+			.prepare(
+				`UPDATE aktion_anmeldungen SET da_von = ${d.da ? '?2' : 'NULL'}
+				WHERE raum = ?1 AND aktion = ?5 AND da_von IS ${d.da ? '' : 'NOT '}NULL
+					AND kind IN (${gemeint}) RETURNING kind`
+			)
+			.bind(...werte)
+	]);
+	return erlaubt.results[0] ? c.json({ geaendert: r.results.map((x) => x.kind) }) : weg(c);
 });
 
 /** Anmelden kann nur die Familie, und nur bis zum Anmeldeschluss. */

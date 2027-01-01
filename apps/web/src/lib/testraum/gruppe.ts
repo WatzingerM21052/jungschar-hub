@@ -34,7 +34,7 @@ export const vergabenHolen = (gruppe: string) =>
 
 export type Geaendert = { geaendert: string[]; neu?: boolean };
 /** Große Gruppen in Teilen. Scheitert einer, gilt alles als gescheitert, und der Aufrufer lädt neu. */
-async function inTeilen(
+export async function inTeilen(
 	kinder: string[],
 	senden: (teil: string[]) => Promise<Antwort<Geaendert>>
 ): Promise<Antwort<Geaendert>> {

@@ -2807,8 +2807,8 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 		beschreibung: 'Nur ein Versuch.',
 		art: 'ausflug',
 		motiv: 'wandern',
-		beginn: '2027-01-08T09:00',
-		ende: '2027-01-08T16:00',
+		beginn: '2099-01-08T09:00',
+		ende: '2099-01-08T16:00',
 		ort: 'Badesee',
 		fuer: '',
 		kosten: '',
@@ -2955,6 +2955,40 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 	expect(await zahl(db, 'Ida')).toBe(0);
 	await c.goto('/aktionen/a-see');
 	await expect(stand).toContainText(/Max\s+angemeldet/, { timeout: 20_000 });
+
+	// Am Tag der Aktion (Entscheidung 0038): abhaken, wer da ist, und allen ein Abzeichen geben.
+	const heute = await a.evaluate(() => new Date().toLocaleDateString('sv-SE'));
+	const art = {
+		id: 'see',
+		titel: 'Seelager',
+		farbe: 'petrol',
+		wofuer: 'Warst dabei',
+		motiv: 'fisch'
+	};
+	await db.batch([
+		satz('a-see', { ...aktion, beginn: `${heute}T09:00`, ende: `${heute}T16:00` }),
+		db
+			.prepare(
+				"INSERT INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'abzeichenKatalog', 'see', ?1, 0, 99, 0)"
+			)
+			.bind(JSON.stringify(art))
+	]);
+	await a.goto('/leitung/aktionen');
+	await zeile('Max').getByRole('checkbox').check({ timeout: 20_000 });
+	await expect(a.getByText('1 von 1 da')).toBeVisible();
+	await expect
+		.poll(() => db.prepare('SELECT count(da_von) AS n FROM aktion_anmeldungen').first('n'))
+		.toBe(1);
+	await ohneVerstoss(a, 'Anmeldeliste am Tag der Aktion');
+	await a.getByRole('button', { name: 'Abzeichen vergeben' }).click();
+	await a.getByRole('combobox', { name: 'Für alle, die da waren' }).click();
+	await a.getByRole('option', { name: 'Seelager', exact: true }).click();
+	await ohneVerstoss(a, 'Abzeichen für alle, die da waren');
+	await a.getByRole('button', { name: 'An 1 Kind vergeben' }).click();
+	await expect(a.getByText('Abzeichen an 1 Kind vergeben.')).toBeVisible();
+	await c.goto('/mehr/pass');
+	await c.getByRole('button', { name: 'Max', exact: true }).click({ timeout: 20_000 });
+	await expect(c.getByText('Seelager').first()).toBeVisible();
 });
 
 test('Echter Betrieb: Anwesenheit und Abzeichen eintragen, die Familie sieht den Pass', async ({

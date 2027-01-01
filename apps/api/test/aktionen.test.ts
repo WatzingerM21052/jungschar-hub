@@ -207,3 +207,49 @@ describe('Löschen', () => {
 		expect(await zahl('aktion_anmeldungen')).toBe(0);
 	});
 });
+
+describe('Wer war da', () => {
+	const da = (wer: Person, kinder: string[], ist = true, a = 'lager') =>
+		wer.ruf('/da', { aktion: a, kinder, da: ist });
+	const wer = async (p: Person) =>
+		(await p.ruf('/liste', { aktion: 'lager' })).d.kinder
+			.filter((k: { da: boolean }) => k.da)
+			.map((k: { kind: string }) => k.kind);
+	async function lager(beginn = tagVor(0)) {
+		const mutter = await person('mutter');
+		const gl = await person('gl', [['gl', 'eins']]);
+		const admin = await person('admin', [['admin']]);
+		await kind('lena', 'eins', [[mutter]]);
+		await kind('ben', 'zwei', [[mutter]]);
+		await kind('ohne', 'eins');
+		await aktion({ beginn: `${beginn}T09:00` });
+		for (const k of ['lena', 'ben']) await mutter.ruf('/anmelden', L(k));
+		return { mutter, gl, admin };
+	}
+
+	it('die Leitung hakt nur angemeldete Kinder ihrer Gruppe ab, die Familie erfährt nichts', async () => {
+		const { mutter, gl, admin } = await lager();
+		expect((await da(gl, ['lena', 'ben', 'ohne'])).d).toEqual({ geaendert: ['lena'] });
+		expect((await da(gl, ['lena'])).d).toEqual({ geaendert: [] });
+		expect((await da(gl, ['ben'])).status).toBe(404);
+		expect((await da(mutter, ['lena'])).status).toBe(404);
+		expect(await wer(admin)).toEqual(['lena']);
+		expect(JSON.stringify((await mutter.ruf('')).d)).not.toContain('"da"');
+		expect((await da(admin, ['lena', 'ben'], false)).d).toEqual({ geaendert: ['lena'] });
+		expect(await wer(admin)).toEqual([]);
+	});
+
+	it('erst ab dem ersten Tag, und nicht ohne das Recht', async () => {
+		const { gl, admin } = await lager(tagVor(-1));
+		expect((await da(admin, ['lena'])).status).toBe(404);
+		await aktion({ beginn: `${tagVor(3)}T09:00` });
+		await w.db
+			.prepare("INSERT INTO entzogene_rechte (zugang, recht) VALUES ('z-gl', 'anwesenheit')")
+			.run();
+		expect((await da(gl, ['lena'])).status).toBe(404);
+		expect((await da(admin, ['lena'])).status).toBe(200);
+		await w.db.prepare('DELETE FROM entzogene_rechte').run();
+		expect((await da(admin, [], true)).status).toBe(400);
+		expect((await admin.ruf('/da', { aktion: 'lager', kinder: ['lena'] })).status).toBe(400);
+	});
+});

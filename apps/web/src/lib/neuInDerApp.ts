@@ -23,6 +23,14 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Wer war dabei?',
+		text: 'Am Tag der Aktion in der Anmeldeliste abhaken und allen ein Abzeichen geben.',
+		icon: 'circle-check',
+		fuer: 'leitung',
+		nurEcht: true
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Kalender für Familien',
 		text: 'Gruppenstunden, Aktionen und Termine der Pfarre auf einen Blick.',
 		icon: 'calendar',

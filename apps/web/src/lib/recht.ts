@@ -237,7 +237,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					},
 					{
 						titel: 'Gruppenleben',
-						text: 'Termine, Anmeldungen zu Aktionen, Anwesenheit in Gruppenstunden, Abzeichen und die Dienste bei den Minis.'
+						text: 'Termine, Anmeldungen zu Aktionen, Anwesenheit in Gruppenstunden und bei Aktionen, Abzeichen und die Dienste bei den Minis.'
 					},
 					{
 						titel: 'Fotos',

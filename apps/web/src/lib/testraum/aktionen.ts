@@ -3,6 +3,7 @@
  * getrennt vom Demo-Speicher und nie am Gerät gespeichert.
  */
 import type { AktionDetail } from '../demo/aktionen';
+import { inTeilen, type Geaendert } from './gruppe';
 import { fehlerText, holen, ruf, type Antwort } from './konto';
 
 /** Eigenes Kind (oder man selbst), das man anmelden darf. */
@@ -24,6 +25,8 @@ export type Angemeldet = {
 	vorname: string;
 	nachname: string;
 	wartet: boolean;
+	/** War wirklich da (Entscheidung 0038). */
+	da: boolean;
 	gruppen: string[];
 };
 export type AnmeldeListe = { zahl: number; kinder: Angemeldet[] };
@@ -37,6 +40,9 @@ export const amServerAnmelden = (aktion: string, kind: string) =>
 	aktionen<NachAenderung>('/anmelden', { aktion, kind });
 export const amServerAbmelden = (aktion: string, kind: string) =>
 	aktionen<NachAenderung>('/abmelden', { aktion, kind });
+
+export const amServerDa = (aktion: string, kinder: string[], da: boolean) =>
+	inTeilen(kinder, (teil) => aktionen<Geaendert>('/da', { aktion, kinder: teil, da }));
 
 /** Fehlertext, oder nichts, wenn es geklappt hat. */
 export function anmeldeAbsage(e: Antwort<unknown>): string | undefined {
