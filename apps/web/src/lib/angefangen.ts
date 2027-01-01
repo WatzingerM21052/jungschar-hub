@@ -13,7 +13,8 @@ export const ANGEFANGEN = 'jungschar-hub:angefangen:';
 export const ANGEFANGEN_TAGE = 14;
 const DAUER = ANGEFANGEN_TAGE * 86_400_000;
 
-export type Formular = 'aktion' | 'spiel' | 'gruppenstunde' | 'spielgeschichte' | 'rezept';
+export type Formular =
+	'aktion' | 'spiel' | 'gruppenstunde' | 'basteln' | 'spielgeschichte' | 'rezept';
 export type Angefangen<T> = { zeit: number; schritt: string; werte: T };
 
 /** `person`: Testperson, im echten Konto zählt die Marke des Geräts. */

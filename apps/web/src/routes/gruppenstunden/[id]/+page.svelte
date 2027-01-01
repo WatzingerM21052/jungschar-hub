@@ -28,6 +28,7 @@
 		ORT_TEXT,
 		achtungListe,
 		anlassText,
+		gehtDaheim,
 		materialListe
 	} from '#lib/demo/gruppenstunden.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -45,6 +46,8 @@
 	 */
 	let { data }: PageProps = $props();
 	const g = $derived(demo.gruppenstunden.find((x) => x.id === data.id));
+	const basteln = $derived(g?.art === 'basteln');
+	const liste = $derived(basteln ? resolve('/basteln') : resolve('/gruppenstunden'));
 	const leitung = $derived(demo.rolle === 'leitung');
 	const spielVon = (id: string) => demo.spiele.find((s) => s.id === id);
 	const material = $derived(g ? materialListe(g, demo.spiele) : []);
@@ -66,13 +69,15 @@
 </script>
 
 <svelte:head
-	><title>{g?.titel ?? 'Gruppenstunde'} · Gruppenstunden · Jungschar-Hub</title></svelte:head
+	><title
+		>{g?.titel ?? 'Gruppenstunde'} · {basteln ? 'Basteln' : 'Gruppenstunden'} · Jungschar-Hub</title
+	></svelte:head
 >
 
 <RueckLink
-	href={resolve('/gruppenstunden')}
-	text="Gruppenstunden"
-	bezeichnung="Zurück zu den Gruppenstunden"
+	href={liste}
+	text={basteln ? 'Basteln' : 'Gruppenstunden'}
+	bezeichnung={basteln ? 'Zurück zum Basteln' : 'Zurück zu den Gruppenstunden'}
 />
 {#if !g}
 	<SeitenKopf titel="Gruppenstunde" />
@@ -106,11 +111,7 @@
 						><Icon name="calendar-plus" groesse={18} /><span class="knopf-text">Einplanen</span
 						></Knopf
 					>
-					<GruppenstundeMenue
-						gruppenstunde={g}
-						knopf
-						ongeloescht={() => goto(resolve('/gruppenstunden'))}
-					/>
+					<GruppenstundeMenue gruppenstunde={g} knopf ongeloescht={() => goto(liste)} />
 				{/if}
 			</span>
 		</div>
@@ -127,6 +128,9 @@
 					g.ort
 				]}
 			</li>
+			{#if basteln && gehtDaheim(g)}<li>
+					<Icon name="start" groesse={18} />Auch daheim
+				</li>{/if}
 			{#if g.abends}<li><Icon name="moon" groesse={18} />Braucht Dunkelheit</li>{/if}
 			<li>
 				<Icon name="list-checks" groesse={18} />{g.phasen.length}

@@ -1063,6 +1063,7 @@ export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): 
 		const g = demo.gruppenstunden.find((x) => x.id === id);
 		if (!g) return null;
 		delete g.abends;
+		delete g.daheim;
 		delete g.bild;
 		delete g.achtung;
 		delete g.varianten;

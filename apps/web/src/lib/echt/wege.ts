@@ -44,6 +44,7 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	'/spiele',
 	'/spiele/[id]',
 	'/gruppenstunden',
+	'/basteln',
 	'/gruppenstunden/[id]',
 	'/spielgeschichten',
 	'/spielgeschichten/[id]',

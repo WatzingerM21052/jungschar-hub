@@ -23,6 +23,14 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Bastelideen',
+		text: 'Eigener Reiter in der Ideenkiste, mit Ideen durchs Jahr und für daheim.',
+		icon: 'palette',
+		fuer: 'alle',
+		pfad: '/basteln'
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Videos in Alben',
 		text: 'Bis 2 Minuten lang. Die App verkleinert sie vor dem Hochladen.',
 		icon: 'play',

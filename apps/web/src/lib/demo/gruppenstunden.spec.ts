@@ -100,12 +100,17 @@ describe('Gruppenstunden und Basteln (Ausbau 13.12.)', () => {
 		expect(advent.every((g) => zeitraumVon(g.anlass) === 'advent')).toBe(true);
 		expect(ids(filterGruppenstunden(alle, { wann: 'anlass:nikolaus' }))).toEqual([
 			'gs-nikolaus',
-			'gs-nikolaus-heimlich'
+			'gs-nikolaus-heimlich',
+			'ba-nikolaussack'
 		]);
 		// „Draußen“ zeigt auch Stunden, die drinnen wie draußen gehen.
 		const draussen = filterGruppenstunden(alle, { ort: 'draussen' });
 		expect(draussen.every((g) => g.ort !== 'drinnen')).toBe(true);
 		expect(ids(draussen)).toContain('gs-ostern');
+		// „Auch daheim“: neue Ideen mit Merkmal, frühere über ihre Kennung.
+		const daheim = ids(filterGruppenstunden(alle, { art: 'basteln', ort: 'daheim' }));
+		expect(daheim).toEqual(expect.arrayContaining(['ba-kastanien', 'ba-sterne']));
+		expect(daheim).not.toContain('ba-holzschild');
 		for (const g of filterGruppenstunden(alle, { alter: 13 }))
 			expect(g.alterVon <= 13 && g.alterBis >= 13).toBe(true);
 	});

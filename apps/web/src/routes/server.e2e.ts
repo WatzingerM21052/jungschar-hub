@@ -1289,6 +1289,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/alben',
 		'/anleitung',
 		'/archiv',
+		'/basteln',
 		'/datenschutz',
 		'/einladung',
 		'/einrichten',

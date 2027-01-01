@@ -13,8 +13,12 @@ const stellen = new Map<string, { stand: unknown; hoehe: number }>();
 export const kommtZurueck = (art: string, von: string | undefined, liste: string): boolean =>
 	art === 'popstate' || !!von?.startsWith(`${liste}/`);
 
-/** Beim Aufbau der Listenseite aufrufen. */
-export function listeMerken<T>(lesen: () => T, setzen: (stand: T) => void): void {
+/** Beim Aufbau der Listenseite aufrufen. `eintraege`: wo die Einträge liegen, sonst unter der Liste. */
+export function listeMerken<T>(
+	lesen: () => T,
+	setzen: (stand: T) => void,
+	eintraege?: string
+): void {
 	beforeNavigate(({ from, to, willUnload }) => {
 		if (willUnload || !from || !to || from.url.pathname === to.url.pathname) return;
 		stellen.set(from.url.pathname, { stand: lesen(), hoehe: window.scrollY });
@@ -24,7 +28,7 @@ export function listeMerken<T>(lesen: () => T, setzen: (stand: T) => void): void
 		if (!pfad || from?.url.pathname === pfad) return;
 		const alt = stellen.get(pfad);
 		stellen.delete(pfad);
-		if (!alt || !kommtZurueck(type, from?.url.pathname, pfad)) return;
+		if (!alt || !kommtZurueck(type, from?.url.pathname, eintraege ?? pfad)) return;
 		setzen(alt.stand as T);
 		await tick();
 		// Geänderte Filter springen auf die erste Seite, darum ein zweites Mal.
