@@ -8,23 +8,18 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import MarkenKreis from '#lib/components/MarkenKreis.svelte';
 	import NichtFreigeschaltet from '#lib/components/leitung/NichtFreigeschaltet.svelte';
-	import {
-		demo,
-		glRechtFehlt,
-		wechselVorschlagen,
-		wechselZurueckziehen
-	} from '#lib/demo/zustand.svelte.ts';
+	import { demoWechselQuelle } from '#lib/demo/wechselQuelle.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
+	import type { WechselGruppe, WechselKind, WechselQuelle } from '#lib/gruppe/wechselQuelle.ts';
 	import { gruppenFarbe } from '#lib/gruppenFarben.ts';
 	import { tagPlus } from '#lib/leitung.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
-	import { datenAktuellFaellig } from '#lib/verwaltung/einwilligung.ts';
 	import {
 		istJahreswechselZeit,
 		jahreswechselVorschlaege,
 		wechselUeberfaellig
 	} from '#lib/verwaltung/gruppen.ts';
-	import type { Kind, Verwaltungsgruppe, Wechselanfrage } from '#lib/verwaltung/modell.ts';
+	import type { Wechselanfrage } from '#lib/verwaltung/modell.ts';
 	import { alterAm } from '#lib/verwaltung/stammblatt.ts';
 	import {
 		giebelhaus,
@@ -100,16 +95,20 @@
 	let {
 		gruppe,
 		stichtag,
+		quelle,
 		onteil
 	}: {
-		gruppe: Verwaltungsgruppe;
+		gruppe: WechselGruppe;
 		stichtag: string;
+		/** Ohne Angabe der Testbereich. */
+		quelle?: WechselQuelle;
 		/** Sprung in einen anderen Reiter (eingehende Wechsel → „Aufnehmen“). */
 		onteil?: (teil: 'aufnehmen') => void;
 	} = $props();
 
 	// Ohne Recht „Gruppenwechsel“ (Paket 5b Task 6): nur ansehen, kein „Wechsel vorschlagen“.
-	const gesperrt = $derived(glRechtFehlt('wechsel'));
+	const q = $derived(quelle ?? demoWechselQuelle(gruppe.id, stichtag));
+	const gesperrt = $derived(q.gesperrt);
 	const inZeit = $derived(istJahreswechselZeit(stichtag));
 	const jahr = $derived(Number(stichtag.slice(0, 4)));
 	const jahrText = $derived(`${jahr}/${String((jahr + 1) % 100).padStart(2, '0')}`);
@@ -120,25 +119,25 @@
 		)
 	);
 
-	const gruppeVon = (id: string) => demo.gruppen.find((g) => g.id === id);
+	const gruppeVon = (id: string) => q.gruppen.find((g) => g.id === id);
 	const gruppeName = (id: string) => gruppeVon(id)?.name ?? id;
-	const zeichenVon = (g: Verwaltungsgruppe) =>
+	const zeichenVon = (g: WechselGruppe) =>
 		gruppenEmoji(g.symbol) || (Array.from(g.name)[0] ?? '?').toUpperCase();
 
 	type Status = 'offen' | 'ohne' | 'vorgeschlagen';
 	type Eintrag = {
-		kind: Kind;
+		kind: WechselKind;
 		alter: number;
-		ziel?: Verwaltungsgruppe;
+		ziel?: WechselGruppe;
 		wechsel?: Wechselanfrage;
 		status: Status;
 	};
 	const RANG: Record<Status, number> = { offen: 0, ohne: 1, vorgeschlagen: 2 };
 
 	const eintraege = $derived.by<Eintrag[]>(() =>
-		jahreswechselVorschlaege(demo.kinder, demo.gruppen, gruppe.id, stichtag)
+		jahreswechselVorschlaege(q.kinder, q.gruppen, gruppe.id, stichtag)
 			.map((v) => {
-				const wechsel = demo.wechsel.find((w) => w.kindId === v.kind.id);
+				const wechsel = q.wechsel.find((w) => w.kindId === v.kind.id);
 				const status: Status = wechsel ? 'vorgeschlagen' : v.ziel ? 'offen' : 'ohne';
 				return { ...v, wechsel, status };
 			})
@@ -188,10 +187,10 @@
 
 	/* Alle aktiven Kinder der Gruppe. */
 	const gruppenKinder = $derived(
-		demo.kinder.filter((k) => k.status === 'aktiv' && k.gruppen.includes(gruppe.id))
+		q.kinder.filter((k) => k.status === 'aktiv' && k.gruppen.includes(gruppe.id))
 	);
 	/* „Daten noch aktuell?“ (nur September/Oktober fällig). */
-	const datenOffen = $derived(gruppenKinder.filter((k) => datenAktuellFaellig(k, stichtag)));
+	const datenOffen = $derived(gruppenKinder.filter((k) => q.datenFaellig?.(k.id)));
 	const datenBestaetigt = $derived(gruppenKinder.length - datenOffen.length);
 	const NAMEN_MAX = 12;
 	const RING = 2 * Math.PI * 15;
@@ -224,7 +223,7 @@
 	);
 
 	/* Wechsel, die zu dieser Gruppe kommen. */
-	const kommen = $derived(demo.wechsel.filter((w) => w.nachGruppe === gruppe.id).length);
+	const kommen = $derived(q.wechsel.filter((w) => w.nachGruppe === gruppe.id).length);
 
 	/* Datum und Text */
 	const kurzDatum = new Intl.DateTimeFormat('de-AT', { day: 'numeric', month: 'short' });
@@ -237,18 +236,23 @@
 			)
 		);
 
-	function vorschlagen(kindId: string, zielId: string, zielName: string) {
-		if (wechselVorschlagen(kindId, gruppe.id, zielId, stichtag, true))
-			melden(`Wechsel vorgeschlagen. Die Leitung der Gruppe ${zielName} nimmt an.`);
-		else melden('Der Wechsel ist so nicht möglich.');
+	function vorschlagen(kindId: string, ziel: WechselGruppe) {
+		melden(
+			q.gesendet(kindId, ziel.id) ??
+				`Wechsel vorgeschlagen. Die Leitung der Gruppe ${ziel.name} nimmt an.`
+		);
 	}
-	function zurueckziehen(w: Wechselanfrage, vorname: string) {
-		if (wechselZurueckziehen(w.id)) melden(`Vorschlag für ${vorname} zurückgezogen.`);
-		else melden('Das geht gerade nicht.');
+	let beschaeftigt = $state(false);
+	async function zurueckziehen(w: Wechselanfrage, vorname: string) {
+		if (beschaeftigt) return;
+		beschaeftigt = true;
+		const fehler = await q.zurueckziehen(w.id);
+		beschaeftigt = false;
+		melden(fehler ?? `Vorschlag für ${vorname} zurückgezogen.`);
 	}
 </script>
 
-{#snippet gruppenMarke(g: Verwaltungsgruppe, groesse: number)}
+{#snippet gruppenMarke(g: WechselGruppe, groesse: number)}
 	<span
 		class="gruppen-marke"
 		style="--gruppenfarbe: {gruppenFarbe(g.id)}; --groesse: {groesse}px"
@@ -394,7 +398,12 @@
 
 			{#if eintraege.length === 0}
 				<p class="leer">
-					Niemand ist zu alt für die Gruppe {gruppe.name}. Hier gibt es gerade nichts zu tun.
+					Niemand ist zu alt für die Gruppe {gruppe.name}.
+					{#if ohneGeburtsdatum}
+						Bei {mehrzahl(ohneGeburtsdatum, 'Kind', 'Kindern')} fehlt aber das Geburtsdatum.
+					{:else}
+						Hier gibt es gerade nichts zu tun.
+					{/if}
 				</p>
 			{:else}
 				<ul class="karten">
@@ -491,12 +500,18 @@
 									<span></span>
 								{/if}
 								<span class="knoepfe">
-									<a
-										href={resolve('/leitung/gruppe/[kind]', { kind: e.kind.id })}
-										class="nebenknopf"
-									>
-										Macht nicht weiter?<span class="unsichtbar"> ({name})</span>
-									</a>
+									{#if q.onkind}
+										<button type="button" class="nebenknopf" onclick={() => q.onkind?.(e.kind.id)}
+											>Macht nicht weiter?<span class="unsichtbar"> ({name})</span></button
+										>
+									{:else}
+										<a
+											href={resolve('/leitung/gruppe/[kind]', { kind: e.kind.id })}
+											class="nebenknopf"
+										>
+											Macht nicht weiter?<span class="unsichtbar"> ({name})</span>
+										</a>
+									{/if}
 									{#if e.status === 'vorgeschlagen' && e.wechsel && !gesperrt}
 										{@const w = e.wechsel}
 										<button
@@ -512,7 +527,8 @@
 											art="senden"
 											ansage="Wechsel vorgeschlagen"
 											variante="haupt"
-											onaktion={() => vorschlagen(e.kind.id, ziel.id, ziel.name)}
+											absenden={q.senden && (() => q.senden!(e.kind.id, ziel.id))}
+											onaktion={() => vorschlagen(e.kind.id, ziel)}
 											>Wechsel vorschlagen<span class="unsichtbar"> für {name}</span></ErfolgKnopf
 										>
 									{/if}
@@ -535,61 +551,64 @@
 		</section>
 
 		<aside class="seite" aria-label="Rund um den Jahreswechsel">
-			<section class="tafel daten" aria-labelledby="daten-titel">
-				<div class="daten-kopf">
-					{#if inZeit}
-						<svg
-							class="ring-grafik"
-							viewBox="0 0 36 36"
-							role="img"
-							aria-label="{datenBestaetigt} von {gruppenKinder.length} Familien haben ihre Daten bestätigt"
-						>
-							<circle class="ring-grund" cx="18" cy="18" r="15" />
-							<circle
-								class="ring-wert"
-								cx="18"
-								cy="18"
-								r="15"
-								stroke-dasharray="{ringAnteil} {RING}"
-								transform="rotate(-90 18 18)"
-							/>
-							<text x="18" y="17.5" class="ring-zahl">{datenBestaetigt}/{gruppenKinder.length}</text
+			{#if q.datenFaellig}
+				<section class="tafel daten" aria-labelledby="daten-titel">
+					<div class="daten-kopf">
+						{#if inZeit}
+							<svg
+								class="ring-grafik"
+								viewBox="0 0 36 36"
+								role="img"
+								aria-label="{datenBestaetigt} von {gruppenKinder.length} Familien haben ihre Daten bestätigt"
 							>
-							<text x="18" y="24" class="ring-wort">Familien</text>
-						</svg>
-					{/if}
-					<div class="daten-text">
-						<h2 id="daten-titel">Daten noch aktuell?</h2>
-						<p class="leise klein">
-							{#if inZeit}
-								Die Eltern werden gefragt: „Daten noch aktuell?“
-							{:else}
-								Im September und Oktober bekommen die Eltern die Bitte „Daten noch aktuell?“.
-							{/if}
-						</p>
-					</div>
-				</div>
-				{#if inZeit}
-					{#if datenOffen.length}
-						<div class="namen">
-							<h3>Noch nicht bestätigt</h3>
-							<ul>
-								{#each datenOffen.slice(0, NAMEN_MAX) as k (k.id)}
-									<li>{k.vorname} {k.nachname.slice(0, 1)}.</li>
-								{/each}
-								{#if datenOffen.length > NAMEN_MAX}
-									<li class="mehr">und {datenOffen.length - NAMEN_MAX} weitere</li>
+								<circle class="ring-grund" cx="18" cy="18" r="15" />
+								<circle
+									class="ring-wert"
+									cx="18"
+									cy="18"
+									r="15"
+									stroke-dasharray="{ringAnteil} {RING}"
+									transform="rotate(-90 18 18)"
+								/>
+								<text x="18" y="17.5" class="ring-zahl"
+									>{datenBestaetigt}/{gruppenKinder.length}</text
+								>
+								<text x="18" y="24" class="ring-wort">Familien</text>
+							</svg>
+						{/if}
+						<div class="daten-text">
+							<h2 id="daten-titel">Daten noch aktuell?</h2>
+							<p class="leise klein">
+								{#if inZeit}
+									Die Eltern werden gefragt: „Daten noch aktuell?“
+								{:else}
+									Im September und Oktober bekommen die Eltern die Bitte „Daten noch aktuell?“.
 								{/if}
-							</ul>
+							</p>
 						</div>
-					{:else if gruppenKinder.length}
-						<p class="alles-gut klein">
-							<span class="haken erledigt"><Icon name="check" groesse={14} /></span>
-							Alle Familien haben bestätigt.
-						</p>
+					</div>
+					{#if inZeit}
+						{#if datenOffen.length}
+							<div class="namen">
+								<h3>Noch nicht bestätigt</h3>
+								<ul>
+									{#each datenOffen.slice(0, NAMEN_MAX) as k (k.id)}
+										<li>{k.vorname} {k.nachname.slice(0, 1)}.</li>
+									{/each}
+									{#if datenOffen.length > NAMEN_MAX}
+										<li class="mehr">und {datenOffen.length - NAMEN_MAX} weitere</li>
+									{/if}
+								</ul>
+							</div>
+						{:else if gruppenKinder.length}
+							<p class="alles-gut klein">
+								<span class="haken erledigt"><Icon name="check" groesse={14} /></span>
+								Alle Familien haben bestätigt.
+							</p>
+						{/if}
 					{/if}
-				{/if}
-			</section>
+				</section>
+			{/if}
 
 			<section class="tafel" aria-labelledby="bleiben-titel">
 				<div class="tafel-kopf">

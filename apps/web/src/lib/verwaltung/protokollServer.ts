@@ -77,6 +77,10 @@ export const SERVER_AKTIONEN: Readonly<Record<string, ProtokollAktion>> = {
 	'ursprung-abgegeben': 'ursprung-abgegeben',
 	'ursprung-hinzugefuegt': 'ursprung-hinzugefuegt',
 	'ursprung-weitergegeben': 'ursprung-weitergegeben',
+	'wechsel-abgelehnt': 'wechsel-abgelehnt',
+	'wechsel-angenommen': 'wechsel-angenommen',
+	'wechsel-vorgeschlagen': 'wechsel-vorgeschlagen',
+	'wechsel-zurueckgezogen': 'wechsel-zurueckgezogen',
 	'wieder-dabei': 'wieder-dabei',
 	wiederhergestellt: 'wiederhergestellt'
 };

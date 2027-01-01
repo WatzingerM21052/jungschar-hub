@@ -166,6 +166,11 @@
 		namenVersucht = false;
 		verwaltenOffen = true;
 	}
+	/** Aus dem Jahreswechsel: „Macht nicht weiter?“ */
+	export function kindOeffnen(id: string) {
+		const k = daten.kinder.find((x) => x.id === id);
+		if (k) verwalten(k);
+	}
 	async function verwaltenSenden() {
 		const k = kind;
 		if (!k) return;

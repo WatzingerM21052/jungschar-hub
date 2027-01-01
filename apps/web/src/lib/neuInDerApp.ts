@@ -23,6 +23,14 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Jahreswechsel',
+		text: 'Wer zu alt für die Gruppe ist, zieht mit einem Tipp in die nächste weiter.',
+		icon: 'arrow-left-right',
+		fuer: 'leitung',
+		nurEcht: true
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Wer war dabei?',
 		text: 'Am Tag der Aktion in der Anmeldeliste abhaken und allen ein Abzeichen geben.',
 		icon: 'circle-check',

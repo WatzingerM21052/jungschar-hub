@@ -1958,6 +1958,71 @@ test('Echter Betrieb: Der Admin nimmt einer Gruppenleitung Rechte weg und gibt s
 	await expect(g.getByRole('button', { name: 'Link erstellen' })).toBeVisible();
 });
 
+test('Echter Betrieb: Jahreswechsel, eine Gruppe schlägt vor, die andere nimmt an', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, g] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'j');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await db.batch([
+		db.prepare(
+			`INSERT INTO gruppen (id, raum, name, symbol, alter_von, alter_bis) VALUES
+			('g-1', 'betrieb', 'Seesterne', '🦔', 6, 9), ('g-2', 'betrieb', 'Delfine', '🐬', 10, 99)`
+		),
+		db.prepare(
+			`INSERT INTO kinder (id, raum, vorname, nachname, geburtsdatum, erstellt) VALUES
+			('ida', 'betrieb', 'Ida', 'Echt', '2010-01-01', 0), ('max', 'betrieb', 'Max', 'Echt', NULL, 0)`
+		),
+		db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES ('ida', 'g-1'), ('max', 'g-1')")
+	]);
+	await a.goto('/konto/einladen?rolle=gl');
+	await a.getByLabel('Gruppe', { exact: true }).first().click();
+	await a.getByRole('option', { name: 'Delfine' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await g.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await g.getByLabel('Dein Name').fill('Gerda');
+	await g.getByLabel('E-Mail').fill('gerda@example.org');
+	await g.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await g.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await g.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(g.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	await db.prepare('UPDATE sitzungen SET stark = 1').run();
+
+	const teil = (p: Page, name: string) =>
+		p.getByRole('radiogroup', { name: 'Teil der Gruppe' }).getByText(name).click();
+	await a.goto('/leitung/gruppe?gruppe=g-1');
+	await teil(a, 'Jahreswechsel (1)');
+	await hellUndDunkel(a, async (modus) => {
+		await teil(a, 'Jahreswechsel (1)');
+		await expect(a.getByRole('button', { name: /^Wechsel vorschlagen/ })).toBeVisible();
+		await ohneVerstoss(a, `Jahreswechsel ${modus}`);
+		expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	});
+	await a.getByRole('button', { name: /^Wechsel vorschlagen/ }).click();
+	await expect(a.getByText('Delfine entscheidet')).toBeVisible();
+
+	// Gerda findet die Anfrage bei ihren Aufgaben und sieht vorher nur Name und Alter.
+	await g.goto('/leitung/aufgaben');
+	await g.getByRole('link', { name: /^Wechsel-Anfrage beantworten/ }).click({ timeout: 20_000 });
+	await expect(g).toHaveURL(/gruppe=g-2#jahreswechsel$/);
+	await expect(g.getByRole('heading', { name: 'Kommen zu euch' })).toBeVisible();
+	await expect(g.getByText(/Jahre · aus Seesterne · von /)).toBeVisible();
+	await ohneVerstoss(g, 'Kommen zu euch');
+	await g.getByRole('button', { name: 'Annehmen: Ida Echt' }).click();
+	await expect(g.getByRole('heading', { name: 'Kommen zu euch' })).toHaveCount(0);
+	await teil(g, 'Kinder (1)');
+	await expect(g.getByRole('listitem').filter({ hasText: 'Ida Echt' })).toBeVisible();
+	expect(
+		(await db.prepare("SELECT gruppe FROM kind_gruppen WHERE kind = 'ida'").all()).results
+	).toEqual([{ gruppe: 'g-2' }]);
+});
+
 test('Echter Betrieb: Gruppenleitung plant Termine, Rezepte und Lager mit, die Kassa bleibt zu', async ({
 	welt
 }) => {

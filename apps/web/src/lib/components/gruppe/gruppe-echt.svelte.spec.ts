@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { geraet } from '#lib/testraum/art.ts';
 import { server } from '#lib/testraum/abgleich.svelte.ts';
+import { wechselSetzen } from '#lib/echt/wechsel.svelte.ts';
 import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
 import { GL_RECHTE, type GlRecht } from '#lib/verwaltung/modell.ts';
 import GruppeEcht from './GruppeEcht.svelte';
@@ -35,11 +36,13 @@ let gesendet: object[];
 let gruppen: object[];
 let kinder: object[];
 let entzogen: GlRecht[];
+let wechsel: object[];
 beforeEach(() => {
 	demoZuruecksetzen();
 	geraet.echt = true;
 	rufe = [];
 	entzogen = [];
+	wechsel = [];
 	gruppen = [
 		{ id: 'g', name: 'Bären', symbol: '', stand: 1, leitung: true },
 		{ id: 'fremd', name: 'Fremde', symbol: '', stand: 1, leitung: false }
@@ -53,6 +56,13 @@ beforeEach(() => {
 			entzogen,
 			kinder: [],
 			anfragen: []
+		}),
+		'/api/wechsel': () => ({
+			gruppen: [
+				{ id: 'g', name: 'Bären', symbol: '', alterVon: 6, alterBis: 9 },
+				{ id: 'fremd', name: 'Fremde', symbol: '', alterVon: 10, alterBis: 99 }
+			],
+			wechsel
 		}),
 		'/api/anwesenheit/stunden': () => ({ stunden: [] }),
 		'/api/post/empfaenger': () => ({ familien: 2, ohneKonto: 0 }),
@@ -71,6 +81,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	vi.unstubAllGlobals();
+	wechselSetzen(null);
 	geraet.echt = false;
 	kontoStand.wert = undefined;
 	server.status = 'aus';
@@ -208,4 +219,54 @@ it('lässt sich beim Verwalten nichts ändern, gibt es nur „Fertig“', async 
 	expect(dialog.getByRole('button', { name: 'Speichern' }).elements()).toHaveLength(0);
 	await dialog.getByRole('button', { name: 'Fertig' }).click();
 	await expect.element(dialog).not.toBeInTheDocument();
+});
+
+const reiter = (name: string) =>
+	page.getByRole('radiogroup', { name: 'Teil der Gruppe' }).getByText(name);
+
+it('Jahreswechsel: zu alte Kinder vorschlagen, auch in eine Gruppe, die man nicht leitet', async () => {
+	kinder = [kind('Ida', { geburtsdatum: '2010-01-01' }), kind('Max')];
+	await render(GruppeEcht);
+	await reiter('Jahreswechsel (1)').click();
+	// Eine Bestätigung „Daten noch aktuell?“ speichert der Server nicht, also steht sie auch nicht da.
+	expect(page.getByText('Daten noch aktuell?').elements()).toHaveLength(0);
+	await expect.element(page.getByText('1 Kind ohne Geburtsdatum')).toBeVisible();
+	await page.getByRole('button', { name: /^Wechsel vorschlagen/ }).click();
+	await vi.waitFor(() => expect(gesendet).toContainEqual({ kind: 'Ida', von: 'g', nach: 'fremd' }));
+	await page.getByRole('button', { name: /^Macht nicht weiter/ }).click();
+	await expect.element(page.getByRole('dialog').getByLabelText('Vorname')).toHaveValue('Ida');
+});
+
+const kommt = {
+	id: 'w1',
+	kind: 'Eva',
+	von: 'fremd',
+	nach: 'g',
+	am: 0,
+	vonName: 'Gerda',
+	vorname: 'Eva',
+	nachname: 'Neu',
+	alter: 8
+};
+it('kommt jemand dazu, erscheint der Reiter auch außerhalb vom Herbst', async () => {
+	wechsel = [kommt];
+	await render(GruppeEcht);
+	await reiter('Jahreswechsel (1)').click();
+	await expect.element(page.getByText('8 Jahre · aus Fremde · von Gerda')).toBeVisible();
+	await page.getByRole('button', { name: 'Annehmen: Eva Neu' }).click();
+	await vi.waitFor(() => {
+		expect(rufe).toContain('/api/wechsel/annehmen');
+		expect(gesendet).toContainEqual({ id: 'w1' });
+	});
+});
+
+it('ohne das Recht „Gruppenwechsel“ sieht man nur zu', async () => {
+	entzogen = ['wechsel'];
+	wechsel = [kommt];
+	kinder = [kind('Ida', { geburtsdatum: '2010-01-01' })];
+	await render(GruppeEcht);
+	await reiter('Jahreswechsel (2)').click();
+	await expect.element(page.getByText('Eva Neu')).toBeVisible();
+	for (const name of [/^Annehmen/, /^Ablehnen/, /^Wechsel vorschlagen/])
+		expect(page.getByRole('button', { name }).elements()).toHaveLength(0);
 });

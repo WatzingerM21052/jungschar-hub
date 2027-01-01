@@ -47,18 +47,19 @@ export function codeAusEingabe(eingabe: string): string {
  * das Alter enthält (falls es eine gibt). Kinder ohne Geburtsdatum und
  * gesperrte Kinder tauchen nie auf.
  */
-export function jahreswechselVorschlaege(
-	kinder: Kind[],
-	gruppen: Verwaltungsgruppe[],
+export function jahreswechselVorschlaege<
+	K extends Pick<Kind, 'gruppen' | 'geburtsdatum'> & { status: string },
+	G extends Pick<Verwaltungsgruppe, 'id' | 'alterVon' | 'alterBis'>
+>(
+	kinder: readonly K[],
+	gruppen: readonly G[],
 	gruppeId: string,
 	stichtag: string
-): { kind: Kind; alter: number; ziel?: Verwaltungsgruppe }[] {
+): { kind: K; alter: number; ziel?: G }[] {
 	const quelle = gruppen.find((g) => g.id === gruppeId);
 	if (!quelle) return [];
 	return kinder
-		.filter(
-			(k) => k.status === 'aktiv' && k.gruppen.includes(gruppeId) && k.geburtsdatum !== undefined
-		)
+		.filter((k) => k.status === 'aktiv' && k.gruppen.includes(gruppeId) && k.geburtsdatum)
 		.map((k) => ({ kind: k, alter: alterAm(k.geburtsdatum!, stichtag) }))
 		.filter(({ alter }) => alter > quelle.alterBis)
 		.map(({ kind, alter }) => ({

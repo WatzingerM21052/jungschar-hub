@@ -1,3 +1,4 @@
+import { wechsel } from './wechsel';
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
@@ -118,6 +119,8 @@ app.use('/api/leitung/*', bremse);
 app.route('/api/leitung', leitung);
 app.use('/api/kinder/*', bremse);
 app.route('/api/kinder', kinder);
+app.use('/api/wechsel/*', bremse);
+app.route('/api/wechsel', wechsel);
 app.use('/api/aktionen/*', bremse);
 app.route('/api/aktionen', aktionen);
 app.use('/api/termine/*', bremse);

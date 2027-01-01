@@ -159,6 +159,8 @@ export function aufgaben(eingabe: {
 	anmeldungenWartend?: number;
 	wechselOffen?: number;
 	wechselUeberfaellig?: number;
+	/** Im echten Konto steht das Annehmen beim Jahreswechsel. */
+	wechselPfad?: string;
 	jahreswechsel?: number;
 	loeschanfragen?: number;
 	loeschanfragenUeberfaellig?: number;
@@ -234,7 +236,7 @@ export function aufgaben(eingabe: {
 					? '1 Wechsel-Anfrage zu beantworten'
 					: `${wechsel} Wechsel-Anfragen zu beantworten`,
 			kurz: wechsel === 1 ? 'Wechsel-Anfrage' : `${wechsel} Wechsel-Anfragen`,
-			pfad: '/leitung/gruppe#aufnehmen',
+			pfad: eingabe.wechselPfad ?? '/leitung/gruppe#aufnehmen',
 			dringend: (eingabe.wechselUeberfaellig ?? 0) > 0
 		});
 	if (eingabe.wartend > 0)

@@ -115,6 +115,18 @@ describe('jahreswechselVorschlaege', () => {
 		expect(jahreswechselVorschlaege([ohneDatum], gruppen, 'fuechse', '2026-10-18')).toHaveLength(0);
 	});
 
+	it('auch ein leeres Datum vom Server zählt als „ohne Geburtsdatum“', () => {
+		for (const leer of [null, ''])
+			expect(
+				jahreswechselVorschlaege(
+					[{ ...kind({ id: 'k' }), geburtsdatum: leer as unknown as undefined }],
+					gruppen,
+					'fuechse',
+					'2026-10-18'
+				)
+			).toHaveLength(0);
+	});
+
 	it('gesperrte Kinder werden nie vorgeschlagen', () => {
 		const gesperrt = kind({
 			id: 'k-gesperrt',

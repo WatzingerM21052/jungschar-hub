@@ -10,12 +10,15 @@ import { infoAufgaben, kindAufgaben, type Aufgabe as StartAufgabe } from '../auf
 import { formatTag, formatUhrzeit, mehrzahl } from '../format';
 import { offeneRueckmeldungen } from '../echt/feedback.svelte';
 import { serverGalerie } from '../echt/galerie.svelte';
+import { ankommend } from '../echt/wechsel.svelte';
+import { wechselTag } from '../testraum/wechsel';
 import { funde } from '../fundbuero.svelte';
 import { aufgaben, tagPlus, type Aufgabe as LeitungsAufgabe } from '../leitung';
 import { erledigenSchluessel, type Erledigen } from '../minis/leitung';
 import {
 	istJahreswechselZeit,
 	jahreswechselVorschlaege,
+	WECHSEL_ERINNERN_TAGE,
 	wechselUeberfaellig
 } from '../verwaltung/gruppen';
 import { loeschanfrageUeberfaellig } from '../verwaltung/loeschen';
@@ -199,6 +202,17 @@ export function leitungsEinzelAufgaben(heute: string): EinzelAufgabe[] {
 				pfad: '/leitung/gruppe#aufnehmen',
 				dringend: wechselUeberfaellig(w, heute)
 			});
+		if (geraet.echt)
+			for (const w of eigeneIds.flatMap(ankommend))
+				liste.push({
+					id: `wechsel:${w.id}`,
+					art: 'wechsel',
+					bereich: 'gruppen',
+					titel: 'Wechsel-Anfrage beantworten',
+					unter: `${w.vorname} ${w.nachname} · zu ${gruppenName(w.nach)}`,
+					pfad: `/leitung/gruppe?gruppe=${w.nach}#jahreswechsel`,
+					dringend: tagPlus(wechselTag(w), WECHSEL_ERINNERN_TAGE) <= heute
+				});
 		// Kinder mit schon offenem Wechsel zählen beim Jahreswechsel nicht mehr mit.
 		if (istJahreswechselZeit(heute))
 			for (const id of eigeneIds)
@@ -388,6 +402,7 @@ export function leitungsraumAufgaben(heute: string): LeitungsAufgabe[] {
 		programmFehlt: anzahl('programm'),
 		anmeldungenWartend: anzahl('anmeldungen'),
 		wechselOffen: anzahl('wechsel'),
+		wechselPfad: von('wechsel')[0]?.pfad,
 		wechselUeberfaellig: von('wechsel').filter((a) => a.dringend).length,
 		jahreswechsel: anzahl('jahreswechsel'),
 		loeschanfragen: anzahl('loeschanfragen'),

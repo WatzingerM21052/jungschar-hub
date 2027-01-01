@@ -17,6 +17,7 @@ import {
 	minisStatus
 } from '../echt/minis.svelte';
 import { rueckmeldungenLaden } from '../echt/feedback.svelte';
+import { wechselLaden } from '../echt/wechsel.svelte';
 import { fundLaden } from '../echt/fund.svelte';
 import { galerieLaden } from '../echt/galerie.svelte';
 import { postLaden } from '../echt/post.svelte';
@@ -432,7 +433,7 @@ async function echtStarten(): Promise<void> {
 		if (!verwaltet(konto)) schreibbar = GL_SCHREIBT;
 		try {
 			if (!(await gruppenLaden())) throw new ServerFehler('server');
-			await Promise.all([abgleichStarten(), listenLaden()]);
+			await Promise.all([abgleichStarten(), listenLaden(), wechselLaden()]);
 		} catch (e) {
 			return nichtGeladen(e);
 		}

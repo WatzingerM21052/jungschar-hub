@@ -89,3 +89,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0036](0036-gruppenleitungen-planen-mit.md)        | Gruppenleitungen planen mit                                                                                        | angenommen                                      |
 | [0037](0037-foto-zum-erkennen.md)                  | Foto zum Erkennen                                                                                                  | angenommen                                      |
 | [0038](0038-dabei-bei-aktionen.md)                 | Wer war bei der Aktion dabei                                                                                       | angenommen                                      |
+| [0039](0039-gruppenwechsel.md)                     | Gruppenwechsel und Jahreswechsel am Server                                                                         | angenommen                                      |
