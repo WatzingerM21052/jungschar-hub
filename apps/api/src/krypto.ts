@@ -43,7 +43,9 @@ export type Zweck =
 	| 'einladung'
 	| 'notfallkarte'
 	| 'erkennungsfoto'
-	| 'passwort-link';
+	| 'passwort-link'
+	| 'stammblatt'
+	| 'hinweis';
 export type Pfeffer = (zweck: Zweck, inhalt: string) => Promise<Uint8Array>;
 
 /** HMAC-SHA-256 mit dem Geheimnis PFEFFER. `null`: nicht oder falsch eingerichtet. */

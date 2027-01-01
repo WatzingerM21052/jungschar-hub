@@ -4,9 +4,11 @@
  */
 import { allergenName, type AllergenId } from '../allergene';
 import type { IconName } from '../icons';
-import type { Aenderung, ErlaubnisId, Erlaubnisse, Kind, Vorschlag } from './modell';
+import type { Aenderung, ErlaubnisId, Erlaubnisse, Kind, Kontaktperson, Vorschlag } from './modell';
 
 export const HINWEIS_MAX = 200;
+/** Was die Familie im Stammblatt einträgt, am Server ein Stück (Entscheidung 0040). */
+export type Abholplan = { erlaubnisse: Erlaubnisse; abholung: Kontaktperson[] };
 
 /**
  * Reihenfolge = Anzeige im Raster. „Fotos“ ist seit der Design-Runde D2 keine

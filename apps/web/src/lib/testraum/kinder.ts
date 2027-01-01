@@ -47,6 +47,8 @@ export type EchtesKind = {
 	familie: boolean;
 	/** Gibt es eine Notfallkarte? Ihr Inhalt kommt nur beim Öffnen. */
 	karte: boolean;
+	/** Hat die Familie Erlaubnisse und Abholung eingetragen? */
+	blatt?: boolean;
 	/** Zeitpunkt des Fotos zum Erkennen, wenn dieses Konto es sehen darf. */
 	erkennungsfoto?: number | null;
 	/** Wer dem Foto zum Erkennen zugestimmt hat, nur für die Familie. */

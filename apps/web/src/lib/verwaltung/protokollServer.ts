@@ -6,6 +6,7 @@ import { HEIKLE_AKTIONEN, type ProtokollAktion } from './modell';
  * keine Aktion fehlt.
  */
 export const SERVER_AKTIONEN: Readonly<Record<string, ProtokollAktion>> = {
+	'abholung-angesehen': 'abholung-angesehen',
 	'abzeichen-abgenommen': 'abzeichen-entfernt',
 	'abzeichen-vergeben': 'abzeichen-vergeben',
 	'admin-entzogen': 'admin-herabgestuft',
@@ -45,6 +46,7 @@ export const SERVER_AKTIONEN: Readonly<Record<string, ProtokollAktion>> = {
 	'gruppe-geloescht': 'gruppe-geloescht',
 	'gruppe-zurueckgeholt': 'wiederhergestellt',
 	'gruppencode-erstellt': 'gruppencode-erstellt',
+	'hinweis-geaendert': 'hinweis-geaendert',
 	'in-gruppe-gegeben': 'kind-zugeordnet',
 	'info-geschickt': 'info-geschickt',
 	'kind-angelegt': 'kind-angelegt',
@@ -74,6 +76,7 @@ export const SERVER_AKTIONEN: Readonly<Record<string, ProtokollAktion>> = {
 	'protokoll-angesehen': 'protokoll-angesehen',
 	'rechte-geaendert': 'rechte-geaendert',
 	'rollen-geaendert': 'rollen-geaendert',
+	'stammblatt-geaendert': 'kind-bearbeitet',
 	'ursprung-abgegeben': 'ursprung-abgegeben',
 	'ursprung-hinzugefuegt': 'ursprung-hinzugefuegt',
 	'ursprung-weitergegeben': 'ursprung-weitergegeben',

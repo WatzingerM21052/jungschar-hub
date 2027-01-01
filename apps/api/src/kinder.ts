@@ -104,7 +104,8 @@ kinder.get('/', async (c) => {
 				`SELECT k.id, k.vorname, k.nachname, k.rufname, k.geburtsdatum, k.tshirt, k.status, k.stand,
 					${LEITET} AS leitung, ${FAMILIE} AS familie, NOT ${DARF_DATUM} AS datumFest,
 					(SELECT json_group_array(gruppe) FROM kind_gruppen WHERE kind = k.id) AS gruppen,
-					EXISTS (SELECT 1 FROM notfallkarten n WHERE n.kind = k.id) AS karte, ${FREIGEGEBEN} AS protokoll,
+					EXISTS (SELECT 1 FROM notfallkarten n WHERE n.kind = k.id) AS karte,
+					EXISTS (SELECT 1 FROM stammblaetter s WHERE s.kind = k.id AND s.teil = 'familie') AS blatt, ${FREIGEGEBEN} AS protokoll,
 					${ERKENNUNG_FOTO} AS erkennungsfoto, ${ERKENNUNG_SEITEN} AS erkennungSeiten,
 					${WIRKSAM} AS fotosGelten, ${ELTERN_ZAEHLEN} AS elternZaehlen, ${SELBST_ZAEHLT} AS selbstZaehlt, ${AUF_PAPIER} AS aufPapier,
 					(SELECT art FROM kind_konten m WHERE m.kind = k.id AND m.zugang = ?2) AS seite,
@@ -169,6 +170,7 @@ kinder.get('/', async (c) => {
 				leitung: !!k.leitung,
 				familie: !!k.familie,
 				karte: !!k.karte,
+				blatt: !!k.blatt,
 				protokoll: !!k.protokoll,
 				datumFest: !!k.datumFest,
 				loeschantrag: k.loeschantrag ? (JSON.parse(k.loeschantrag) as object) : null

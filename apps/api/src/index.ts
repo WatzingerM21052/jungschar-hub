@@ -37,6 +37,7 @@ import {
 	schreiben,
 	type Aenderung
 } from './testraum';
+import { stammblatt } from './stammblatt';
 import { termine } from './termine';
 import { zusagen } from './zusagen';
 
@@ -119,6 +120,8 @@ app.use('/api/leitung/*', bremse);
 app.route('/api/leitung', leitung);
 app.use('/api/kinder/*', bremse);
 app.route('/api/kinder', kinder);
+app.use('/api/stammblatt/*', bremse);
+app.route('/api/stammblatt', stammblatt);
 app.use('/api/wechsel/*', bremse);
 app.route('/api/wechsel', wechsel);
 app.use('/api/aktionen/*', bremse);

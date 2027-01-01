@@ -55,7 +55,7 @@
 	{pruefen}
 	onbestaetigen={speichern}
 >
-	<p class="erklaerung">Sieht nur die Leitung. Leer speichern entfernt den Hinweis.</p>
+	<p class="erklaerung">Die Familie kann ihn mitlesen. Leer speichern entfernt den Hinweis.</p>
 	<Feld id="hinweis-{kind.id}" label="Hinweis" pflicht hilfe="{laenge} / {HINWEIS_MAX}" {fehler}>
 		{#snippet children(a)}
 			<textarea {...a} rows="4" bind:value={entwurf}></textarea>
