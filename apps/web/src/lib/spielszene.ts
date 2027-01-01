@@ -40,23 +40,23 @@ const FEST_NACH_SZENE: Partial<Record<Spielszene, string>> = {
 	fangen:
 		'fischer kaiser-wie-weit evolution chinesische-mauer tuchklau capture-the-gift fuchs-im-huehnerstall schmuggler wegelagerer glucke-und-habicht baeumchen-wechsel-dich atomspiel fette-beute dinosaurier-eier hase-und-jaeger gelaende-stratego feuer-wasser-blitz ampelspiel flip-flop',
 	kreis:
-		'gordischer-knoten thai-schrei i-say-yeah hannes-knopffabrik haende-hoch alle-die gruppenjonglage reifen-weitergeben zauberstab-senken bis-zwanzig-zaehlen ninja wasserbecher-kreis zwiebelkreis kugellager-gespraech eichhoernchen-vorrat namensschlange',
+		'gordischer-knoten thai-schrei i-say-yeah hannes-knopffabrik haende-hoch alle-die gruppenjonglage reifen-weitergeben zauberstab-senken bis-zwanzig-zaehlen ninja wasserbecher-kreis zwiebelkreis kugellager-gespraech eichhoernchen-vorrat namensschlange kreisjagd',
 	reden:
-		'verbotene-woerter ja-und experten-interview fuenf-dinge-insel sprachenwirrwarr lieber-dies-oder-das zwei-wahrheiten-eine-luege gemeinsamkeiten-finden kettenreim teekesselchen der-ahnungslose woerter-einfangen dorf-und-woelfe',
+		'verbotene-woerter ja-und experten-interview fuenf-dinge-insel sprachenwirrwarr lieber-dies-oder-das zwei-wahrheiten-eine-luege gemeinsamkeiten-finden kettenreim teekesselchen der-ahnungslose woerter-einfangen dorf-und-woelfe blitzdebatte werte-versteigerung planspiel-fest',
 	raten:
-		'tatort-pfarrsaal raetselkrimi heiligen-steckbriefe erntedank-kim fuehlsaeckchen nikolaus-sackerl bild-aufdecken code-spiel schatztruhe-knacken summ-raten spiegel',
+		'tatort-pfarrsaal raetselkrimi heiligen-steckbriefe erntedank-kim fuehlsaeckchen nikolaus-sackerl bild-aufdecken code-spiel schatztruhe-knacken summ-raten spiegel doppelagent bieterrunde',
 	suchen:
-		'chaosspiel alles-banane stationenlauf kreidepfeile zahlenfeld lebende-landkarte spuren-im-schnee schatzkarte-zeichnen',
+		'chaosspiel alles-banane stationenlauf kreidepfeile zahlenfeld lebende-landkarte spuren-im-schnee schatzkarte-zeichnen wiesen-abc',
 	staffel:
 		'fluss-ueberqueren inselspringen kutschenfahrt schrittwechsel regenwetter-olympiade pustefussball',
 	karten:
 		'buchstabensuppe staebchen-wettbewerb strohhalm-transport tisch-curling schnippfussball marktplatz-boerse erntedank-marktstand jenga-fragen eierpecken',
 	natur:
-		'waldmarkt siedler-im-wald natur-farbpalette riesen-mikado blaetter-memory murmelbahn-im-sand laubhaufen-schatz',
-	bauen: 'hoehle-bauen eier-challenge kugelbahn-aus-rinnen',
+		'waldmarkt siedler-im-wald natur-farbpalette riesen-mikado blaetter-memory murmelbahn-im-sand laubhaufen-schatz baumwechsel wolkenkino wegzaehler',
+	bauen: 'funkstille hoehle-bauen eier-challenge kugelbahn-aus-rinnen',
 	zeichnen: 'bild-diktat segensbaender engerl-bengerl montagsmaler',
-	ball: 'wasserbomben-ueber-die-decke zeitungshockey',
-	zielen: 'papierflieger spritzpistolen-zielschiessen',
+	ball: 'drei-baelle-taktik wasserbomben-ueber-die-decke zeitungshockey',
+	zielen: 'papierflieger zapfenziel spritzpistolen-zielschiessen',
 	tanz: 'stopptanz dackel-waldemar',
 	seil: 'spinnennetz',
 	gruppe:

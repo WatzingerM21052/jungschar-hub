@@ -2,6 +2,7 @@ import type { EigenesBild } from '../eigenesBild';
 import { spieleDazu } from './spieleDazu';
 import { spieleMehr } from './spieleMehr';
 import { spieleNeu } from './spieleNeu';
+import { spieleAeltere } from './spieleAeltere';
 import { startTempo, type Tempo } from './spielTempo';
 
 /** Eigene Spielesammlung (selbst geschriebene Beschreibungen, Testversion). */
@@ -2685,7 +2686,9 @@ const rohSpiele: Spiel[] = [
 	// Ausbau 20.12.2026: Feste, Wurfspiele, Gelände, Bach, ruhige Abschlüsse, siehe spieleDazu.ts.
 	...spieleDazu,
 	// Block G 20.12.2026: Gelände und Abend, ab 12, Kirchenjahr, kleine Gruppen, siehe spieleNeu.ts.
-	...spieleNeu
+	...spieleNeu,
+	// 1.1.2027: ab 11 und 12 Jahren, dazu kurze Spiele für draußen.
+	...spieleAeltere
 ];
 
 /** Alle Startspiele, jedes mit Tempo (`spielTempo.ts`). */
