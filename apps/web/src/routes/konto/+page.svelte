@@ -244,7 +244,7 @@
 		}
 	}
 	h2 {
-		margin: 0 0 var(--abstand-1);
+		margin: 0;
 		font-family: var(--schrift-anzeige);
 		font-weight: 400;
 		font-size: var(--text-h2);
@@ -339,13 +339,12 @@
 		display: grid;
 		grid-template-columns: 46px minmax(0, 1fr);
 		column-gap: 14px;
-		align-items: start;
+		align-items: center;
 	}
 	.worum > :global(:not(.medaillon)) {
 		grid-column: 2;
 	}
 	.medaillon {
-		grid-row: 1 / span 3;
 		width: 46px;
 		height: 46px;
 		display: grid;

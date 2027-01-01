@@ -36,7 +36,7 @@ describe('Neuer Plan', () => {
 		await expect
 			.element(page.getByRole('heading', { name: 'ab 10. Jänner · 13 Wochen' }))
 			.toBeVisible();
-		await expect.element(page.getByText(/bevor du veröffentlichst/)).toBeVisible();
+		await expect.element(page.getByText(/Faire Teams/)).toBeVisible();
 		expect(page.getByRole('button', { name: /anpassen$/ }).elements()).toHaveLength(0);
 	});
 
