@@ -51,7 +51,8 @@ async function ueberall() {
 	await w.db.batch(
 		[
 			`INSERT INTO notfallkarten VALUES ('${KIND}', 'geheim', 1, 1, 'z-mutter', 1)`,
-			`INSERT INTO aktion_anmeldungen VALUES ('${RAUM}', 'lager', '${KIND}', 'z-mutter', 1)`,
+			`INSERT INTO aktion_anmeldungen (raum, aktion, kind, zugang, am, da_von) VALUES ('${RAUM}', 'lager', '${KIND}', 'z-mutter', 1, 'z-gl')`,
+			`INSERT INTO gruppen_wechsel (id, kind, von, nach, am) VALUES ('wechsel', '${KIND}', 'eins', 'zwei', 1)`,
 			`INSERT INTO anwesenheit VALUES ('${RAUM}', 'stunde', '${KIND}', 'z-gl', 1)`,
 			`INSERT INTO abzeichen_vergaben VALUES ('${RAUM}', '${KIND}', 'feuer', '2026-01-01', 'z-gl', 1)`,
 			`INSERT INTO minis_kind (raum, sammlung, id, kind) VALUES ('${RAUM}', 'gewand', 'g', '${KIND}')`,
@@ -63,6 +64,14 @@ async function ueberall() {
 			`INSERT INTO einladungen (id, raum, pruefwert, art, von, erstellt, bis, kind) VALUES ('e', '${RAUM}', 'pw', 'person', 'z-gl', 1, 99999999999999, '${KIND}')`
 		].map((s) => w.db.prepare(s))
 	);
+	// Verschlüsselt, darum über die echten Wege.
+	const blatt = { id: KIND, stand: 0 };
+	const abholung = [{ name: 'Oma', beziehung: 'Oma', telefon: '0660 1234567' }];
+	for (const r of [
+		await p.mutter.ruf('/../stammblatt/speichern', { ...blatt, erlaubnisse: {}, abholung }),
+		await p.gl.ruf('/../stammblatt/hinweis', { ...blatt, hinweis: `${NAME} mag Kakao` })
+	])
+		expect(r.status).toBe(200);
 }
 const mitVerweis = async () => {
 	const t = await w.db
@@ -123,6 +132,8 @@ describe('Löschen und zurückholen', () => {
 			'einladungen.kind': 0,
 			'erkennungsfotos.kind': 0
 		});
+		// Ein offener Gruppenwechsel ist erledigt, sobald das Kind gelöscht wird.
+		expect(await w.db.prepare('SELECT count(*) AS n FROM gruppen_wechsel').first('n')).toBe(0);
 	});
 
 	it('wer schon „nicht mehr dabei“ war, ist es nachher auch', async () => {
@@ -169,7 +180,8 @@ describe('Kein Weg zeigt ein gelöschtes Kind', () => {
 			['anwesenheit/stunden', { gruppe: 'eins' }],
 			['abzeichen/liste', { gruppe: 'eins' }],
 			['aktionen/liste', { aktion: 'lager' }],
-			['post/empfaenger', { gruppen: ['eins'] }]
+			['post/empfaenger', { gruppen: ['eins'] }],
+			['stammblatt', { id: KIND }]
 		] as const)
 			texte[`POST ${weg}`] = JSON.stringify((await wer.ruf(`/../${weg}`, daten)).d);
 		return texte;
@@ -187,6 +199,8 @@ describe('Kein Weg zeigt ein gelöschtes Kind', () => {
 				'/api/kinder',
 				'/api/leitung',
 				'/api/minis',
+				'/api/wechsel',
+				'POST stammblatt',
 				'POST anwesenheit/stunden',
 				'POST abzeichen/liste',
 				'POST aktionen/liste'

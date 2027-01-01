@@ -1299,6 +1299,7 @@ test('Testkonto und echtes Konto am selben Gerät vermischen sich nie', async ({
 		'/leitung/elternbriefe',
 		'/leitung/elternbriefe/[id]',
 		'/leitung/gruppe',
+		'/leitung/gruppe/[kind]',
 		'/leitung/minis',
 		'/leitung/minis/verlauf/[kind]',
 		'/leitung/rezepte',

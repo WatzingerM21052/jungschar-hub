@@ -140,6 +140,8 @@ describe('Anmeldung am Server', () => {
 
 	it('Gruppenleitung sieht ihre Kinder, und die Zahl der übrigen, ohne Aussage zu Allergien', async () => {
 		kontoStand.wert = konto([{ art: 'gl', gruppe: 'g', gruppenname: 'Füchse' }], true);
+		// Die Leitung liest Aktionen aus den Inhalten, die sie selbst pflegt (Entscheidung 0036).
+		demo.aktionen = [structuredClone(lager)];
 		await zeigen();
 		await expect.element(page.getByText('Lea Test', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Dazu 2 Kinder aus anderen Gruppen.')).toBeVisible();
