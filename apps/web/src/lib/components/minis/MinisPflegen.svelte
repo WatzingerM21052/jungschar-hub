@@ -202,6 +202,9 @@
 			m.inVorbereitung
 				? { text: 'Nicht mehr in Vorbereitung', aktion: () => merkmal(m, 'inVorbereitung', false) }
 				: { text: 'In Vorbereitung setzen', aktion: () => merkmal(m, 'inVorbereitung', true) },
+			...(m.inVorbereitung
+				? [{ text: 'Mini-Führerschein', aktion: () => goto(verlaufPfad(m.id)) }]
+				: []),
 			{ text: 'Geschwister verbinden …', aktion: () => verbindenOeffnen(m.id) },
 			...(handVerbunden(m.id)
 				? [{ text: 'Geschwister-Verbindung lösen', aktion: () => loesen(m.id), gefahr: true }]

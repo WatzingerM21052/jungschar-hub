@@ -2,6 +2,7 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import Tageshimmel from '#lib/components/Tageshimmel.svelte';
+	import MiniFuehrerschein from '#lib/components/minis/MiniFuehrerschein.svelte';
 	import MiniVerlauf from '#lib/components/minis/MiniVerlauf.svelte';
 	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
 	import { verlaufJetzt } from '#lib/demo/minisVerlauf.svelte.ts';
@@ -34,6 +35,7 @@
 {#if v}
 	<!-- P9f2c Teil B: der Verlauf vor dem Tageshimmel. -->
 	<Tageshimmel />
+	<MiniFuehrerschein {kindId} name={v.name} />
 	<MiniVerlauf
 		name={v.name}
 		eintraege={v.eintraege}

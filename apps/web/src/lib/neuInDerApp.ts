@@ -23,6 +23,14 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Mini-Führerschein',
+		text: 'Neue Minis sammeln Haken bis zur Aufnahme, am Ende wartet die Urkunde.',
+		icon: 'sparkles',
+		fuer: 'alle',
+		pfad: '/minis'
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Sternsingen und Ratschen in Gruppen',
 		text: 'Teile die Angemeldeten auf. Familien sehen Gebiet, Zeit und Begleitung.',
 		icon: 'users',
