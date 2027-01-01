@@ -10,6 +10,7 @@ import {
 } from './aufraeumen';
 import { alteAnhaengeLoeschen } from './anhaenge';
 import { alteBilderLoeschen } from './bilder';
+import { alteFahrtenLoeschen } from './fahrten';
 import { alteFotosLoeschen } from './fotos';
 import { papierkorbLeeren } from './papierkorb';
 
@@ -20,6 +21,7 @@ export default {
 		await papierkorbLeeren(env.DB);
 		await alteAnfragenLoeschen(env.DB);
 		await alteDiensteLoeschen(env.DB);
+		await alteFahrtenLoeschen(env.DB);
 		await alteFundeLoeschen(env.DB);
 		await alteFundNamenLoeschen(env.DB);
 		await alteFotosLoeschen(env.DB, env.DATEIEN);

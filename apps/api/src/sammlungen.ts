@@ -10,6 +10,7 @@ export const SAMMLUNGEN = [
 	'aktionAbmeldungen',
 	'aktionAnmeldungen',
 	'aktionBeitraege',
+	'aktionFahrten',
 	'aktionen',
 	'aktionTeams',
 	'alben',

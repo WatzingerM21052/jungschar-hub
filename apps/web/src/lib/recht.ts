@@ -270,6 +270,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Die meisten Angaben trägst du selbst ein. Angaben zu Kindern tragen die Eltern ein, Gruppen, Anwesenheit und Abzeichen die Leitung.',
 					'Verknüpfst du Google oder GitHub, speichert die App nur deine Kennnummer dort, weder Name noch E-Mail-Adresse.',
 					'Abonnierst du den Kalender, holt dein Kalender-Programm (z. B. Google) Titel, Zeit, Ort und Hinweis deiner Termine ab, ohne Namen. Wir merken uns, wann zuletzt. Beenden geht jederzeit.',
+					'Fahrgemeinschaften sind freiwillig: Name, Telefon und Abfahrt sehen nur Familien, die bei derselben Aktion angemeldet sind. Gelöscht wird in der Nacht nach der Aktion.',
 					'Name und E-Mail-Adresse braucht es für das Konto, ohne sie geht es nicht.',
 					'Notfall- und Gesundheitsdaten, Fotos und Erlaubnisse sind freiwillig. Fehlen Notfalldaten, kann die Leitung bei Aktionen im Ernstfall schlechter helfen [[prüfen: Teilnahme an Lagern ohne Notfalldaten?]].'
 				]

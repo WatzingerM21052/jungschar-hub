@@ -35,6 +35,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 ## Zuletzt erledigt
 
 - **1.1. (Rezepte):** Aus dem Link einer Webseite oder von einem Foto ([0043](entscheidungen/0043-rezepte-aus-link-und-foto.md)).
+- **2.1. (Fahrgemeinschaften):** Angemeldete Familien bieten bei einer Aktion Plätze an oder suchen welche ([0050](entscheidungen/0050-fahrgemeinschaften.md)).
 - **2.1. (Mitbringliste):** Familien sagen bei einer Aktion zu, was sie mitbringen ([0049](entscheidungen/0049-mitbringliste.md)).
 - **2.1. (Kalender-Abo):** Termine kommen über einen geheimen Link in den eigenen Kalender ([0048](entscheidungen/0048-kalender-abo.md)).
 - **1.1. (Patron-Teams):** Minis-Teams können einen Patron haben ([0047](entscheidungen/0047-patron-teams.md)).

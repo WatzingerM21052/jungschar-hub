@@ -2,6 +2,7 @@
  * Gemeinsamer Zustand der Testversion. Lebt nur im Browser-Tab und wird beim
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
+import type { FahrtEingabe } from '../fahrten';
 import type { FuehrerscheinPunkt } from '../minis/fuehrerschein';
 import { neueKennung } from '../kennung';
 import type { Benachrichtigung } from '../benachrichtigung/modell';
@@ -339,6 +340,8 @@ function startzustand() {
 		 */
 		aktionAnmeldungen: [] as AktionAnmeldung[],
 		aktionAbmeldungen: [] as AktionAnmeldung[],
+		/** Fahrgemeinschaften (Entscheidung 0050). */
+		aktionFahrten: [] as ({ aktionId: string; kindId: string } & FahrtEingabe)[],
 		/** Mitbringliste: wer bringt was (Entscheidung 0049). */
 		aktionBeitraege: [] as { aktionId: string; ding: string; kindId: string; menge: number }[],
 		/** In welcher Gruppe ein angemeldetes Kind unterwegs ist (`kindId` ist die Kennung der Anmeldung). */

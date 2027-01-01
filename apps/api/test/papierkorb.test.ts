@@ -52,6 +52,7 @@ async function ueberall() {
 		[
 			`INSERT INTO notfallkarten VALUES ('${KIND}', 'geheim', 1, 1, 'z-mutter', 1)`,
 			`INSERT INTO aktion_anmeldungen (raum, aktion, kind, zugang, am, da_von) VALUES ('${RAUM}', 'lager', '${KIND}', 'z-mutter', 1, 'z-gl')`,
+			`INSERT INTO aktion_fahrten VALUES ('${RAUM}', 'lager', '${KIND}', 'biete', 1, 'x', 1, 'z-mutter', 1)`,
 			`INSERT INTO aktion_beitraege VALUES ('${RAUM}', 'lager', 'kuchen', '${KIND}', 1, 'z-mutter', 1)`,
 			`INSERT INTO gruppen_wechsel (id, kind, von, nach, am) VALUES ('wechsel', '${KIND}', 'eins', 'zwei', 1)`,
 			`INSERT INTO anwesenheit VALUES ('${RAUM}', 'stunde', '${KIND}', 'z-gl', 1)`,

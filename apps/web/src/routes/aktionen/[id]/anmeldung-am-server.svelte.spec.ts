@@ -57,6 +57,7 @@ beforeEach(() => {
 		const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status });
 		const pfad = new URL(adresse, location.href).pathname;
 		if (pfad === '/api/aktionen') return json(stand);
+		if (pfad === '/api/fahrten') return json({ darf: [], fahrten: [] });
 		const { kind } = JSON.parse(String(init?.body ?? '{}')) as { kind: string };
 		if (absage) return json(absage[1], absage[0]);
 		if (pfad.endsWith('/liste')) {

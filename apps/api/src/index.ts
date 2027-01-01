@@ -10,6 +10,7 @@ import { elternansicht } from './elternansicht';
 import { einrichtung } from './einrichtung';
 import { abzeichen } from './abzeichen';
 import { aktionen } from './aktionen';
+import { fahrten } from './fahrten';
 import { alben } from './alben';
 import { anwesenheit } from './anwesenheit';
 import { anhaenge } from './anhaenge';
@@ -140,6 +141,7 @@ app.use('/api/wechsel/*', bremse);
 app.route('/api/wechsel', wechsel);
 app.use('/api/aktionen/*', bremse);
 app.route('/api/aktionen', aktionen);
+app.route('/api/fahrten', fahrten);
 app.use('/api/termine/*', bremse);
 app.route('/api/termine', termine);
 // Ohne Login: Kalender-Programme holen die Datei selbst, der Link ist das Geheimnis (0048).

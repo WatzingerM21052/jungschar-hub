@@ -28,6 +28,7 @@
 	import AnsichtKnopf from '#lib/components/elternansicht/AnsichtKnopf.svelte';
 	import AktionHeute from './AktionHeute.svelte';
 	import AktionBeitraege from './AktionBeitraege.svelte';
+	import Fahrten from './Fahrten.svelte';
 	import AktionMenue from './AktionMenue.svelte';
 	import AnmeldeKasten from './AnmeldeKasten.svelte';
 	import AktionTeams from './AktionTeams.svelte';
@@ -154,6 +155,7 @@
 			</section>
 		{/if}
 		<AktionBeitraege {aktion} leitung={!!listenWeg} />
+		<Fahrten aktionId={aktion.id} />
 	</div>
 
 	<aside class="anmeldung" id="anmeldung" aria-labelledby="anmeldung-titel">
