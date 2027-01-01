@@ -3114,7 +3114,8 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 		anmeldeschluss: '2099-01-05',
 		ausgeschrieben: '2026-12-01',
 		ablauf: [],
-		mitbringen: []
+		mitbringen: [],
+		beitraege: [{ id: 'd-kuchen', was: 'Kuchen', anzahl: 2 }]
 	};
 	const satz = (id: string, inhalt: object) =>
 		db
@@ -3171,8 +3172,25 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 	await dialog.getByRole('button', { name: 'Auf die Warteliste' }).click();
 	await expect(stand).toContainText(/Max\s+–\s+auf der Warteliste/);
 	await expect(c.getByText('1 von 1 Plätzen vergeben · 1 auf der Warteliste')).toBeVisible();
+	// Mitbringliste (Entscheidung 0049): zusagen, und es steht nach dem Neuladen noch da.
+	await c.getByRole('button', { name: 'Ich bringe: Kuchen' }).click();
+	await expect(c.getByText('Noch 1 gesucht')).toBeVisible();
 	await c.reload();
 	await expect(stand).toContainText(/Ida\s+angemeldet/, { timeout: 20_000 });
+	await expect(c.getByRole('group', { name: 'Kuchen: Du bringst 1' })).toBeVisible();
+	await a.goto('/aktionen/a-see');
+	await expect(a.getByText(/Noch 1 gesucht · Ida/)).toBeVisible({ timeout: 20_000 });
+	if (process.env.BILD)
+		for (const [n, s] of [
+			['familie', c],
+			['leitung', a]
+		] as const) {
+			const karte = s.getByRole('region', { name: 'Wer bringt was?' });
+			await karte.scrollIntoViewIfNeeded();
+			await s.screenshot({
+				path: `${process.env.BILD}/bringt-${n}-${s.viewportSize()!.width}.png`
+			});
+		}
 	await expect(c.getByText(/^Speichert noch nicht/)).toHaveCount(0);
 	for (const modus of ['dunkel', 'hell']) {
 		await c.evaluate((m) => localStorage.setItem('jh.modus', m), modus);

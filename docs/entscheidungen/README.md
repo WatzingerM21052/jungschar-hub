@@ -99,3 +99,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0046](0046-mini-fuehrerschein.md)                 | Mini-Führerschein                                                                                                  | angenommen                                      |
 | [0047](0047-patron-teams.md)                       | Patrone für die Minis-Teams                                                                                        | angenommen                                      |
 | [0048](0048-kalender-abo.md)                       | Kalender-Abo                                                                                                       | angenommen                                      |
+| [0049](0049-mitbringliste.md)                      | Mitbringliste bei Aktionen                                                                                         | angenommen                                      |

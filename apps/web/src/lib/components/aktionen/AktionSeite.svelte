@@ -27,6 +27,7 @@
 	import { kontoVerwaltet, leitetGruppe } from '#lib/echt/offen.svelte.ts';
 	import AnsichtKnopf from '#lib/components/elternansicht/AnsichtKnopf.svelte';
 	import AktionHeute from './AktionHeute.svelte';
+	import AktionBeitraege from './AktionBeitraege.svelte';
 	import AktionMenue from './AktionMenue.svelte';
 	import AnmeldeKasten from './AnmeldeKasten.svelte';
 	import AktionTeams from './AktionTeams.svelte';
@@ -152,6 +153,7 @@
 				</ul>
 			</section>
 		{/if}
+		<AktionBeitraege {aktion} leitung={!!listenWeg} />
 	</div>
 
 	<aside class="anmeldung" id="anmeldung" aria-labelledby="anmeldung-titel">

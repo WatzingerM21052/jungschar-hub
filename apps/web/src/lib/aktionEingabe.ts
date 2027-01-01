@@ -2,6 +2,7 @@
  * Formular „Aktion anlegen und bearbeiten“: Eingabe, Prüfung und Umwandlung.
  * Reine Funktionen, der heutige Tag kommt von außen.
  */
+import type { AktionDing } from './aktionBeitraege';
 import type { AktionTeam } from './aktionTeams';
 import type { AktionsMotiv } from './bilder';
 import type { EigenesBild } from './eigenesBild';
@@ -31,6 +32,8 @@ export type AktionEingabe = {
 	art: 'aktion' | 'lager' | 'gruppen';
 	/** Gruppen der Aktion, gepflegt auf ihrer Seite. Hier nur zum Mitnehmen. */
 	teams?: AktionTeam[];
+	/** Ebenso die Mitbringliste. */
+	beitraege?: AktionDing[];
 	vonTag: string; // JJJJ-MM-TT
 	vonZeit: string; // HH:MM
 	bisTag: string;
@@ -75,6 +78,7 @@ export const aktionAlsEingabe = (a: AktionDetail): AktionEingabe => ({
 	beschreibung: a.beschreibung,
 	art: a.art ?? 'aktion',
 	...(a.teams ? { teams: a.teams.map((t) => ({ ...t })) } : {}),
+	...(a.beitraege ? { beitraege: a.beitraege.map((d) => ({ ...d })) } : {}),
 	vonTag: a.beginn.slice(0, 10),
 	vonZeit: a.beginn.slice(11, 16),
 	bisTag: a.ende.slice(0, 10),
@@ -186,6 +190,7 @@ export function aktionAusEingabe(
 				.filter(Boolean)
 		),
 		...(e.art === 'lager' ? { art: 'lager' as const, alterVon: alter[0], alterBis: alter[1] } : {}),
+		...(e.beitraege?.length ? { beitraege: e.beitraege } : {}),
 		...(e.art === 'gruppen' ? { art: 'gruppen' as const, teams: e.teams ?? [] } : {})
 	};
 }

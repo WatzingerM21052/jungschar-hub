@@ -90,6 +90,7 @@ type Absage =
 	| 'schon-verknuepft'
 	| 'zu-viele'
 	| 'email-vergeben'
+	| 'vergeben'
 	| 'einladung-ungueltig'
 	| 'link-ungueltig'
 	| 'schon-dabei'
@@ -137,6 +138,7 @@ const VOM_SERVER: readonly string[] = [
 	'schon-verknuepft',
 	'zu-viele',
 	'email-vergeben',
+	'vergeben',
 	'einladung-ungueltig',
 	'link-ungueltig',
 	'schon-dabei',
@@ -425,6 +427,7 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		'schon-aktiv': 'Der zweite Faktor ist schon eingeschaltet. Lade die Seite neu.',
 		'schon-verknuepft': 'Das ist schon verknüpft. Lade die Seite neu.',
 		'zu-viele': 'Mehr Passkeys gehen nicht. Lösch zuerst einen, den du nicht mehr brauchst.',
+		vergeben: 'Da war jemand schneller. Schau, was noch gebraucht wird.',
 		'email-vergeben':
 			'Zu dieser E-Mail gibt es schon ein Konto. Logg dich damit ein und öffne die Einladung noch einmal.',
 		'einladung-ungueltig':

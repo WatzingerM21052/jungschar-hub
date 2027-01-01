@@ -147,7 +147,12 @@ describe('Wer sieht was?', () => {
 	it('ohne Bestätigung keine Aktionen, ohne Login gar nichts', async () => {
 		await aktion();
 		const neu = await person('neu');
-		expect((await neu.ruf('')).d).toEqual({ aktionen: [], meine: [], kinder: [] });
+		expect((await neu.ruf('')).d).toEqual({
+			aktionen: [],
+			meine: [],
+			kinder: [],
+			beitraege: []
+		});
 		expect(await ohneLogin()).toBe(401);
 	});
 
@@ -310,5 +315,79 @@ describe('Gruppen bei einer Aktion (Entscheidung 0045)', () => {
 		for (const falsch of [T(5, 'lena'), T('x'.repeat(101), 'lena'), T('t1')])
 			expect((await gl.ruf('/team', falsch)).status).toBe(400);
 		expect(await teamVon('lena')).toBe('');
+	});
+});
+
+describe('Mitbringliste (Entscheidung 0049)', () => {
+	const B = (k: string, menge: unknown, ding = 'kuchen') => ({
+		aktion: 'lager',
+		kind: k,
+		ding,
+		menge
+	});
+	async function vorbereiten() {
+		const [mutter, andere] = [await person('mutter'), await person('andere')];
+		await kind('lena', 'eins', [[mutter]]);
+		await kind('ben', 'zwei', [[andere]]);
+		await aktion({
+			plaetze: 9,
+			ende: `${tagVor(-1)}T12:00`,
+			beitraege: [{ id: 'kuchen', was: 'Kuchen', anzahl: 3 }]
+		});
+		await mutter.ruf('/anmelden', L('lena'));
+		await andere.ruf('/anmelden', L('ben'));
+		return { mutter, andere };
+	}
+
+	it('zusagen, ändern, nie mehr als gebraucht, andere ohne Namen', async () => {
+		const { mutter, andere } = await vorbereiten();
+		expect((await mutter.ruf('/beitrag', B('lena', 2))).d).toEqual({ menge: 2 });
+		const zuviel = await andere.ruf('/beitrag', B('ben', 2));
+		expect([zuviel.status, zuviel.d]).toEqual([409, { fehler: 'vergeben' }]);
+		expect((await andere.ruf('/beitrag', B('ben', 1))).status).toBe(200);
+		const d = (await andere.ruf('')).d;
+		expect(d.beitraege).toHaveLength(2);
+		expect(d.beitraege).toEqual(
+			expect.arrayContaining([
+				{ aktion: 'lager', ding: 'kuchen', kind: '', menge: 2 },
+				{ aktion: 'lager', ding: 'kuchen', kind: 'ben', menge: 1 }
+			])
+		);
+		expect((await mutter.ruf('/beitrag', B('lena', 1))).status).toBe(200);
+		expect((await mutter.ruf('/beitrag', B('lena', 0))).status).toBe(200);
+		expect(await zahl('aktion_beitraege')).toBe(1);
+		// Wer sich abmeldet, bringt nichts mehr mit.
+		await andere.ruf('/abmelden', L('ben'));
+		expect(await zahl('aktion_beitraege')).toBe(0);
+	});
+
+	it('nur die eigene Familie eines angemeldeten Kindes, nur was auf der Liste steht', async () => {
+		const { mutter } = await vorbereiten();
+		const admin = await person('admin', [['admin']]);
+		for (const r of [
+			await mutter.ruf('/beitrag', B('ben', 1)),
+			await admin.ruf('/beitrag', B('lena', 1)),
+			await mutter.ruf('/beitrag', B('lena', 1, 'torte'))
+		])
+			expect(r.status).toBe(404);
+		for (const falsch of [-1, 1.5, 51, '1', null])
+			expect((await mutter.ruf('/beitrag', B('lena', falsch))).status).toBe(400);
+		await mutter.ruf('/abmelden', L('lena'));
+		expect((await mutter.ruf('/beitrag', B('lena', 1))).status).toBe(404);
+		expect(await zahl('aktion_beitraege')).toBe(0);
+	});
+
+	it('nach der Aktion nicht mehr, die Leitung sieht nur ihre Kinder', async () => {
+		const { mutter, andere } = await vorbereiten();
+		const gl = await person('gl', [['gl', 'eins']]);
+		await mutter.ruf('/beitrag', B('lena', 1));
+		await andere.ruf('/beitrag', B('ben', 1));
+		expect((await gl.ruf('/liste', { aktion: 'lager' })).d.beitraege).toEqual([
+			{ ding: 'kuchen', kind: 'lena', menge: 1 }
+		]);
+		await w.db
+			.prepare("UPDATE saetze SET json = json_set(json, '$.ende', '2020-01-01T10:00')")
+			.run();
+		expect((await mutter.ruf('/beitrag', B('lena', 2))).status).toBe(404);
 	});
 });

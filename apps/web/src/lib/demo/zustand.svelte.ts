@@ -339,6 +339,8 @@ function startzustand() {
 		 */
 		aktionAnmeldungen: [] as AktionAnmeldung[],
 		aktionAbmeldungen: [] as AktionAnmeldung[],
+		/** Mitbringliste: wer bringt was (Entscheidung 0049). */
+		aktionBeitraege: [] as { aktionId: string; ding: string; kindId: string; menge: number }[],
 		/** In welcher Gruppe ein angemeldetes Kind unterwegs ist (`kindId` ist die Kennung der Anmeldung). */
 		aktionTeams: [] as { aktionId: string; kindId: string; team: string }[],
 		/** Anmeldungen über den Gruppen-Code, die auf die GL warten. */

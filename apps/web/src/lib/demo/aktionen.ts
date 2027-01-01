@@ -1,4 +1,5 @@
 /** Fantasie-Aktionen mit Anmeldung (Testversion). */
+import type { AktionDing } from '../aktionBeitraege';
 import type { AktionTeam } from '../aktionTeams';
 import type { AktionsMotiv } from '../bilder';
 import type { EigenesBild } from '../eigenesBild';
@@ -29,6 +30,8 @@ export type AktionDetail = {
 	art?: 'lager' | 'gruppen';
 	/** Nur bei `gruppen` (Entscheidung 0045): kleine Gruppen wie beim Sternsingen, ohne Namen von Kindern. */
 	teams?: AktionTeam[];
+	/** Mitbringliste (Entscheidung 0049): was gebraucht wird, ohne Namen. */
+	beitraege?: AktionDing[];
 	/** Alter der Kinder, für die Prüfung des Lagerprogramms. */
 	alterVon?: number;
 	alterBis?: number;
@@ -91,6 +94,10 @@ const grunddaten: Omit<AktionDetail, 'ausgeschrieben'>[] = [
 		beschreibung:
 			'In kleinen Gruppen mit einer Begleitperson ziehen wir von Haus zu Haus. Die Spenden gehen an die Projekte der Dreikönigsaktion.',
 		mitbringen: ['Warme Kleidung unter dem Gewand', 'Gute Laune'],
+		beitraege: [
+			{ id: 'ding-suppe', was: 'Topf Suppe für mittags', anzahl: 2 },
+			{ id: 'ding-kekse', was: 'Kekse für die Dankfeier', anzahl: 4 }
+		],
 		ablauf: [
 			{ wann: '12. Dez', was: 'Probe und Gewand-Anprobe' },
 			{ wann: '2. Jän', was: 'Aussendung im Gottesdienst' },

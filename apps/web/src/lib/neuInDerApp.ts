@@ -23,6 +23,14 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Wer bringt was?',
+		text: 'Kuchen, Getränke, Werkzeug: Bei Aktionen sagst du mit einem Tipp zu.',
+		icon: 'check',
+		fuer: 'alle',
+		pfad: '/aktionen'
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Kalender abonnieren',
 		text: 'Termine und Minis-Dienste kommen von selbst in den Kalender am Handy.',
 		icon: 'calendar-plus',
