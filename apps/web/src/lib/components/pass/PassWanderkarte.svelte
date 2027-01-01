@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { asset } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import Auswahlfeld from '#lib/components/Auswahlfeld.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
@@ -573,12 +572,12 @@
 									style:--neigung="{neigung[i % neigung.length]}deg"
 									style:--i={Math.min(i, 8)}
 								>
-									<img src={asset(abzeichenBild(a.motiv ?? a.id))} alt="" width="76" height="76" />
+									<img src={abzeichenSrc(a.motiv ?? a.id)} alt="" width="76" height="76" />
 									{#if istNeu(a)}
 										<span
 											class="glanz"
 											aria-hidden="true"
-											style:mask-image="url({asset(abzeichenBild(a.motiv ?? a.id))})"
+											style:mask-image="url({abzeichenSrc(a.motiv ?? a.id)})"
 										></span>
 									{/if}
 								</span>
@@ -595,7 +594,7 @@
 					style:left={prozentX(karte.ende.x)}
 					style:top={prozentY(karte.ende.y)}
 				>
-					<img src={asset(abzeichenBild('frei'))} alt="" width="76" height="76" />
+					<img src={abzeichenSrc('frei')} alt="" width="76" height="76" />
 					<span class="name">noch frei</span>
 				</li>
 			</ol>

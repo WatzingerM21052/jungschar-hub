@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { asset, resolve } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import Materialkiste from '#lib/components/material/Materialkiste.svelte';
@@ -499,12 +499,7 @@
 			<span class="k-zahl">{abzeichenSumme}<small>&#32;vergeben</small></span>
 			<span class="k-bild">
 				{#if letzteArt}
-					<img
-						src={asset(abzeichenBild(letzteArt.motiv ?? letzteArt.id))}
-						alt=""
-						width="28"
-						height="28"
-					/>
+					<img src={abzeichenSrc(letzteArt.motiv ?? letzteArt.id)} alt="" width="28" height="28" />
 					<span class="leise klein">zuletzt {letzteArt.titel}</span>
 				{:else}
 					<span class="leise klein">seit September noch keine</span>

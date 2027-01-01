@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gruppenEmoji } from '#lib/gruppe/symbol.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { minisLaden } from '#lib/echt/minis.svelte.ts';
@@ -129,7 +130,7 @@
 							aria-describedby={fehler ? `fehler-${uid}` : undefined}
 							optionen={ziele.map((g) => ({
 								wert: g.id,
-								text: `${g.symbol ? `${g.symbol} ` : ''}${g.name}`
+								text: `${gruppenEmoji(g.symbol)} ${g.name}`
 							}))}
 							onwahl={(w) => (ziel = w)}
 						/>

@@ -1,3 +1,6 @@
+import { istEigenesBild } from '../../web/src/lib/eigenesBild';
+import { istMotiv } from '../../web/src/lib/gruppe/symbol';
+import { bildPasst } from './bilder';
 import { ERKENNUNG_AN, ERKENNUNG_FOTO, ERKENNUNG_SEITEN } from './erkennung';
 import { FREIGEGEBEN } from './protokollFreigabe';
 import { PFEFFER_FASSUNG } from './konto';
@@ -179,7 +182,10 @@ kinder.get('/', async (c) => {
 kinder.post('/gruppe/speichern', async (c) => {
 	const d = await daten(c);
 	const name = textForm(d.name, 30, true);
-	const symbol = textForm(d.symbol, 4);
+	const symbol =
+		typeof d.symbol === 'string' && (istMotiv(d.symbol) || istEigenesBild(d.symbol))
+			? d.symbol
+			: textForm(d.symbol, 4);
 	const { alterVon: von, alterBis: bis } = d as {
 		alterVon: number;
 		alterBis: number;
@@ -195,7 +201,7 @@ kinder.post('/gruppe/speichern', async (c) => {
 			db
 				.prepare(
 					`INSERT INTO gruppen (id, raum, name, symbol, alter_von, alter_bis)
-					SELECT ?4, ?1, ?5, ?6, ?7, ?8 WHERE ${VERWALTUNG}`
+					SELECT ?4, ?1, ?5, ?6, ?7, ?8 WHERE ${VERWALTUNG} AND ${bildPasst('?6')}`
 				)
 				.bind(raum, zugang, stark, id, name, symbol, von, bis),
 			protokoll(c, 'gruppe-angelegt', '', { gruppe: id })
@@ -204,17 +210,22 @@ kinder.post('/gruppe/speichern', async (c) => {
 	}
 	const id = String(d.id);
 	const darf = `${leitetGruppe('?4')} AND ${darfNoch('gruppe-bearbeiten')}`;
+	const bild = istEigenesBild(symbol) ? symbol : null;
 	const [r] = await db.batch<{ stand: number }>([
 		db
 			.prepare(
 				`UPDATE gruppen SET name = ?5, symbol = ?6, alter_von = ?7, alter_bis = ?8, stand = stand + 1
-				WHERE id = ?4 AND raum = ?1 AND stand = ?9 AND ${darf} RETURNING stand`
+				WHERE id = ?4 AND raum = ?1 AND stand = ?9 AND ${darf}
+					AND ${bildPasst('?6')} RETURNING stand`
 			)
 			.bind(raum, zugang, stark, id, name, symbol, von, bis, Number(d.stand)),
 		protokoll(c, 'gruppe-bearbeitet', '', { gruppe: id })
 	]);
 	if (r.results[0]) return c.json({ id, stand: r.results[0].stand });
-	const da = await db.prepare(`SELECT 1 WHERE ${darf}`).bind(raum, zugang, stark, id).first();
+	const da = await db
+		.prepare(`SELECT 1 WHERE ${darf} AND ${bildPasst('?5')}`)
+		.bind(raum, zugang, stark, id, bild)
+		.first();
 	return da ? c.json({ fehler: 'inzwischen-geaendert' }, 409) : weg(c);
 });
 

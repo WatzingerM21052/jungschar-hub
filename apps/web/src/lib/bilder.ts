@@ -3,6 +3,7 @@ import { aktionsMotive, type AktionsMotiv } from './aktionsMotive';
 import type { BildArt } from './demo/rezepte';
 import { bildAdresse, istEigenesBild, type EigenesBild } from './eigenesBild';
 import { fundBilder, type FundBild } from './fundBilder';
+import { motivAus } from './gruppe/symbol';
 import { API } from './testraum/verbindung';
 
 /** Ein fertiges Bild zum Auswählen (`BildAuswahl.svelte`); `bild` ist die Adresse für `src`. */
@@ -27,7 +28,17 @@ const abzeichen = [
 	'rallye',
 	'herbstwerkstatt',
 	'martinsfest',
-	'tierpark'
+	'tierpark',
+	'lagerfeuer',
+	'gipfel',
+	'fisch',
+	'ball',
+	'gitarre',
+	'kochtopf',
+	'buch',
+	'herz',
+	'kerze',
+	'schneeflocke'
 ] as const;
 
 /** Gegenstände im Fundbüro, für die es eine Illustration gibt. */
@@ -57,6 +68,10 @@ export const bildSrc = (bild: string, groesse: 'klein' | 'gross' = 'klein'): str
 export function bildErsetzen(e: Event) {
 	const img = e.target;
 	if (!(img instanceof HTMLImageElement) || !img.src.includes('/api/bilder/')) return;
+	if (img.src.endsWith(RUND)) {
+		img.src = abzeichenSrc('');
+		return;
+	}
 	img.src = bildSrc(img.classList.contains('eigenes-foto') ? fundBild(undefined) : aktionsBild());
 	img.classList.remove('eigenes-foto');
 }
@@ -99,8 +114,32 @@ export const abzeichenMotive: readonly { id: (typeof abzeichen)[number]; name: s
 	{ id: 'rallye', name: 'Kompass' },
 	{ id: 'herbstwerkstatt', name: 'Blatt' },
 	{ id: 'martinsfest', name: 'Laterne' },
-	{ id: 'tierpark', name: 'Fuchs' }
+	{ id: 'tierpark', name: 'Fuchs' },
+	{ id: 'lagerfeuer', name: 'Lagerfeuer' },
+	{ id: 'gipfel', name: 'Gipfel' },
+	{ id: 'fisch', name: 'Fisch' },
+	{ id: 'ball', name: 'Ball' },
+	{ id: 'gitarre', name: 'Gitarre' },
+	{ id: 'kochtopf', name: 'Kochtopf' },
+	{ id: 'buch', name: 'Buch' },
+	{ id: 'herz', name: 'Herz' },
+	{ id: 'kerze', name: 'Kerze' },
+	{ id: 'schneeflocke', name: 'Schneeflocke' }
 ];
+
+/** Kennzeichen an der Adresse: Ein eigenes Bild wird damit rund wie ein Aufnäher (`+layout.svelte`). */
+const RUND = '#rund';
+/** Adresse eines Aufnähers für `src`, auch für ein eigenes Bild. */
+export const abzeichenSrc = (motiv: string): string =>
+	istEigenesBild(motiv) ? bildSrc(motiv) + RUND : bildSrc(abzeichenBild(motiv));
+export const abzeichenVorlagen = (): BildVorlage[] =>
+	abzeichenMotive.map((m) => ({ ...m, bild: abzeichenSrc(m.id) }));
+
+/** Bild einer Gruppe, `undefined` bei Emoji oder Buchstabe. */
+export function gruppenBild(symbol: string): string | undefined {
+	const motiv = istEigenesBild(symbol) ? symbol : motivAus(symbol);
+	return motiv && abzeichenSrc(motiv);
+}
 
 /** Aufnäher eines Abzeichens, sonst der leere Platz. */
 export function abzeichenBild(id: string) {

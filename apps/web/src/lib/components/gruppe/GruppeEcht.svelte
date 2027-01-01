@@ -4,6 +4,7 @@
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
 	import InfosSchicken from '#lib/components/leitung/InfosSchicken.svelte';
+	import GruppenBild from '#lib/components/GruppenBild.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -114,6 +115,9 @@
 	{titel}
 	untertitel={auswahl ? `${alter}${mehrzahl(anzahl, 'Kind', 'Kinder')}` : undefined}
 >
+	{#snippet bild()}
+		{#if gruppe?.symbol}<GruppenBild name={gruppe.name} symbol={gruppe.symbol} groesse={56} />{/if}
+	{/snippet}
 	{#snippet aktionen()}
 		{#if b.gruppen.length && !rechtFehlt('aufnehmen')}<Knopf
 				variante="haupt"

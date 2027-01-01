@@ -279,4 +279,12 @@
 			padding: var(--abstand-6) 40px 48px;
 		}
 	}
+
+	/* Eigenes Bild als Aufnäher (`abzeichenSrc`): rund mit Rand wie die gestickten. */
+	:global(img[src$='#rund']) {
+		aspect-ratio: 1;
+		object-fit: cover;
+		border-radius: 50%;
+		border: 3px solid var(--farbe-petrol-500);
+	}
 </style>

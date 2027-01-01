@@ -1761,6 +1761,37 @@ test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin 
 	await dialog.getByRole('button', { name: 'Zurückholen' }).click();
 	await expect(a.getByText('Der Papierkorb ist leer')).toBeVisible();
 
+	// Bild der Gruppe: ein Aufnäher, danach ein eigenes.
+	await teil(/^Gruppen$/);
+	const gruppenbild = a.locator('.gruppe img');
+	for (const wahl of ['Fuchs', 'eigenes'] as const) {
+		await a.getByRole('button', { name: 'Weitere Aktionen: Gruppe Seesterne' }).click();
+		await a.getByRole('button', { name: 'Bearbeiten…' }).click();
+		await dialog.getByRole('button', { name: 'Bild auswählen: Bild' }).click();
+		const auswahl = a.getByRole('dialog', { name: 'Bild auswählen' });
+		if (wahl === 'Fuchs') {
+			await ohneVerstoss(a, 'Bild der Gruppe');
+			await auswahl.getByRole('radio', { name: wahl }).check({ force: true });
+		} else
+			await auswahl
+				.locator('input[type=file]')
+				.first()
+				.setInputFiles({
+					name: 'g.png',
+					mimeType: 'image/png',
+					buffer: Buffer.from(foto, 'base64')
+				});
+		await auswahl.getByRole('button', { name: 'Übernehmen' }).click();
+		await dialog.getByRole('button', { name: 'Speichern' }).click();
+		await expect(gruppenbild).toHaveAttribute(
+			'src',
+			wahl === 'Fuchs' ? /tierpark\.svg$/ : /\/api\/bilder\/.*#rund$/
+		);
+		await expect
+			.poll(() => gruppenbild.evaluate((b: HTMLImageElement) => b.naturalWidth))
+			.toBeGreaterThan(0);
+	}
+
 	// Die Gruppe auflösen: Die Kinder bleiben, beim Zurückholen sind sie wieder drin.
 	const inGruppe = () => db.prepare('SELECT count(*) AS n FROM kind_gruppen').first('n');
 	await teil(/^Gruppen$/);

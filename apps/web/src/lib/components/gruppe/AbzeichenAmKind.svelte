@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import type { GruppenQuelle } from '#lib/gruppe/quelle.ts';
@@ -20,7 +19,7 @@
 				return {
 					...v,
 					titel: (art?.titel ?? 'Abzeichen').replaceAll('\u00ad', ''),
-					bild: asset(abzeichenBild(art?.motiv ?? v.id))
+					bild: abzeichenSrc(art?.motiv ?? v.id)
 				};
 			})
 	);

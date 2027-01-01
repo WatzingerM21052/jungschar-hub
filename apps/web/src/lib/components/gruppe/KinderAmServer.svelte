@@ -10,6 +10,7 @@
 	import Feld from '#lib/components/Feld.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import MarkenKreis from '#lib/components/MarkenKreis.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import { allergenName } from '#lib/allergene.ts';
@@ -233,6 +234,8 @@
 		karte = e.daten.karte;
 		karteOffen = true;
 	}
+	/** Hat jemand ein Foto zum Erkennen, bekommen alle einen Kreis, damit die Namen in einer Linie stehen. */
+	const mitFotos = $derived(treffer.some((k) => k.leitung && erkennungsAdresse(k)));
 </script>
 
 <section class="karte" aria-label="Kinder">
@@ -259,13 +262,12 @@
 	<ul>
 		{#each treffer.slice(0, mehr) as k (k.id)}
 			<li>
-				{#if k.leitung && erkennungsAdresse(k)}<img
-						class="gesicht"
-						src={erkennungsAdresse(k)}
-						alt=""
-						width="48"
-						height="48"
-						loading="lazy"
+				{#if mitFotos}<MarkenKreis
+						zeichen={k.vorname.charAt(0)}
+						farbe="var(--akzent)"
+						groesse={48}
+						foto={k.leitung ? erkennungsAdresse(k) : undefined}
+						aria-hidden="true"
 					/>{/if}
 				<div class="inhalt">
 					<strong>{name(k)}</strong>
@@ -497,11 +499,6 @@
 </Bestaetigung>
 
 <style>
-	.gesicht {
-		flex: none;
-		border-radius: 50%;
-		object-fit: cover;
-	}
 	.karte {
 		display: flex;
 		flex-direction: column;

@@ -1,6 +1,10 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import BildAuswahl from '#lib/components/bild/BildAuswahl.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import GruppenBild from '#lib/components/GruppenBild.svelte';
+	import { abzeichenVorlagen, gruppenBild } from '#lib/bilder.ts';
+	import { gruppenEmoji } from '#lib/gruppe/symbol.ts';
 	import { minisLaden } from '#lib/echt/minis.svelte.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { absageText, gruppeSpeichern, type Gruppe } from '#lib/testraum/kinder.ts';
@@ -23,6 +27,12 @@
 	let offen = $state(false);
 	let bearbeitet = $state<Gruppe>();
 	let gName = $state('');
+	let gSymbol = $state('');
+	/** Ohne Bild steht der erste Buchstabe da. */
+	const vorlagen = $derived([
+		{ id: '', name: gruppenEmoji(bearbeitet?.symbol) ? 'Emoji' : 'Buchstabe', bild: '' },
+		...abzeichenVorlagen().map((v) => ({ ...v, id: `motiv:${v.id}` }))
+	]);
 	let istMinis = $state(false);
 	const andereMinis = $derived(gruppen.find((g) => g.minis && g.id !== bearbeitet?.id));
 	let von = $state<number | null>(6);
@@ -30,6 +40,7 @@
 	export function oeffnen(g?: Gruppe) {
 		bearbeitet = g;
 		gName = g?.name ?? '';
+		gSymbol = gruppenBild(g?.symbol ?? '') ? g!.symbol : '';
 		istMinis = !!g?.minis;
 		von = g?.alterVon ?? 6;
 		bis = g?.alterBis ?? 14;
@@ -60,7 +71,7 @@
 			id: bearbeitet?.id,
 			stand: bearbeitet?.stand,
 			name: gName,
-			symbol: bearbeitet?.symbol ?? '',
+			symbol: gSymbol || gruppenEmoji(bearbeitet?.symbol),
 			alterVon: von,
 			alterBis: bis
 		});
@@ -97,6 +108,21 @@
 				<input {...a} type="text" autocomplete="off" maxlength="30" bind:value={gName} />
 			{/snippet}
 		</Feld>
+		<BildAuswahl bind:wert={gSymbol} {vorlagen} bezeichnung="Bild" quadrat>
+			{#snippet gemalt(id)}
+				{#if id}
+					<img src={gruppenBild(id)} alt="" width="200" height="200" loading="lazy" />
+				{:else}
+					<span class="ohne"
+						><GruppenBild
+							name={gName.trim() || '?'}
+							symbol={gruppenEmoji(bearbeitet?.symbol)}
+							groesse={64}
+						/></span
+					>
+				{/if}
+			{/snippet}
+		</BildAuswahl>
 		<div class="zwei">
 			<Feld id="g-von" label="Alter von" pflicht fehler={gFehler.von}>
 				{#snippet children(a)}
@@ -134,6 +160,16 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-3);
+	}
+	.ohne {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 1;
+	}
+	.formular img {
+		display: block;
+		width: 100%;
+		height: auto;
 	}
 	.zwei {
 		display: grid;

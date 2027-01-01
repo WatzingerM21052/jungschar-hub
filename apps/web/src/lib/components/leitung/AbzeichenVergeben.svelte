@@ -1,8 +1,8 @@
 <script lang="ts">
+	import BildAuswahl from '#lib/components/bild/BildAuswahl.svelte';
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
-	import { asset } from '$app/paths';
-	import { abzeichenBild, abzeichenMotive } from '#lib/bilder.ts';
+	import { abzeichenSrc, abzeichenMotive, abzeichenVorlagen } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import BottomSheet from '#lib/components/BottomSheet.svelte';
@@ -301,7 +301,7 @@
 	const standText = (s: Stand | undefined) =>
 		`${s?.haben ?? 0} von ${kinder.length} ${kinder.length === 1 ? 'Kind hat' : 'Kindern haben'} es · ` +
 		(s ? `zuletzt am ${datumText(s.zuletzt)}` : 'noch nie vergeben');
-	const bild = (a: AbzeichenArt) => asset(abzeichenBild(a.motiv ?? a.id));
+	const bild = (a: AbzeichenArt) => abzeichenSrc(a.motiv ?? a.id);
 
 	/* ── Katalog pflegen (User 30.11.): anlegen, bearbeiten, löschen ─────── */
 
@@ -711,18 +711,14 @@
 				<textarea {...a} rows="3" maxlength="400" bind:value={formBeschreibung}></textarea>
 			{/snippet}
 		</Feld>
-		<fieldset class="motive">
-			<legend>Bild</legend>
-			<div class="motiv-raster">
-				{#each abzeichenMotive as m (m.id)}
-					<label class="motiv" class:gewaehlt={formMotiv === m.id}>
-						<input type="radio" name="abz-motiv-{uid}" value={m.id} bind:group={formMotiv} />
-						<img src={asset(abzeichenBild(m.id))} alt="" width="48" height="48" />
-						<span>{m.name}</span>
-					</label>
-				{/each}
-			</div>
-		</fieldset>
+		<div>
+			<BildAuswahl
+				bind:wert={formMotiv}
+				vorlagen={abzeichenVorlagen()}
+				bezeichnung="Bild"
+				quadrat
+			/>
+		</div>
 	</div>
 </Bestaetigung>
 
@@ -1147,47 +1143,5 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--abstand-3);
-	}
-	.motive {
-		border: none;
-		margin: 0;
-		padding: 0;
-	}
-	.motive legend {
-		font-weight: 700;
-		margin-bottom: var(--abstand-2);
-	}
-	.motiv-raster {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-		gap: var(--abstand-2);
-	}
-	.motiv {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--abstand-1);
-		padding: var(--abstand-2);
-		border: 2px solid var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		font-size: 14px;
-		cursor: pointer;
-	}
-	.motiv.gewaehlt {
-		border-color: var(--akzent);
-		background: var(--flaeche-zart);
-		font-weight: 700;
-	}
-	.motiv input {
-		position: absolute;
-		inset: 0;
-		opacity: 0;
-		margin: 0;
-		cursor: pointer;
-	}
-	.motiv:has(input:focus-visible) {
-		outline: 3px solid var(--farbe-petrol-500);
-		outline-offset: 2px;
 	}
 </style>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
-	import { asset, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import BottomSheet from '#lib/components/BottomSheet.svelte';
 	import FilterChips from '#lib/components/FilterChips.svelte';
@@ -10,7 +10,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import MarkenKreis from '#lib/components/MarkenKreis.svelte';
 	import AufEinenBlick from '#lib/components/stammblatt/AufEinenBlick.svelte';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import { darfIchSehen, ich, kinderDerGruppe } from '#lib/demo/auswahl.svelte.ts';
 	import { abzeichenKatalog } from '#lib/demo/gruppen.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
@@ -243,7 +243,7 @@
 					id: a.id,
 					datum: a.datum,
 					titel: art?.titel ?? 'Abzeichen',
-					bild: asset(abzeichenBild(art?.motiv ?? a.id))
+					bild: abzeichenSrc(art?.motiv ?? a.id)
 				};
 			});
 	const familie = (k: Kind): { text: string; gut: boolean } =>

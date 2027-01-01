@@ -190,6 +190,33 @@ describe('Verwenden und aufräumen', () => {
 		expect(await belegt()).toBe(jpeg().length + jpeg({ inhalt: 'k' }).length);
 	});
 
+	it('Gruppen und Abzeichen behalten ihr Bild, auch eine Gruppe im Papierkorb', async () => {
+		const admin = await person('admin', [['admin']]);
+		await laden(admin, A);
+		await laden(admin, Z);
+		const gruppe = (symbol: string) =>
+			speichern(admin, 'kinder/gruppe', { name: 'Bären', alterVon: 8, alterBis: 10, symbol });
+		expect(await gruppe('eigen:0b0e3b1e-9a7e-4a62-8f0f-2f6f5b0c9d11')).toBe(404);
+		expect(await gruppe('motiv:../x')).toBe(400);
+		expect(await gruppe('motiv:tierpark')).toBe(200);
+		expect(await gruppe(`eigen:${A}`)).toBe(200);
+		await satz('abzeichenKatalog', 'neu', { titel: 'Neu', motiv: `eigen:${Z}` });
+		await nacht();
+		await nacht(FREI_MS + TAG);
+		expect(await zahl('bilder')).toBe(2);
+		await w.db.batch([
+			w.db.prepare(
+				`INSERT INTO gruppen_papierkorb SELECT id, raum, name, symbol, alter_von, alter_bis, minis, stand, '{}', 1, 2, NULL
+				FROM gruppen WHERE symbol LIKE 'eigen:%'`
+			),
+			w.db.prepare("DELETE FROM gruppen WHERE name = 'Bären'")
+		]);
+		await nacht();
+		await nacht(FREI_MS + TAG);
+		expect(await zahl('bilder')).toBe(2);
+		await w.db.prepare('DELETE FROM gruppen_papierkorb').run();
+	});
+
 	it('wird ein Bild wieder verwendet, beginnt die Frist von vorne', async () => {
 		const admin = await person('admin', [['admin']]);
 		await laden(admin);

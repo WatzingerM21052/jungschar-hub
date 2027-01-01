@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
 	import { dunkel } from '#lib/darstellung/modus.svelte.ts';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassUmblaettern from '#lib/components/pass/PassUmblaettern.svelte';
 	import PassWege from '#lib/components/pass/PassWege.svelte';
@@ -145,7 +144,7 @@
 						<ul class="stempel">
 							{#each w.blatt.abzeichen as a, i (a.id)}
 								{@const s = stempel(a, i)}
-								{@const bild = asset(abzeichenBild(a.motiv ?? a.id))}
+								{@const bild = abzeichenSrc(a.motiv ?? a.id)}
 								<li style:--x="{s.x}px" style:--y="{s.y}px">
 									<button
 										type="button"

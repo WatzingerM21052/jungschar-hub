@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import GruppenBild from '#lib/components/GruppenBild.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
@@ -56,7 +57,7 @@
 		{#each gruppen as g (g.id)}
 			{@const namen = leitung(g.id)}
 			<li class="gruppe">
-				<span class="symbol" aria-hidden="true">{g.symbol || [...g.name][0]}</span>
+				<GruppenBild name={g.name} symbol={g.symbol} />
 				<div class="text">
 					<strong
 						><a class="ziel" href="{resolve('/leitung/gruppe')}?gruppe={encodeURIComponent(g.id)}"
@@ -164,17 +165,6 @@
 		display: grid;
 		place-items: center;
 		color: var(--text-leise);
-	}
-	.symbol {
-		width: 40px;
-		height: 40px;
-		flex-shrink: 0;
-		border-radius: var(--radius-klein);
-		background: var(--akzent-hell);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-size: var(--text-h2);
 	}
 	.text {
 		flex: 1;

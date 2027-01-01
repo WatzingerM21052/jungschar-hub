@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
 	import { onMount, untrack } from 'svelte';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassUmblaettern from '#lib/components/pass/PassUmblaettern.svelte';
 	import PassWege from '#lib/components/pass/PassWege.svelte';
@@ -362,7 +361,7 @@
 		let img = bildCache.get(motiv);
 		if (!img) {
 			img = new Image();
-			img.src = asset(abzeichenBild(motiv));
+			img.src = abzeichenSrc(motiv);
 			img.onload = () => neuMalen();
 			bildCache.set(motiv, img);
 		}
@@ -652,7 +651,7 @@
 								<button type="button" class="stern" onclick={() => w.waehle(s.a.id)}>
 									<span class="licht" aria-hidden="true"></span>
 									<img
-										src={asset(abzeichenBild(s.a.motiv ?? s.a.id))}
+										src={abzeichenSrc(s.a.motiv ?? s.a.id)}
 										alt=""
 										width="48"
 										height="48"

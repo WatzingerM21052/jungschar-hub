@@ -89,9 +89,11 @@ bilder.get('/:id/:groesse', async (c) => {
 
 /**
  * Wo Inhalte auf ein eigenes Bild zeigen. Fehlt hier eine Stelle, verschwinden
- * dort die Bilder. Ausgetragene Fundstücke brauchen keines mehr, das Archiv zeigt es nicht.
+ * dort die Bilder. Ausgetragene Fundstücke brauchen keines mehr, das Archiv zeigt
+ * es nicht. Verschachtelt, weil D1 höchstens fünf verkettete Abfragen nimmt.
  */
 const VERWENDET = `SELECT bild AS wert FROM alben UNION SELECT bild FROM fundstuecke WHERE weg IS NULL
+	UNION SELECT symbol FROM (SELECT symbol FROM gruppen UNION ALL SELECT symbol FROM gruppen_papierkorb)
 	UNION SELECT json ->> '$.motiv' FROM saetze WHERE raum = '${BETRIEB}'
 	UNION SELECT json ->> '$.bild' FROM saetze WHERE raum = '${BETRIEB}'`;
 
