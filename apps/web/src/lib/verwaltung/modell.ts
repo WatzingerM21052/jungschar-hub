@@ -435,6 +435,7 @@ export type ProtokollAktion =
 	| 'sichtbarkeit-geaendert'
 	| 'gruppe-angelegt'
 	| 'gruppe-geloescht'
+	| 'gruppe-aufgeloest'
 	| 'gl-ernannt'
 	| 'gl-entfernt'
 	| 'person-angelegt'
@@ -536,6 +537,7 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'wiederhergestellt',
 	'massen-loeschung',
 	'gruppe-geloescht',
+	'gruppe-aufgeloest',
 	'aufloesung-bestaetigt',
 	'gl-ernannt',
 	'gl-entfernt',

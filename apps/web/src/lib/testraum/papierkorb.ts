@@ -28,11 +28,24 @@ export type ImPapierkorb = {
 	/** So viele Tage lässt sich die Frist ab jetzt noch setzen. */
 	hoechstens: number;
 };
+export type GruppeImPapierkorb = {
+	id: string;
+	name: string;
+	symbol: string;
+	am: number;
+	bis: number;
+	vonName: string | null;
+	/** So viele aktive Kinder waren in der Gruppe. */
+	kinder: number;
+};
+/** Was beim Auflösen mit den Kindern geschieht. `leer`: Es gibt keine. */
+export type GruppenWahl = 'leer' | 'verschieben' | 'herausnehmen' | 'nicht-mehr-dabei';
 export type PapierkorbStand = {
 	admin: boolean;
 	fristen: Fristen;
 	antraege: Loeschantrag[];
 	eintraege: ImPapierkorb[];
+	gruppen: GruppeImPapierkorb[];
 };
 
 const rufe = (pfad: string, d: unknown) => ruf<{ ok: true }>(pfad, d, 'papierkorb');
@@ -40,6 +53,16 @@ const rufe = (pfad: string, d: unknown) => ruf<{ ok: true }>(pfad, d, 'papierkor
 export const papierkorbHolen = () => holen<PapierkorbStand>('/papierkorb');
 export const kindLoeschen = (d: { id: string; stand: number; grund: LoeschGrund; tage: number }) =>
 	rufe('/loeschen', d);
+/** `kinder` und `stand` wie im Dialog: Hat sich etwas geändert, geschieht nichts. */
+export const gruppeLoeschen = (d: {
+	id: string;
+	stand: number;
+	kinder: number;
+	wahl: GruppenWahl;
+	ziel?: string;
+}) => rufe('/gruppe/loeschen', d);
+export const gruppeZurueckholen = (id: string) => rufe('/gruppe/zurueckholen', { id });
+export const gruppeEndgueltigLoeschen = (id: string) => rufe('/gruppe/endgueltig', { id });
 export const zurueckholen = (id: string) => rufe('/zurueckholen', { id });
 export const fristSetzen = (id: string, tage: number) => rufe('/frist', { id, tage });
 export const endgueltigLoeschen = (id: string) => rufe('/endgueltig', { id });

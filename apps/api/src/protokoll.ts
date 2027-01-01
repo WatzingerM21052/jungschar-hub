@@ -57,7 +57,8 @@ protokollWege.post('/liste', async (c) => {
 				`SELECT p.id, p.am, p.wer, p.aktion, p.kind, p.gruppe, p.ziel, p.aktion_id AS aktionId,
 					(SELECT name FROM zugaenge WHERE id = p.wer AND raum = ?1) AS werName,
 					(SELECT vorname || ' ' || nachname FROM kinder WHERE id = p.kind AND raum = ?1) AS kindName,
-					(SELECT name FROM gruppen WHERE id = p.gruppe AND raum = ?1) AS gruppeName,
+					coalesce((SELECT name FROM gruppen WHERE id = p.gruppe AND raum = ?1),
+						(SELECT name FROM gruppen_papierkorb WHERE id = p.gruppe AND raum = ?1)) AS gruppeName,
 					(SELECT name FROM zugaenge WHERE id = p.ziel AND raum = ?1) AS zielName
 				FROM ${ALLES} p
 				WHERE ${darf} AND p.am >= ?6 AND (?5 = '' OR p.kind = ?5) AND (?7 = '' OR p.wer = ?7)

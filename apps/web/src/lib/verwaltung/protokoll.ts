@@ -116,6 +116,7 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'sichtbarkeit-geaendert': (e) => `hat die Sichtbarkeit für ${kindTeil(e)} geändert.`,
 		'gruppe-angelegt': (e) => `hat die Gruppe ${gruppe(e)} angelegt.`,
 		'gruppe-geloescht': (e) => `hat die Gruppe ${gruppe(e)} gelöscht.`,
+		'gruppe-aufgeloest': (e) => `hat die Gruppe ${gruppe(e)} aufgelöst.`,
 		'gl-ernannt': (e) => `hat ${zielPersonTeil(e)} zur GL der Gruppe ${gruppe(e)} ernannt.`,
 		'gl-entfernt': (e) => `hat ${zielPersonTeil(e)} als GL der Gruppe ${gruppe(e)} entfernt.`,
 		'person-angelegt': (e) => `hat ${zielPersonTeil(e)} als Person angelegt.`,
@@ -212,7 +213,8 @@ export function protokollSatz(e: ProtokollEintrag, gruppenName: (id: string) => 
 		'fotos-geloescht': () => 'hat Fotos gelöscht.',
 		'fotos-zurueckgeholt': () => 'hat gelöschte Fotos zurückgeholt.',
 		'anfrage-gestellt': (e) => `hat eine Anfrage an die Gruppe ${gruppe(e)} geschickt.`,
-		'endgueltig-geloescht': (e) => `hat ${kindTeil(e)} endgültig gelöscht.`,
+		'endgueltig-geloescht': (e) =>
+			`hat ${e.gruppeId && !e.kindId ? `die Gruppe ${gruppe(e)}` : kindTeil(e)} endgültig gelöscht.`,
 		'loeschung-zurueckgezogen': (e) => `hat den Antrag zurückgezogen, ${kindTeil(e)} zu löschen.`,
 		'papierkorb-frist': (e) => `hat die Frist im Papierkorb für ${kindTeil(e)} geändert.`,
 		'papierkorb-fristen': () => 'hat die Fristen für den Papierkorb geändert.',

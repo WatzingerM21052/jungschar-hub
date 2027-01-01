@@ -97,6 +97,8 @@ type Absage =
 	| 'zu-viele-einladungen'
 	| 'nicht-gefunden'
 	| 'inzwischen-geaendert'
+	/** Gruppe löschen: Jemand wartet noch auf Antwort. */
+	| 'anfrage-offen'
 	/** Post: Der erste Versuch kam an, mit anderem Inhalt. */
 	| 'schon-geschickt'
 	| 'einwilligung-fehlt'
@@ -141,6 +143,7 @@ const VOM_SERVER: readonly string[] = [
 	'zu-viele-einladungen',
 	'nicht-gefunden',
 	'inzwischen-geaendert',
+	'anfrage-offen',
 	'schon-geschickt',
 	'einwilligung-fehlt',
 	'geschlossen',
@@ -423,6 +426,8 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		'nicht-gefunden': 'Das gibt es nicht mehr, oder dein Konto darf es nicht. Lade die Seite neu.',
 		'inzwischen-geaendert':
 			'Jemand anderes hat das gerade geändert. Schließ das Fenster und schau dir den neuen Stand an.',
+		'anfrage-offen':
+			'Für diese Gruppe gibt es noch eine offene Anfrage. Beantworte sie zuerst unter „Anfragen“.',
 		'schon-geschickt':
 			'Das ist schon beim ersten Versuch angekommen, aber mit dem früheren Text. Zieh es zurück, wenn du es ändern willst.',
 		geschlossen: 'Die Anmeldung ist schon beendet. Frag bitte die Leitung.',
