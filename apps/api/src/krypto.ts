@@ -1,7 +1,12 @@
 /** Bausteine aus der Web-Crypto-Schnittstelle, sonst nichts Eigenes. */
 const text = new TextEncoder();
 
-export const alsBase64 = (b: Uint8Array): string => btoa(String.fromCharCode(...b));
+export function alsBase64(b: Uint8Array): string {
+	// In Stücken: Zu viele Werte auf einmal sprengen den Aufruf.
+	let s = '';
+	for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
+	return btoa(s);
+}
 
 /** `null`, wenn es kein gültiges Base64 mit genau dieser Länge ist. */
 export function ausBase64(s: unknown, laenge: number): Uint8Array<ArrayBuffer> | null {
@@ -37,6 +42,7 @@ export type Zweck =
 	| 'aufgabe'
 	| 'einladung'
 	| 'notfallkarte'
+	| 'erkennungsfoto'
 	| 'passwort-link';
 export type Pfeffer = (zweck: Zweck, inhalt: string) => Promise<Uint8Array>;
 

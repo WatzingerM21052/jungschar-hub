@@ -14,6 +14,7 @@ import {
 	stundenHolen,
 	vergabenHolen
 } from '../testraum/gruppe';
+import { erkennungsAdresse } from '../testraum/erkennung';
 import { absageText, type EchtesKind, type Gruppe } from '../testraum/kinder';
 import type { Antwort } from '../testraum/konto';
 import type { VergebenesAbzeichen } from '../verwaltung/modell';
@@ -186,7 +187,10 @@ export async function serverQuelle(
 		get speichert() {
 			return unterwegs > 0;
 		},
-		foto: () => undefined,
+		foto: (id) => {
+			const k = alleKinder.find((x) => x.id === id);
+			return k && erkennungsAdresse(k);
+		},
 		stammblatt: () => undefined,
 		umschalten(termin, kind) {
 			const da = !anwesenheit[termin]?.includes(kind);

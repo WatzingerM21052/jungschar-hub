@@ -10,6 +10,7 @@
 	import Leer from '#lib/components/Leer.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import ErkennungsFotoKarte from '#lib/components/meinkind/ErkennungsFotoKarte.svelte';
 	import FotoZustimmungWahl, {
 		type FotoVergleich
 	} from '#lib/components/meinkind/FotoZustimmungWahl.svelte';
@@ -32,8 +33,15 @@
 		type Bestand,
 		type EchtesKind
 	} from '#lib/testraum/kinder.ts';
+	import {
+		erkennungsAdresse,
+		erkennungSetzen,
+		erkennungsfotoLoeschen,
+		erkennungsfotoSenden
+	} from '#lib/testraum/erkennung.ts';
+	import type { Antwort } from '#lib/testraum/konto.ts';
 	import { antragZurueckziehen, loeschungBeantragen } from '#lib/testraum/papierkorb.ts';
-	import type { KindErnaehrung, Kontaktperson } from '#lib/verwaltung/modell.ts';
+	import type { FotoSeite, KindErnaehrung, Kontaktperson } from '#lib/verwaltung/modell.ts';
 	import { fehlerFokus, kontakteFertig, kontaktFehler } from '#lib/verwaltung/notfallForm.ts';
 	import { kindUntertitel } from '#lib/verwaltung/stammblatt.ts';
 
@@ -189,6 +197,17 @@
 		await fertig('Gespeichert.');
 	}
 
+	/* Foto zum Erkennen (Entscheidung 0037). Ist es ausgeschaltet, lässt sich nur noch widerrufen. */
+	const hatErkennung = (k: EchtesKind, s: FotoSeite | undefined) =>
+		!!s && !!k.erkennungSeiten?.includes(s);
+	const erkennungSeite = (k: EchtesKind) =>
+		k.status === 'aktiv' && darfFotos(k) && (daten?.erkennung || hatErkennung(k, k.fotos.seite));
+	async function erkennungTun(was: Promise<Antwort<unknown>>) {
+		const e = await was;
+		await laden();
+		return absageText(e);
+	}
+
 	/* Löschung verlangen (Entscheidung 0034): Die Verwaltung bestätigt, erst dann ist alles weg. */
 	let loeschenOffen = $state(false);
 	const tag = (ms: number) => new Date(ms).toLocaleDateString('de-AT');
@@ -335,6 +354,23 @@
 						>
 					{/if}
 				</div>
+				{#if erkennungSeite(k)}
+					<section class="erkennung" aria-labelledby="erkennung-{k.id}">
+						<h3 id="erkennung-{k.id}">Foto zum Erkennen</h3>
+						<ErkennungsFotoKarte
+							vorname={k.vorname}
+							istSelbst={k.fotos.seite === 'selbst'}
+							beide={k.fotos.zaehlt.length === 2}
+							eingeschaltet={hatErkennung(k, k.fotos.seite)}
+							andereAn={hatErkennung(k, k.fotos.seite === 'selbst' ? 'eltern' : 'selbst')}
+							wirksam={!!daten.erkennung && k.fotos.zaehlt.every((s) => hatErkennung(k, s))}
+							foto={erkennungsAdresse(k)}
+							onschalten={(an) => erkennungTun(erkennungSetzen(k.id, an))}
+							onfoto={(bild) => erkennungTun(erkennungsfotoSenden(k.id, bild))}
+							onloeschen={() => erkennungTun(erkennungsfotoLoeschen(k.id))}
+						/>
+					</section>
+				{/if}
 				{#if k.protokoll && protokollVon === k.id}<KindProtokollFamilie kindId={k.id} />{/if}
 			</section>
 		{:else}
@@ -468,6 +504,16 @@
 </Bestaetigung>
 
 <style>
+	.erkennung {
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		padding-top: var(--abstand-3);
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.erkennung h3 {
+		margin: 0;
+	}
 	.fehler {
 		margin: 0;
 		color: var(--warnung);

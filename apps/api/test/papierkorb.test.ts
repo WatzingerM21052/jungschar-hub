@@ -57,6 +57,8 @@ async function ueberall() {
 			`INSERT INTO minis_kind (raum, sammlung, id, kind) VALUES ('${RAUM}', 'gewand', 'g', '${KIND}')`,
 			`INSERT INTO minis_vertretungen (raum, id, woche, termin, tag, von) VALUES ('${RAUM}', 'v', 'w', 't', '2030-01-01', '${KIND}')`,
 			`INSERT INTO protokoll_freigaben VALUES ('${KIND}', 'z-mutter', 1, 'z-admin')`,
+			`INSERT INTO erkennung_zustimmungen VALUES ('${KIND}', 'eltern', 1, 'z-mutter')`,
+			`INSERT INTO erkennungsfotos VALUES ('${KIND}', 'x', 1, 1, 'z-mutter')`,
 			`INSERT INTO foto_zustimmungen (kind, seite, zugestimmt, fassung, am) VALUES ('${KIND}', 'eltern', 1, 'x', 1)`,
 			`INSERT INTO einladungen (id, raum, pruefwert, art, von, erstellt, bis, kind) VALUES ('e', '${RAUM}', 'pw', 'person', 'z-gl', 1, 99999999999999, '${KIND}')`
 		].map((s) => w.db.prepare(s))
@@ -104,7 +106,7 @@ describe('Löschen und zurückholen', () => {
 		expect(await aktionen()).toEqual(['kind-geloescht', 'wiederhergestellt']);
 	});
 
-	it('alles kommt zurück, auch die Notfallkarte, nur alte Einladungen nicht', async () => {
+	it('alles kommt zurück, auch die Notfallkarte, nur alte Einladungen und das Foto zum Erkennen nicht', async () => {
 		await ueberall();
 		const vorher = await anzahl();
 		// Jede Tabelle mit Verweis auf ein Kind ist in diesem Test befüllt.
@@ -116,7 +118,11 @@ describe('Löschen und zurückholen', () => {
 		).toEqual(['loeschantraege.kind', 'minis_vertretungen.uebernimmt']);
 		await loeschen(p.admin);
 		await p.admin.ruf('/zurueckholen', { id: KIND });
-		expect(await anzahl()).toEqual({ ...vorher, 'einladungen.kind': 0 });
+		expect(await anzahl()).toEqual({
+			...vorher,
+			'einladungen.kind': 0,
+			'erkennungsfotos.kind': 0
+		});
 	});
 
 	it('wer schon „nicht mehr dabei“ war, ist es nachher auch', async () => {

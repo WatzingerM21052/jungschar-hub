@@ -34,6 +34,7 @@
 		type Karte
 	} from '#lib/testraum/kinder.ts';
 	import FotoZustimmungWahl from '#lib/components/meinkind/FotoZustimmungWahl.svelte';
+	import { erkennungsAdresse } from '#lib/testraum/erkennung.ts';
 	import { fotosMarke } from '#lib/verwaltung/fotos.ts';
 	import KindLoeschenDialog from '#lib/components/verwaltung/KindLoeschenDialog.svelte';
 	import GruppeDialog from './GruppeDialog.svelte';
@@ -258,6 +259,14 @@
 	<ul>
 		{#each treffer.slice(0, mehr) as k (k.id)}
 			<li>
+				{#if k.leitung && erkennungsAdresse(k)}<img
+						class="gesicht"
+						src={erkennungsAdresse(k)}
+						alt=""
+						width="48"
+						height="48"
+						loading="lazy"
+					/>{/if}
 				<div class="inhalt">
 					<strong>{name(k)}</strong>
 					<span class="leise"
@@ -488,6 +497,11 @@
 </Bestaetigung>
 
 <style>
+	.gesicht {
+		flex: none;
+		border-radius: 50%;
+		object-fit: cover;
+	}
 	.karte {
 		display: flex;
 		flex-direction: column;

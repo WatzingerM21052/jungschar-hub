@@ -14,8 +14,11 @@ export const AUF_PAPIER = `(${ELTERN_ZAEHLEN} AND NOT EXISTS (
 	SELECT 1 FROM kind_konten e WHERE e.kind = k.id AND e.art = 'eltern'))`;
 const JA = (seite: string) => `EXISTS (SELECT 1 FROM foto_zustimmungen z
 	WHERE z.kind = k.id AND z.seite = '${seite}' AND z.zugestimmt = 1)`;
+/** Jede Seite, die zählt, hat zugestimmt. */
+export const zustimmungGilt = (ja: (seite: 'eltern' | 'selbst') => string) =>
+	`((NOT ${ELTERN_ZAEHLEN} OR ${ja('eltern')}) AND (NOT ${SELBST_ZAEHLT} OR ${ja('selbst')}))`;
 /** Darf das Kind auf Fotos zu sehen sein? */
-export const WIRKSAM = `((NOT ${ELTERN_ZAEHLEN} OR ${JA('eltern')}) AND (NOT ${SELBST_ZAEHLT} OR ${JA('selbst')}))`;
+export const WIRKSAM = zustimmungGilt(JA);
 
 export const IST_ADMIN = `(?3 = 1 AND EXISTS (
 	SELECT 1 FROM rollen r WHERE r.zugang = ?2 AND r.art = 'admin'))`;

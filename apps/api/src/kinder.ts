@@ -1,3 +1,4 @@
+import { ERKENNUNG_AN, ERKENNUNG_FOTO, ERKENNUNG_SEITEN } from './erkennung';
 import { FREIGEGEBEN } from './protokollFreigabe';
 import { PFEFFER_FASSUNG } from './konto';
 import { FOTO_FASSUNG } from '../../web/src/lib/verwaltung/fotoZustimmung';
@@ -94,13 +95,14 @@ export const kinder = eingeloggt();
 kinder.get('/', async (c) => {
 	const db = c.env.DB;
 	const ich = c.get('ich');
-	const [liste, gruppen] = await Promise.all([
+	const [liste, gruppen, an] = await Promise.all([
 		db
 			.prepare(
 				`SELECT k.id, k.vorname, k.nachname, k.rufname, k.geburtsdatum, k.tshirt, k.status, k.stand,
 					${LEITET} AS leitung, ${FAMILIE} AS familie, NOT ${DARF_DATUM} AS datumFest,
 					(SELECT json_group_array(gruppe) FROM kind_gruppen WHERE kind = k.id) AS gruppen,
 					EXISTS (SELECT 1 FROM notfallkarten n WHERE n.kind = k.id) AS karte, ${FREIGEGEBEN} AS protokoll,
+					${ERKENNUNG_FOTO} AS erkennungsfoto, ${ERKENNUNG_SEITEN} AS erkennungSeiten,
 					${WIRKSAM} AS fotosGelten, ${ELTERN_ZAEHLEN} AS elternZaehlen, ${SELBST_ZAEHLT} AS selbstZaehlt, ${AUF_PAPIER} AS aufPapier,
 					(SELECT art FROM kind_konten m WHERE m.kind = k.id AND m.zugang = ?2) AS seite,
 					(SELECT json_group_object(z.seite, json_object('zugestimmt', json(iif(z.zugestimmt, 'true', 'false')),
@@ -116,6 +118,7 @@ kinder.get('/', async (c) => {
 					id: string;
 					gruppen: string;
 					fotoSeiten: string;
+					erkennungSeiten: string;
 					loeschantrag: string | null;
 				}
 			>(),
@@ -128,16 +131,28 @@ kinder.get('/', async (c) => {
 				ORDER BY gr.name, gr.id`
 			)
 			.bind(...wer(ich))
-			.all<Record<string, unknown>>()
+			.all<Record<string, unknown>>(),
+		db.prepare(`SELECT ${ERKENNUNG_AN} AS an`).bind(ich.raum).first<number>('an')
 	]);
+	const erkennung = !!an;
 	return c.json({
+		erkennung,
 		gruppen: gruppen.results.map((g) => ({
 			...g,
 			leitung: !!g.leitung,
 			minis: !!g.minis
 		})),
 		kinder: liste.results.map(
-			({ fotosGelten, elternZaehlen, selbstZaehlt, aufPapier, seite, fotoSeiten, ...k }) => ({
+			({
+				fotosGelten,
+				elternZaehlen,
+				selbstZaehlt,
+				aufPapier,
+				seite,
+				fotoSeiten,
+				erkennungSeiten,
+				...k
+			}) => ({
 				...k,
 				fotos: {
 					gilt: !!fotosGelten,
@@ -146,6 +161,7 @@ kinder.get('/', async (c) => {
 					...(k.leitung && aufPapier ? { aufPapier: true } : {}),
 					seiten: JSON.parse(fotoSeiten) as Record<string, unknown>
 				},
+				erkennungSeiten: JSON.parse(erkennungSeiten) as string[],
 				gruppen: JSON.parse(k.gruppen) as string[],
 				leitung: !!k.leitung,
 				familie: !!k.familie,

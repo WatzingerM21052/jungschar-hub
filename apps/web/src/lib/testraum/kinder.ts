@@ -47,6 +47,10 @@ export type EchtesKind = {
 	familie: boolean;
 	/** Gibt es eine Notfallkarte? Ihr Inhalt kommt nur beim Öffnen. */
 	karte: boolean;
+	/** Zeitpunkt des Fotos zum Erkennen, wenn dieses Konto es sehen darf. */
+	erkennungsfoto?: number | null;
+	/** Wer dem Foto zum Erkennen zugestimmt hat, nur für die Familie. */
+	erkennungSeiten?: FotoSeite[];
 	/** Die Leitung hat das Protokoll für dieses Konto freigegeben. */
 	protokoll?: boolean;
 	/** Das Geburtsdatum ändern nur die Eltern. */
@@ -71,7 +75,12 @@ export type Karte = {
 	ernaehrung: KindErnaehrung | '';
 	hinweis: string;
 };
-export type Bestand = { gruppen: Gruppe[]; kinder: EchtesKind[] };
+export type Bestand = {
+	gruppen: Gruppe[];
+	kinder: EchtesKind[];
+	/** Hat der Admin Fotos zum Erkennen eingeschaltet? */
+	erkennung?: boolean;
+};
 
 /** Alles, was dieses Konto sehen darf, Seite für Seite. */
 export async function kinderHolen(): Promise<Antwort<Bestand>> {
@@ -87,7 +96,7 @@ export async function kinderHolen(): Promise<Antwort<Bestand>> {
 			kinder.push(...d.kinder);
 			if (d.weiter === null) {
 				kinder.sort((a, b) => name(a).localeCompare(name(b), 'de'));
-				return { art: 'ok', daten: { gruppen: d.gruppen, kinder } };
+				return { art: 'ok', daten: { gruppen: d.gruppen, kinder, erkennung: d.erkennung } };
 			}
 			nach = d.weiter;
 		}

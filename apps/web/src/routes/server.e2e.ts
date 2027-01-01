@@ -1696,6 +1696,48 @@ test('Echter Betrieb: Papierkorb, die Familie verlangt die Löschung, der Admin 
 	await expect(c.getByText(/Chef hat eine Einladung .*Ida Echt/)).toBeVisible();
 	await ohneVerstoss(c, 'Protokoll der Familie');
 
+	// Foto zum Erkennen: Der Admin schaltet es ein, die Familie lädt hoch, die Gruppenleitung sieht es.
+	await expect(c.getByText('Foto zum Erkennen')).toHaveCount(0);
+	await a.goto('/leitung/verwaltung');
+	await a.getByRole('button', { name: 'Weitere Aktionen: Verwaltung' }).click();
+	await a.getByRole('button', { name: 'Fotos zum Erkennen einschalten' }).click();
+	await dialog.getByRole('button', { name: 'Einschalten' }).click();
+	await expect(a.getByText('Fotos zum Erkennen sind eingeschaltet.')).toBeVisible();
+	await c.reload();
+	await c.getByRole('switch', { name: /Foto zum Erkennen erlauben/ }).click();
+	const foto = await c.evaluate(() => {
+		const bild = Object.assign(document.createElement('canvas'), { width: 400, height: 300 });
+		const stift = bild.getContext('2d')!;
+		stift.fillStyle = 'teal';
+		stift.fillRect(0, 0, 400, 300);
+		return bild.toDataURL('image/png').split(',')[1];
+	});
+	await c.getByLabel('Foto wählen').setInputFiles({
+		name: 'ida.png',
+		mimeType: 'image/png',
+		buffer: Buffer.from(foto, 'base64')
+	});
+	const geladen = (p: Page, wo: string) =>
+		expect
+			.poll(() =>
+				p.locator(wo).evaluateAll((l) => (l as HTMLImageElement[]).map((b) => b.naturalWidth))
+			)
+			.toEqual([256]);
+	await geladen(c, 'img[src*="/erkennung/foto/"]');
+	await ohneVerstoss(c, 'Foto zum Erkennen');
+	// Als Admin allein sieht man es nicht, erst als Leitung der Gruppe.
+	await a.goto('/leitung/gruppe#kinder');
+	await expect(a.getByRole('button', { name: 'Verwalten: Ida Echt' })).toBeVisible();
+	await expect(a.locator('img[src*="/erkennung/foto/"]')).toHaveCount(0);
+	await db
+		.prepare(
+			"INSERT INTO rollen (zugang, art, gruppe, erstellt) SELECT zugang, 'gl', 'g-1', 0 FROM rollen WHERE art = 'admin'"
+		)
+		.run();
+	await a.reload();
+	await geladen(a, 'img[src*="/erkennung/foto/"]:visible');
+	await ohneVerstoss(a, 'Kinderliste mit Foto');
+
 	// Die Leitung löscht: 30 Tage im Papierkorb, der Admin holt zurück.
 	const teil = (name: RegExp) => a.getByRole('radio', { name }).click();
 	const zeile = (text: string) => a.getByRole('listitem').filter({ hasText: text });

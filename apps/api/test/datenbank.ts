@@ -10,8 +10,9 @@ export async function tabellenAnlegen(
 	const ordner = fileURLToPath(import.meta.resolve('../migrations/'));
 	for (const datei of readdirSync(ordner).filter(welche).sort()) {
 		const sql = readFileSync(ordner + datei, 'utf-8').replace(/^--.*$/gm, '');
+		// Ein Auslöser (BEGIN … END) hat selbst Strichpunkte und bleibt ganz.
 		const teile = sql
-			.split(';')
+			.split(/;(?![^;]*;\s*END\s*;)(?!\s*END\s*;)/)
 			.map((x) => x.trim())
 			.filter(Boolean);
 		await db.batch(teile.map((x) => db.prepare(x)));

@@ -14,6 +14,7 @@ import { anwesenheit } from './anwesenheit';
 import { anhaenge } from './anhaenge';
 import { bilder } from './bilder';
 import { feedback } from './feedback';
+import { erkennung } from './erkennung';
 import { fotos } from './fotos';
 import { fundbuero } from './fundbuero';
 import { galerie } from './galerie';
@@ -157,6 +158,8 @@ app.route('/api/alben', alben);
 
 app.use('/api/fotos/*', bremse);
 app.route('/api/fotos', fotos);
+/** Foto zum Erkennen beim Abhaken (Entscheidung 0037). */
+app.route('/api/erkennung', erkennung);
 
 app.use('/api/anhaenge/*', bremse);
 app.route('/api/anhaenge', anhaenge);

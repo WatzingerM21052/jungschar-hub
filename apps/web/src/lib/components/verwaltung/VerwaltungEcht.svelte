@@ -19,6 +19,7 @@
 	import { fehlerText } from '#lib/testraum/konto.ts';
 	import { papierkorbHolen, type PapierkorbStand } from '#lib/testraum/papierkorb.ts';
 	import AnfragenAmServer from './AnfragenAmServer.svelte';
+	import ErkennungSchalter from './ErkennungSchalter.svelte';
 	import FotosSchalter from './FotosSchalter.svelte';
 	import GruppenAmServer from './GruppenAmServer.svelte';
 	import KontenAmServer from './KontenAmServer.svelte';
@@ -59,6 +60,7 @@
 		void galerieLaden();
 	});
 	let fotosOffen = $state(false);
+	let erkennungOffen = $state(false);
 
 	const teil = $derived(gewaehlt === 'konten' && !daten?.admin ? 'gruppen' : gewaehlt);
 	const kinder = $derived(b.daten?.kinder.filter((k) => k.leitung && k.status === 'aktiv') ?? []);
@@ -69,6 +71,7 @@
 <svelte:head><title>Verwaltung · Leitungsraum · Jungschar-Hub</title></svelte:head>
 
 <FotosSchalter bind:offen={fotosOffen} />
+<ErkennungSchalter bind:offen={erkennungOffen} an={!!b.daten?.erkennung} ongeaendert={b.laden} />
 <SeitenKopf titel="Verwaltung">
 	{#snippet aktionen()}
 		{#if daten?.verwaltet && b.daten}
@@ -103,6 +106,17 @@
 										: 'Fotos in Alben einschalten',
 									icon: 'galerie' as const,
 									aktion: () => (fotosOffen = true)
+								}
+							]
+						: []),
+					...(daten.admin
+						? [
+								{
+									text: b.daten.erkennung
+										? 'Fotos zum Erkennen ausschalten'
+										: 'Fotos zum Erkennen einschalten',
+									icon: 'person' as const,
+									aktion: () => (erkennungOffen = true)
 								}
 							]
 						: [])

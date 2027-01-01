@@ -500,6 +500,8 @@ export type ProtokollAktion =
 	| 'anfrage-gestellt'
 	| 'anhang-geloescht'
 	| 'anhang-zurueckgeholt'
+	| 'erkennung-ausgeschaltet'
+	| 'erkennung-eingeschaltet'
 	| 'fotos-ausgeschaltet'
 	| 'fotos-eingeschaltet'
 	| 'fotos-freigabe-zurueck'
@@ -575,6 +577,8 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'minis-vergeben',
 	'minis-entzogen',
 	// Echte Konten (Entscheidung 0027): wer hinein darf und wer was darf.
+	'erkennung-ausgeschaltet',
+	'erkennung-eingeschaltet',
 	'fotos-ausgeschaltet',
 	'fotos-eingeschaltet',
 	'endgueltig-geloescht',

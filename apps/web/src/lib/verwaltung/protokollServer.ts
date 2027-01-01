@@ -28,6 +28,8 @@ export const SERVER_AKTIONEN: Readonly<Record<string, ProtokollAktion>> = {
 	'einwilligung-widerrufen': 'einwilligung-widerrufen',
 	'foto-zustimmung': 'foto-zustimmung-geaendert',
 	'fotos-ausgeschaltet': 'fotos-ausgeschaltet',
+	'erkennung-eingeschaltet': 'erkennung-eingeschaltet',
+	'erkennung-ausgeschaltet': 'erkennung-ausgeschaltet',
 	'fotos-eingeschaltet': 'fotos-eingeschaltet',
 	'fotos-freigabe-zurueck': 'fotos-freigabe-zurueck',
 	'fotos-freigegeben': 'fotos-freigegeben',
