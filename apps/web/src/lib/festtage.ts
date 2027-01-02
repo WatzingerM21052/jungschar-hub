@@ -12,12 +12,12 @@ export function festgruss(heute: string): Festgruss | null {
 	const jahr = heute.slice(0, 4);
 	const tag = heute.slice(5);
 	if (tag >= '12-24' && tag <= '12-27')
-		return { id: `weihnachten-${jahr}`, text: 'Frohe Weihnachten! 🎄' };
+		return { id: `weihnachten-${jahr}`, text: 'Frohe Weihnachten!' };
 	if (tag >= '01-01' && tag <= '01-06')
-		return { id: `neujahr-${jahr}`, text: `Alles Gute für ${jahr}! ✨` };
+		return { id: `neujahr-${jahr}`, text: `Alles Gute für ${jahr}!` };
 	const ostern = ostersonntag(Number(jahr));
 	if (heute >= ostern && heute <= tagPlus(ostern, 2))
-		return { id: `ostern-${jahr}`, text: 'Frohe Ostern! 🐣' };
+		return { id: `ostern-${jahr}`, text: 'Frohe Ostern!' };
 	return null;
 }
 

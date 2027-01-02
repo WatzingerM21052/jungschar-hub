@@ -27,7 +27,7 @@ test('Startseite: Abschnitte in der Reihenfolge des Briefs, Aufgaben-Liste zu', 
 	// D3: eine Bühne, benannt nach Zeitraum bzw. nächstem Gottesdienst, darum über `.dienstkarte`.
 	await expect(page.locator('.dienstkarte').getByRole('region')).toBeVisible();
 
-	// Reihenfolge im Dokument: Nächstes, Dienst-Karte, Aufgaben, Neuigkeiten, Weitere Erlebnisse.
+	// Reihenfolge im Dokument: Nächstes, Dienst-Karte, Aufgaben, Umfragen (0052), Neuigkeiten, Weitere Erlebnisse.
 	const alleNamen = await page
 		.getByRole('main')
 		.getByRole('region')
@@ -42,12 +42,12 @@ test('Startseite: Abschnitte in der Reihenfolge des Briefs, Aufgaben-Liste zu', 
 						'')
 			)
 		);
-	expect(alleNamen).toHaveLength(5);
+	expect(alleNamen).toHaveLength(6);
 	expect(alleNamen[1]).toBe('Dienst-Karte');
 	const namen = alleNamen.filter((n) => n !== 'Dienst-Karte');
-	expect(namen).toHaveLength(4);
+	expect(namen).toHaveLength(5);
 	expect(namen[0]).toMatch(/^Als Nächstes/);
-	expect(namen.slice(1)).toEqual(['Aufgaben', 'Neuigkeiten', 'Weitere Erlebnisse']);
+	expect(namen.slice(1)).toEqual(['Aufgaben', 'Umfragen', 'Neuigkeiten', 'Weitere Erlebnisse']);
 
 	// Aufgaben nur als Zusammenfassung, die Liste öffnet nie von selbst.
 	await expect(

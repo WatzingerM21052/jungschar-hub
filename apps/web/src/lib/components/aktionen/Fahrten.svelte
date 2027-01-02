@@ -252,7 +252,7 @@
 		background: var(--akzent-hell);
 		color: var(--text);
 		font-size: var(--text-mittel);
-		font-weight: 600;
+		font-weight: 700;
 		text-decoration: none;
 	}
 	@media (max-width: 480px) {
