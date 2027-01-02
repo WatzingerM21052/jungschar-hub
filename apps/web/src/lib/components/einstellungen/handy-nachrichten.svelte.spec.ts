@@ -61,8 +61,8 @@ it('schaltet ein und aus, die Themen gibt es erst danach', async () => {
 	await expect.element(geraetSchalter()).toBeChecked();
 	const thema = (name: string) => page.getByRole('switch', { name });
 	await expect.element(thema('Infos und Elternbriefe')).not.toBeChecked();
-	// Ohne Mini und ohne Leitung gibt es dazu auch nichts zu melden.
-	expect(thema('Ministrieren').elements()).toHaveLength(0);
+	// Die Testfamilie hat ein Mini-Kind, leitet aber nichts.
+	await expect.element(thema('Ministrieren')).toBeChecked();
 	expect(thema('Anfragen').elements()).toHaveLength(0);
 	await thema('Absagen').click();
 	await expect.element(thema('Absagen')).not.toBeChecked();
