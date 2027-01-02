@@ -27,7 +27,7 @@
 </script>
 
 <div class="schalter-zeile" class:dicht>
-	<label for={id} class="text" class:mit-icon={icon}>
+	<label for={id} class="text" class:mit-icon={icon} class:doppelt={icon && beschreibung}>
 		{#if icon}<Icon name={icon} groesse={20} />{/if}
 		<strong>{label}</strong>
 		{#if beschreibung}<span>{beschreibung}</span>{/if}
@@ -74,6 +74,15 @@
 		align-items: center;
 		justify-content: flex-start;
 		gap: var(--abstand-3);
+	}
+	/* Mit Symbol und Beschreibung: das Symbol links über beide Zeilen. */
+	.text.doppelt {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 0 var(--abstand-3);
+	}
+	.doppelt :global(.icon) {
+		grid-row: span 2;
 	}
 	.mit-icon :global(.icon) {
 		color: var(--akzent);

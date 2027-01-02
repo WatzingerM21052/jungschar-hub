@@ -87,3 +87,10 @@ export async function entzogenVon(db: D1Database, zugang: string): Promise<GlRec
 
 /** Raum des echten Betriebs (Entscheidung 0014). Alles andere ist der Testbereich. */
 export const BETRIEB = 'betrieb';
+
+/** Passkey oder eingeschaltete Code-App: ohne das gäbe es kein Admin-Konto (`z` ist das Konto). */
+export const GESCHUETZT = `(EXISTS (SELECT 1 FROM passkeys WHERE zugang = z.id)
+	OR EXISTS (SELECT 1 FROM zweite_faktoren WHERE zugang = z.id AND aktiv_seit IS NOT NULL))`;
+
+export const hatRolle = (konto: string, ...arten: RollenArt[]) =>
+	`EXISTS (SELECT 1 FROM rollen WHERE zugang = ${konto} AND art IN (${arten.map((a) => `'${a}'`).join(', ')}))`;

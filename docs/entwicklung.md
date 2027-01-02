@@ -108,6 +108,15 @@ In `apps/web`: `npx vitest run --project server` (Logik), `npx vitest run --proj
 - **E2E:** Vor einem Klick nicht `count()` auf noch nicht gerenderte Listen verwenden, sondern auf `toHaveCount(n)` bzw. `toBeVisible()` warten.
 - **Python unter Windows** schreibt Dateien mit CRLF. Mit `newline='\n'` öffnen oder danach Prettier laufen lassen.
 
+### Sicherung zurückholen
+
+Zuerst prüfen, ob Cloudflares eigener Rückweg reicht (sieben Tage, ganze Datenbank): `npx wrangler d1 time-travel restore jungschar-hub --timestamp=…`. Sonst in `apps/api`:
+
+1. Kennung suchen: `npx wrangler d1 execute jungschar-hub --remote --command "SELECT id, tag FROM sicherungen WHERE fertig IS NOT NULL ORDER BY tag DESC"`. Gibt es die Datenbank nicht mehr, stehen die Ordner im Cloudflare-Dashboard unter R2, `sicherung/`.
+2. `PFEFFER` aus dem Passwortmanager in `$env:PFEFFER` legen, dann `npm run wiederherstellen -- <Kennung> <Datei.sql>`. Am Server ändert das nichts.
+3. Leere Datenbank mit `--jurisdiction=eu` anlegen, alle Migrationen anwenden, Datei mit `npx wrangler d1 execute <Name> --remote --file <Datei.sql>` einspielen und nachsehen.
+4. Erst dann die Kennung der Datenbank in `wrangler.toml` tauschen und ausliefern. Die SQL-Datei enthält alles im Klartext: danach löschen.
+
 ### Abhängigkeiten
 
 - **TypeScript 7** und **@types/node 26** sind zurückgestellt, Dependabot ignoriert diese Major-Updates. Grund: TS 7 bricht `eslint-plugin-svelte`, und die Laufzeit ist Node 24.

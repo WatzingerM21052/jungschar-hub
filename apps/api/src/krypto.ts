@@ -44,11 +44,13 @@ export type Zweck =
 	| 'notfallkarte'
 	| 'erkennungsfoto'
 	| 'passwort-link'
+	| 'mail-code'
 	| 'stammblatt'
 	| 'hinweis'
 	| 'anbieter'
 	| 'kalender-abo'
-	| 'fahrt';
+	| 'fahrt'
+	| 'sicherung';
 export type Pfeffer = (zweck: Zweck, inhalt: string) => Promise<Uint8Array>;
 
 /** HMAC-SHA-256 mit dem Geheimnis PFEFFER. `null`: nicht oder falsch eingerichtet. */
@@ -103,4 +105,29 @@ export async function entschluesseln(
 	return new Uint8Array(
 		await crypto.subtle.decrypt(gebunden(iv, id), await aesKey(pfeffer, zweck, id), zu)
 	);
+}
+
+/** Wie `verschluesseln`, aber als Bytes: für ganze Dateien. Vorne steht der Zufallswert. */
+export async function einpacken(
+	pfeffer: Pfeffer,
+	id: string,
+	klar: Uint8Array<ArrayBuffer>
+): Promise<Uint8Array<ArrayBuffer>> {
+	const iv = zufall(IV_BYTES);
+	const key = await aesKey(pfeffer, 'sicherung', id);
+	const zu = new Uint8Array(await crypto.subtle.encrypt(gebunden(iv, id), key, klar));
+	const alles = new Uint8Array(IV_BYTES + zu.length);
+	alles.set(iv);
+	alles.set(zu, IV_BYTES);
+	return alles;
+}
+/** Wirft bei falschem Schlüssel, veränderten oder vertauschten Dateien. */
+export async function auspacken(
+	pfeffer: Pfeffer,
+	id: string,
+	alles: Uint8Array<ArrayBuffer>
+): Promise<Uint8Array<ArrayBuffer>> {
+	const key = await aesKey(pfeffer, 'sicherung', id);
+	const iv = alles.slice(0, IV_BYTES);
+	return new Uint8Array(await crypto.subtle.decrypt(gebunden(iv, id), key, alles.slice(IV_BYTES)));
 }

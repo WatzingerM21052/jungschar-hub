@@ -12,6 +12,7 @@
 		type Uebersicht
 	} from '#lib/testraum/einladungen.ts';
 	import type { RollenArt } from '#lib/testraum/konto.ts';
+	import { serverUebergabe } from '#lib/echt/uebergabe.svelte.ts';
 	import { entzogenTitel } from '#lib/echt/rechte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import RechteMarken from './RechteMarken.svelte';
@@ -87,8 +88,18 @@
 			aktion: () => void dialog?.oeffnen(k, was),
 			gefahr
 		});
+		const vorschlag =
+			!daten.admin &&
+			!k.testkonto &&
+			hat(k, 'verantwortlich') &&
+			!istAdmin(k) &&
+			k.geschuetzt &&
+			!serverUebergabe().antrag
+				? [punkt('Als Admin vorschlagen…', 'uebergabe')]
+				: [];
 		if (k.ich)
 			return [
+				...vorschlag,
 				...(istAdmin(k) && !k.testkonto ? [punkt('Meine Gruppen…', 'rollen')] : []),
 				...(k.ursprung && weitererUrsprung
 					? [punkt('Ursprungs-Rolle abgeben…', 'abgeben', true)]
@@ -97,7 +108,7 @@
 		// An einen Ursprungs-Admin kommt niemand heran, an andere Admins nur er.
 		if (k.testkonto || k.ursprung || (istAdmin(k) && !daten.ursprung)) return [];
 		if (!daten.admin)
-			return hat(k, 'verantwortlich') ? [] : [punkt('Rollen und Gruppen…', 'rollen')];
+			return hat(k, 'verantwortlich') ? vorschlag : [punkt('Rollen und Gruppen…', 'rollen')];
 		return [
 			punkt('Rollen und Gruppen…', 'rollen'),
 			...(hat(k, 'gl') && !hat(k, 'verantwortlich') && !istAdmin(k)

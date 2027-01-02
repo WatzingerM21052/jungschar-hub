@@ -354,11 +354,15 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					},
 					{
 						titel: 'E-Mail-Versand',
-						text: 'Einladungen und Passwort-Links. [[fehlt: Anbieter und Sitz]]'
+						text: 'Einladungen, Links für ein neues Passwort und wichtige Hinweise zum Konto, über ein Postfach bei Google (Google Ireland Limited). Google bekommt deine E-Mail-Adresse und den Text, nie Namen von Kindern.'
 					},
 					{
 						titel: 'Anmeldung mit Google oder GitHub',
 						text: 'Nur wenn du es selbst antippst. Google (Google Ireland Limited) oder GitHub (GitHub, Inc., USA) erfährt dann deine IP-Adresse und dass du den Jungschar-Hub nutzt. Wir speichern nur deine Kennnummer dort und wann du sie zuletzt verwendet hast, bis du die Verknüpfung löst.'
+					},
+					{
+						titel: 'Nachrichten aufs Handy',
+						text: 'Nur wenn du sie einschaltest. Der Dienst deines Browsers (Google, Apple, Mozilla oder Microsoft) weckt dein Gerät und erfährt dabei nur, dass es etwas gibt. Den Text holt die App danach bei uns. Ausschalten oder Ausloggen beendet es.'
 					}
 				],
 				danach: [
@@ -377,7 +381,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Protokoll: ein Jahr, danach drei Jahre im Archiv, dann gelöscht; Einträge zu Rollen und Passwort-Links ein Jahr',
 					'Papierkorb: Löscht die Leitung ein Kind, üblicherweise 30 Tage und höchstens 90, dann endgültig gelöscht',
 					'Löschantrag der Familie: nach der Bestätigung üblicherweise sofort endgültig, spätestens einen Monat nach dem Antrag',
-					'Sicherung der Datenbank: Endgültig Gelöschtes verschwindet dort nach sieben Tagen',
+					'Sicherung der Datenbank: jede Nacht verschlüsselt; endgültig Gelöschtes verschwindet dort nach höchstens 30 Tagen',
 					'Gruppen-Code und Einladungs-Link: 14 Tage',
 					'Fotos und Videos: bis zum Widerruf oder bis das Album gelöscht wird',
 					'Foto zum Erkennen: bis zum Widerruf, oder bis das Kind nicht mehr dabei ist',

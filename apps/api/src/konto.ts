@@ -42,6 +42,7 @@ import {
 	zufall,
 	type Pfeffer
 } from './krypto';
+import { mailAn } from './mail';
 
 /*
  * Einloggen (Entscheidung 0007). Das Passwort verlässt das Gerät nie: Dort
@@ -210,7 +211,7 @@ konto.get('/', async (c) => {
 	const z = await zugangAus(c as unknown as Context<App>);
 	if (!z) return c.json({ fehler: 'ausgeloggt' }, 401);
 	const db = c.env.DB;
-	const [faktor, passkeys, rollen, entzogen, anfragen, kinder] = await Promise.all([
+	const [faktor, passkeys, rollen, entzogen, anfragen, kinder, bestaetigt] = await Promise.all([
 		faktorStand(db, z.id),
 		passkeysVon(db, z.id),
 		db
@@ -234,7 +235,11 @@ konto.get('/', async (c) => {
 				WHERE kk.zugang = ?1 AND k.weg_am IS NULL ORDER BY k.vorname, k.id`
 			)
 			.bind(z.id)
-			.all<{ id: string; vorname: string; art: string }>()
+			.all<{ id: string; vorname: string; art: string }>(),
+		db
+			.prepare('SELECT email_bestaetigt FROM zugaenge WHERE id = ?1')
+			.bind(z.id)
+			.first<number>('email_bestaetigt')
 	]);
 	const { id, email, name, raum, testkonto, stark } = z;
 	return c.json({
@@ -249,7 +254,9 @@ konto.get('/', async (c) => {
 		rollen: rollen.results,
 		entzogen,
 		anfragen: anfragen.results,
-		kinder: kinder.results
+		kinder: kinder.results,
+		mail: !z.testkonto && mailAn(c.env),
+		emailBestaetigt: !!bestaetigt
 	});
 });
 
@@ -433,6 +440,7 @@ const AKTIONEN = [
 	'rollen-setzen',
 	'rechte-setzen',
 	'ursprung',
+	'uebergabe',
 	'anbieter-verknuepfen',
 	'anbieter-loesen'
 ] as const;

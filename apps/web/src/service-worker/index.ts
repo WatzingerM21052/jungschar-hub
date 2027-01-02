@@ -16,6 +16,8 @@ import {
 	strategie
 } from '../lib/pwa/strategie';
 
+/** Wie in `lib/testraum/verbindung.ts`, das im Service Worker nicht läuft. */
+const API = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const SPEICHER = `hub-${version}`;
 const basis = basisAus(self.location.pathname);
 /**
@@ -88,6 +90,59 @@ self.addEventListener('message', (ereignis) => {
 	if (art === 'uebernehmen') void self.skipWaiting();
 	else if (art === 'version') ereignis.ports[0]?.postMessage(version);
 	else if (art === 'leise') ereignis.waitUntil(leiseUebernehmen());
+});
+
+/*
+ * Nachrichten aufs Handy (Entscheidung 0055): Der Push-Dienst weckt uns nur, was es
+ * gibt, sagt unser Server. Ohne Antwort steht ein allgemeiner Satz da, denn nach dem
+ * Wecken muss immer etwas erscheinen, sonst nimmt der Browser die Erlaubnis zurück.
+ */
+type Nachricht = { nr: number; titel: string; text: string; weg: string };
+const ALLGEMEIN: Nachricht = {
+	...{ nr: 0, titel: 'Jungschar-Hub', text: 'Es gibt etwas Neues.', weg: '/kalender' }
+};
+async function neues(): Promise<Nachricht[]> {
+	try {
+		const r = await fetch(`${API}/api/push/neues`, {
+			method: 'POST',
+			credentials: 'same-origin',
+			cache: 'no-store',
+			headers: { 'Content-Type': 'application/json' },
+			body: '{}',
+			signal: AbortSignal.timeout(10_000)
+		});
+		const { meldungen } = (await r.json()) as { meldungen?: Nachricht[] };
+		return meldungen?.length ? meldungen : [ALLGEMEIN];
+	} catch {
+		return [ALLGEMEIN];
+	}
+}
+self.addEventListener('push', (ereignis) => {
+	ereignis.waitUntil(
+		(async () => {
+			for (const m of await neues())
+				await self.registration.showNotification(m.titel, {
+					...{ body: m.text, tag: `jungschar-${m.nr}`, lang: 'de-AT' },
+					...{ icon: `${basis}/icons/icon-192.png`, data: m.weg }
+				});
+		})()
+	);
+});
+
+async function oeffnen(weg: unknown): Promise<void> {
+	// Nur eigene Seiten, auch wenn in der Nachricht einmal etwas anderes stünde.
+	const ziel = typeof weg === 'string' && /^\/[a-z]/.test(weg) ? weg : '/';
+	const fenster = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+	const da = fenster.find((f) => new URL(f.url).origin === self.location.origin);
+	if (da) {
+		await da.focus();
+		// Die App wechselt selbst die Seite, damit Getipptes nicht verloren geht.
+		da.postMessage({ art: 'oeffnen', weg: ziel });
+	} else await self.clients.openWindow(`${basis}${ziel}`);
+}
+self.addEventListener('notificationclick', (ereignis) => {
+	ereignis.notification.close();
+	ereignis.waitUntil(oeffnen(ereignis.notification.data));
 });
 
 async function ausSpeicher(pfad: string, anfrage: Request): Promise<Response> {

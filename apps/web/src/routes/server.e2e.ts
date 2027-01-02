@@ -10,6 +10,7 @@ import {
 import { argon2id } from 'hash-wasm';
 import { jsPDF } from 'jspdf';
 import { getPlatformProxy } from 'wrangler';
+import { postfach } from '../../../api/test/postfach';
 import api, { type Env } from '../../../api/src/index';
 import { einrichtungsWert } from '../../../api/src/einrichtung';
 import { schrittVon, totp } from '../../../api/src/faktor';
@@ -1981,6 +1982,200 @@ test('Echter Betrieb: Der Admin nimmt einer Gruppenleitung Rechte weg und gibt s
 	await expect(gesperrt).toHaveCount(0);
 	await g.reload();
 	await expect(g.getByRole('button', { name: 'Link erstellen' })).toBeVisible();
+});
+
+test('Echter Betrieb: Admin-Übergabe, vorschlagen, zu zweit bestätigen, der Admin widerspricht', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, v] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'u');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await a.goto('/konto/einladen?rolle=verantwortlich');
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await v.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await v.getByLabel('Dein Name').fill('Vera');
+	await v.getByLabel('E-Mail').fill('vera@example.org');
+	await v.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await v.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await v.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(v.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	await db.prepare('UPDATE sitzungen SET stark = 1').run();
+	for (const name of ['Cleo', 'Ben'])
+		await db.batch([
+			db
+				.prepare(
+					"INSERT INTO zugaenge (id, email, raum, salz, verfahren, pruefwert, pfeffer, erstellt, testkonto, name) VALUES (?1, ?1 || '@example.org', 'betrieb', '', '{}', '', 1, 0, 0, ?1)"
+				)
+				.bind(name),
+			db
+				.prepare("INSERT INTO rollen (zugang, art, erstellt) VALUES (?1, 'verantwortlich', 0)")
+				.bind(name),
+			db
+				.prepare(
+					"INSERT INTO passkeys (id, zugang, schluessel, zaehler, wege, name, erstellt) VALUES ('pk-' || ?1, ?1, '', 0, '[]', '', 0)"
+				)
+				.bind(name)
+		]);
+
+	const dialog = v.getByRole('dialog');
+	const bestaetigen = async (knopf: string) => {
+		await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+		await dialog.getByRole('button', { name: knopf, exact: true }).click();
+		await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+	};
+	await v.goto('/leitung/verwaltung#leitung');
+	await v.getByRole('button', { name: 'Weitere Aktionen: Cleo' }).click();
+	await v.getByRole('button', { name: 'Als Admin vorschlagen…' }).click();
+	await ohneVerstoss(v, 'Vorschlagen');
+	await bestaetigen('Beantragen');
+	await v.goto('/leitung/verwaltung#anfragen');
+	await expect(v.getByText('Cleo soll zusätzlich Admin werden')).toBeVisible();
+	await v.getByRole('button', { name: 'Zurückziehen…' }).click();
+	await dialog.getByRole('button', { name: 'Zurückziehen', exact: true }).click();
+	await expect(v.getByText('Cleo soll zusätzlich Admin werden')).toHaveCount(0);
+
+	await db
+		.prepare(
+			"INSERT INTO uebergaben (id, raum, ziel, von, gestellt) VALUES ('u-1', 'betrieb', 'Cleo', 'Ben', ?1)"
+		)
+		.bind(new Date().toISOString().slice(0, 10))
+		.run();
+	await v.reload();
+	await v.getByRole('button', { name: 'Bestätigen…' }).click();
+	await bestaetigen('Bestätigen');
+	await expect(v.getByText('Beantragt von Ben und Vera')).toBeVisible();
+
+	await a.goto('/leitung');
+	await expect(a.getByText('Admin-Übergabe ansehen').first()).toBeVisible();
+	await a.goto('/leitung/verwaltung#anfragen');
+	await hellUndDunkel(a, async (modus) => {
+		await expect(a.getByText('Beantragt von Ben und Vera')).toBeVisible();
+		await ohneVerstoss(a, `Übergabe ${modus}`);
+		expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	});
+	if (process.env.BILD)
+		await a.screenshot({ path: `${process.env.BILD}/uebergabe-${test.info().project.name}.png` });
+
+	// Sicherung (0054) und Nachrichten aufs Handy (0055) sieht der Admin im selben Konto.
+	const paar = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+		...(['sign', 'verify'] as const)
+	]);
+	const roh = await crypto.subtle.exportKey('raw', paar.publicKey);
+	const { d } = await crypto.subtle.exportKey('jwk', paar.privateKey);
+	Object.assign(welt.env, {
+		...{ PUSH_SCHLUESSEL: Buffer.from(roh).toString('base64url'), PUSH_GEHEIMNIS: d }
+	});
+	await db
+		.prepare(
+			"INSERT INTO sicherungen (id, tag, begonnen, fertig) VALUES ('s-1', '2027-01-01', ?1, ?1)"
+		)
+		.bind(Date.now() - 3_600_000)
+		.run();
+	// Der Testbrowser kennt keinen Push-Dienst: Erlaubnis und Gerät liegen schon bereit.
+	await a.addInitScript(() =>
+		Object.defineProperty(Notification, 'permission', { get: () => 'granted' })
+	);
+	await db
+		.prepare(
+			`INSERT INTO push_geraete (adresse, zugang, sitzung, stark, erstellt)
+			SELECT 'https://fcm.googleapis.com/fcm/send/' || abdruck, zugang, abdruck, 1, 0 FROM sitzungen`
+		)
+		.run();
+	for (const [weg, teil, name] of [
+		['/leitung/verwaltung#papierkorb', a.getByRole('region', { name: 'Sicherung' }), 'sicherung'],
+		[
+			'/einstellungen#benachrichtigungen',
+			a.getByRole('switch', { name: 'Infos und Elternbriefe' }),
+			'push'
+		]
+	] as const) {
+		await a.goto(weg);
+		await expect(teil).toBeVisible();
+		await teil.scrollIntoViewIfNeeded();
+		await ohneVerstoss(a, name);
+		expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+		if (process.env.BILD)
+			await a.screenshot({
+				path: `${process.env.BILD}/${name}-${test.info().project.name}.png`
+			});
+	}
+	await a.goto('/einstellungen#benachrichtigungen');
+	await a.getByRole('switch', { name: 'Infos und Elternbriefe' }).click();
+	await expect
+		.poll(() => db.prepare('SELECT thema, an FROM push_wahl').first())
+		.toEqual({ thema: 'neuigkeiten', an: 1 });
+	await a.goto('/leitung/verwaltung#anfragen');
+	await a.getByRole('button', { name: 'Widersprechen…' }).click();
+	await a.getByRole('dialog').getByRole('button', { name: 'Widersprechen', exact: true }).click();
+	await expect(a.getByText('Ben und Vera', { exact: true })).toBeVisible();
+	expect(await db.prepare("SELECT status FROM uebergaben WHERE id = 'u-1'").first('status')).toBe(
+		'widersprochen'
+	);
+});
+
+test('Echter Betrieb: E-Mails, Adresse bestätigen, Einladung schicken, Passwort vergessen', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const post = postfach();
+	Object.assign(welt.env, {
+		...{ MAIL_KONTO: 'app@example.org', MAIL_PASSWORT: 'x', MAIL_VERBINDEN: post.verbinden }
+	});
+	const [a, b] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	await erstenAdminAusfuellen(a, welt, 'm');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+
+	await a.goto('/konto');
+	await expect(a.getByText('Noch nicht bestätigt')).toBeVisible();
+	await ohneVerstoss(a, 'Nicht bestätigt');
+	await a.getByRole('button', { name: 'E-Mail bestätigen' }).click();
+	const dialog = a.getByRole('dialog', { name: 'Code eingeben' });
+	await expect(dialog).toBeVisible();
+	await ohneVerstoss(a, 'Code');
+	if (process.env.BILD)
+		await a.screenshot({ path: `${process.env.BILD}/mailcode-${test.info().project.name}.png` });
+	await dialog.getByLabel('Code').fill(/\d{6}/.exec(post.briefe[0].betreff)![0]);
+	await dialog.getByRole('button', { name: 'Bestätigen', exact: true }).click();
+	await expect(a.getByText('Noch nicht bestätigt')).toHaveCount(0);
+
+	await a.goto('/konto/einladen?rolle=verantwortlich');
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await a.getByLabel('Per E-Mail schicken').fill('vera@example.org');
+	await ohneVerstoss(a, 'Einladung schicken');
+	expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	if (process.env.BILD)
+		await a.screenshot({ path: `${process.env.BILD}/einladen-${test.info().project.name}.png` });
+	await a.getByRole('button', { name: 'Schicken', exact: true }).click();
+	await expect(a.getByText('Einladung an vera@example.org geschickt.')).toBeVisible();
+	expect(post.briefe[1].text).toContain('/einladung#');
+
+	await b.goto('/einloggen');
+	await b.getByRole('link', { name: 'Passwort vergessen?' }).click();
+	// Auch beim Einloggen gibt es ein Feld „E-Mail“.
+	await expect(b.getByRole('button', { name: 'Link schicken' })).toBeVisible();
+	await b.getByLabel('E-Mail').fill('chef@example.org');
+	await ohneVerstoss(b, 'Passwort vergessen');
+	if (process.env.BILD)
+		await b.screenshot({ path: `${process.env.BILD}/vergessen-${test.info().project.name}.png` });
+	await b.getByRole('button', { name: 'Link schicken' }).click();
+	await expect(b.getByText('Schau in dein Postfach.')).toBeVisible();
+	await expect.poll(() => post.briefe.length).toBe(3);
+	await b.goto(`/neues-passwort#${/neues-passwort#([\w-]+)/.exec(post.briefe[2].text)![1]}`);
+	await b.getByLabel('Neues Passwort', { exact: true }).fill('ein ganz neues Passwort');
+	await b.getByLabel('Neues Passwort wiederholen').fill('ein ganz neues Passwort');
+	await b.getByRole('button', { name: 'Passwort speichern' }).click();
+	await expect(b.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	await expect.poll(() => post.briefe[3]?.betreff).toBe('Dein Passwort wurde geändert');
 });
 
 test('Echter Betrieb: Jahreswechsel, eine Gruppe schlägt vor, die andere nimmt an', async ({

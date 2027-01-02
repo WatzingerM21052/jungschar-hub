@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import EmailBestaetigen from './EmailBestaetigen.svelte';
 	import { LEITUNG, rolleText } from '#lib/testraum/einladungen.ts';
 	import { kontoVergessen, server } from '#lib/testraum/abgleich.svelte.ts';
 	import { kontoLaden, kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
@@ -35,6 +36,8 @@
 		<div class="inhalt">
 			<span class="etikett">{k.name}</span>
 			<span class="leise">{k.email}</span>
+			{#if k.mail && !k.emailBestaetigt}<span class="marke offen allein">Noch nicht bestätigt</span
+				>{/if}
 			<ul aria-label="Deine Rollen">
 				{#each k.rollen as r (r.art + r.gruppe)}
 					<li class="marke">{rolleText(r.art, r.gruppenname)}</li>
@@ -62,6 +65,7 @@
 				</p>
 			{/if}
 		</div>
+		{#if k.mail && !k.emailBestaetigt}<EmailBestaetigen email={k.email} />{/if}
 		{#if k.kinder.length || (laedtEin && k.stark)}
 			<div class="wege">
 				{#if k.kinder.length}
@@ -116,6 +120,9 @@
 		color: var(--text);
 		font-size: var(--text-etikett);
 		font-weight: 700;
+	}
+	.allein {
+		align-self: flex-start;
 	}
 	.offen,
 	.achtung {

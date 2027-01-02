@@ -67,8 +67,8 @@
 		'aufnehmen',
 		'jahreswechsel'
 	];
-	const ausHash = page.url.hash.slice(1) as Teil;
-	let teil = $state<Teil>(teile.includes(ausHash) ? ausHash : 'ueberblick');
+	const ausHash = $derived(page.url.hash.slice(1) as Teil);
+	let teil = $derived<Teil>(teile.includes(ausHash) ? ausHash : 'ueberblick');
 
 	const heute = demoStichtag(tagSchluessel(new Date()));
 

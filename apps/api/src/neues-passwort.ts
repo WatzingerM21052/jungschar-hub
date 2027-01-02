@@ -14,6 +14,7 @@ import {
 	type MitPfeffer
 } from './konto';
 import { alsBase64, ausBase64, type Pfeffer } from './krypto';
+import { mailen, nebenbei } from './mail';
 
 /*
  * Vergessenes Passwort (Entscheidung 0012): Der Admin erstellt einen Link, die
@@ -107,5 +108,14 @@ neuesPasswort.post('/setzen', async (c) => {
 			.bind(l.zugang, l.pruefwert, crypto.randomUUID(), Date.now()),
 		db.prepare('DELETE FROM passwort_links WHERE pruefwert = ?1').bind(l.pruefwert)
 	]);
-	return gesetzt.meta.changes ? c.json({ ok: true }) : c.json({ fehler: 'link-ungueltig' }, 404);
+	if (!gesetzt.meta.changes) return c.json({ fehler: 'link-ungueltig' }, 404);
+	nebenbei(
+		c,
+		mailen(c.env, {
+			an: l.email,
+			betreff: 'Dein Passwort wurde geändert',
+			text: 'Hallo!\n\nFür dein Konto im Jungschar-Hub gilt ab jetzt ein neues Passwort. Alle Geräte wurden ausgeloggt.\n\nWarst du das nicht? Dann sag bitte gleich dem Admin eurer Jungschar Bescheid.'
+		})
+	);
+	return c.json({ ok: true });
 });

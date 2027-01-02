@@ -26,6 +26,8 @@ import { GL_DARF, glDarfSchreiben } from './inhalteRechte';
 import { kalenderAbo, kalenderDatei } from './kalenderAbo';
 import { kinder } from './kinder';
 import { kueche } from './kueche';
+import { mailWege } from './mailWege';
+import type { Verbinden } from './mail';
 import { minis } from './minis';
 import { rezeptSeite } from './rezeptSeite';
 import { wochenordnung } from './wochenordnung';
@@ -43,6 +45,8 @@ import {
 	schreiben,
 	type Aenderung
 } from './testraum';
+import { push } from './push';
+import { sicherung } from './sicherung';
 import { stammblatt } from './stammblatt';
 import { termine } from './termine';
 import { umfragen } from './umfragen';
@@ -59,6 +63,16 @@ export type Env = {
 	DATEIEN?: R2Bucket;
 	/** Geheimnis für die Passwörter: 32 zufällige Bytes in Base64 (Entscheidung 0007). */
 	PFEFFER?: string;
+	/** Schlüsselpaar für Nachrichten aufs Handy (Entscheidung 0055). Der erste Teil ist nicht geheim. */
+	PUSH_SCHLUESSEL?: string;
+	PUSH_GEHEIMNIS?: string;
+	/** Mailkonto und sein App-Passwort (Entscheidung 0057). Ohne sie gibt es keine E-Mails. */
+	MAIL_KONTO?: string;
+	MAIL_PASSWORT?: string;
+	/** Nur für Tests: statt der Verbindung zum Mailserver. */
+	MAIL_VERBINDEN?: Verbinden;
+	/** Adresse der App für Links in E-Mails. */
+	ADRESSE?: string;
 	/** Einloggen mit Google und GitHub (Entscheidung 0041). Fehlt etwas, gibt es den Anbieter nicht. */
 	GOOGLE_ID?: string;
 	GOOGLE_GEHEIMNIS?: string;
@@ -130,6 +144,8 @@ app.use('/api/einladung/*', bremse);
 app.route('/api/einladung', einladung);
 app.use('/api/neues-passwort/*', bremse);
 app.route('/api/neues-passwort', neuesPasswort);
+app.use('/api/mail/*', bremse);
+app.route('/api/mail', mailWege);
 app.use('/api/einrichtung/*', bremse);
 app.route('/api/einrichtung', einrichtung);
 app.use('/api/leitung/*', bremse);
@@ -165,6 +181,8 @@ app.use('/api/protokoll/*', bremse);
 app.route('/api/protokoll', protokollWege);
 app.use('/api/papierkorb/*', bremse);
 app.route('/api/papierkorb', papierkorb);
+app.route('/api/push', push);
+app.route('/api/sicherung', sicherung);
 app.use('/api/post/*', bremse);
 app.route('/api/post', post);
 app.use('/api/zusagen/*', bremse);

@@ -10,6 +10,7 @@ import { infoAufgaben, kindAufgaben, type Aufgabe as StartAufgabe } from '../auf
 import { formatTag, formatUhrzeit, mehrzahl } from '../format';
 import { offeneRueckmeldungen } from '../echt/feedback.svelte';
 import { serverGalerie } from '../echt/galerie.svelte';
+import { serverUebergabe } from '../echt/uebergabe.svelte';
 import { ankommend } from '../echt/wechsel.svelte';
 import { wechselTag } from '../testraum/wechsel';
 import { funde } from '../fundbuero.svelte';
@@ -256,6 +257,19 @@ export function leitungsEinzelAufgaben(heute: string): EinzelAufgabe[] {
 					unter: `${a.titel} · ${mehrzahl(a.offen, 'Foto', 'Fotos')}`,
 					pfad: `/galerie/${a.id}`
 				});
+
+	// Dasselbe vom Server (Entscheidung 0056): Was ich darf, steht schon dabei.
+	const amServer = serverUebergabe().antrag;
+	if (amServer?.widersprechen || amServer?.bestaetigen)
+		liste.push({
+			id: `uebergabe-server:${amServer.id}`,
+			art: amServer.widersprechen ? 'uebergabe-laeuft' : 'uebergabe-bestaetigen',
+			bereich: 'uebergabe',
+			titel: amServer.widersprechen ? 'Admin-Übergabe ansehen' : 'Admin-Übergabe bestätigen',
+			unter: amServer.widersprechen ? 'Ein Antrag läuft' : 'Ein Antrag wartet auf dich',
+			pfad: '/leitung/verwaltung#anfragen',
+			dringend: amServer.widersprechen
+		});
 
 	// Nur Admin und Verantwortliche bekommen welche vom Server (Entscheidung 0026).
 	for (const r of offeneRueckmeldungen())

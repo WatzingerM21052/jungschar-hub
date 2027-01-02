@@ -3,7 +3,7 @@
  * Fälligkeit. Der `stichtag` kommt immer als Parameter, kein Zugriff auf
  * `demo`. Die Aktionen dazu stehen in `demo/uebergabeAktionen.svelte.ts`.
  */
-import { tagPlus } from '../leitung';
+import { tagPlus } from '../minis/dienstwochen';
 import type { Uebergabeantrag } from './modell';
 
 /** Ohne Bestätigung verfällt ein Entwurf nach so vielen Tagen. */

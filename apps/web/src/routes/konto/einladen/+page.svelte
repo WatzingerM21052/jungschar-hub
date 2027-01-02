@@ -11,6 +11,8 @@
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
+	import EinladungMail from '#lib/components/konto/EinladungMail.svelte';
+	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
 	import QrCode from '#lib/components/QrCode.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
@@ -209,6 +211,9 @@
 							>
 							<Knopf onclick={() => (ergebnis = undefined)}>Fertig</Knopf>
 						</div>
+						{#if ergebnis.einmal && kontoStand.wert?.mail}
+							{#key ergebnis.link}<EinladungMail link={ergebnis.link} />{/key}
+						{/if}
 					</div>
 				</div>
 			</section>
