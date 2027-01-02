@@ -1,4 +1,9 @@
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
+import {
+	DAUER_HOECHSTENS,
+	DAUER_MINDESTENS,
+	DAUER_STANDARD
+} from '../../web/src/lib/verwaltung/sicherung';
 import { einpacken, pfefferAus, type Pfeffer } from './krypto';
 import { wer } from './kindrechte';
 import { daten, eingeloggt, ungueltig, weg } from './mitKonto';
@@ -11,10 +16,6 @@ import { IST_ADMIN } from './zustimmung';
  * und merkt sich, wo es weitergeht. Zurück geht es mit `werkzeuge/wiederherstellen.mjs`.
  */
 const TAG_MS = 24 * 60 * 60_000;
-export const DAUER_STANDARD = 30;
-export const DAUER_MINDESTENS = 7;
-/** Endgültig Gelöschtes soll nach spätestens einem Monat überall weg sein (Konzept Kap. 9). */
-export const DAUER_HOECHSTENS = 30;
 /** Länger ohne fertige Sicherung: Die Verwaltung warnt. */
 const UEBERFAELLIG_MS = 2 * TAG_MS;
 
@@ -26,7 +27,9 @@ const TABELLEN_JE_LAUF = 12;
 /** Kurzlebiges und Geheimes: Ein ausgeloggtes Gerät darf aus einer Sicherung nicht zurückkommen. */
 export const NICHT_GESICHERT = [
 	...['sitzungen', 'halbe_anmeldungen', 'passwort_links', 'verbrauchte_aufgaben', 'fehlversuche'],
-	...['einrichtung', 'd1_migrations', 'sicherungen', 'geloescht_merker']
+	...['einrichtung', 'd1_migrations', 'sicherungen', 'geloescht_merker'],
+	// Nach einem Widerruf soll das Foto nirgends mehr liegen (0037). Die Familie lädt es neu hoch.
+	...['erkennungsfotos']
 ];
 
 const ORDNER = 'sicherung';

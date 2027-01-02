@@ -25,6 +25,7 @@
 	import KontenAmServer from './KontenAmServer.svelte';
 	import LoeschantraegeAmServer from './LoeschantraegeAmServer.svelte';
 	import PapierkorbAmServer from './PapierkorbAmServer.svelte';
+	import SicherungKarte from './SicherungKarte.svelte';
 	import RueckmeldungenAmServer from './RueckmeldungenAmServer.svelte';
 
 	/*
@@ -184,6 +185,7 @@
 	{:else if teil === 'papierkorb'}
 		{#if papierkorb}
 			<PapierkorbAmServer stand={papierkorb} {laden} />
+			{#if papierkorb.admin}<SicherungKarte />{/if}
 		{:else}
 			<Leer titel="Gerade nicht erreichbar">
 				{#snippet aktion()}

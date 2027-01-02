@@ -377,7 +377,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Protokoll: ein Jahr, danach drei Jahre im Archiv, dann gelöscht; Einträge zu Rollen und Passwort-Links ein Jahr',
 					'Papierkorb: Löscht die Leitung ein Kind, üblicherweise 30 Tage und höchstens 90, dann endgültig gelöscht',
 					'Löschantrag der Familie: nach der Bestätigung üblicherweise sofort endgültig, spätestens einen Monat nach dem Antrag',
-					'Sicherung der Datenbank: Endgültig Gelöschtes verschwindet dort nach sieben Tagen',
+					'Sicherung der Datenbank: jede Nacht verschlüsselt; endgültig Gelöschtes verschwindet dort nach höchstens 30 Tagen',
 					'Gruppen-Code und Einladungs-Link: 14 Tage',
 					'Fotos und Videos: bis zum Widerruf oder bis das Album gelöscht wird',
 					'Foto zum Erkennen: bis zum Widerruf, oder bis das Kind nicht mehr dabei ist',

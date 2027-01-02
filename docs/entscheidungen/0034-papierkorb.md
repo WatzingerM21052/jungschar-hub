@@ -27,7 +27,7 @@ Stand: 1.1.2027.
 - Zurückgeholt wird mit allen Daten. Hatte die Familie die Löschung verlangt, ist ihr Antrag danach wieder offen.
 - Jeder Schritt steht im Protokoll, nur mit Kennungen.
 - **Was bleibt:** Fotos, auf denen das Kind markiert war, bleiben gespeichert, aber für Familien und Besucher verborgen, weil keine Zustimmung mehr gilt. Die Leitung kann sie löschen. Darum bleibt auch die zufällige Kennung am Foto stehen, ohne sie wäre das Foto wieder sichtbar. Im Entwurf des Minis-Plans fällt die Kennung beim nächsten Öffnen weg.
-- **Sicherung:** Cloudflare hält für D1 sieben Tage lang alte Stände der Datenbank. Aus der App ist etwas sofort weg, aus dieser Sicherung erst danach. Das steht so in der Datenschutzinformation.
+- **Sicherung:** Cloudflare hält für D1 sieben Tage lang alte Stände der Datenbank, unsere eigene Sicherung ([0054](0054-sicherung.md)) bleibt höchstens 30 Tage. Aus der App ist etwas sofort weg, aus den Sicherungen erst danach. Das steht so in der Datenschutzinformation.
 
 ## Gruppen
 
