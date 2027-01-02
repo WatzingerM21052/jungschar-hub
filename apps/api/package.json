@@ -11,6 +11,7 @@
 		"test": "vitest run",
 		"testkonto:lokal": "node werkzeuge/testkonto-lokal.mjs",
 		"erster-admin": "node werkzeuge/erster-admin.mjs",
+		"push-schluessel": "node werkzeuge/push-schluessel.mjs",
 		"wiederherstellen": "node werkzeuge/wiederherstellen.mjs"
 	},
 	"dependencies": {

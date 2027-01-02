@@ -22,6 +22,15 @@ export type AppNeuheit = {
 
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
+		seit: '2027-01-04',
+		titel: 'Nachrichten aufs Handy',
+		text: 'Wenn etwas abgesagt oder verschoben wird. Schalte sie auf deinem Gerät ein.',
+		icon: 'bell',
+		fuer: 'alle',
+		pfad: '/einstellungen#benachrichtigungen',
+		nurEcht: true
+	},
+	{
 		seit: '2027-01-03',
 		titel: 'Euer Jahr im Rückblick',
 		text: 'Stunden, Aktionen, Dienste und Abzeichen auf einen Blick.',

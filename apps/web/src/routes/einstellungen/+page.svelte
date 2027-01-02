@@ -4,10 +4,11 @@
 </script>
 
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import AppUndGeraet from '#lib/components/einstellungen/AppUndGeraet.svelte';
 	import Aussehen from '#lib/components/einstellungen/Aussehen.svelte';
 	import Benachrichtigungen from '#lib/components/einstellungen/Benachrichtigungen.svelte';
+	import HandyNachrichten from '#lib/components/einstellungen/HandyNachrichten.svelte';
 	import ListenUndSeiten from '#lib/components/einstellungen/ListenUndSeiten.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ProfilSeitenWege from '#lib/components/ProfilSeitenWege.svelte';
@@ -20,6 +21,7 @@
 	import { benachrichtigung } from '#lib/demo/benachrichtigung.svelte.ts';
 	import { designSicht } from '#lib/demo/bereich.svelte.ts';
 	import { geraet } from '#lib/testraum/art.ts';
+	import { handy } from '#lib/pwa/handyNachrichten.svelte.ts';
 	import { meineInstallLage } from '#lib/pwa/zustand.svelte.ts';
 	import type { IconName } from '#lib/icons.ts';
 
@@ -29,12 +31,17 @@
 	 * eingestellt ist, ein Tipp öffnet den Bereich. Der Bereich steht als
 	 * „#aussehen“ in der Adresse, so geht „Zurück“ und man kann ihn verlinken.
 	 */
+	/* Im echten Konto gibt es hier die Nachrichten aufs Handy, sobald der Server sie schicken kann (0055). */
+	const nachrichten = $derived(!geraet.echt || handy.moeglich);
 	const ausAdresse = (): Bereich | null => {
 		const h = typeof location === 'undefined' ? '' : location.hash.slice(1);
-		return BEREICHE.find((b) => b === h && !(geraet.echt && b === 'benachrichtigungen')) ?? null;
+		return BEREICHE.find((b) => b === h && (b !== 'benachrichtigungen' || nachrichten)) ?? null;
 	};
 	let gewaehlt = $state(ausAdresse());
 	const bereich = $derived(gewaehlt ?? 'aussehen');
+	$effect(() => {
+		if (geraet.echt && handy.moeglich) void untrack(folgen);
+	});
 	let titel = $state<HTMLHeadingElement>();
 
 	async function folgen() {
@@ -69,7 +76,9 @@
 			id: 'benachrichtigungen',
 			titel: 'Benachrichtigungen',
 			icon: 'bell',
-			stand: `${e.termine.an || e.aktionen.an ? 'Erinnerungen an' : 'Keine Erinnerungen'}${e.ruhe.an ? `, Ruhe ${e.ruhe.von} bis ${e.ruhe.bis}` : ''}`
+			stand: geraet.echt
+				? `Auf diesem Gerät ${handy.an ? 'an' : 'aus'}`
+				: `${e.termine.an || e.aktionen.an ? 'Erinnerungen an' : 'Keine Erinnerungen'}${e.ruhe.an ? `, Ruhe ${e.ruhe.von} bis ${e.ruhe.bis}` : ''}`
 		},
 		{
 			id: 'geraet',
@@ -78,8 +87,7 @@
 			stand: meineInstallLage() === 'installiert' ? 'Installiert' : 'Auf dem Startbildschirm'
 		}
 	]);
-	// Erinnerungen speichert der Server noch nicht: Bei echten Konten gibt es sie erst dann (0014).
-	const liste = $derived(alle.filter((b) => !geraet.echt || b.id !== 'benachrichtigungen'));
+	const liste = $derived(alle.filter((b) => nachrichten || b.id !== 'benachrichtigungen'));
 	const aktuell = $derived(liste.find((b) => b.id === bereich)!);
 </script>
 
@@ -110,7 +118,7 @@
 		{:else if bereich === 'listen'}
 			<ListenUndSeiten />
 		{:else if bereich === 'benachrichtigungen'}
-			<Benachrichtigungen />
+			{#if geraet.echt}<HandyNachrichten />{:else}<Benachrichtigungen />{/if}
 		{:else}
 			<AppUndGeraet />
 		{/if}

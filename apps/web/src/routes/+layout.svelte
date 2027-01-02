@@ -27,10 +27,12 @@
 	import { endetAnsicht, inElternansicht } from '#lib/echt/elternansicht.ts';
 	import { artVeraltet, geraet } from '#lib/testraum/art.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
+	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
 	import Meldungen from '#lib/components/Meldungen.svelte';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { altesAuspacken } from '#lib/mitnehmen.svelte.ts';
+	import { handyLaden } from '#lib/pwa/handyNachrichten.svelte.ts';
 	import { pwaStarten } from '#lib/pwa/zustand.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { seitenAufbau } from '#lib/suche/oeffnen.svelte.ts';
@@ -60,6 +62,19 @@
 
 	// PWA (Rework P9e2): Verbindung, neue Version und Installation beobachten.
 	$effect(() => pwaStarten());
+	// Nachrichten aufs Handy (Entscheidung 0055): nach dem Login nachsehen, ein Tipp darauf öffnet die Seite.
+	$effect(() => {
+		const konto = geraet.echt ? kontoStand.wert?.id : undefined;
+		if (konto) void untrack(() => handyLaden(konto));
+	});
+	$effect(() => {
+		const arbeiter = navigator.serviceWorker as ServiceWorkerContainer | undefined;
+		const oeffnen = (e: MessageEvent<{ art?: string; weg?: string } | null>) => {
+			if (e.data?.art === 'oeffnen') void goto(resolve(e.data.weg as '/'));
+		};
+		arbeiter?.addEventListener('message', oeffnen);
+		return () => arbeiter?.removeEventListener('message', oeffnen);
+	});
 	// Mitgenommene Aktionen von gestern und früher weg (Entscheidung 0051).
 	$effect(() => untrack(() => altesAuspacken(new Date())));
 	// Paket 2 (Designplan 29.11.): Tageszeit am <html> für Seitenhimmel und Szenen.

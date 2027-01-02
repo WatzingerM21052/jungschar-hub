@@ -40,6 +40,8 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 - **2.1. (Lagermodus ohne Internet):** „Offline mitnehmen“ bei Aktionen ([0051](entscheidungen/0051-lagermodus-offline.md)).
 - **2.1. (Fahrgemeinschaften):** Angemeldete Familien bieten bei einer Aktion Plätze an oder suchen welche ([0050](entscheidungen/0050-fahrgemeinschaften.md)).
 - **2.1. (Mitbringliste):** Familien sagen bei einer Aktion zu, was sie mitbringen ([0049](entscheidungen/0049-mitbringliste.md)).
+- **2.1. (Nachrichten aufs Handy):** Absagen, Änderungen und am Vorabend das Ministrieren, je Gerät einzuschalten ([0055](entscheidungen/0055-nachrichten-aufs-handy.md)).
+- **2.1. (Sicherung):** Jede Nacht eine verschlüsselte Kopie der Datenbank, 30 Tage lang. Der Admin sieht sie in der Verwaltung ([0054](entscheidungen/0054-sicherung.md)).
 - **2.1. (Kalender-Abo):** Termine kommen über einen geheimen Link in den eigenen Kalender ([0048](entscheidungen/0048-kalender-abo.md)).
 - **1.1. (Patron-Teams):** Minis-Teams können einen Patron haben ([0047](entscheidungen/0047-patron-teams.md)).
 - **1.1. (Mini-Führerschein):** Neue Minis sammeln zehn Haken bis zur Aufnahme ([0046](entscheidungen/0046-mini-fuehrerschein.md)).
@@ -78,7 +80,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
 2. **Bedienung:** ganz am Schluss alle Ansichten am Handy noch einmal verbessern.
-3. **E-Mails, Push, Sicherungen** ([backend.md](backend.md)).
+3. **E-Mails** ([backend.md](backend.md)).
 4. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.
 5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung, unabhängig vom Programmieren.
 

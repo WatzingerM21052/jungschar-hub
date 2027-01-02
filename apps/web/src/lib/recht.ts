@@ -359,6 +359,10 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					{
 						titel: 'Anmeldung mit Google oder GitHub',
 						text: 'Nur wenn du es selbst antippst. Google (Google Ireland Limited) oder GitHub (GitHub, Inc., USA) erfährt dann deine IP-Adresse und dass du den Jungschar-Hub nutzt. Wir speichern nur deine Kennnummer dort und wann du sie zuletzt verwendet hast, bis du die Verknüpfung löst.'
+					},
+					{
+						titel: 'Nachrichten aufs Handy',
+						text: 'Nur wenn du sie einschaltest. Der Dienst deines Browsers (Google, Apple, Mozilla oder Microsoft) weckt dein Gerät und erfährt dabei nur, dass es etwas gibt. Den Text holt die App danach bei uns. Ausschalten oder Ausloggen beendet es.'
 					}
 				],
 				danach: [
