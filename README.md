@@ -14,9 +14,9 @@ Eine mobile Web-App (PWA) für die Jungschar- und Ministrant*innen-Arbeit der Pf
 | Bereich        | Inhalt                                                                                 |
 | -------------- | -------------------------------------------------------------------------------------- |
 | Kalender       | Gruppenstunden, Aktionen und Gottesdienste; Filter nach Kind bzw. Gruppe, Kalender-Abo |
-| Aktionen       | Ausschreibung, Anmeldung, Warteliste, Mitbringliste                                    |
-| Minis          | Dienstplan, Zusagen, Tauschbörse, Dienstverlauf                                        |
-| Eltern-Bereich | Stammblatt mit Notfalldaten, Einwilligungen und Widerruf, Löschanträge                 |
+| Aktionen       | Ausschreibung, Anmeldung, Warteliste, Mitbringliste, Fahrgemeinschaften, offline       |
+| Minis          | Dienstplan, Zusagen, Tauschbörse, Dienstverlauf, Mini-Führerschein                     |
+| Eltern-Bereich | Stammblatt mit Notfalldaten, Einwilligungen und Widerruf, Umfragen, Löschanträge       |
 | Leitungsraum   | Gruppenverwaltung, Anwesenheit, Abzeichen, Anmeldelisten, Küchenübersicht              |
 | Verwaltung     | Rollen und Rechte, Einteilung auf Zeit, Protokoll mit Aufbewahrungsfristen, Papierkorb |
 | Spielesammlung | über 340 Spiele, dazu Gruppenstunden, Spielgeschichten und Rituale                     |
