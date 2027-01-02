@@ -8,7 +8,8 @@ Datum: 2.1.2027
 - **Über ein normales Mailkonto** der Jungschar bei Gmail, mit einem App-Passwort, das man jederzeit sperren kann. Eine eigene Domain kostet Geld und ist dafür nicht nötig. Kommt einmal eine, ändert sich nur der Absender.
 - **Passwort vergessen geht nur mit bestätigter Adresse.** Wer sich beim Anlegen vertippt hat, hätte sonst ein Konto, das sich über ein fremdes Postfach öffnen lässt. Bestätigt wird mit einem Code, den man eingeloggt eintippt. Ohne Bestätigung hilft wie bisher der Admin mit einem Link.
 - **Die Antwort ist immer gleich,** egal ob es das Konto gibt. Gesucht wird erst danach.
-- **Nur Text:** keine Bilder, keine Nachverfolgung, keine Namen von Kindern.
+- **Gestaltet, aber ohne Nachladen:** Alle E-Mails haben dieselbe Vorlage (`mailVorlage.ts`) mit Logo, Knopf und Hinweis, falls man es nicht selbst war, dazu eine reine Textfassung. Das Logo hängt an der E-Mail. So gibt es keine Nachverfolgung. Namen von Kindern stehen nie darin.
+- **Code mit einem Tipp:** Der Knopf öffnet die App mit eingetragenem Code. Bestätigen muss man selbst. Einen Kopierknopf lassen Mailprogramme nicht zu.
 
 ## Folgen
 

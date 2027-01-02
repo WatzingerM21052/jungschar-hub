@@ -29,6 +29,8 @@ describe('Versand', () => {
 		expect(post.briefe[0]).toMatchObject({ an: MAIL, betreff: 'Grüße' });
 		expect(post.briefe[0].text).toContain('Schöne\r\nZeilen');
 		expect(Math.max(...post.briefe[0].roh.split('\r\n').map((z) => z.length))).toBeLessThan(200);
+		expect(post.briefe[0].html).toContain('Schöne<br>');
+		expect(post.briefe[0].html).not.toMatch(/src="http/);
 		expect(post.befehle[1]).toBe(`AUTH PLAIN ${btoa('\0app@example.org\0abcdefgh')}`);
 	});
 
@@ -36,6 +38,14 @@ describe('Versand', () => {
 		for (const an of ['a@b.at>\r\nRCPT TO:<x@y.at', 'a b@c.at', 'a@b.at\nBcc: x@y.at', '<a@b.at'])
 			expect(await mailen(w.env, { an, betreff: 'x', text: 'x' })).toBe(false);
 		expect(post.befehle).toEqual([]);
+	});
+
+	it('ein Name kann keinen eigenen Inhalt in die E-Mail schreiben', async () => {
+		const text = '<a href="https://boese.at">Klick</a> & Co';
+		await mailen(w.env, { an: MAIL, betreff: 'x', text, knopf: { text, link: 'https://a.at/"x' } });
+		expect(post.briefe[0].html).not.toContain('<a href="https://boese.at');
+		expect(post.briefe[0].html).not.toContain('a.at/"x');
+		expect(post.briefe[0].text).toContain(text);
 	});
 
 	it('merkt sich eine Störung, aber nicht eine falsche Adresse, und erholt sich', async () => {
@@ -103,6 +113,7 @@ describe('Adresse bestätigen', () => {
 	it('geht mit dem Code aus der E-Mail und nur im eigenen Konto', async () => {
 		expect((await anna.ruf('/code', {})).status).toBe(200);
 		const code = /\d{6}/.exec(post.briefe[0].betreff)![0];
+		expect(post.briefe[0].html).toContain(`/konto#code=${code}"`);
 		const ben = await person('ben', [['eltern', 'eins']]);
 		expect((await ben.ruf('/bestaetigen', { code })).d.fehler).toBe('code-abgelaufen');
 		expect((await anna.ruf('/bestaetigen', { code: 'x' })).d.fehler).toBe('code-falsch');

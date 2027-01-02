@@ -59,7 +59,8 @@ async function bescheid(
 			mailen(env, {
 				an: email,
 				betreff: titel,
-				text: `Hallo!\n\n${text}\n\nMehr dazu steht in der App: ${zurApp(env, '/leitung/verwaltung#anfragen')}`
+				text,
+				knopf: { text: 'Antrag ansehen', link: zurApp(env, '/leitung/verwaltung#anfragen') }
 			})
 		)
 	);

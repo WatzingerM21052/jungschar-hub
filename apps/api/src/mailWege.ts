@@ -92,7 +92,10 @@ async function linkSchicken(c: C, email: string): Promise<void> {
 	await mailen(c.env, {
 		an: email,
 		betreff: 'Neues Passwort',
-		text: `Hallo!\n\nMit diesem Link vergibst du ein neues Passwort. Er gilt eine Stunde und nur einmal:\n\n${zurApp(c.env, `/neues-passwort#${code}`)}\n\nWarst du das nicht? Dann musst du nichts tun, dein Passwort bleibt, wie es ist.`
+		text: 'Du hast dein Passwort vergessen? Kein Problem, hier vergibst du ein neues.',
+		knopf: { text: 'Neues Passwort vergeben', link: zurApp(c.env, `/neues-passwort#${code}`) },
+		gilt: 'Der Link gilt eine Stunde und nur einmal.',
+		fremd: 'Warst du das nicht? Dann musst du nichts tun, dein Passwort bleibt, wie es ist.'
 	});
 }
 
@@ -113,7 +116,12 @@ mailWege.post('/code', async (c) => {
 	const ok = await mailen(c.env, {
 		an: z.email,
 		betreff: `Dein Code: ${code}`,
-		text: `Hallo!\n\nDein Code für den Jungschar-Hub: ${code}\n\nTipp ihn in der App unter „Konto & Sicherheit“ ein. Er gilt eine halbe Stunde.\n\nWarst du das nicht? Dann musst du nichts tun.`
+		titel: 'Bestätige deine E-Mail-Adresse',
+		text: 'Mit diesem Code bestätigst du, dass die Adresse dir gehört. Über den Knopf ist er in der App schon eingetragen.',
+		code,
+		knopf: { text: 'In der App bestätigen', link: zurApp(c.env, `/konto#code=${code}`) },
+		gilt: 'Der Code gilt eine halbe Stunde. Von Hand gibst du ihn unter „Konto & Sicherheit“ ein.',
+		fremd: 'Warst du das nicht? Dann musst du nichts tun. Gib den Code an niemanden weiter.'
 	});
 	return ok ? c.json({ ok: true }) : c.json({ fehler: 'mail-fehler' }, 502);
 });
@@ -163,7 +171,11 @@ mailWege.post('/einladung', async (c) => {
 	const ok = await mailen(c.env, {
 		an,
 		betreff: 'Einladung zum Jungschar-Hub',
-		text: `Hallo!\n\n${z.name} lädt dich zum Jungschar-Hub ein, der App unserer Jungschar. Mit diesem Link legst du dein Konto an:\n\n${zurApp(c.env, `/einladung#${d.code}`)}\n\nEr gilt nur für dich, einmal und bis ${bis}. Gib ihn bitte nicht weiter.\n\nKennst du uns nicht? Dann lösch diese Nachricht einfach.`
+		titel: 'Du bist eingeladen!',
+		text: `${z.name} lädt dich zum Jungschar-Hub ein, der App unserer Jungschar.`,
+		knopf: { text: 'Konto anlegen', link: zurApp(c.env, `/einladung#${d.code}`) },
+		gilt: `Der Link gilt nur für dich, einmal und bis ${bis}. Gib ihn bitte nicht weiter.`,
+		fremd: 'Kennst du uns nicht? Dann lösch diese Nachricht einfach.'
 	});
 	return ok ? c.json({ ok: true }) : c.json({ fehler: 'mail-fehler' }, 502);
 });

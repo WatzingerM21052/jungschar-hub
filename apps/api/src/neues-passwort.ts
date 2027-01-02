@@ -14,7 +14,7 @@ import {
 	type MitPfeffer
 } from './konto';
 import { alsBase64, ausBase64, type Pfeffer } from './krypto';
-import { mailen, nebenbei } from './mail';
+import { mailen, nebenbei, zurApp } from './mail';
 
 /*
  * Vergessenes Passwort (Entscheidung 0012): Der Admin erstellt einen Link, die
@@ -114,7 +114,10 @@ neuesPasswort.post('/setzen', async (c) => {
 		mailen(c.env, {
 			an: l.email,
 			betreff: 'Dein Passwort wurde geändert',
-			text: 'Hallo!\n\nFür dein Konto im Jungschar-Hub gilt ab jetzt ein neues Passwort. Alle Geräte wurden ausgeloggt.\n\nWarst du das nicht? Dann sag bitte gleich dem Admin eurer Jungschar Bescheid.'
+			text: 'Für dein Konto im Jungschar-Hub gilt ab jetzt ein neues Passwort. Alle Geräte wurden ausgeloggt.',
+			knopf: { text: 'Einloggen', link: zurApp(c.env, '/einloggen') },
+			fremd:
+				'Warst du das nicht? Dann sag bitte gleich dem Admin eurer Jungschar Bescheid und vergib beim Einloggen über „Passwort vergessen?“ ein neues.'
 		})
 	);
 	return c.json({ ok: true });

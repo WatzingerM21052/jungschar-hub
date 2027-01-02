@@ -1,6 +1,6 @@
 import type { Verbinden } from '../src/mail';
 
-export type Brief = { an: string; betreff: string; text: string; roh: string };
+export type Brief = { an: string; betreff: string; text: string; html: string; roh: string };
 const auf = (b64: string) =>
 	new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
 
@@ -33,9 +33,16 @@ export function postfach() {
 					da = da.slice(i + ende.length);
 					if (inhalt) {
 						inhalt = false;
-						const [kopf, rest] = zeile.split('\r\n\r\n');
-						const betreff = auf(/=\?UTF-8\?B\?(.+?)\?=/.exec(kopf)![1]);
-						p.briefe.push({ an, betreff, text: auf(rest.replaceAll('\r\n', '')), roh: zeile });
+						const betreff = auf(/=\?UTF-8\?B\?(.+?)\?=/.exec(zeile)![1]);
+						const teil = (art: string) =>
+							auf(
+								zeile
+									.split(`Content-Type: text/${art};`)[1]
+									.split('\r\n\r\n')[1]
+									.split('\r\n--')[0]
+									.replaceAll('\r\n', '')
+							);
+						p.briefe.push({ an, betreff, text: teil('plain'), html: teil('html'), roh: zeile });
 						void sag('250 angenommen\r\n');
 						continue;
 					}
