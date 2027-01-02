@@ -10,7 +10,8 @@
 		"check": "tsc --noEmit",
 		"test": "vitest run",
 		"testkonto:lokal": "node werkzeuge/testkonto-lokal.mjs",
-		"erster-admin": "node werkzeuge/erster-admin.mjs"
+		"erster-admin": "node werkzeuge/erster-admin.mjs",
+		"wiederherstellen": "node werkzeuge/wiederherstellen.mjs"
 	},
 	"dependencies": {
 		"@simplewebauthn/server": "14.2.1",

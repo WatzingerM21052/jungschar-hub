@@ -14,11 +14,19 @@ import { alteFahrtenLoeschen } from './fahrten';
 import { alteFotosLoeschen } from './fotos';
 import { alteUmfragenLoeschen } from './umfragen';
 import { papierkorbLeeren } from './papierkorb';
+import { sichern } from './sicherung';
 
-/** Einstieg für Cloudflare: Anfragen beantwortet `app`, einmal in der Nacht wird aufgeräumt. */
+/** Dieselbe Zeit steht in wrangler.toml. Alles andere ist das Aufräumen. */
+export const SICHERN_UM = '*/2 3-4 * * *';
+
+/** Einstieg für Cloudflare: Anfragen beantwortet `app`, nachts wird aufgeräumt und danach gesichert. */
 export default {
 	fetch: app.fetch,
-	async scheduled(_ereignis: unknown, env: Env): Promise<void> {
+	async scheduled(ereignis: { cron: string } | null, env: Env): Promise<void> {
+		if (ereignis?.cron === SICHERN_UM) {
+			await sichern(env.DB, env.DATEIEN, env.PFEFFER);
+			return;
+		}
 		await papierkorbLeeren(env.DB);
 		await alteAnfragenLoeschen(env.DB);
 		await alteDiensteLoeschen(env.DB);

@@ -43,6 +43,7 @@ import {
 	schreiben,
 	type Aenderung
 } from './testraum';
+import { sicherung } from './sicherung';
 import { stammblatt } from './stammblatt';
 import { termine } from './termine';
 import { umfragen } from './umfragen';
@@ -165,6 +166,7 @@ app.use('/api/protokoll/*', bremse);
 app.route('/api/protokoll', protokollWege);
 app.use('/api/papierkorb/*', bremse);
 app.route('/api/papierkorb', papierkorb);
+app.route('/api/sicherung', sicherung);
 app.use('/api/post/*', bremse);
 app.route('/api/post', post);
 app.use('/api/zusagen/*', bremse);
