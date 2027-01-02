@@ -51,4 +51,5 @@ simple = { limit = 100, period = 60 }
 
 # Geheimnis, nie hier eintragen: PFEFFER, 32 zufällige Bytes in Base64: Geht es verloren, gilt kein Passwort mehr (0007).
 #   npx wrangler secret put PFEFFER
+# Ebenso MAIL_KONTO und MAIL_PASSWORT für E-Mails (0057). Ohne sie ist der Versand ausgeblendet.
 # Ebenso GOOGLE_GEHEIMNIS und GITHUB_GEHEIMNIS. Ohne sie zeigt die App den Anbieter nicht an.

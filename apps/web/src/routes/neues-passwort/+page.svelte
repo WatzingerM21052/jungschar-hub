@@ -7,6 +7,8 @@
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { abmelden } from '#lib/demo/sitzung.svelte.ts';
 	import { kontoAusloggen, kontoVergessen, server } from '#lib/testraum/abgleich.svelte.ts';
+	import PasswortLinkAnfordern from '#lib/components/konto/PasswortLinkAnfordern.svelte';
+	import { mailStandHolen } from '#lib/testraum/mail.ts';
 	import { codeAus } from '#lib/testraum/einladungen.ts';
 	import {
 		fehlerText,
@@ -16,8 +18,8 @@
 	} from '#lib/testraum/konto.ts';
 
 	/*
-	 * Vergessenes Passwort (Entscheidung 0012): Der Link kommt vom Admin, gilt
-	 * einmal und loggt nicht ein. Danach geht es ganz normal zum Einloggen.
+	 * Vergessenes Passwort (Entscheidung 0012): Der Link kommt per
+	 * E-Mail (0057) oder vom Admin, gilt einmal und loggt nicht ein. Danach geht es ganz normal zum Einloggen.
 	 */
 	let schritt = $state<'laden' | 'ohne' | 'setzen' | 'fertig'>('laden');
 	let code = $state('');
@@ -39,6 +41,9 @@
 			schritt = 'ohne';
 		}
 	}
+	/** `undefined`: noch nicht bekannt. */
+	let mitMail = $state<boolean>();
+	onMount(async () => void (mitMail = !!(await mailStandHolen())?.an));
 	onMount(() => {
 		const ausLink = () => {
 			const c = codeAus(location.hash);
@@ -101,7 +106,9 @@
 	titel={schritt === 'fertig' ? 'Geschafft!' : 'Neues Passwort'}
 	untertitel={schritt === 'fertig'
 		? 'Dein neues Passwort gilt ab sofort.'
-		: 'Mit dem Link, den du bekommen hast.'}
+		: schritt === 'setzen'
+			? 'Mit dem Link, den du bekommen hast.'
+			: undefined}
 />
 
 <div class="karte">
@@ -109,12 +116,17 @@
 		<p role="status"><Ladegeruest zeile /></p>
 	{:else if schritt === 'ohne'}
 		{#if fehler.alles}<p class="fehler" role="alert">{fehler.alles}</p>{/if}
-		<p>
-			Hast du einen Passkey? Dann logg dich damit ein und vergib unter „Konto & Sicherheit“ ein
-			neues Passwort. Sonst bitte den Admin eurer Jungschar um einen Link.
-		</p>
+		{#if mitMail}
+			<PasswortLinkAnfordern />
+			<p class="leise">Mit Passkey kannst du dich auch ohne Passwort einloggen.</p>
+		{:else if mitMail === false}
+			<p>
+				Hast du einen Passkey? Dann logg dich damit ein und vergib unter „Konto & Sicherheit“ ein
+				neues Passwort. Sonst bitte den Admin eurer Jungschar um einen Link.
+			</p>
+		{/if}
 		{#if code}<Knopf onclick={() => void ansehen()}>Noch einmal versuchen</Knopf>{/if}
-		<a class="weiter" href={resolve('/einloggen')}>Zum Einloggen</a>
+		<a class="weiter" class:ruhig={mitMail} href={resolve('/einloggen')}>Zum Einloggen</a>
 	{:else if schritt === 'setzen'}
 		<form onsubmit={absenden} novalidate>
 			<!-- Als Feld, damit der Passwortmanager das neue Passwort beim richtigen Konto speichert. -->
@@ -215,5 +227,9 @@
 		color: var(--akzent-text, #fff);
 		font-weight: 700;
 		text-decoration: none;
+	}
+	.ruhig {
+		background: none;
+		color: var(--akzent);
 	}
 </style>

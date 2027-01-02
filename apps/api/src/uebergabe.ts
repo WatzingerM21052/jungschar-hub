@@ -3,9 +3,10 @@ import type { Context, Hono } from 'hono';
 import { tagPlus } from '../../web/src/lib/minis/dienstwochen';
 import { ENTWURF_TAGE, FRIST_TAGE, SPERRE_TAGE } from '../../web/src/lib/verwaltung/uebergabe';
 import type { MitLeitung } from './einladungen';
-import type { App } from './index';
+import type { App, Env } from './index';
 import { tagVor } from './kindrechte';
 import { daten, starkBestaetigt, type Aktion, type MitPfeffer } from './konto';
+import { mailen, nebenbei, zurApp } from './mail';
 import { jetztInWien } from './minisLage';
 import { zustellenAb } from './pushMelden';
 import { BETRIEB, GESCHUETZT, hatRolle, istAdmin, istVerwaltung } from './rollen';
@@ -34,7 +35,7 @@ const protokoll = (db: D1Database, antrag: string, von: string | null, aktion: s
 
 /** Nachricht an alle mit dieser Rolle, ohne Namen. Höchstens einmal je Schlüssel. */
 async function bescheid(
-	db: D1Database,
+	env: Env,
 	an: 'admin' | 'verantwortlich',
 	schluessel: string,
 	titel: string,
@@ -43,21 +44,31 @@ async function bescheid(
 ): Promise<void> {
 	const jetzt = jetztInWien();
 	const bis = `${tagPlus(jetzt.slice(0, 10), 3)}T12:00`;
-	await db
-		.prepare(
-			`INSERT INTO push_meldungen (zugang, schluessel, titel, text, weg, ab, bis)
+	const neu = await env.DB.prepare(
+		`INSERT INTO push_meldungen (zugang, schluessel, titel, text, weg, ab, bis)
 			SELECT DISTINCT r.zugang, ?3, ?4, ?5, '/leitung/verwaltung#anfragen', ?6, ?7
 			FROM rollen r JOIN zugaenge z ON z.id = r.zugang
-			WHERE z.raum = ?1 AND r.art = ?2 AND r.zugang <> ?8 ON CONFLICT (zugang, schluessel) DO NOTHING`
-		)
+			WHERE z.raum = ?1 AND r.art = ?2 AND r.zugang <> ?8 ON CONFLICT (zugang, schluessel) DO NOTHING
+			RETURNING (SELECT email FROM zugaenge WHERE id = zugang) AS email`
+	)
 		.bind(BETRIEB, an, schluessel, titel, text, zustellenAb(jetzt, bis), bis, ausser)
-		.run();
+		.all<{ email: string }>();
+	// Nicht jeder hat Nachrichten am Handy eingeschaltet, darum auch per E-Mail.
+	await Promise.all(
+		neu.results.map(({ email }) =>
+			mailen(env, {
+				an: email,
+				betreff: titel,
+				text: `Hallo!\n\n${text}\n\nMehr dazu steht in der App: ${zurApp(env, '/leitung/verwaltung#anfragen')}`
+			})
+		)
+	);
 }
 const datum = (tag: string) =>
 	new Date(`${tag}T12:00Z`).toLocaleDateString('de-AT', { day: 'numeric', month: 'long' });
-const anAdmins = (db: D1Database, id: string, nr: number, bestaetigt: string) =>
+const anAdmins = (env: Env, id: string, nr: number, bestaetigt: string) =>
 	bescheid(
-		db,
+		env,
 		'admin',
 		`uebergabe ${id} ${nr}`,
 		'Admin-Übergabe beantragt',
@@ -159,14 +170,15 @@ export function uebergabeWege(leitung: Hono<MitLeitung>): void {
 			protokoll(db, id, r.z.id, 'uebergabe-beantragt')
 		]);
 		if (!neu.meta.changes) return c.json({ fehler: 'uebergabe-offen' }, 409);
-		await bescheid(
-			db,
+		const melden = bescheid(
+			c.env,
 			'verantwortlich',
 			`uebergabe ${id} 0`,
 			'Admin-Übergabe beantragt',
 			'Eine zweite Person aus der Leitung muss bestätigen.',
 			r.z.id
 		);
+		nebenbei(c, melden);
 		return c.json({ ok: true });
 	});
 
@@ -192,7 +204,7 @@ export function uebergabeWege(leitung: Hono<MitLeitung>): void {
 			protokoll(db, id, r.z.id, 'uebergabe-bestaetigt')
 		]);
 		if (!neu.meta.changes) return c.json({ fehler: 'uebergabe-vorbei' }, 409);
-		await anAdmins(db, id, 1, heute);
+		nebenbei(c, anAdmins(c.env, id, 1, heute));
 		return c.json({ ok: true });
 	});
 
@@ -247,7 +259,8 @@ const verfallen = (db: D1Database, id: string, heute: string) =>
 	]);
 
 /** Jede Nacht: Verfallenes beenden, die Admins erinnern und nach 14 Tagen ohne Widerspruch umsetzen. */
-export async function uebergabenPruefen(db: D1Database, heute = tagVor(0)): Promise<void> {
+export async function uebergabenPruefen(env: Env, heute = tagVor(0)): Promise<void> {
+	const db = env.DB;
 	await entwuerfeVerfallen(db, heute);
 	const r = await db
 		.prepare("SELECT id, bestaetigt FROM uebergaben WHERE status = 'laeuft'")
@@ -256,7 +269,7 @@ export async function uebergabenPruefen(db: D1Database, heute = tagVor(0)): Prom
 		for (const tag of [7, 13]) {
 			const am = tagPlus(bestaetigt, tag - 1);
 			// Auch am Tag danach, falls ein Lauf ausgefallen ist. Doppelt kommt es nie.
-			if (am <= heute && tagPlus(am, 1) >= heute) await anAdmins(db, id, tag, bestaetigt);
+			if (am <= heute && tagPlus(am, 1) >= heute) await anAdmins(env, id, tag, bestaetigt);
 		}
 		if (tagPlus(bestaetigt, FRIST_TAGE) > heute) continue;
 		const [neu] = await db.batch([
@@ -284,7 +297,7 @@ export async function uebergabenPruefen(db: D1Database, heute = tagVor(0)): Prom
 			continue;
 		}
 		await bescheid(
-			db,
+			env,
 			'admin',
 			`uebergabe ${id} fertig`,
 			'Neuer Admin',

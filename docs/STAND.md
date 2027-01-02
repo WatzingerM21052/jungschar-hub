@@ -40,6 +40,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 - **2.1. (Lagermodus ohne Internet):** „Offline mitnehmen“ bei Aktionen ([0051](entscheidungen/0051-lagermodus-offline.md)).
 - **2.1. (Fahrgemeinschaften):** Angemeldete Familien bieten bei einer Aktion Plätze an oder suchen welche ([0050](entscheidungen/0050-fahrgemeinschaften.md)).
 - **2.1. (Mitbringliste):** Familien sagen bei einer Aktion zu, was sie mitbringen ([0049](entscheidungen/0049-mitbringliste.md)).
+- **2.1. (E-Mails):** Passwort vergessen, Einladung per E-Mail und wichtige Hinweise über ein Mailkonto der Jungschar ([0057](entscheidungen/0057-e-mails.md)).
 - **2.1. (Admin-Übergabe):** Zwei Verantwortliche können beantragen, dass jemand zusätzlich Admin wird, 14 Tage Widerspruch ([0056](entscheidungen/0056-admin-uebergabe.md)).
 - **2.1. (Nachrichten aufs Handy):** Absagen, Änderungen und am Vorabend das Ministrieren, je Gerät einzuschalten ([0055](entscheidungen/0055-nachrichten-aufs-handy.md)).
 - **2.1. (Sicherung):** Jede Nacht eine verschlüsselte Kopie der Datenbank, 30 Tage lang. Der Admin sieht sie in der Verwaltung ([0054](entscheidungen/0054-sicherung.md)).

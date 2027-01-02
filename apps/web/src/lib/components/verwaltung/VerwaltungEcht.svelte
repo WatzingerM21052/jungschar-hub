@@ -24,6 +24,7 @@
 	import FotosSchalter from './FotosSchalter.svelte';
 	import GruppenAmServer from './GruppenAmServer.svelte';
 	import KontenAmServer from './KontenAmServer.svelte';
+	import MailHinweis from './MailHinweis.svelte';
 	import LoeschantraegeAmServer from './LoeschantraegeAmServer.svelte';
 	import PapierkorbAmServer from './PapierkorbAmServer.svelte';
 	import SicherungKarte from './SicherungKarte.svelte';
@@ -169,6 +170,7 @@
 		/>
 	</div>
 
+	{#if daten.admin}<MailHinweis />{/if}
 	{#if teil === 'gruppen'}
 		<GruppenAmServer
 			bind:this={gruppen}

@@ -84,6 +84,10 @@ function rechnen(r: Rechnung): Promise<string> {
 type Absage =
 	| 'falsch'
 	| 'code-falsch'
+	/** E-Mails (Entscheidung 0057). */
+	| 'code-abgelaufen'
+	| 'mail-aus'
+	| 'mail-fehler'
 	| 'code-verbraucht'
 	| 'abgelaufen'
 	| 'ausgeloggt'
@@ -136,6 +140,9 @@ type Absage =
 	| 'geraet';
 const VOM_SERVER: readonly string[] = [
 	'code-falsch',
+	'code-abgelaufen',
+	'mail-aus',
+	'mail-fehler',
 	'code-verbraucht',
 	'abgelaufen',
 	'ausgeloggt',
@@ -243,6 +250,9 @@ export type KontoStand = {
 	anfragen: { id: string; art: 'eltern' | 'jugend'; vorname: string; gruppenname: string }[];
 	/** Mit diesem Konto verbunden: eigene Kinder oder man selbst als Mitglied. */
 	kinder: { id: string; vorname: string; art: 'eltern' | 'selbst' }[];
+	/** Der Server kann E-Mails schicken, und die Adresse ist schon bestätigt (Entscheidung 0057). */
+	mail?: boolean;
+	emailBestaetigt?: boolean;
 };
 /** Liest vom Server. `null`: ausgeloggt oder nicht erreichbar. */
 export async function holen<T>(pfad: string): Promise<T | null> {
@@ -428,6 +438,9 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		voll: 'Hier ist kein Platz mehr.',
 		falsch: 'E-Mail oder Passwort stimmt nicht.',
 		'code-falsch': 'Dieser Code stimmt nicht.',
+		'code-abgelaufen': 'Dieser Code gilt nicht mehr. Lass dir einen neuen schicken.',
+		'mail-aus': 'E-Mails gibt es hier noch nicht.',
+		'mail-fehler': 'Die E-Mail ging nicht hinaus. Prüfe die Adresse oder versuche es später.',
 		'code-verbraucht': 'Dieser Code wurde schon verwendet. Warte auf den nächsten in deiner App.',
 		abgelaufen: 'Das hat zu lange gedauert. Bitte logg dich noch einmal ein.',
 		ausgeloggt: 'Deine Sitzung ist abgelaufen. Bitte logg dich neu ein.',

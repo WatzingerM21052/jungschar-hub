@@ -44,6 +44,7 @@ export type Zweck =
 	| 'notfallkarte'
 	| 'erkennungsfoto'
 	| 'passwort-link'
+	| 'mail-code'
 	| 'stammblatt'
 	| 'hinweis'
 	| 'anbieter'

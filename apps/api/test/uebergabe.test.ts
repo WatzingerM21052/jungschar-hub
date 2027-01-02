@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { tagPlus } from '../../web/src/lib/minis/dienstwochen';
 import { tagVor } from '../src/kindrechte';
 import { pruefwert, VERFAHREN } from '../src/konto';
 import { alsBase64, pfefferAus } from '../src/krypto';
 import { uebergabenPruefen } from '../src/uebergabe';
+import { postfach } from './postfach';
 import { testWelt, type Person } from './welt';
 
 /* Admin-Übergabe (Entscheidung 0056): zu zweit beantragen, 14 Tage Widerspruch, dann Admin. */
@@ -22,7 +23,13 @@ const heute = tagVor(0);
 const schluessel = alsBase64(new Uint8Array(32).fill(1));
 let [admin, anna, ben, cleo] = [] as unknown as Person[];
 
+const post = postfach();
+
 beforeEach(async () => {
+	post.briefe.length = 0;
+	Object.assign(w.env, {
+		...{ MAIL_KONTO: 'app@example.org', MAIL_PASSWORT: 'x', MAIL_VERBINDEN: post.verbinden }
+	});
 	const pfeffer = (await pfefferAus(w.env.PFEFFER!))!;
 	const neu = async (name: string, rolle: string) => {
 		const p = await person(name, [[rolle]]);
@@ -89,15 +96,16 @@ describe('Admin-Übergabe', () => {
 		const gesagt = await meldungen(admin);
 		expect(gesagt).toHaveLength(1);
 		expect(JSON.stringify(gesagt)).not.toMatch(/anna|ben|cleo/);
+		await vi.waitFor(() => expect(post.briefe.map((b) => b.an)).toContain('z-admin@example.org'));
 
-		await uebergabenPruefen(w.db, tagPlus(heute, 6));
-		await uebergabenPruefen(w.db, tagPlus(heute, 7));
+		await uebergabenPruefen(w.env, tagPlus(heute, 6));
+		await uebergabenPruefen(w.env, tagPlus(heute, 7));
 		expect(await meldungen(admin)).toHaveLength(2);
-		await uebergabenPruefen(w.db, tagPlus(heute, 12));
+		await uebergabenPruefen(w.env, tagPlus(heute, 12));
 		expect(await meldungen(admin)).toHaveLength(3);
-		await uebergabenPruefen(w.db, tagPlus(heute, 13));
+		await uebergabenPruefen(w.env, tagPlus(heute, 13));
 		expect(await istAdmin(cleo)).toBe(false);
-		await uebergabenPruefen(w.db, tagPlus(heute, 14));
+		await uebergabenPruefen(w.env, tagPlus(heute, 14));
 		expect(await istAdmin(cleo)).toBe(true);
 		expect(await antrag(admin)).toBeNull();
 		expect((await protokoll()).sort()).toEqual([
@@ -109,7 +117,7 @@ describe('Admin-Übergabe', () => {
 		const id = await laeuft();
 		expect((await cleo.ruf('/uebergabe/widersprechen', { id })).status).toBe(409);
 		expect((await admin.ruf('/uebergabe/widersprechen', { id })).status).toBe(200);
-		await uebergabenPruefen(w.db, tagPlus(heute, 20));
+		await uebergabenPruefen(w.env, tagPlus(heute, 20));
 		expect(await istAdmin(cleo)).toBe(false);
 
 		await beantragen(ben, cleo);
@@ -130,19 +138,19 @@ describe('Admin-Übergabe', () => {
 			.bind(ben.id)
 			.run();
 		expect(await antrag(admin)).toBeNull();
-		await uebergabenPruefen(w.db, tagPlus(heute, 14));
+		await uebergabenPruefen(w.env, tagPlus(heute, 14));
 		expect(await istAdmin(cleo)).toBe(false);
 	});
 
 	it('verfällt ohne zweite Person nach sieben Tagen und ohne Passkey am Ende', async () => {
 		await beantragen(anna, cleo);
-		await uebergabenPruefen(w.db, tagPlus(heute, 6));
+		await uebergabenPruefen(w.env, tagPlus(heute, 6));
 		expect(await antrag(anna)).not.toBeNull();
-		await uebergabenPruefen(w.db, tagPlus(heute, 7));
+		await uebergabenPruefen(w.env, tagPlus(heute, 7));
 		expect(await antrag(anna)).toBeNull();
 		await laeuft();
 		await w.db.prepare('DELETE FROM passkeys WHERE zugang = ?1').bind(cleo.id).run();
-		await uebergabenPruefen(w.db, tagPlus(heute, 14));
+		await uebergabenPruefen(w.env, tagPlus(heute, 14));
 		expect(await istAdmin(cleo)).toBe(false);
 		expect(await antrag(anna)).toBeNull();
 	});

@@ -1,5 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { alsBase64 } from './krypto';
+import { ADRESSE } from './mail';
 
 /*
  * Ein Gerät wecken (Entscheidung 0055). Die Nachricht ist leer: Google, Apple und
@@ -71,7 +72,7 @@ export async function ausweis(
 	const bis = jetzt + AUSWEIS_MS;
 	const inhalt = `${teil({ typ: 'JWT', alg: 'ES256' })}.${teil({
 		...{ aud: ziel, exp: Math.floor(bis / 1000) },
-		sub: 'https://app.jungschar-hub.workers.dev'
+		sub: ADRESSE
 	})}`;
 	const zeichen = await crypto.subtle.sign(
 		{ name: 'ECDSA', hash: 'SHA-256' },

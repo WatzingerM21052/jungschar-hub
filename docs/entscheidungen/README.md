@@ -107,3 +107,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0054](0054-sicherung.md)                          | Sicherung der Datenbank                                                                                            | angenommen                                      |
 | [0055](0055-nachrichten-aufs-handy.md)             | Nachrichten aufs Handy                                                                                             | angenommen                                      |
 | [0056](0056-admin-uebergabe.md)                    | Admin-Übergabe am Server                                                                                           | angenommen                                      |
+| [0057](0057-e-mails.md)                            | E-Mails                                                                                                            | angenommen                                      |

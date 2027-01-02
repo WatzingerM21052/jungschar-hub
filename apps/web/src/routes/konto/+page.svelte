@@ -119,7 +119,9 @@
 				<div class="inhalt">
 					<span class="etikett">Passwort vergessen?</span>
 					<span class="leise"
-						>Mit Passkey vergibst du selbst ein neues, sonst schickt dir der Admin einen Link.</span
+						>{kontoStand.wert?.emailBestaetigt
+							? 'Beim Einloggen bekommst du einen Link per E-Mail.'
+							: 'Mit Passkey vergibst du selbst ein neues, sonst schickt dir der Admin einen Link.'}</span
 					>
 				</div>
 			</div>

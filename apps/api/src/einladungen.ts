@@ -89,7 +89,7 @@ export const nameAus = (n: unknown): string | null => {
 	// Steuer- und Richtungszeichen könnten einen anderen Namen vortäuschen.
 	return name && name.length <= NAME_HOECHSTENS && !/[\p{Cc}\p{Cf}]/u.test(name) ? name : null;
 };
-const wertVon = async (pfeffer: Pfeffer, code: string) =>
+export const wertVon = async (pfeffer: Pfeffer, code: string) =>
 	alsBase64(await pfeffer('einladung', code));
 const daten = (c: Context<MitPfeffer>) => datenAus(c as unknown as Context<App>);
 const zugang = (c: Context<MitPfeffer>) => zugangAus(c as unknown as Context<App>);

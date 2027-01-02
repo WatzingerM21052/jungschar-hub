@@ -9,9 +9,10 @@
 	} from '#lib/jahreskreis.svelte.ts';
 	import type { IconName } from '#lib/icons.ts';
 	import { geraet } from '#lib/testraum/art.ts';
+	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
 
 	/*
-	 * „Erste Schritte“ (0053) für neue Konten: drei Wege, jederzeit überspringbar.
+	 * „Erste Schritte“ (0053) für neue Konten: ein paar Wege, jederzeit überspringbar.
 	 * Kein Dialog, damit nichts den Weg verstellt. Nicht in der Testversion.
 	 */
 	let { leitung = false }: { leitung?: boolean } = $props();
@@ -19,7 +20,13 @@
 		id: string;
 		text: string;
 		icon: IconName;
-		pfad: '/konto/kinder' | '/kalender' | '/einstellungen' | '/anleitung' | '/leitung/gruppe';
+		pfad:
+			| '/konto'
+			| '/konto/kinder'
+			| '/kalender'
+			| '/einstellungen'
+			| '/anleitung'
+			| '/leitung/gruppe';
 	};
 	const schritte = $derived<Schritt[]>([
 		leitung
@@ -30,6 +37,9 @@
 					icon: 'heart',
 					pfad: '/konto/kinder'
 				},
+		...(kontoStand.wert?.mail
+			? [{ id: 'mail', text: 'E-Mail bestätigen', icon: 'mail' as const, pfad: '/konto' as const }]
+			: []),
 		{ id: 'app', text: 'App aufs Handy holen', icon: 'download', pfad: '/einstellungen' },
 		{ id: 'anleitung', text: 'Kurz zeigen lassen, was wo ist', icon: 'info', pfad: '/anleitung' }
 	]);

@@ -354,7 +354,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					},
 					{
 						titel: 'E-Mail-Versand',
-						text: 'Einladungen und Passwort-Links. [[fehlt: Anbieter und Sitz]]'
+						text: 'Einladungen, Links für ein neues Passwort und wichtige Hinweise zum Konto, über ein Postfach bei Google (Google Ireland Limited). Google bekommt deine E-Mail-Adresse und den Text, nie Namen von Kindern.'
 					},
 					{
 						titel: 'Anmeldung mit Google oder GitHub',

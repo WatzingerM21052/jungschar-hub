@@ -34,7 +34,7 @@ export default {
 			await sichern(env.DB, env.DATEIEN, env.PFEFFER);
 			return;
 		}
-		await uebergabenPruefen(env.DB);
+		await uebergabenPruefen(env);
 		await papierkorbLeeren(env.DB);
 		await alteAnfragenLoeschen(env.DB);
 		await alteDiensteLoeschen(env.DB);

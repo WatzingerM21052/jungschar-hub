@@ -22,6 +22,15 @@ export type AppNeuheit = {
 
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
+		seit: '2027-01-05',
+		titel: 'Passwort vergessen?',
+		text: 'Bestätige deine E-Mail-Adresse, dann bekommst du jederzeit selbst einen Link.',
+		icon: 'mail',
+		fuer: 'alle',
+		pfad: '/konto',
+		nurEcht: true
+	},
+	{
 		seit: '2027-01-04',
 		titel: 'Nachrichten aufs Handy',
 		text: 'Wenn etwas abgesagt oder verschoben wird. Schalte sie auf deinem Gerät ein.',

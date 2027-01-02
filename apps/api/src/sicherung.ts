@@ -30,7 +30,8 @@ export const NICHT_GESICHERT = [
 	...['einrichtung', 'd1_migrations', 'sicherungen', 'geloescht_merker'],
 	// Nach einem Widerruf soll das Foto nirgends mehr liegen (0037). Die Familie lädt es neu hoch.
 	...['erkennungsfotos'],
-	...['push_geraete', 'push_meldungen', 'push_zustellung', 'push_ausweis', 'push_tage']
+	...['push_geraete', 'push_meldungen', 'push_zustellung', 'push_ausweis', 'push_tage'],
+	...['mail_codes', 'mail_tage', 'mail_stand']
 ];
 
 const ORDNER = 'sicherung';
