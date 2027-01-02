@@ -42,7 +42,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 - **2.1. (Mitbringliste):** Familien sagen bei einer Aktion zu, was sie mitbringen ([0049](entscheidungen/0049-mitbringliste.md)).
 - **2.1. (E-Mails):** Passwort vergessen, Einladung per E-Mail und wichtige Hinweise über ein Mailkonto der Jungschar ([0057](entscheidungen/0057-e-mails.md)).
 - **2.1. (Admin-Übergabe):** Zwei Verantwortliche können beantragen, dass jemand zusätzlich Admin wird, 14 Tage Widerspruch ([0056](entscheidungen/0056-admin-uebergabe.md)).
-- **2.1. (Nachrichten aufs Handy):** Absagen, Änderungen und am Vorabend das Ministrieren, je Gerät einzuschalten ([0055](entscheidungen/0055-nachrichten-aufs-handy.md)).
+- **2.1. (Nachrichten aufs Handy):** je Gerät einzuschalten, jedes Thema einzeln: Absagen, Änderungen, Ministrieren, Termine am Vorabend, Infos und Briefe, Anfragen ([0055](entscheidungen/0055-nachrichten-aufs-handy.md)).
 - **2.1. (Sicherung):** Jede Nacht eine verschlüsselte Kopie der Datenbank, 30 Tage lang. Der Admin sieht sie in der Verwaltung ([0054](entscheidungen/0054-sicherung.md)).
 - **2.1. (Kalender-Abo):** Termine kommen über einen geheimen Link in den eigenen Kalender ([0048](entscheidungen/0048-kalender-abo.md)).
 - **1.1. (Patron-Teams):** Minis-Teams können einen Patron haben ([0047](entscheidungen/0047-patron-teams.md)).

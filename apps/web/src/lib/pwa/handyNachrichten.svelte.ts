@@ -5,9 +5,14 @@
 import { holen, ruf, type Antwort } from '../testraum/konto';
 import { meineInstallLage } from './zustand.svelte';
 
+/** Worüber man etwas hören will, gilt fürs Konto. Die Standards stehen am Server. */
+export type HandyThema =
+	'absagen' | 'aenderungen' | 'dienste' | 'termine' | 'neuigkeiten' | 'anfragen';
+export type HandyThemen = Record<HandyThema, boolean>;
+
 type Stand =
 	| { moeglich: false }
-	| { moeglich: true; schluessel: string; adresse: string | null; dienste: boolean };
+	| { moeglich: true; schluessel: string; adresse: string | null; themen: HandyThemen };
 
 export const handy = $state({
 	/** Der Server kann Nachrichten schicken. */
@@ -15,8 +20,7 @@ export const handy = $state({
 	schluessel: '',
 	/** Auf diesem Gerät eingeschaltet. */
 	an: false,
-	/** Am Vorabend an Dienste erinnern, gilt fürs Konto. */
-	dienste: true
+	themen: {} as HandyThemen
 });
 
 /** Wer es auf diesem Gerät eingeschaltet hat. Nur dann gilt es nach dem nächsten Login weiter. */
@@ -70,7 +74,7 @@ export async function handyLaden(konto: string): Promise<void> {
 	if (!s) return;
 	handy.moeglich = s.moeglich;
 	if (!s.moeglich) return;
-	Object.assign(handy, { schluessel: s.schluessel, dienste: s.dienste });
+	Object.assign(handy, { schluessel: s.schluessel, themen: s.themen });
 	const erlaubt = handyLage() === 'geht' && Notification.permission === 'granted';
 	handy.an = erlaubt && !!s.adresse;
 	if (!erlaubt || gemerkt() !== konto) return;
@@ -110,8 +114,8 @@ export async function handyAusschalten(): Promise<boolean> {
 	return true;
 }
 
-export async function handyDienste(an: boolean): Promise<boolean> {
-	if ((await ruf('/dienste', { an }, 'push')).art !== 'ok') return false;
-	handy.dienste = an;
+export async function handyThemaSetzen(thema: HandyThema, an: boolean): Promise<boolean> {
+	if ((await ruf('/thema', { thema, an }, 'push')).art !== 'ok') return false;
+	handy.themen[thema] = an;
 	return true;
 }

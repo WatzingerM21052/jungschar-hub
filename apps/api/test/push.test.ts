@@ -9,7 +9,8 @@ import { testWelt, type Person } from './welt';
 /* Nachrichten aufs Handy (Entscheidung 0055): wer wird wann geweckt, und was steht darin? */
 const { w, person, kind, satz, zahl } = testWelt('push', [
 	...['kind_gruppen', 'rollen', 'minis_saetze', 'minis_kind', 'sitzungen'],
-	...['push_geraete', 'push_wahl', 'push_stand', 'push_meldungen', 'push_ausweis', 'push_tage']
+	...['push_geraete', 'push_wahl', 'push_stand', 'push_meldungen', 'push_ausweis', 'push_tage'],
+	...['post', 'anfragen']
 ]);
 const heute = tagVor(0);
 /** Ein Zeitpunkt, zu dem es in Österreich an diesem Tag so spät ist. */
@@ -158,10 +159,95 @@ describe('Nachrichten aufs Handy', () => {
 
 		await w.db.batch(['push_tage', 'push_meldungen'].map((t) => w.db.prepare(`DELETE FROM ${t}`)));
 		await w.db.prepare("DELETE FROM saetze WHERE sammlung = 'abgesagt'").run();
-		await zwei.ruf('/dienste', { an: false });
+		await zwei.ruf('/thema', { thema: 'dienste', an: false });
 		geweckt = [];
 		await lauf(abend + 15 * 60_000);
 		expect(await neues(zwei)).toEqual(['Findet doch statt: messe']);
+	});
+
+	it('jedes Thema lässt sich einzeln abschalten, für die anderen Geräte bleibt alles gleich', async () => {
+		const { eins, ohne } = await familien();
+		await an(ohne, 'ohne');
+		await eins.ruf('/thema', { thema: 'absagen', an: false });
+		await ohne.ruf('/thema', { thema: 'aenderungen', an: false });
+		for (const d of [{ thema: 'alles', an: true }, { thema: 'absagen' }, { an: true }])
+			expect((await eins.ruf('/thema', d)).status).toBe(400);
+		await termin('stunde', 'eins');
+		await termin('wiese', 'eins');
+		await lauf();
+		await satz('abgesagt', 'stunde', {});
+		await termin('wiese', 'eins', { ort: 'Wiese' });
+		await lauf(jetzt(5));
+		expect(await neues(eins)).toEqual(['Geändert: wiese']);
+		expect(await neues(ohne)).toEqual(['Abgesagt: stunde']);
+	});
+
+	it('erinnert am Vorabend an Termine, wenn man es einschaltet', async () => {
+		const { eins, zwei } = await familien();
+		const ohneWahl = await person('still', [['gl', 'eins']]);
+		await an(ohneWahl, 'still');
+		for (const p of [eins, zwei]) await p.ruf('/thema', { thema: 'termine', an: true });
+		await termin('stunde', 'eins');
+		await termin('weg', 'eins');
+		await satz('abgesagt', 'weg', {});
+		await termin('messe', 'minis', { gottesdienst: true });
+		await termin('andermal', 'eins', { start: `${tagPlus(TAG, 1)}T16:00` });
+		await lauf(um(tagPlus(TAG, -1), '18:10'));
+		expect(wer()).toEqual(['eins']);
+		const r = (await eins.ruf('/neues', {})).d.meldungen;
+		expect(r).toMatchObject([{ titel: 'Morgen: stunde', text: '16:00, Pfarrheim' }]);
+	});
+
+	it('meldet neue Infos und Briefe nach fünf Minuten, Zurückgezogenes nie', async () => {
+		const { eins, zwei } = await familien();
+		const post = (id: string, art: string, am: number, zurueck: number | null = null) =>
+			w.db.batch([
+				w.db
+					.prepare(
+						`INSERT INTO post (id, raum, art, titel, inhalt, zugang, von, am, zurueck_am)
+						VALUES (?1, 'betrieb', ?2, 'Titel ' || ?1, '{}', 'x', 'Leitung', ?3, ?4)`
+					)
+					.bind(id, art, am, zurueck),
+				w.db.prepare("INSERT INTO post_gruppen (post, gruppe) VALUES (?1, 'eins')").bind(id)
+			]);
+		await post('a', 'info', jetzt());
+		await post('b', 'brief', jetzt());
+		await post('c', 'info', jetzt(), 1);
+		await lauf(jetzt(6));
+		expect(geweckt).toEqual([]);
+		for (const p of [eins, zwei]) await p.ruf('/thema', { thema: 'neuigkeiten', an: true });
+		await lauf(jetzt(4));
+		expect(geweckt).toEqual([]);
+		await lauf(jetzt(6));
+		await lauf(jetzt(11));
+		expect(wer()).toEqual(['eins']);
+		expect((await neues(eins)).sort()).toEqual(['Neue Info', 'Neuer Elternbrief']);
+	});
+
+	it('meldet neue Anfragen nur der Leitung dieser Gruppe, ohne Namen', async () => {
+		const [gl, andere, neu] = [
+			await person('gl', [['gl', 'eins']]),
+			await person('andere', [['gl', 'zwei']]),
+			await person('neu')
+		];
+		for (const [p, name] of [
+			[gl, 'gl'],
+			[andere, 'andere']
+		] as const) {
+			await an(p, name);
+			await p.ruf('/thema', { thema: 'anfragen', an: true });
+		}
+		await w.db
+			.prepare(
+				"INSERT INTO anfragen (id, zugang, art, gruppe, erstellt, vorname) VALUES ('a', ?1, 'eltern', 'eins', ?2, 'Lena')"
+			)
+			.bind(neu.id, jetzt())
+			.run();
+		await lauf(jetzt(6));
+		expect(wer()).toEqual(['gl']);
+		const r = (await gl.ruf('/neues', {})).d.meldungen;
+		expect(r).toMatchObject([{ titel: 'Neue Anfrage', weg: '/konto/einladen' }]);
+		expect(JSON.stringify(r)).not.toContain('Lena');
 	});
 
 	it('wartet in der Nacht bis zum Morgen, außer es eilt', () => {
@@ -207,7 +293,10 @@ describe('Nachrichten aufs Handy', () => {
 	it('endet beim Ausloggen, nicht beim Ablaufen, und zieht beim Kontowechsel um', async () => {
 		const [a, b] = [await person('a'), await person('b')];
 		await an(a, 'handy');
-		expect((await a.ruf('')).d).toMatchObject({ moeglich: true, dienste: true });
+		expect((await a.ruf('')).d).toMatchObject({
+			moeglich: true,
+			themen: { absagen: true, aenderungen: true, dienste: true, termine: false }
+		});
 		await an(b, 'handy');
 		expect((await a.ruf('')).d.adresse).toBeNull();
 		expect((await b.ruf('')).d.adresse).toBe(adresse('handy'));

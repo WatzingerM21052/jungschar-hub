@@ -3,6 +3,7 @@ import { hierAbdruck } from './konto';
 import { daten, eingeloggt, ungueltig, type C } from './mitKonto';
 import { jetztInWien } from './minisLage';
 import { pushAdresse, pushSchluessel } from './pushSenden';
+import { istThema, THEMEN, type Thema } from './pushWahl';
 import { BETRIEB } from './rollen';
 
 /* Nachrichten aufs Handy ein- und ausschalten (Entscheidung 0055), je Gerät. */
@@ -20,13 +21,17 @@ push.get('/', async (c) => {
 	if (!s) return c.json({ moeglich: false });
 	const r = await c.env.DB.prepare(
 		`SELECT (SELECT adresse FROM push_geraete WHERE sitzung = ?2 AND zugang = ?1) AS adresse,
-			coalesce((SELECT dienste FROM push_wahl WHERE zugang = ?1), 1) AS dienste`
+			(SELECT json_group_object(thema, an) FROM push_wahl WHERE zugang = ?1) AS wahl`
 	)
 		.bind(c.get('ich').id, await hier(c))
-		.first<{ adresse: string | null; dienste: number }>();
+		.first<{ adresse: string | null; wahl: string }>();
+	const wahl = JSON.parse(r!.wahl) as Partial<Record<Thema, number>>;
 	return c.json({
 		...{ moeglich: true, schluessel: s.oeffentlich },
-		...{ adresse: r!.adresse, dienste: !!r!.dienste }
+		adresse: r!.adresse,
+		themen: Object.fromEntries(
+			Object.entries(THEMEN).map(([t, an]) => [t, !!(wahl[t as Thema] ?? an)])
+		)
 	});
 });
 
@@ -55,11 +60,12 @@ push.post('/aus', async (c) => {
 	return c.json({ ok: true });
 });
 
-push.post('/dienste', async (c) => {
-	const { an } = await daten(c);
-	if (typeof an !== 'boolean') return ungueltig(c);
-	await c.env.DB.prepare('INSERT OR REPLACE INTO push_wahl (zugang, dienste) VALUES (?1, ?2)')
-		.bind(c.get('ich').id, an ? 1 : 0)
+/** Gilt fürs ganze Konto, also auf jedem seiner Geräte. */
+push.post('/thema', async (c) => {
+	const { thema, an } = await daten(c);
+	if (!istThema(thema) || typeof an !== 'boolean') return ungueltig(c);
+	await c.env.DB.prepare('INSERT OR REPLACE INTO push_wahl (zugang, thema, an) VALUES (?1, ?2, ?3)')
+		.bind(c.get('ich').id, thema, an ? 1 : 0)
 		.run();
 	return c.json({ ok: true });
 });

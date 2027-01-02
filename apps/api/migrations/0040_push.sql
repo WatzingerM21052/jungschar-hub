@@ -16,10 +16,12 @@ BEGIN
 	DELETE FROM push_geraete WHERE sitzung = OLD.abdruck;
 END;
 
--- Kein Eintrag heißt: Erinnerung an Dienste ist an.
+-- Nur was vom Standard abweicht (src/pushWahl.ts).
 CREATE TABLE push_wahl (
-	zugang TEXT PRIMARY KEY REFERENCES zugaenge (id) ON DELETE CASCADE,
-	dienste INTEGER NOT NULL
+	zugang TEXT NOT NULL REFERENCES zugaenge (id) ON DELETE CASCADE,
+	thema TEXT NOT NULL,
+	an INTEGER NOT NULL,
+	PRIMARY KEY (zugang, thema)
 ) WITHOUT ROWID;
 
 -- So kennen die Familien einen Termin. Weicht der Kalender ab, gibt es etwas zu melden.

@@ -3,9 +3,11 @@ import { zustandAus } from '../../web/src/lib/echt/minisZeilen';
 import { formatTag, formatUhrzeit } from '../../web/src/lib/format';
 import { dientBei, gottesdiensteDerWoche, tagPlus } from '../../web/src/lib/minis/dienstwochen';
 import type { Env } from './index';
-import { FAMILIE, tagVor } from './kindrechte';
+import { BEKOMMT } from './empfaenger';
+import { FAMILIE, leitetGruppe, tagVor } from './kindrechte';
 import { jetztInWien, lageLaden, type Lage } from './minisLage';
 import { ausweis, pushSchluessel, wecken } from './pushSenden';
+import { will } from './pushWahl';
 import { BETRIEB } from './rollen';
 import { FUER_FAMILIE, GRUPPE } from './termine';
 
@@ -37,7 +39,11 @@ type Aenderung = Termin & { altStart: string; altOrt: string; altAbgesagt: numbe
 
 /** Wer Nachrichten eingeschaltet hat. Dieselben Regeln wie in der App, nur für alle auf einmal. */
 const LEUTE = `(SELECT zugang, max(stark) AS stark FROM push_geraete GROUP BY zugang)`;
-const fuerAlle = (regel: string) => regel.replaceAll('?2', 'p.zugang').replaceAll('?3', 'p.stark');
+const fuerAlle = (regel: string, wer = 'p') =>
+	regel.replaceAll('?2', `${wer}.zugang`).replaceAll('?3', `${wer}.stark`);
+/** Dieser Termin (`s`) steht im Kalender von `p`. ?1 ist der Raum, ?4 der Tag vor 18 Jahren. */
+const IM_KALENDER = `(${fuerAlle(FUER_FAMILIE)} OR (p.stark = 1 AND EXISTS (
+	SELECT 1 FROM rollen r WHERE r.zugang = p.zugang AND r.art = 'gl' AND r.gruppe = ${GRUPPE})))`;
 
 /** Nachts wartet es bis zum Morgen, außer es geht gleich los. */
 export function zustellenAb(jetzt: string, beginn: string): string {
@@ -70,6 +76,11 @@ async function familienVon(db: D1Database, kinder: readonly string[]): Promise<s
 		.all<{ zugang: string }>();
 	return r.results.map((z) => z.zugang);
 }
+
+/** Eine neue Info meldet sich erst nach fünf Minuten: So lange lässt sie sich noch still zurückziehen. */
+const NEU_AB_MS = 5 * 60_000;
+/** Älteres meldet niemand mehr nach, auch nicht, wer es gerade erst einschaltet. */
+const NEU_BIS_MS = 2 * 60 * 60_000;
 
 /** Der Plan, wie ihn niemand Bestimmter sieht: nur zum Rechnen. */
 const plan = (db: D1Database) =>
@@ -131,6 +142,7 @@ async function aenderungen(db: D1Database, jetzt: string, zeit: number): Promise
 		const ab = zustellenAb(jetzt, beginn);
 		// Zweimal dieselbe Änderung, etwa abgesagt, doch nicht, wieder abgesagt: jedes Mal eine eigene Nachricht.
 		const schluessel = `${a.id} ${zeit}`;
+		const thema = a.abgesagt || a.altAbgesagt ? 'absagen' : 'aenderungen';
 		const inhalt = [schluessel, titel, text, '/kalender', ab, ende] as const;
 		const familien =
 			l && a.dienst
@@ -144,16 +156,14 @@ async function aenderungen(db: D1Database, jetzt: string, zeit: number): Promise
 				: familien
 					? db
 							.prepare(
-								`${MELDEN} SELECT value, ?1, ?2, ?3, ?4, ?5, ?6 FROM json_each(?7) WHERE true ${SCHON}`
+								`${MELDEN} SELECT value, ?1, ?2, ?3, ?4, ?5, ?6 FROM json_each(?7) WHERE ${will('value', thema)} ${SCHON}`
 							)
 							.bind(...inhalt, JSON.stringify(familien))
 					: db
 							.prepare(
 								`${MELDEN} SELECT p.zugang, ?5, ?6, ?7, ?8, ?9, ?10 FROM ${LEUTE} p JOIN saetze s
-								WHERE s.raum = ?1 AND s.sammlung = 'termine' AND s.id = ?2 AND (${fuerAlle(
-									FUER_FAMILIE
-								)} OR (p.stark = 1 AND EXISTS (SELECT 1 FROM rollen r
-									WHERE r.zugang = p.zugang AND r.art = 'gl' AND r.gruppe = ${GRUPPE}))) ${SCHON}`
+								WHERE s.raum = ?1 AND s.sammlung = 'termine' AND s.id = ?2 AND ${IM_KALENDER}
+									AND ${will('p.zugang', thema)} ${SCHON}`
 							)
 							.bind(BETRIEB, a.id, null, tagVor(18), ...inhalt),
 			db
@@ -180,7 +190,7 @@ async function erinnern(db: D1Database, jetzt: string): Promise<void> {
 				db
 					.prepare(
 						`${MELDEN} SELECT value, ?1, 'Morgen Ministrieren', ?2, '/minis', ?3, ?4 FROM json_each(?5)
-						WHERE NOT EXISTS (SELECT 1 FROM push_wahl w WHERE w.zugang = value AND w.dienste = 0) ${SCHON}`
+						WHERE ${will('value', 'dienste')} ${SCHON}`
 					)
 					.bind(
 						`dienst ${t.id} ${t.start}`,
@@ -192,8 +202,54 @@ async function erinnern(db: D1Database, jetzt: string): Promise<void> {
 	}
 	await db.batch([
 		...schritte,
+		// Alle anderen Termine von morgen, für alle, die das eingeschaltet haben.
+		db
+			.prepare(
+				`${MELDEN} SELECT p.zugang, 'morgen ' || s.id || ' ' || (s.json ->> '$.start'),
+					'Morgen: ' || (s.json ->> '$.titel'),
+					substr(s.json ->> '$.start', 12, 5) || coalesce(', ' || nullif(s.json ->> '$.ort', ''), ''),
+					'/kalender', ?2, s.json ->> '$.start'
+				FROM ${LEUTE} p JOIN saetze s
+				WHERE ${will('p.zugang', 'termine')} AND s.raum = ?1 AND s.sammlung = 'termine'
+					AND s.geloescht = 0 AND substr(s.json ->> '$.start', 1, 10) = ?3
+					AND coalesce(s.json ->> '$.gottesdienst', s.json ->> '$.extra', 0) = 0
+					AND NOT EXISTS (SELECT 1 FROM saetze x WHERE x.raum = s.raum
+						AND x.sammlung = 'abgesagt' AND x.id = s.id AND x.geloescht = 0)
+					AND ${IM_KALENDER} ${SCHON}`
+			)
+			.bind(BETRIEB, jetzt, morgen, tagVor(18)),
 		db.prepare('DELETE FROM push_tage'),
 		db.prepare('INSERT INTO push_tage (tag) VALUES (?1)').bind(heute)
+	]);
+}
+
+/** Neue Infos und Briefe für Familien, neue Anfragen für die Leitung der Gruppe. */
+async function neues(db: D1Database, jetzt: string, zeit: number): Promise<void> {
+	const bis = `${tagPlus(jetzt.slice(0, 10), 2)}T12:00`;
+	const werte = [BETRIEB, zeit - NEU_BIS_MS, zeit - NEU_AB_MS, tagVor(18)] as const;
+	const wann = [zustellenAb(jetzt, bis), bis] as const;
+	await db.batch([
+		db
+			.prepare(
+				`${MELDEN} SELECT u.zugang, 'post ' || p.id,
+					CASE p.art WHEN 'brief' THEN 'Neuer Elternbrief' ELSE 'Neue Info' END,
+					p.titel, '/neuigkeiten', ?5, ?6
+				FROM ${LEUTE} u JOIN post p
+				WHERE ${will('u.zugang', 'neuigkeiten')} AND p.raum = ?1 AND p.am > ?2 AND p.am <= ?3
+					AND p.zugang <> u.zugang AND ${fuerAlle(BEKOMMT, 'u')}
+					AND NOT EXISTS (SELECT 1 FROM post_gelesen l WHERE l.post = p.id AND l.zugang = u.zugang)
+				${SCHON}`
+			)
+			.bind(...werte, ...wann),
+		db
+			.prepare(
+				`${MELDEN} SELECT u.zugang, 'anfrage ' || a.id, 'Neue Anfrage',
+					'Jemand möchte dazukommen.', '/konto/einladen', ?5, ?6
+				FROM ${LEUTE} u JOIN anfragen a
+				WHERE ${will('u.zugang', 'anfragen')} AND a.erstellt > ?2 AND a.erstellt <= ?3
+					AND ?4 IS NOT NULL AND ${fuerAlle(leitetGruppe('a.gruppe'), 'u')} ${SCHON}`
+			)
+			.bind(...werte, ...wann)
 	]);
 }
 
@@ -257,6 +313,7 @@ export async function melden(env: Env, zeit = Date.now()): Promise<void> {
 	const jetzt = jetztInWien(zeit);
 	await aenderungen(env.DB, jetzt, zeit);
 	await erinnern(env.DB, jetzt);
+	await neues(env.DB, jetzt, zeit);
 	await zustellen(env, jetzt, zeit);
 	await env.DB.prepare('DELETE FROM push_meldungen WHERE bis < ?1')
 		.bind(`${tagPlus(jetzt.slice(0, 10), -1)}T00:00`)

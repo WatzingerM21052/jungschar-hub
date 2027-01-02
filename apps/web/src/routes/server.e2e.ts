@@ -2077,15 +2077,21 @@ test('Echter Betrieb: Admin-Übergabe, vorschlagen, zu zweit bestätigen, der Ad
 		)
 		.bind(Date.now() - 3_600_000)
 		.run();
-	// Der Testbrowser sperrt Benachrichtigungen von Haus aus, am echten Gerät ist die Frage noch offen.
+	// Der Testbrowser kennt keinen Push-Dienst: Erlaubnis und Gerät liegen schon bereit.
 	await a.addInitScript(() =>
-		Object.defineProperty(Notification, 'permission', { get: () => 'default' })
+		Object.defineProperty(Notification, 'permission', { get: () => 'granted' })
 	);
+	await db
+		.prepare(
+			`INSERT INTO push_geraete (adresse, zugang, sitzung, stark, erstellt)
+			SELECT 'https://fcm.googleapis.com/fcm/send/' || abdruck, zugang, abdruck, 1, 0 FROM sitzungen`
+		)
+		.run();
 	for (const [weg, teil, name] of [
 		['/leitung/verwaltung#papierkorb', a.getByRole('region', { name: 'Sicherung' }), 'sicherung'],
 		[
 			'/einstellungen#benachrichtigungen',
-			a.getByRole('switch', { name: 'Auf diesem Gerät' }),
+			a.getByRole('switch', { name: 'Infos und Elternbriefe' }),
 			'push'
 		]
 	] as const) {
@@ -2099,6 +2105,11 @@ test('Echter Betrieb: Admin-Übergabe, vorschlagen, zu zweit bestätigen, der Ad
 				path: `${process.env.BILD}/${name}-${test.info().project.name}.png`
 			});
 	}
+	await a.goto('/einstellungen#benachrichtigungen');
+	await a.getByRole('switch', { name: 'Infos und Elternbriefe' }).click();
+	await expect
+		.poll(() => db.prepare('SELECT thema, an FROM push_wahl').first())
+		.toEqual({ thema: 'neuigkeiten', an: 1 });
 	await a.goto('/leitung/verwaltung#anfragen');
 	await a.getByRole('button', { name: 'Widersprechen…' }).click();
 	await a.getByRole('dialog').getByRole('button', { name: 'Widersprechen', exact: true }).click();
