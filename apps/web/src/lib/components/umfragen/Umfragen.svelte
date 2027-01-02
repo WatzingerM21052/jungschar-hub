@@ -29,7 +29,7 @@
 </script>
 
 {#if liste.length || fragen}
-	<section aria-label="Umfragen">
+	<section aria-label="Umfragen" class:frei={!nurOffene}>
 		{#if fragen}
 			<div>
 				<Knopf onclick={() => (neu = true)}
@@ -46,6 +46,8 @@
 	section {
 		display: grid;
 		gap: var(--abstand-3);
+	}
+	.frei {
 		margin-bottom: var(--abstand-4);
 	}
 </style>

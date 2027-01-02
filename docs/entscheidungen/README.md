@@ -103,3 +103,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0050](0050-fahrgemeinschaften.md)                 | Fahrgemeinschaften bei Aktionen                                                                                    | angenommen                                      |
 | [0051](0051-lagermodus-offline.md)                 | Lagermodus ohne Internet                                                                                           | angenommen                                      |
 | [0052](0052-umfragen.md) | Kurze Umfragen | angenommen |
+| [0053](0053-durchs-jahr.md) | Durchs Jahr und Erste Schritte | angenommen |

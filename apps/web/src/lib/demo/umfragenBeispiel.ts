@@ -1,8 +1,7 @@
 /** Beispiel-Umfrage der Testversion (Entscheidung 0052). */
-import { tagSchluessel } from '../kalender';
 import { tagPlus } from '../minis/dienstwochen';
 
-export const startUmfragen = (heute = tagSchluessel(new Date())) => [
+export const startUmfragen = (heute: string) => [
 	{
 		id: 'umfrage-ausflug',
 		frage: 'Wohin geht unser nächster Ausflug?',

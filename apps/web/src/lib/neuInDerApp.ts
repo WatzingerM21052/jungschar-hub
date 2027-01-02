@@ -23,6 +23,14 @@ export type AppNeuheit = {
 export const APP_NEUHEITEN: readonly AppNeuheit[] = [
 	{
 		seit: '2027-01-03',
+		titel: 'Euer Jahr im Rückblick',
+		text: 'Stunden, Aktionen, Dienste und Abzeichen auf einen Blick.',
+		icon: 'sparkles',
+		fuer: 'familie',
+		pfad: '/mehr/pass'
+	},
+	{
+		seit: '2027-01-03',
 		titel: 'Umfragen',
 		text: 'Kurze Fragen der Leitung, mit einem Tipp beantwortet.',
 		icon: 'list-checks',

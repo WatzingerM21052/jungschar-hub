@@ -16,6 +16,7 @@
 	import RaumWoche from '#lib/components/leitung/raum/RaumWoche.svelte';
 	import WerkzeugSuche from '#lib/components/leitung/raum/WerkzeugSuche.svelte';
 	import Materialkiste from '#lib/components/material/Materialkiste.svelte';
+	import ErsteSchritte from '#lib/components/jahreskreis/ErsteSchritte.svelte';
 	import UebergabeHinweis from '#lib/components/verwaltung/UebergabeHinweis.svelte';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
 	import { uhrTageszeit } from '#lib/darstellung/uhr.svelte.ts';
@@ -132,6 +133,8 @@
 	</div>
 {/if}
 
+<div class="erste"><ErsteSchritte leitung /></div>
+
 {#if uebergabeLaufend}
 	{#key uebergabeLaufend.id}
 		<UebergabeHinweis antrag={uebergabeLaufend} stichtag={heute} />
@@ -178,6 +181,10 @@
 {/if}
 
 <style>
+	.erste:not(:empty) {
+		max-width: 640px;
+		margin-bottom: var(--abstand-4);
+	}
 	/* Suche und Knöpfe neben dem Titel; am Handy nur die Suche in voller Breite. */
 	.kopf {
 		container-type: inline-size;

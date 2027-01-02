@@ -25,6 +25,9 @@ export type ListenZahl = { termin: string; da: number };
 export const KINDER_JE_ANFRAGE = 150;
 
 export const listenHolen = () => holen<{ listen: ListenZahl[] }>('/anwesenheit');
+/** Besuchte Gruppenstunden der eigenen Kinder je Kalenderjahr. */
+export type StundenJeJahr = { kind: string; jahr: string; zahl: number };
+export const rueckblickHolen = () => holen<{ stunden: StundenJeJahr[] }>('/anwesenheit/rueckblick');
 export const passHolen = () => holen<PassStand>('/abzeichen/pass');
 
 export const stundenHolen = (gruppe: string) =>

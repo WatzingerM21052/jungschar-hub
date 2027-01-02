@@ -35,6 +35,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 ## Zuletzt erledigt
 
 - **1.1. (Rezepte):** Aus dem Link einer Webseite oder von einem Foto ([0043](entscheidungen/0043-rezepte-aus-link-und-foto.md)).
+- **2.1. (Durchs Jahr):** Adventkalender, Festtagsgrüße, Jahresrückblick und „Erste Schritte“, ohne neue Menüpunkte ([0053](entscheidungen/0053-durchs-jahr.md)).
 - **2.1. (Umfragen):** Die Leitung fragt ihre Familien, gezeigt werden nur Zahlen ([0052](entscheidungen/0052-umfragen.md)).
 - **2.1. (Lagermodus ohne Internet):** „Offline mitnehmen“ bei Aktionen ([0051](entscheidungen/0051-lagermodus-offline.md)).
 - **2.1. (Fahrgemeinschaften):** Angemeldete Familien bieten bei einer Aktion Plätze an oder suchen welche ([0050](entscheidungen/0050-fahrgemeinschaften.md)).

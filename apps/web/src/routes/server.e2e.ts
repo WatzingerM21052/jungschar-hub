@@ -3334,6 +3334,108 @@ test('Echter Betrieb: Familie meldet an und ab, die Leitung sieht die Liste', as
 	await expect(c.getByText('Seelager').first()).toBeVisible();
 });
 
+test('Echter Betrieb: Umfrage, die Familie stimmt ab, alle sehen nur Zahlen', async ({ welt }) => {
+	test.setTimeout(240_000);
+	const [a, c] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	// Das Ende einer Umfrage prüft auch der Server, darum gilt hier überall der echte Tag.
+	for (const g of [a, c]) await g.clock.setFixedTime(new Date());
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'u');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	const jahr = new Date().getFullYear();
+	await db.batch([
+		db.prepare(
+			"INSERT INTO gruppen (id, raum, name, symbol, stand) VALUES ('g-see', 'betrieb', 'Seesterne', '', 1)"
+		),
+		db.prepare(
+			"INSERT INTO kinder (id, raum, vorname, nachname, erstellt) VALUES ('Ida', 'betrieb', 'Ida', 'Echt', 0)"
+		),
+		db.prepare("INSERT INTO kind_gruppen (kind, gruppe) VALUES ('Ida', 'g-see')"),
+		...[jahr, jahr - 1].flatMap((j) => [
+			db
+				.prepare(
+					"INSERT INTO saetze (raum, sammlung, id, json, pos, stand, geloescht) VALUES ('betrieb', 'termine', ?1, ?2, 0, 1, 0)"
+				)
+				.bind(
+					`s-${j}`,
+					JSON.stringify({
+						id: `s-${j}`,
+						start: `${j}-01-01T17:00`,
+						titel: 'Stunde',
+						gruppe: 'g-see'
+					})
+				),
+			db
+				.prepare(
+					"INSERT INTO anwesenheit (raum, termin, kind, zugang, am) VALUES ('betrieb', ?1, 'Ida', 'x', 0)"
+				)
+				.bind(`s-${j}`)
+		])
+	]);
+
+	await a.goto('/konto/einladen');
+	await a.goto('/leitung/gruppe#kinder');
+	await a.getByRole('button', { name: 'Verwalten: Ida Echt' }).click();
+	await a.getByRole('dialog').getByRole('link', { name: 'Eltern einladen' }).click();
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await c.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await c.getByLabel('Dein Name').fill('Eva');
+	await c.getByLabel('E-Mail').fill('eva@example.org');
+	await c.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await c.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await c.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(c.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	const bild = async (g: Page, name: string) => {
+		if (!process.env.BILD) return;
+		await g.waitForTimeout(600);
+		await g.screenshot({ path: `${process.env.BILD}/${name}-${g.viewportSize()!.width}.png` });
+	};
+
+	await a.goto('/neuigkeiten');
+	await a.getByRole('button', { name: 'Neue Umfrage' }).click();
+	const dialog = a.getByRole('dialog', { name: 'Neue Umfrage' });
+	await dialog.getByLabel(/^Frage/).fill('Wohin im Sommer?');
+	await dialog.getByLabel('Antwort 1').fill('See');
+	await dialog.getByLabel('Antwort 2').fill('Berge');
+	await bild(a, 'umfrage-dialog');
+	await dialog.getByRole('button', { name: 'Starten' }).click();
+	await expect(a.getByRole('heading', { name: 'Wohin im Sommer?' })).toBeVisible();
+
+	// Neue Konten sehen „Erste Schritte“, die Umfrage steht auf der Startseite.
+	await c.goto('/');
+	await expect(c.getByRole('heading', { name: 'Erste Schritte' })).toBeVisible();
+	await bild(c, 'schritte');
+	await c.getByRole('button', { name: 'Überspringen' }).click();
+	await expect(c.getByRole('heading', { name: 'Erste Schritte' })).toBeHidden();
+	await c.getByRole('button', { name: 'See' }).click();
+	await expect(c.getByText(/1 Stimme/)).toBeVisible();
+	await c.getByRole('heading', { name: 'Wohin im Sommer?' }).scrollIntoViewIfNeeded();
+	await bild(c, 'umfrage-familie');
+	await c.reload();
+	await expect(c.getByRole('link', { name: /^Neuigkeiten/ }).first()).toBeVisible();
+	await expect(c.getByRole('heading', { name: 'Erste Schritte' })).toBeHidden();
+	await expect(c.getByRole('heading', { name: 'Wohin im Sommer?' })).toBeHidden();
+
+	await a.reload();
+	await expect(a.getByText(/1 Stimme/)).toBeVisible();
+	await expect(a.getByText('Eva')).toBeHidden();
+	await a.getByRole('button', { name: /Wohin im Sommer/ }).click();
+	await a.getByRole('button', { name: 'Löschen', exact: true }).click();
+	await a.getByRole('button', { name: 'Ja, löschen' }).click();
+	await expect(a.getByRole('heading', { name: 'Wohin im Sommer?' })).toBeHidden();
+
+	// Der Jahresrückblick zählt am Server.
+	await c.goto('/mehr/pass');
+	await c.getByRole('button', { name: /^Idas Jahr/ }).click();
+	await expect(c.getByRole('heading', { name: 'Idas Jahr', exact: true })).toBeVisible();
+	await bild(c, 'rueckblick');
+	await expect(c.getByText('Gruppenstunde', { exact: true })).toBeVisible();
+});
+
 test('Echter Betrieb: Anwesenheit und Abzeichen eintragen, die Familie sieht den Pass', async ({
 	welt
 }) => {

@@ -12,6 +12,8 @@
 	import { beforeNavigate, goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AktualisierungsHinweis from '#lib/components/AktualisierungsHinweis.svelte';
+	import Festgruss from '#lib/components/jahreskreis/Festgruss.svelte';
+	import { neuheitenOffen, ungeseheneNeuheiten } from '#lib/neuInDerApp.svelte.ts';
 	import NeuInDerApp from '#lib/components/NeuInDerApp.svelte';
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
@@ -225,7 +227,10 @@
 			{#key seitenAufbau()}{@render children()}{/key}
 		{/if}
 	</AppRahmen>
-	{#if !inElternansicht()}<NeuInDerApp />{/if}
+	{#if !inElternansicht()}
+		<!-- Nie zwei Leisten übereinander. -->
+		{#if ungeseheneNeuheiten().length || neuheitenOffen()}<NeuInDerApp />{:else}<Festgruss />{/if}
+	{/if}
 {/if}
 <AktualisierungsHinweis />
 <Feier />

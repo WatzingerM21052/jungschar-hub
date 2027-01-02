@@ -38,6 +38,21 @@ describe('Eintragen', () => {
 		expect((await gl.ruf('')).d).toEqual({ listen: [{ termin: 's1', da: 1 }] });
 	});
 
+	it('der Rückblick zählt nur die eigenen Kinder', async () => {
+		const gl = await person('gl', [['gl', 'eins']]);
+		const mutter = await person('mutter');
+		await stunde();
+		await stunde('alt', { start: '2020-05-01T17:00' });
+		await kind('lena', 'eins', [[mutter]]);
+		await kind('ben', 'eins');
+		for (const t of ['s1', 'alt']) await gl.ruf('/setzen', S(['lena', 'ben'], true, t));
+		const { stunden } = (await mutter.ruf('/rueckblick')).d;
+		expect(stunden).toHaveLength(2);
+		expect(stunden).toContainEqual({ kind: 'lena', jahr: HEUTE.slice(0, 4), zahl: 1 });
+		expect(stunden).toContainEqual({ kind: 'lena', jahr: '2020', zahl: 1 });
+		expect((await gl.ruf('/rueckblick')).d).toEqual({ stunden: [] });
+	});
+
 	it('niemand da ist etwas anderes als noch offen', async () => {
 		const gl = await person('gl', [['gl', 'eins']]);
 		await stunde();

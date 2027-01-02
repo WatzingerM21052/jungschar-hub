@@ -1,4 +1,4 @@
-import { darfNoch, LEITET, leitetGruppe, tagVor, wer } from './kindrechte';
+import { darfNoch, FAMILIE, LEITET, leitetGruppe, tagVor, wer } from './kindrechte';
 import { daten, eingeloggt, kennung, kennungen, ungueltig, weg } from './mitKonto';
 
 /*
@@ -37,6 +37,19 @@ anwesenheit.get('/', async (c) => {
 		.bind(raum, zugang, stark)
 		.all<{ termin: string; da: number }>();
 	return c.json({ listen: r.results });
+});
+
+/** Für die Familie: wie oft die eigenen Kinder im Jahr da waren (Entscheidung 0053). */
+anwesenheit.get('/rueckblick', async (c) => {
+	const r = await c.env.DB.prepare(
+		`SELECT a.kind, substr(${TAG}, 1, 4) AS jahr, count(*) AS zahl
+		FROM anwesenheit a JOIN kinder k ON k.id = a.kind AND k.status = 'aktiv'
+			JOIN saetze s ON ${STUNDE} AND s.id = a.termin
+		WHERE a.raum = ?1 AND ${FAMILIE} GROUP BY 1, 2`
+	)
+		.bind(...wer(c.get('ich')))
+		.all<{ kind: string; jahr: string; zahl: number }>();
+	return c.json({ stunden: r.results });
 });
 
 /** Alle Stunden einer Gruppe ab dem laufenden Arbeitsjahr, mit den Kindern, die da waren. */

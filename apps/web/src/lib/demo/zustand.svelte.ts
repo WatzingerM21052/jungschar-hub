@@ -376,7 +376,7 @@ function startzustand() {
 		 */
 		protokollArchivGeloeschtBis: undefined as string | undefined,
 		/** Umfragen und Stimmen je Konto (Entscheidung 0052). */
-		umfragen: startUmfragen() as DemoUmfrage[],
+		umfragen: startUmfragen(demoStichtag(tagSchluessel(new Date()))) as DemoUmfrage[],
 		umfrageStimmen: startUmfrageStimmen() as {
 			umfrageId: string;
 			kontoId: string;

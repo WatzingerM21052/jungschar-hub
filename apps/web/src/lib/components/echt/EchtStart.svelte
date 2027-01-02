@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Adventkalender from '#lib/components/jahreskreis/Adventkalender.svelte';
+	import ErsteSchritte from '#lib/components/jahreskreis/ErsteSchritte.svelte';
+	import Jahresrueckblick from '#lib/components/jahreskreis/Jahresrueckblick.svelte';
+	import Umfragen from '#lib/components/umfragen/Umfragen.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import KontoRollen from '#lib/components/konto/KontoRollen.svelte';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
@@ -192,6 +196,14 @@
 			<nav aria-label="Schnellzugriffe">
 				<Schnellkacheln wege={meineSchnellwege('familie')} />
 			</nav>
+		{/if}
+		{#if !inElternansicht() && !(leitet && !k.stark)}
+			<ErsteSchritte leitung={leitet && !k.kinder.length} />
+		{/if}
+		{#if k.kinder.length}
+			<Umfragen nurOffene />
+			<Adventkalender />
+			<Jahresrueckblick ort="start" />
 		{/if}
 		<div class:paare={karten.length === 4}><UebersichtKarten eintraege={karten} /></div>
 	</div>

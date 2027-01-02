@@ -8,6 +8,9 @@
 	import Landschaft from '#lib/components/Landschaft.svelte';
 	import Kulisse from '#lib/components/leitung/Kulisse.svelte';
 	import DienstKarte from '#lib/components/minis/DienstKarte.svelte';
+	import Adventkalender from '#lib/components/jahreskreis/Adventkalender.svelte';
+	import ErsteSchritte from '#lib/components/jahreskreis/ErsteSchritte.svelte';
+	import Jahresrueckblick from '#lib/components/jahreskreis/Jahresrueckblick.svelte';
 	import Umfragen from '#lib/components/umfragen/Umfragen.svelte';
 	import Schnellkacheln from '#lib/components/Schnellkacheln.svelte';
 	import { schnellAn } from '#lib/darstellung/schnellzugriffe.svelte.ts';
@@ -240,6 +243,7 @@
 		<div class="seite">
 			{@render kopf(demo.rolle === 'eltern' && familie.kinder.length > 1)}
 
+			<div class="erste"><ErsteSchritte /></div>
 			<div class="raster form-{form}">
 				{#if form !== 'karte'}
 					<div class="naechstes-form">
@@ -333,7 +337,11 @@
 					</nav>
 				{/if}
 
-				<div class="umfragen"><Umfragen nurOffene /></div>
+				<div class="gerade">
+					<Umfragen nurOffene />
+					<Adventkalender />
+					<Jahresrueckblick ort="start" />
+				</div>
 				<section class="neuigkeiten" aria-labelledby="neuigkeiten-titel">
 					<h2 class="etikett" id="neuigkeiten-titel">
 						<Icon name="sparkles" groesse={14} /> Neuigkeiten
@@ -626,6 +634,18 @@
 	}
 
 	/* Neuigkeiten: eine Fläche, der neueste Beitrag groß, der zweite schmal. */
+	/* Was es nur manchmal gibt: Umfrage, Adventkalender, Jahresrückblick, Erste Schritte. */
+	.gerade {
+		display: grid;
+		gap: var(--abstand-3);
+	}
+	.gerade:empty {
+		display: none;
+	}
+	.erste:not(:empty) {
+		max-width: 640px;
+		margin-bottom: var(--abstand-4);
+	}
 	.neuigkeiten,
 	.erlebnisse {
 		display: flex;
@@ -824,6 +844,7 @@
 			gap: var(--abstand-4) var(--abstand-5);
 		}
 		.schnell,
+		.gerade,
 		.neuigkeiten,
 		.erlebnisse {
 			grid-column: 1 / -1;

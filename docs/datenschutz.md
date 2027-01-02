@@ -40,6 +40,7 @@ Ohne Konto setzt die App keine Cookies. Beim Einloggen kommt `__Host-sitzung` da
 | `jh.kirchenzeit`, `jh.szene.*` | Darstellung der Szenen                                               |
 | `jh.druck`                     | Druckwahl: Farbe und Umfang                                          |
 | `jh.schnellzugriffe`           | eigene Schnellzugriffe, nur Kennungen der Seiten                     |
+| `jh.jahreskreis`               | offene Türchen, gesehener Festgruß, „Erste Schritte“                 |
 | `jh.neu-gesehen`               | bis zu welchem Tag „Neu in der App“ gesehen ist                      |
 | `jungschar-hub:konto`          | E-Mail des eingeloggten Kontos, bis zum Ausloggen                    |
 | `jungschar-hub:ansicht`        | zuletzt gewählte Test-Ansicht, nur mit Konto                         |
