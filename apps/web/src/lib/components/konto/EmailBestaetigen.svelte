@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -13,6 +14,20 @@
 	let offen = $state(false);
 	let beschaeftigt = $state(false);
 	let code = $state('');
+
+	/** Der Knopf in der E-Mail bringt den Code mit. Bestätigt wird erst mit dem Tippen auf „Bestätigen“. */
+	onMount(() => {
+		const ausLink = () => {
+			const c = /^#code=(\d{6})$/.exec(location.hash)?.[1];
+			if (!c) return;
+			history.replaceState(history.state, '', location.pathname);
+			code = c;
+			offen = true;
+		};
+		ausLink();
+		addEventListener('hashchange', ausLink);
+		return () => removeEventListener('hashchange', ausLink);
+	});
 
 	async function schicken() {
 		if (beschaeftigt) return;

@@ -45,6 +45,16 @@ it('bestätigt die Adresse mit dem Code und bleibt bei einem falschen offen', as
 	await expect.element(dialog.getByText('Dieser Code stimmt nicht.')).toBeVisible();
 });
 
+it('übernimmt den Code aus dem Knopf in der E-Mail, bestätigt aber nicht von selbst', async () => {
+	history.replaceState(null, '', '#code=012345');
+	await render(EmailBestaetigen, { email: 'anna@example.org' });
+	const dialog = page.getByRole('dialog', { name: 'Code eingeben' });
+	await expect.element(dialog.getByLabelText('Code')).toHaveValue('012345');
+	expect([location.hash, gesendet]).toEqual(['', []]);
+	await dialog.getByRole('button', { name: 'Bestätigen' }).click();
+	await vi.waitFor(() => expect(gesendet).toEqual([['/api/mail/bestaetigen', { code: '012345' }]]));
+});
+
 it('schickt die Einladung mit dem Schlüssel aus dem Link', async () => {
 	await render(EinladungMail, { link: 'https://app.example/einladung#geheim' });
 	await page.getByLabelText('Per E-Mail schicken').fill('neu@example.org');

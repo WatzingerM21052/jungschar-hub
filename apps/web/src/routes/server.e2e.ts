@@ -2144,7 +2144,11 @@ test('Echter Betrieb: E-Mails, Adresse bestätigen, Einladung schicken, Passwort
 	await ohneVerstoss(a, 'Code');
 	if (process.env.BILD)
 		await a.screenshot({ path: `${process.env.BILD}/mailcode-${test.info().project.name}.png` });
-	await dialog.getByLabel('Code').fill(/\d{6}/.exec(post.briefe[0].betreff)![0]);
+	// Der Knopf in der E-Mail öffnet denselben Dialog mit eingetragenem Code.
+	const code = /\d{6}/.exec(post.briefe[0].betreff)![0];
+	await a.goto('/kalender');
+	await a.goto(`/konto#code=${code}`);
+	await expect(dialog.getByLabel('Code')).toHaveValue(code);
 	await dialog.getByRole('button', { name: 'Bestätigen', exact: true }).click();
 	await expect(a.getByText('Noch nicht bestätigt')).toHaveCount(0);
 

@@ -1,10 +1,11 @@
 import type { Context } from 'hono';
 import type { Env } from './index';
 import { alsBase64 } from './krypto';
+import { alsHtml, alsText, logo, type Mail } from './mailVorlage';
 
 /*
  * E-Mails über ein normales Mailkonto (Entscheidung 0057), verschlüsselt auf
- * Port 465. Nur Text, ohne Bilder und ohne Nachverfolgung.
+ * Port 465. Ohne Nachverfolgung, das Aussehen steht in `mailVorlage.ts`.
  */
 type Leitung = {
 	readable: ReadableStream<Uint8Array>;
@@ -12,7 +13,6 @@ type Leitung = {
 	close(): Promise<void>;
 };
 export type Verbinden = () => Promise<Leitung>;
-export type Mail = { an: string; betreff: string; text: string };
 
 const SERVER = 'smtp.gmail.com';
 const FRIST_MS = 15_000;
@@ -37,8 +37,17 @@ const sicher = (adresse: string) => /^[\w.!#$%&'*+/=?^`{|}~-]+@[a-z\d.-]+$/i.tes
 /** Abgelehnt wird nur diese eine Adresse, der Versand selbst geht. */
 class Empfaenger extends Error {}
 
-export function alsNachricht(von: string, m: Mail): string {
-	const text = `${m.text}\n\nJungschar-Hub\nDiese Nachricht kommt automatisch.`;
+const zeilen = (base64: string) => base64.match(/.{1,76}/g)!;
+const textTeil = (art: string, inhalt: string) => [
+	`Content-Type: text/${art}; charset=utf-8`,
+	'Content-Transfer-Encoding: base64',
+	'',
+	...zeilen(b64(inhalt.replaceAll('\n', '\r\n')))
+];
+
+export function alsNachricht(von: string, m: Mail, app: string): string {
+	const aussen = `a-${crypto.randomUUID()}`;
+	const innen = `i-${crypto.randomUUID()}`;
 	return [
 		`From: Jungschar-Hub <${von}>`,
 		`To: <${m.an}>`,
@@ -47,10 +56,24 @@ export function alsNachricht(von: string, m: Mail): string {
 		`Message-ID: <${crypto.randomUUID()}@${von.split('@')[1]}>`,
 		'Auto-Submitted: auto-generated',
 		'MIME-Version: 1.0',
-		'Content-Type: text/plain; charset=utf-8',
-		'Content-Transfer-Encoding: base64',
+		`Content-Type: multipart/related; type="multipart/alternative"; boundary="${aussen}"`,
 		'',
-		...b64(text.replaceAll('\n', '\r\n')).match(/.{1,76}/g)!,
+		`--${aussen}`,
+		`Content-Type: multipart/alternative; boundary="${innen}"`,
+		'',
+		`--${innen}`,
+		...textTeil('plain', alsText(m, app)),
+		`--${innen}`,
+		...textTeil('html', alsHtml(m, app)),
+		`--${innen}--`,
+		`--${aussen}`,
+		'Content-Type: image/png',
+		'Content-Transfer-Encoding: base64',
+		'Content-ID: <logo>',
+		'Content-Disposition: inline; filename="logo.png"',
+		'',
+		...zeilen(logo),
+		`--${aussen}--`,
 		''
 	].join('\r\n');
 }
@@ -91,7 +114,7 @@ async function zustellen(env: Env, m: Mail): Promise<void> {
 		await antwort(250, 'an');
 		await sag('DATA');
 		await antwort(354, 'DATA');
-		await sag(`${alsNachricht(von, m)}\r\n.`);
+		await sag(`${alsNachricht(von, m, zurApp(env, ''))}\r\n.`);
 		await antwort(250, 'Inhalt');
 		await sag('QUIT').catch(() => {});
 	} finally {
