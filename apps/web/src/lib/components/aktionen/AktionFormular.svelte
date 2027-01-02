@@ -30,6 +30,7 @@
 	import { SchrittLauf } from '#lib/schritte.svelte.ts';
 	import AblaufFelder from './AblaufFelder.svelte';
 	import AktionEintrag from './AktionEintrag.svelte';
+	import { saisonVorlagen } from '#lib/aktionTeams.ts';
 	import AktionVorlagen from './AktionVorlagen.svelte';
 
 	/*
@@ -123,6 +124,10 @@
 		aktion ? [] : [...alleAktionen()].sort((a, b) => b.beginn.localeCompare(a.beginn))
 	);
 
+	const saison = $derived(
+		aktion ? [] : saisonVorlagen(heute).filter((v) => !fruehere.some((a) => a.titel === v.titel))
+	);
+
 	function vonFrueher(a: AktionDetail): AktionEingabe {
 		const { eingabe, tage } = aktionAlsVorlage(a);
 		vorlage = a.titel;
@@ -152,7 +157,12 @@
 </script>
 
 {#snippet vorlagenWahl(beginnen: (werte: AktionEingabe) => void)}
-	<AktionVorlagen {fruehere} onwahl={(a) => beginnen(vonFrueher(a))} />
+	<AktionVorlagen
+		{fruehere}
+		{saison}
+		onwahl={(a) => beginnen(vonFrueher(a))}
+		onsaison={(v) => beginnen(structuredClone(v.werte))}
+	/>
 {/snippet}
 
 {#snippet zeitpunkt(
@@ -198,7 +208,7 @@
 	titel={aktion ? 'Aktion bearbeiten' : 'Neue Aktion'}
 	bestaetigenText={aktion ? 'Speichern' : 'Anlegen'}
 	onspeichern={speichern}
-	vorlagen={fruehere.length ? vorlagenWahl : undefined}
+	vorlagen={fruehere.length || saison.length ? vorlagenWahl : undefined}
 >
 	<Teil {lauf} id="was">
 		{#if vorlage}
@@ -248,7 +258,8 @@
 			bind:wert={form.art}
 			optionen={[
 				{ wert: 'aktion', text: 'Ausflug oder Fest', icon: 'tree-pine' },
-				{ wert: 'lager', text: 'Lager', icon: 'aktionen' }
+				{ wert: 'lager', text: 'Lager', icon: 'aktionen' },
+				{ wert: 'gruppen', text: 'In Gruppen unterwegs', icon: 'users' }
 			]}
 		/>
 		{@render zeitpunkt('Beginn', 'vonTag', 'vonZeit', beginnGewaehlt)}

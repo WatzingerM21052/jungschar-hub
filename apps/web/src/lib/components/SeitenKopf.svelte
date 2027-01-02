@@ -10,6 +10,7 @@
 		unter,
 		ueber,
 		aktionen,
+		bild,
 		info,
 		archiv,
 		schmal = false
@@ -20,6 +21,8 @@
 		unter?: Snippet;
 		ueber?: string;
 		aktionen?: Snippet;
+		/** Kleines Bild links neben dem Titel. */
+		bild?: Snippet;
 		/** ⓘ direkt hinter dem Titel (Design-Runde B2), außerhalb der Überschrift. */
 		info?: Snippet;
 		/** Leises Uhr-Symbol hinter dem Titel, führt ins Archiv dieses Bereichs (Designplan 29.11.). */
@@ -32,7 +35,8 @@
 	} = $props();
 </script>
 
-<header class="seitenkopf" data-breite={schmal ? 'schmal' : undefined}>
+<header class="seitenkopf" class:mit-bild={!!bild} data-breite={schmal ? 'schmal' : undefined}>
+	{@render bild?.()}
 	<div class="text">
 		{#if ueber}<span class="ueber">{ueber}</span>{/if}
 		{#if info || archiv}
@@ -63,6 +67,11 @@
 		flex-direction: column;
 		gap: var(--abstand-1);
 		min-width: 0;
+	}
+	/* Mit Bild davor bleibt der Titel daneben, auch am Handy. */
+	.mit-bild > .text {
+		flex: 1 1 180px;
+		align-self: center;
 	}
 	.ueber {
 		font-size: var(--text-ueberzeile);

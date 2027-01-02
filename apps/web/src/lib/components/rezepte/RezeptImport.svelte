@@ -1,9 +1,15 @@
+<script lang="ts" module>
+	export type ImportWeg = 'link' | 'foto' | 'text' | 'pdf' | 'datei';
+</script>
+
 <script lang="ts">
 	import Ablagefeld from '#lib/components/Ablagefeld.svelte';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import KachelWahl from '#lib/components/KachelWahl.svelte';
+	import { geraet } from '#lib/testraum/art.ts';
+	import { linkAus, rezepteVonSeite } from '#lib/testraum/rezeptSeite.ts';
 	import {
 		DATEI_MAX_BYTES,
 		rezeptAusText,
@@ -13,9 +19,9 @@
 	} from '#lib/rezepte/erkennen.ts';
 
 	/*
-	 * Rezepte holen (Block E2b): Text einfügen, PDF mit Text oder eine Datei
-	 * der Sammlung. Alles bleibt im Browser. Der Text eines PDFs landet zuerst
-	 * im Textfeld, dort lässt er sich noch ausbessern. Danach kommt immer die
+	 * Rezepte holen (Block E2b): Link, Foto, Text, PDF oder eine Datei der
+	 * Sammlung. Außer beim Link bleibt alles im Browser (Entscheidung 0043).
+	 * Der Text aus PDF oder Foto landet zuerst im Textfeld, dort lässt er sich noch ausbessern. Danach kommt immer die
 	 * Vorschau zum Prüfen; gespeichert wird erst dort.
 	 */
 	let {
@@ -25,13 +31,15 @@
 	}: {
 		offen?: boolean;
 		/** E2c: mit welchem Weg der Dialog aufgeht (aus „Neues Rezept“). */
-		start?: 'text' | 'pdf' | 'datei';
+		start?: ImportWeg;
 		onerkannt: (liste: Erkannt[]) => void;
 	} = $props();
 	const uid = $props.id();
 
-	type Weg = 'text' | 'pdf' | 'datei';
-	let weg = $state<Weg>('text');
+	let weg = $state<ImportWeg>('text');
+	let link = $state('');
+	let foto = $state<File | null>(null);
+	let prozent = $state(0);
 	let text = $state('');
 	let pdf = $state<File | null>(null);
 	let datei = $state<File | null>(null);
@@ -48,7 +56,9 @@
 	$effect(() => {
 		if (offen && !warOffen) {
 			text = '';
+			link = '';
 			pdf = null;
+			foto = null;
 			datei = null;
 			dateiInhalt = '';
 			fehler = '';
@@ -82,6 +92,39 @@
 		})();
 	});
 
+	// Foto: gleich lesen, der Text kommt zum Ausbessern ins Textfeld.
+	let fotoLauf = 0;
+	$effect(() => {
+		const f = foto;
+		const lauf = ++fotoLauf;
+		if (!f) return;
+		fehler = '';
+		text = '';
+		prozent = 0;
+		liest = true;
+		(async () => {
+			try {
+				const { fotoText } = await import('#lib/rezepte/texterkennung.ts');
+				const t = await fotoText(f, (p) => lauf === fotoLauf && (prozent = p));
+				if (lauf === fotoLauf) text = t.slice(0, TEXT_MAX);
+			} catch (e) {
+				if (lauf !== fotoLauf) return;
+				fehler = e instanceof Error && e.message ? e.message : 'Das Foto ließ sich nicht lesen.';
+				foto = null;
+			} finally {
+				if (lauf === fotoLauf) liest = false;
+			}
+		})();
+	});
+	function wegWechseln() {
+		fehler = '';
+		if (foto || pdf) text = '';
+		pdfLauf++;
+		pdf = null;
+		foto = null;
+		liest = false;
+	}
+
 	$effect(() => {
 		const f = datei;
 		dateiInhalt = '';
@@ -107,7 +150,7 @@
 	$effect(() => {
 		const t = text.trim();
 		const w = weg;
-		if (w === 'datei' || !t) {
+		if (w === 'datei' || w === 'link' || !t) {
 			vorschau = null;
 			return;
 		}
@@ -144,10 +187,20 @@
 		return ausText(text.trim());
 	}
 
+	async function vonSeite() {
+		const r = await rezepteVonSeite(linkAus(link)!);
+		if ('fehler' in r) return r.fehler;
+		ergebnis = r.rezepte;
+	}
+
 	function pruefen() {
 		fehler = '';
+		if (weg === 'link') {
+			if (!linkAus(link)) fehler = 'Bitte den Link zur Rezeptseite einfügen.';
+			return !fehler;
+		}
 		if (liest) {
-			fehler = 'Das PDF wird noch gelesen.';
+			fehler = weg === 'foto' ? 'Das Foto wird noch gelesen.' : 'Das PDF wird noch gelesen.';
 			return false;
 		}
 		if (weg === 'datei' && !dateiInhalt) {
@@ -155,7 +208,10 @@
 			return false;
 		}
 		if (weg !== 'datei' && !text.trim()) {
-			fehler = weg === 'pdf' ? 'Bitte ein PDF wählen.' : 'Bitte den Rezepttext einfügen.';
+			fehler = {
+				...{ pdf: 'Bitte ein PDF wählen.', foto: 'Bitte ein Foto wählen.' },
+				text: 'Bitte den Rezepttext einfügen.'
+			}[weg as 'pdf' | 'foto' | 'text'];
 			return false;
 		}
 		ergebnis = erkennen();
@@ -163,16 +219,14 @@
 		return ergebnis.length > 0;
 	}
 
-	const wege = [
-		{
-			wert: 'text',
-			text: 'Text einfügen',
-			icon: 'clipboard-list',
-			hinweis: 'Aus Mail, Webseite, Notiz'
-		},
-		{ wert: 'pdf', text: 'PDF', icon: 'file-text', hinweis: 'Mit Text, kein Scan' },
-		{ wert: 'datei', text: 'Datei', icon: 'upload', hinweis: 'Aus „Exportieren“' }
-	] as const;
+	// Den Link holt der Server, den hat nur das echte Konto.
+	const wege = $derived([
+		...(geraet.echt ? [{ wert: 'link', text: 'Link', icon: 'link' } as const] : []),
+		{ wert: 'foto', text: 'Foto', icon: 'camera' } as const,
+		{ wert: 'text', text: 'Text einfügen', icon: 'clipboard-list' } as const,
+		{ wert: 'pdf', text: 'PDF', icon: 'file-text' } as const,
+		{ wert: 'datei', text: 'Datei', icon: 'upload' } as const
+	]);
 </script>
 
 <Bestaetigung
@@ -180,13 +234,57 @@
 	groesse="mittel"
 	icon="download"
 	titel="Rezepte importieren"
-	erklaerung="Alles bleibt auf diesem Gerät. Vor dem Speichern kannst du jedes Rezept prüfen."
 	bestaetigenText="Erkennen"
 	{pruefen}
+	absenden={weg === 'link' ? vonSeite : undefined}
 	onbestaetigen={() => onerkannt(ergebnis)}
 >
 	<div class="import">
-		<KachelWahl bezeichnung="Woher kommt das Rezept?" optionen={wege} bind:wert={weg} />
+		<KachelWahl
+			bezeichnung="Woher kommt das Rezept?"
+			optionen={wege}
+			bind:wert={
+				() => weg,
+				(w) => {
+					weg = w;
+					wegWechseln();
+				}
+			}
+		/>
+
+		{#if weg === 'link'}
+			<Feld id="{uid}-link" label="Link zum Rezept" pflicht>
+				{#snippet children(a)}
+					<input
+						{...a}
+						type="url"
+						inputmode="url"
+						autocomplete="off"
+						maxlength="2000"
+						placeholder="https://"
+						bind:value={link}
+					/>
+				{/snippet}
+			</Feld>
+		{/if}
+
+		{#if weg === 'foto'}
+			<Ablagefeld
+				bezeichnung="Foto wählen"
+				hinweis="Gedruckter Text, gerade von oben. Handschrift klappt meist nicht."
+				accept="image/*"
+				bind:datei={foto}
+				onentfernen={() => {
+					foto = null;
+					text = '';
+					liest = false;
+				}}
+			/>
+			{#if liest}
+				<p class="status" role="status">Foto wird gelesen …</p>
+				<progress max="100" value={prozent} aria-label="Fortschritt"></progress>
+			{/if}
+		{/if}
 
 		{#if weg === 'pdf'}
 			<Ablagefeld
@@ -210,12 +308,14 @@
 				bind:datei
 				onentfernen={() => (datei = null)}
 			/>
-		{:else if weg === 'text' || text || pdf}
+		{:else if weg === 'text' || (weg !== 'link' && (text || pdf))}
 			<Feld
 				id="{uid}-text"
-				label={weg === 'pdf' ? 'Text aus dem PDF' : 'Rezepttext'}
+				label={{ pdf: 'Text aus dem PDF', foto: 'Text vom Foto' }[weg as string] ?? 'Rezepttext'}
 				pflicht
-				hilfe="Titel, Zutaten mit Mengen und die Zubereitung. Der Quelltext einer Rezeptseite geht auch."
+				hilfe={weg === 'foto'
+					? 'Vergleiche die Mengen kurz mit dem Foto.'
+					: 'Titel, Zutaten mit Mengen und die Zubereitung.'}
 			>
 				{#snippet children(a)}
 					<textarea {...a} rows="10" maxlength={TEXT_MAX} placeholder={BEISPIEL} bind:value={text}
@@ -224,7 +324,7 @@
 			</Feld>
 		{/if}
 
-		{#if weg !== 'datei' && text.trim()}
+		{#if weg !== 'datei' && weg !== 'link' && text.trim()}
 			<p class={['erkannt', { leer: !vorschau }]} aria-live="polite">
 				<Icon name={vorschau ? 'circle-check' : 'circle-alert'} groesse={16} />
 				{#if vorschau}
@@ -247,16 +347,6 @@
 				<Icon name="circle-alert" groesse={16} />
 				{fehler}
 			</p>{/if}
-
-		<div class="spaeter">
-			<p class="leise"><b>Kommt später:</b></p>
-			<ul>
-				<li><Icon name="link" groesse={16} /> Rezept von einer Webseite über den Link holen</li>
-				<li>
-					<Icon name="camera" groesse={16} /> Foto oder gescanntes Rezept lesen (Texterkennung)
-				</li>
-			</ul>
-		</div>
 	</div>
 </Bestaetigung>
 
@@ -264,6 +354,10 @@
 	.import {
 		display: grid;
 		gap: var(--abstand-3);
+	}
+	progress {
+		width: 100%;
+		accent-color: var(--primaer);
 	}
 	.status {
 		margin: 0;
@@ -304,27 +398,5 @@
 		margin: 0;
 		color: var(--warnung-dunkel);
 		font-weight: 700;
-	}
-	.spaeter {
-		padding: var(--abstand-2) var(--abstand-3);
-		border: 1px dashed var(--farbe-linie);
-		border-radius: var(--radius-mittel);
-		color: var(--text-leise);
-		font-size: 14px;
-	}
-	.spaeter p {
-		margin: 0 0 4px;
-	}
-	.spaeter ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: 4px;
-	}
-	.spaeter li {
-		display: flex;
-		align-items: center;
-		gap: 8px;
 	}
 </style>

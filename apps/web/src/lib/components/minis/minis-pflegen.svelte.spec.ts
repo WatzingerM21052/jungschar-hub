@@ -357,7 +357,7 @@ describe('P9f2c: Überblick klickbar (#145)', () => {
 		const nr = Number(/Team (\d+)/.exec(text)![1]);
 		const anzahl = Number(/(\d+) Minis?/.exec(text)![1]);
 		await knopf.click();
-		const d = dialog(`Team ${nr}`);
+		const d = dialog(new RegExp(`^Team ${nr}( · |$)`));
 		await expect.element(d).toBeVisible();
 		expect(
 			d.getByRole('region', { name: 'Mitglieder' }).getByRole('listitem').elements()
@@ -417,7 +417,7 @@ describe('P9f2c: Mini im Team-Dialog verschieben (#145)', () => {
 			.getByRole('button')
 			.first()
 			.click();
-		const d = dialog(/^Team \d+$/);
+		const d = dialog(/^Team \d+( · |$)/);
 		const bereich = d.getByRole('region', { name: 'In ein anderes Team' });
 		await expect.element(bereich.getByText(/Gilt für die Wochen von/)).toBeVisible();
 		const mini = d.getByRole('combobox', { name: 'Mini' });
@@ -449,7 +449,7 @@ describe('P9f2c: Mini im Team-Dialog verschieben (#145)', () => {
 		const teams = page.getByRole('region', { name: 'Teams' }).getByRole('button');
 		for (let i = 0; i < teams.elements().length; i++) {
 			(teams.elements()[i] as HTMLButtonElement).click();
-			const d = dialog(/^Team \d+$/);
+			const d = dialog(/^Team \d+( · |$)/);
 			await expect.element(d.getByRole('heading', { level: 2 })).toBeVisible();
 			const mini = d.getByRole('combobox', { name: 'Mini' });
 			if (!mini.elements().length) continue;

@@ -8,6 +8,8 @@
  */
 export const MARKE = 'jungschar-hub:konto';
 /** Alle Konten außer dem Testkonto (Entscheidung 0010). */
+/** Offline mitgenommene Aktionen (Entscheidung 0051), gehen mit dem Konto. */
+export const MITGENOMMEN = 'jh.mitgenommen';
 export const OHNE_TESTRAUM = 'jungschar-hub:ohne-testraum';
 
 export const lesen = (k: string): string | null => {

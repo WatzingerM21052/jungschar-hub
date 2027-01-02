@@ -18,10 +18,11 @@
 	import FilterZuruecksetzen from '#lib/components/FilterZuruecksetzen.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import RezeptBearbeiten from '#lib/components/rezepte/RezeptBearbeiten.svelte';
-	import RezeptImport from '#lib/components/rezepte/RezeptImport.svelte';
+	import RezeptImport, { type ImportWeg } from '#lib/components/rezepte/RezeptImport.svelte';
 	import RezeptKarte from '#lib/components/rezepte/RezeptKarte.svelte';
 	import RezepteNav from '#lib/components/rezepte/RezepteNav.svelte';
 	import SammlungWahl from '#lib/components/rezepte/SammlungWahl.svelte';
+	import { geraet } from '#lib/testraum/art.ts';
 	import { allergene } from '#lib/allergene.ts';
 	import { MAHLZEIT_ARTEN, rezeptMenge, type MahlzeitArt, type Rezept } from '#lib/demo/rezepte.ts';
 	import {
@@ -198,7 +199,7 @@
 
 	// ---------- Import und Export ----------
 	let importOffen = $state(false);
-	let importStart = $state<'text' | 'pdf' | 'datei'>('text');
+	let importStart = $state<ImportWeg>('text');
 	function importieren(weg: typeof importStart) {
 		importStart = weg;
 		importOffen = true;
@@ -235,7 +236,6 @@
 		const datei = rezepteAlsDatei(demo.rezepte.filter((r) => !r.archiviert));
 		herunterladen(new Blob([datei], { type: 'application/json' }), 'rezepte.json');
 	}
-	let spaeterOffen = $state(false);
 </script>
 
 <svelte:head><title>Rezepte · Jungschar-Hub</title></svelte:head>
@@ -250,10 +250,19 @@
 				haupt
 				eintraege={[
 					{ text: 'Selbst eintippen', icon: 'pencil', aktion: neu },
+					...(geraet.echt
+						? [
+								{
+									text: 'Von einer Webseite',
+									icon: 'link',
+									aktion: () => importieren('link')
+								} as const
+							]
+						: []),
+					{ text: 'Von einem Foto', icon: 'camera', aktion: () => importieren('foto') },
 					{ text: 'Aus Text einfügen', icon: 'file-text', aktion: () => importieren('text') },
 					{ text: 'Aus PDF lesen', icon: 'paperclip', aktion: () => importieren('pdf') },
-					{ text: 'Aus Datei übernehmen', icon: 'upload', aktion: () => importieren('datei') },
-					{ text: 'Von Webseite oder Foto', icon: 'camera', aktion: () => (spaeterOffen = true) }
+					{ text: 'Aus Datei übernehmen', icon: 'upload', aktion: () => importieren('datei') }
 				]}
 			/>
 			<MehrMenue
@@ -401,18 +410,6 @@
 		}}
 	/>
 	<SammlungWahl bind:offen={sammlungOffen} rezept={sammlungFuer} />
-
-	<Bestaetigung
-		bind:offen={spaeterOffen}
-		groesse="klein"
-		icon="camera"
-		titel="Kommt später"
-		abbrechen={false}
-		bestaetigenText="Verstanden"
-		onbestaetigen={() => {}}
-	>
-		<p>Rezept von einer Webseite? Text kopieren und „Aus Text einfügen“ wählen.</p>
-	</Bestaetigung>
 
 	<RezeptImport bind:offen={importOffen} start={importStart} onerkannt={nachErkennen} />
 

@@ -14,6 +14,7 @@
 	import { ich } from '#lib/demo/auswahl.svelte.ts';
 	import { alleBriefe } from '#lib/demo/elternbriefeAktionen.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
+	import { familienErfahren, istAbgesagt } from '#lib/demo/termineJetzt.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
 	import {
 		absageZuruecknehmen,
@@ -46,7 +47,7 @@
 	}: { offen?: boolean; termin: KalenderTermin; heute: string } = $props();
 
 	const vergangen = $derived(termin.start.slice(0, 10) < heute);
-	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
+	const abgesagt = $derived(istAbgesagt(termin.id));
 	const teilText = $derived(
 		terminText(
 			termin,
@@ -127,14 +128,14 @@
 			knopf: 'Ja, absagen',
 			gefaehrlich: true,
 			art: 'absagen',
-			text: 'Er bleibt als abgesagt im Kalender, und die Familien bekommen eine Nachricht.'
+			text: `Er bleibt als abgesagt im Kalender. ${familienErfahren()}`
 		},
 		zuruecknehmen: {
 			titel: 'Absage zurücknehmen?',
 			knopf: 'Ja, findet statt',
 			gefaehrlich: false,
 			art: 'wiederherstellen',
-			text: 'Der Termin findet doch statt. Die Familien bekommen eine Nachricht.'
+			text: `Der Termin findet doch statt. ${familienErfahren()}`
 		},
 		loeschen: {
 			titel: 'Termin löschen?',
@@ -157,10 +158,10 @@
 	function ausfuehren() {
 		if (frage === 'absagen') {
 			terminAbsagen(termin.id);
-			melden(`„${termin.titel}“ ist abgesagt. Die Familien werden benachrichtigt.`);
+			melden(`„${termin.titel}“ ist abgesagt. ${familienErfahren()}`);
 		} else if (frage === 'zuruecknehmen') {
 			absageZuruecknehmen(termin.id);
-			melden(`„${termin.titel}“ findet wieder statt. Die Familien werden benachrichtigt.`);
+			melden(`„${termin.titel}“ findet wieder statt. ${familienErfahren()}`);
 		} else if (frage === 'loeschen') void loeschen();
 	}
 </script>

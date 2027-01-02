@@ -3,7 +3,7 @@ import { kontoHolen, type KontoStand } from '../testraum/konto';
 import { geraet } from '../testraum/art';
 import { kontoStand } from '../testraum/kontoStand.svelte';
 import { bestandMerken } from './anmelden.svelte';
-import { kontoVerwaltet } from './offen.svelte';
+import { hatInhalte } from './offen.svelte';
 
 export type GruppenBestand = ReturnType<typeof gruppenBestand>;
 
@@ -37,7 +37,7 @@ export function gruppenBestand() {
 			absage = absageText(e) ?? '';
 			if (e.art !== 'ok') return;
 			daten = e.daten;
-			if (kontoVerwaltet()) bestandMerken(e.daten);
+			if (hatInhalte()) bestandMerken(e.daten);
 		}
 	};
 }

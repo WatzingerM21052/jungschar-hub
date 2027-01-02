@@ -237,11 +237,15 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					},
 					{
 						titel: 'Gruppenleben',
-						text: 'Termine, Anmeldungen zu Aktionen, Anwesenheit in Gruppenstunden, Abzeichen und die Dienste bei den Minis.'
+						text: 'Termine, Anmeldungen zu Aktionen, Anwesenheit in Gruppenstunden und bei Aktionen, Abzeichen und die Dienste bei den Minis.'
 					},
 					{
-						titel: 'Fotos',
-						text: 'Nur mit Einwilligung, dazu eine freiwillige Anmerkung. Vor dem Zeigen gibt ein Admin oder eine zweite Person der Leitung jedes Foto frei, Ortsangaben im Foto werden entfernt. Alben der Stufe „Öffentlich“ sieht man auch ohne Einloggen.'
+						titel: 'Fotos und Videos',
+						text: 'Nur mit Einwilligung, dazu eine freiwillige Anmerkung. Vor dem Zeigen gibt ein Admin oder eine zweite Person der Leitung jedes Foto frei, Ortsangaben werden entfernt. Alben der Stufe „Öffentlich“ sieht man auch ohne Einloggen.'
+					},
+					{
+						titel: 'Foto zum Erkennen',
+						text: 'Nur mit eigener Erlaubnis und wenn die Jungschar es eingeschaltet hat: ein verschlüsselt gespeichertes Foto deines Kindes, das nur deine Familie und die eigene Gruppenleitung sehen. Nimmst du die Erlaubnis zurück, ist es sofort gelöscht.'
 					},
 					{
 						titel: 'Protokoll',
@@ -264,7 +268,10 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				kurz: 'Von dir, den Eltern oder der Leitung; vieles ist freiwillig.',
 				liste: [
 					'Die meisten Angaben trägst du selbst ein. Angaben zu Kindern tragen die Eltern ein, Gruppen, Anwesenheit und Abzeichen die Leitung.',
-					'Bei der Anmeldung mit Google oder GitHub übernimmt die App nur Name und E-Mail-Adresse [[prüfen: mit dem Backend bestätigen]].',
+					'Verknüpfst du Google oder GitHub, speichert die App nur deine Kennnummer dort, weder Name noch E-Mail-Adresse.',
+					'Abonnierst du den Kalender, holt dein Kalender-Programm (z. B. Google) Titel, Zeit, Ort und Hinweis deiner Termine ab, ohne Namen. Wir merken uns, wann zuletzt. Beenden geht jederzeit.',
+					'Bei Umfragen zeigt die App nur, wie viele was gewählt haben, nie wer. 30 Tage nach dem Ende wird alles gelöscht.',
+					'Fahrgemeinschaften sind freiwillig: Name, Telefon und Abfahrt sehen nur Familien, die bei derselben Aktion angemeldet sind. Gelöscht wird in der Nacht nach der Aktion.',
 					'Name und E-Mail-Adresse braucht es für das Konto, ohne sie geht es nicht.',
 					'Notfall- und Gesundheitsdaten, Fotos und Erlaubnisse sind freiwillig. Fehlen Notfalldaten, kann die Leitung bei Aktionen im Ernstfall schlechter helfen [[prüfen: Teilnahme an Lagern ohne Notfalldaten?]].'
 				]
@@ -321,9 +328,10 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 				icon: 'sliders-horizontal',
 				kurz: 'Keine Analyse, nur deine Einstellungen und beim Einloggen ein Cookie.',
 				absaetze: [
-					'Ohne Konto setzt die App keine Cookies. Loggst du dich ein, kommt eines dazu: Es hält dich eingeloggt, höchstens 90 Tage, und verschwindet beim Ausloggen. Mit zweitem Faktor gibt es zwischen Passwort und Code kurz ein zweites, höchstens 10 Minuten. Deine E-Mail-Adresse und die zuletzt gewählte Ansicht merkt sich der Browser bis dahin ebenfalls. Im Speicher des Browsers liegen sonst nur Einstellungen, die du selbst wählst, zum Beispiel Theme, hell oder dunkel, die Designs der Seiten und deine Schnellzugriffe, und bis wann du „Neu in der App“ schon gesehen hast. Legt die Leitung eine Aktion, ein Rezept oder eine Idee an und macht mittendrin zu, bleibt das Angefangene höchstens 14 Tage auf diesem Gerät und verschwindet beim Ausloggen. Weil das für die gewünschte Funktion nötig ist, braucht es dafür keine Einwilligung (§ 165 Abs. 3 Telekommunikationsgesetz 2021) und keinen Cookie-Hinweis.',
+					'Ohne Konto setzt die App keine Cookies. Loggst du dich ein, kommt eines dazu: Es hält dich eingeloggt, höchstens 90 Tage, und verschwindet beim Ausloggen. Mit zweitem Faktor gibt es zwischen Passwort und Code kurz ein zweites, beim Weg über Google oder GitHub ebenso, jeweils höchstens 10 Minuten. Deine E-Mail-Adresse und die zuletzt gewählte Ansicht merkt sich der Browser bis dahin ebenfalls. Im Speicher des Browsers liegen sonst nur Einstellungen, die du selbst wählst, zum Beispiel Theme, hell oder dunkel, die Designs der Seiten und deine Schnellzugriffe, und bis wann du „Neu in der App“ schon gesehen hast. Legt die Leitung eine Aktion, ein Rezept oder eine Idee an und macht mittendrin zu, bleibt das Angefangene höchstens 14 Tage auf diesem Gerät und verschwindet beim Ausloggen. Weil das für die gewünschte Funktion nötig ist, braucht es dafür keine Einwilligung (§ 165 Abs. 3 Telekommunikationsgesetz 2021) und keinen Cookie-Hinweis.',
 					'Es gibt keine Analyse- oder Werbewerkzeuge. Schriften und Bilder liefert die App selbst aus, ohne Verbindung zu Google Fonts oder anderen fremden Diensten.',
-					'Ohne Konto bleibt die gewählte Ansicht nur, solange der Tab offen ist. [[prüfen: Offline-Speicher fürs Lager kommt später dazu]]'
+					'Ohne Konto bleibt die gewählte Ansicht nur, solange der Tab offen ist.',
+					'Mit „Offline mitnehmen“ liegen Zeit, Ort, Ablauf und Packliste einer Aktion im Browser, für die Leitung auch das Lagerprogramm. Nie dabei sind Namen, Telefonnummern und Gesundheitsdaten. Beim Ausloggen und am Tag nach der Aktion wird das gelöscht.'
 				]
 			},
 			{
@@ -350,7 +358,7 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					},
 					{
 						titel: 'Anmeldung mit Google oder GitHub',
-						text: 'Nur wenn du es selbst verknüpfst. Vorher baut die App keine Verbindung auf.'
+						text: 'Nur wenn du es selbst antippst. Google (Google Ireland Limited) oder GitHub (GitHub, Inc., USA) erfährt dann deine IP-Adresse und dass du den Jungschar-Hub nutzt. Wir speichern nur deine Kennnummer dort und wann du sie zuletzt verwendet hast, bis du die Verknüpfung löst.'
 					}
 				],
 				danach: [
@@ -371,7 +379,8 @@ export const RECHT: Record<RechtSeite, RechtEintrag> = {
 					'Löschantrag der Familie: nach der Bestätigung üblicherweise sofort endgültig, spätestens einen Monat nach dem Antrag',
 					'Sicherung der Datenbank: Endgültig Gelöschtes verschwindet dort nach sieben Tagen',
 					'Gruppen-Code und Einladungs-Link: 14 Tage',
-					'Fotos: bis zum Widerruf oder bis das Album gelöscht wird',
+					'Fotos und Videos: bis zum Widerruf oder bis das Album gelöscht wird',
+					'Foto zum Erkennen: bis zum Widerruf, oder bis das Kind nicht mehr dabei ist',
 					'Fundstücke: bis die Leitung sie austrägt',
 					'Feedback und Anfragen: ein Jahr, nachdem sie erledigt sind',
 					'Konto: Löschst du es selbst, ist es 90 Tage stillgelegt und wiederherstellbar, dann endgültig gelöscht. Löscht es der Admin oder lehnt die Leitung eine Anfrage ab, ist es sofort weg',

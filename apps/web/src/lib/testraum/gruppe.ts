@@ -25,6 +25,9 @@ export type ListenZahl = { termin: string; da: number };
 export const KINDER_JE_ANFRAGE = 150;
 
 export const listenHolen = () => holen<{ listen: ListenZahl[] }>('/anwesenheit');
+/** Besuchte Gruppenstunden der eigenen Kinder je Kalenderjahr. */
+export type StundenJeJahr = { kind: string; jahr: string; zahl: number };
+export const rueckblickHolen = () => holen<{ stunden: StundenJeJahr[] }>('/anwesenheit/rueckblick');
 export const passHolen = () => holen<PassStand>('/abzeichen/pass');
 
 export const stundenHolen = (gruppe: string) =>
@@ -34,7 +37,7 @@ export const vergabenHolen = (gruppe: string) =>
 
 export type Geaendert = { geaendert: string[]; neu?: boolean };
 /** Große Gruppen in Teilen. Scheitert einer, gilt alles als gescheitert, und der Aufrufer lädt neu. */
-async function inTeilen(
+export async function inTeilen(
 	kinder: string[],
 	senden: (teil: string[]) => Promise<Antwort<Geaendert>>
 ): Promise<Antwort<Geaendert>> {

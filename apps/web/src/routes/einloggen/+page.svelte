@@ -101,6 +101,7 @@
 					<section aria-labelledby="konto-titel">
 						<h2 id="konto-titel">Mit Konto</h2>
 						<LoginFormular
+							mitAnbieter
 							onfertig={async (email) => {
 								if ((await eingeloggt(email)) === 'speicher')
 									return 'Dein Browser erlaubt hier kein Speichern.';

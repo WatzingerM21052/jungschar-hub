@@ -14,6 +14,8 @@
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
+	import { teamText } from '#lib/aktionTeams.ts';
+	import { teamVomKind } from '#lib/demo/aktionTeams.svelte.ts';
 	import { angemeldetZahl } from '#lib/demo/aktionAnmeldungen.svelte.ts';
 	import type { AktionDetail, AnmeldeStatus } from '#lib/demo/aktionen.ts';
 	import { demoStichtag } from '#lib/demo/termine.ts';
@@ -125,6 +127,7 @@
 	<ul class="stand" aria-label="Anmeldestand">
 		{#each kinder as kind (kind.id)}
 			{@const drin = kind.stand !== 'nicht'}
+			{@const team = kind.stand === 'dabei' ? teamVomKind(aktion.id, kind.id) : undefined}
 			<li class:drin>
 				<span>
 					{#if kind.selbst}
@@ -136,6 +139,9 @@
 						{kind.vorname}
 						{#if kind.stand === 'dabei'}<Icon name="check" groesse="1em" /> angemeldet{:else if drin}–
 							auf der Warteliste{:else}– nicht angemeldet{/if}
+					{/if}
+					{#if team}
+						<span class="team"><strong>{team.name}</strong>{teamText(team)}</span>
 					{/if}
 				</span>
 				{#if drin && !beendet}
@@ -369,6 +375,12 @@
 	}
 	.stand li.drin {
 		font-weight: 700;
+	}
+	.team {
+		display: grid;
+		margin-top: 2px;
+		font-size: var(--text-mittel);
+		font-weight: 400;
 	}
 	.beendet {
 		font-size: var(--text-mittel);

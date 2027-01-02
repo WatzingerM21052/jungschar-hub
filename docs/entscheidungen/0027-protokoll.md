@@ -16,4 +16,5 @@ Stand: 27.12.2026. Ergänzt 0015 (dieselbe App) und 0021 (Verwaltung), ersetzt d
 
 - Neue Spalte `gruppe` in `zugriffe` und Indizes für die Ansicht (Migration 0021). Ältere Einträge haben keine Gruppe, der Filter findet sie über die heutige Gruppe des Kindes.
 - Server und App teilen sich die Liste der Aktionen (`verwaltung/protokollServer.ts`). Ein Test prüft, dass jede einen Satz hat.
-- Die Übersicht reicht ein Jahr zurück, bei einem Kind so weit wie gespeichert. Freigabe für die Familie, PDF und Archiv-Datei fehlen am Server noch.
+- Die Übersicht reicht ein Jahr zurück, bei einem Kind so weit wie gespeichert.
+- **Seit 1.1.2027:** Admin und Verantwortliche geben das Protokoll eines Kindes für einzelne verbundene Konten frei oder laden es als PDF. Die Familie findet es bei „Daten und Notfallkarte“. Freigeben und Herunterladen stehen selbst im Protokoll. Einträge, die älter als ein Jahr sind, lädt nur der Admin als Archiv-Datei (Migration 0027).

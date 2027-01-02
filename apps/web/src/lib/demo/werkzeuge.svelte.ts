@@ -138,7 +138,15 @@ export function werkzeuge(): Werkzeug[] {
 			titel: 'Gruppenstunden-Ideen',
 			icon: 'notebook-pen',
 			pfad: '/gruppenstunden',
-			auch: 'Programm Ideenkiste Basteln Heimstunde Vorbereitung'
+			auch: 'Programm Ideenkiste Heimstunde Vorbereitung'
+		},
+		jungschar && {
+			id: 'basteln',
+			gruppe: 'planen',
+			titel: 'Bastelideen',
+			icon: 'palette',
+			pfad: '/basteln',
+			auch: 'Basteln Werken Malen Ideenkiste'
 		},
 		jungschar && {
 			id: 'spiele',

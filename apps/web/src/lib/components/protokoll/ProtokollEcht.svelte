@@ -1,14 +1,23 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { gruppenBestand } from '#lib/echt/gruppenBestand.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { absageText, name } from '#lib/testraum/kinder.ts';
-	import { alsEintrag, protokollHolen, type Marke } from '#lib/testraum/protokoll.ts';
+	import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
+	import { allesHolen, alsEintrag, protokollHolen, type Marke } from '#lib/testraum/protokoll.ts';
+	import { pdfMelden } from '#lib/testraum/protokollFamilie.ts';
+	import { gruppenName } from '#lib/demo/gruppenNamen.svelte.ts';
+	import { herunterladen } from '#lib/herunterladen.ts';
+	import { melden } from '#lib/meldung.svelte.ts';
+	import { kindProtokollPdf, kindProtokollZeilen } from '#lib/verwaltung/protokollPdf.ts';
+	import KindProtokollEcht from './KindProtokollEcht.svelte';
 	import type { ProtokollEintrag } from '#lib/verwaltung/modell.ts';
 	import { protokollBuendeln } from '#lib/verwaltung/protokoll.ts';
 	import { filterAusUrl, filterInUrl } from './filterInUrl.svelte.ts';
@@ -17,8 +26,7 @@
 
 	/*
 	 * Protokoll für echte Konten (Entscheidung 0027): dieselbe Zeitleiste und
-	 * dieselben Filter wie in der Testversion, gefiltert wird am Server. Freigabe
-	 * für die Familie, PDF und Archiv-Datei gibt es dort noch nicht.
+	 * dieselben Filter wie in der Testversion, gefiltert wird am Server.
 	 */
 	const start = filterAusUrl();
 	let kindId = $state(start.kindId);
@@ -37,6 +45,7 @@
 	let absage = $state('');
 	let kein = $state(false);
 	let holt = $state(false);
+	let archiv = $state(0);
 
 	const titel = {
 		aktion: (id: string) => demo.aktionen.find((a) => a.id === id)?.titel,
@@ -73,7 +82,38 @@
 		if (e.art !== 'ok') return;
 		const neu = e.daten.eintraege.map((s) => alsEintrag(s, titel));
 		eintraege = nach ? [...(eintraege ?? []), ...neu] : neu;
-		({ personen, weiter } = e.daten);
+		({ personen, weiter, archiv } = e.daten);
+	}
+
+	async function pdf() {
+		const id = kindId;
+		// Zuerst holen: Der Eintrag über das PDF selbst gehört nicht hinein.
+		const e = await allesHolen({ zeitraum: 'jahr', kind: id });
+		if (e.art !== 'ok') return absageText(e);
+		const gemeldet = await pdfMelden(id);
+		if (gemeldet.art !== 'ok') return absageText(gemeldet);
+		const heute = tagSchluessel(new Date());
+		const zeilen = kindProtokollZeilen(
+			kindName,
+			e.daten.map((s) => alsEintrag(s, titel)),
+			{ am: heute, vonName: kontoStand.wert?.name ?? '' },
+			gruppenName
+		);
+		herunterladen(await kindProtokollPdf(zeilen), `protokoll-${heute}.pdf`);
+	}
+
+	let sichert = $state(false);
+	async function archivSichern() {
+		if (sichert) return;
+		sichert = true;
+		const e = await allesHolen({ zeitraum: 'archiv', kind: '' });
+		sichert = false;
+		if (e.art !== 'ok') return melden(absageText(e)!);
+		herunterladen(
+			new Blob([JSON.stringify(e.daten, null, 2)], { type: 'application/json' }),
+			`protokoll-archiv-${tagSchluessel(new Date())}.json`
+		);
+		melden('Archiv heruntergeladen.');
 	}
 	$effect(() => {
 		void [kindId, personId, gruppeId, zeitraum, nurHeikle];
@@ -116,6 +156,10 @@
 			gruppen={b.gruppen}
 		/>
 
+		{#if kindId && kindName}
+			<KindProtokollEcht {kindId} vorname={kindName.split(' ')[0]} onpdf={pdf} />
+		{/if}
+
 		{#if absage && !eintraege}
 			<Leer titel="Gerade nicht erreichbar" text={absage}>
 				{#snippet aktion()}
@@ -148,6 +192,17 @@
 					</div>
 				{/if}
 			</section>
+			{#if archiv}
+				<section class="archiv" aria-labelledby="archiv-titel">
+					<div>
+						<h2 id="archiv-titel">Archiv</h2>
+						<p>{mehrzahl(archiv, 'Eintrag', 'Einträge')}, älter als ein Jahr</p>
+					</div>
+					<Knopf disabled={sichert} aria-busy={sichert} onclick={() => void archivSichern()}
+						><Icon name="download" groesse={18} /> Herunterladen</Knopf
+					>
+				</section>
+			{/if}
 		{/if}
 	</div>
 {/if}
@@ -172,6 +227,19 @@
 		padding: var(--abstand-4) var(--abstand-4) var(--abstand-3);
 		border-radius: var(--radius-gross);
 		background: var(--flaeche);
+	}
+	.archiv {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--abstand-3);
+		padding: var(--abstand-4);
+		border-radius: var(--radius-gross);
+		background: var(--flaeche);
+	}
+	.archiv :is(h2, p) {
+		margin: 0;
 	}
 	h2 {
 		margin: 0 0 var(--abstand-3);

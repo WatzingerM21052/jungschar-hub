@@ -1,15 +1,21 @@
 <script lang="ts">
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
+	import GruppenBild from '#lib/components/GruppenBild.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
+	import { minisLaden } from '#lib/echt/minis.svelte.ts';
+	import { mehrzahl } from '#lib/format.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { absageText } from '#lib/testraum/kinder.ts';
 	import {
 		endgueltigLoeschen,
 		fristenSetzen,
 		fristSetzen,
+		gruppeEndgueltigLoeschen,
+		gruppeZurueckholen,
 		zurueckholen,
+		type GruppeImPapierkorb,
 		type ImPapierkorb,
 		type PapierkorbStand
 	} from '#lib/testraum/papierkorb.ts';
@@ -51,6 +57,20 @@
 		await laden();
 	}
 
+	let g = $state.raw<GruppeImPapierkorb>();
+	let gruppeZurueckOffen = $state(false);
+	let gruppeWegOffen = $state(false);
+	function waehleGruppe(x: GruppeImPapierkorb, oeffnen: () => void) {
+		g = x;
+		oeffnen();
+	}
+	async function gruppeHolen() {
+		if (!g) return;
+		const fehler = await senden(gruppeZurueckholen(g.id), `${g.name} ist wieder da.`);
+		if (!fehler) void minisLaden();
+		return fehler;
+	}
+
 	let fristenOffen = $state(false);
 	let leitung = $state<number | null>();
 	let familie = $state<number | null>();
@@ -83,10 +103,49 @@
 		{#if stand.admin}<Knopf onclick={fristenOeffnen}>Fristen ändern</Knopf>{/if}
 	</section>
 
-	{#if stand.eintraege.length === 0}
+	{#if stand.gruppen.length}
+		<ul class="liste" aria-label="Gruppen">
+			{#each stand.gruppen as x (x.id)}
+				<li class="zeile">
+					<GruppenBild name={x.name} symbol={x.symbol} />
+					<div class="text">
+						<strong>{x.name}</strong>
+						<span class="info"
+							>Gruppe{x.kinder ? ` mit ${mehrzahl(x.kinder, 'Kind', 'Kindern')}` : ''}, gelöscht am {tag(
+								x.am
+							)}{x.vonName ? ` von ${x.vonName}` : ''}</span
+						>
+						<span class="info"
+							>noch {tageText(restTage(x.bis, Date.now()))}, endgültig weg am {tag(x.bis)}</span
+						>
+					</div>
+					{#if stand.admin}
+						<div class="knoepfe">
+							<Knopf
+								aria-label="Zurückholen: {x.name}"
+								onclick={() => waehleGruppe(x, () => (gruppeZurueckOffen = true))}
+								>Zurückholen</Knopf
+							>
+							<MehrMenue
+								bezeichnung={x.name}
+								eintraege={[
+									{
+										text: 'Endgültig löschen…',
+										aktion: () => waehleGruppe(x, () => (gruppeWegOffen = true)),
+										gefahr: true
+									}
+								]}
+							/>
+						</div>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if stand.eintraege.length === 0 && stand.gruppen.length === 0}
 		<Leer titel="Der Papierkorb ist leer" />
-	{:else}
-		<ul class="liste">
+	{:else if stand.eintraege.length}
+		<ul class="liste" aria-label="Kinder">
 			{#each stand.eintraege.slice(0, mehr) as x (x.id)}
 				<li class="zeile">
 					<div class="text">
@@ -132,7 +191,9 @@
 		{#if stand.eintraege.length > mehr}
 			<Knopf onclick={() => (mehr += HOECHSTENS)}>Mehr anzeigen</Knopf>
 		{/if}
-		{#if !stand.admin}<p class="info">Zurückholen kann nur der Admin.</p>{/if}
+	{/if}
+	{#if !stand.admin && stand.eintraege.length + stand.gruppen.length}
+		<p class="info">Zurückholen kann nur der Admin.</p>
 	{/if}
 </div>
 
@@ -204,6 +265,30 @@
 		e && senden(endgueltigLoeschen(e.id), `${e.vorname} ist endgültig gelöscht.`)}
 >
 	<p>Alle Daten sind dann sofort weg. Niemand kann sie zurückholen.</p>
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={gruppeZurueckOffen}
+	titel="{g?.name} zurückholen?"
+	bestaetigenText="Zurückholen"
+	absenden={gruppeHolen}
+>
+	<p>
+		{g?.kinder
+			? 'Kinder und Leitung sind wieder wie vorher in der Gruppe.'
+			: 'Die Leitung ist wieder wie vorher.'} Alte Einladungs-Links gelten nicht mehr.
+	</p>
+</Bestaetigung>
+
+<Bestaetigung
+	bind:offen={gruppeWegOffen}
+	titel="{g?.name} endgültig löschen?"
+	bestaetigenText="Endgültig löschen"
+	gefaehrlich
+	absenden={async () =>
+		g && senden(gruppeEndgueltigLoeschen(g.id), `${g.name} ist endgültig gelöscht.`)}
+>
+	<p>Niemand kann die Gruppe dann zurückholen. Den Kindern passiert nichts.</p>
 </Bestaetigung>
 
 <style>

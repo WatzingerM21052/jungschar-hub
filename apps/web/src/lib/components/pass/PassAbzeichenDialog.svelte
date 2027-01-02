@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
 		jahrText,
@@ -93,7 +92,7 @@
 	}}
 >
 	{#if abzeichen}
-		{@const bild = asset(abzeichenBild(abzeichen.motiv ?? abzeichen.id))}
+		{@const bild = abzeichenSrc(abzeichen.motiv ?? abzeichen.id)}
 		<article
 			class="karte"
 			style:--himmel-a={s.himmel[0]}

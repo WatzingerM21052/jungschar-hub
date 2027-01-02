@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gruppenEmoji } from '#lib/gruppe/symbol.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
@@ -241,7 +242,7 @@
 			{#each ziele as g (g.id)}
 				<label class="ziel" class:gewaehlt={ziel === g.id}>
 					<input type="radio" name="ziel-{uid}" value={g.id} bind:group={ziel} />
-					<span class="ziel-name">{g.symbol ? `${g.symbol} ` : ''}{g.name}</span>
+					<span class="ziel-name">{gruppenEmoji(g.symbol)} {g.name}</span>
 					<span class="ziel-alter">{alterText(g)}</span>
 				</label>
 			{/each}

@@ -3,13 +3,13 @@
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { listeMerken } from '#lib/listeMerken.ts';
+	import KalenderAbo from '#lib/components/kalender/KalenderAbo.svelte';
 	import TerminAnlegen from '#lib/components/kalender/TerminAnlegen.svelte';
 	import TerminDetail from '#lib/components/kalender/TerminDetail.svelte';
 	import { sichtbareGruppen } from '#lib/demo/auswahl.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Erklaerung from '#lib/components/Erklaerung.svelte';
 	import GruppenPunkt from '#lib/components/GruppenPunkt.svelte';
-	import InfoBox from '#lib/components/InfoBox.svelte';
 	import KindAuswahl from '#lib/components/KindAuswahl.svelte';
 	import FilterLade from '#lib/components/FilterLade.svelte';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
@@ -26,9 +26,19 @@
 		type Sondergruppe
 	} from '#lib/demo/termine.ts';
 	import { kontoSicht, navRolle } from '#lib/demo/bereich.svelte.ts';
-	import { kinderDesKontos, kinderFuer, termineFuer } from '#lib/demo/familie.svelte.ts';
+	import {
+		kalenderKinder,
+		kinderDesKontos,
+		kinderFuer,
+		termineFuer
+	} from '#lib/demo/familie.svelte.ts';
 	import { darfGottesdienstAnlegen, demo, glRechtFehlt } from '#lib/demo/zustand.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
+	import { termineBekannt, termineJetzt } from '#lib/demo/termineJetzt.svelte.ts';
+	import KalenderFehlt from '#lib/components/kalender/KalenderFehlt.svelte';
+	import { inElternansicht } from '#lib/echt/elternansicht.ts';
+	import { hatInhalte } from '#lib/echt/offen.svelte.ts';
+	import { serverTermine, termineLaden } from '#lib/echt/termine.svelte.ts';
 	import {
 		abTag,
 		monatsRaster,
@@ -62,7 +72,7 @@
 	const aktuellerMonat = $derived(
 		monat.jahr === monatVon(heute).jahr && monat.monat === monatVon(heute).monat
 	);
-	let aboHinweis = $state(false);
+	let aboOffen = $state(false);
 
 	/*
 	 * User 30.11.: Planen fällt weg, Termine entstehen direkt hier. Die Leitung
@@ -86,34 +96,43 @@
 	let gemerktAusDemo = $state(false);
 	function detailOeffnen(termin: KalenderTermin) {
 		detail = termin;
-		gemerktAusDemo = demo.termine.some((t) => t.id === termin.id);
+		gemerktAusDemo = termineJetzt().some((t) => t.id === termin.id);
 		detailOffen = true;
 	}
 	// Aktuellen Stand zeigen, falls der Termin im Dialog bearbeitet wurde.
 	const detailAktuell = $derived(
 		detail
-			? (demo.termine.find((t) => t.id === detail!.id) ??
-					// Gelöscht: Dialog schließen; Feiertage/Aktionen stehen nicht in demo.termine.
+			? (termineJetzt().find((t) => t.id === detail!.id) ??
+					// Gelöscht: Dialog schließen; Feiertage/Aktionen stehen nicht in der Liste.
 					(gemerktAusDemo ? null : detail))
 			: null
 	);
 	// „Termin anlegen“ aus dem Leitungsraum: /kalender?neu
 	onMount(() => {
+		// Vielleicht ist inzwischen etwas abgesagt: beim Öffnen und beim Zurückkommen nachsehen.
+		if (!geraet.echt || hatInhalte()) return;
+		const nachsehen = () => void (document.hidden || termineLaden());
+		nachsehen();
+		document.addEventListener('visibilitychange', nachsehen);
+		return () => document.removeEventListener('visibilitychange', nachsehen);
+	});
+	onMount(() => {
 		if (darfAnlegen && page.url.searchParams.has('neu')) neuOeffnen();
 		// Direkt zu einem Termin (Aufgaben im Leitungsraum): /kalender?termin=<id>
 		const id = page.url.searchParams.get('termin');
-		const termin = id && termineFuer(demo.termine, demo.rolle, demo.kind).find((t) => t.id === id);
+		const termin =
+			id && termineFuer(termineJetzt(), demo.rolle, demo.kind).find((t) => t.id === id);
 		if (termin) detailOeffnen(termin);
 	});
 
 	// Eltern filtern nach Kind, Jugendliche sehen nur das Eigene, die Leitung filtert nach Gruppe.
-	const sichtbar = $derived(termineFuer(demo.termine, demo.rolle, demo.kind));
+	const sichtbar = $derived(termineFuer(termineJetzt(), demo.rolle, demo.kind));
 	// GL zugleich Elternteil: zusätzlich die Auswahl „Meine Kinder“ (Termine der
 	// Gruppen der eigenen Kinder und Aktionen, für die sie angemeldet sind).
 	const mitMeinenKindern = $derived(navRolle() === 'leitung' && !!kontoSicht().elternKonto);
 	// Filter und Legende: die Jungschar-Gruppen aus dem Zustand, dann die Sondergruppen.
 	const gruppenOptionen = $derived([
-		...demo.gruppen.map((g) => g.id),
+		...(serverTermine()?.gruppen ?? demo.gruppen).map((g) => g.id),
 		...(Object.keys(sondergruppen) as Sondergruppe[])
 	]);
 	/*
@@ -137,7 +156,8 @@
 	]);
 	// Fällt die gewählte Gruppe weg (anderes Kind gewählt), gilt wieder „Alle“.
 	const wirksam = $derived<Filter>(filterOptionen.some((o) => o.id === filter) ? filter : 'alle');
-	const mitFilter = $derived(demo.rolle === 'eltern' || filterOptionen.length > 2);
+	const mitKindern = $derived(demo.rolle === 'eltern' && kalenderKinder().length > 0);
+	const mitFilter = $derived(mitKindern || filterOptionen.length > 2);
 
 	const gefiltert = $derived(
 		wirksam === 'alle'
@@ -321,28 +341,17 @@
 				<Icon name="plus" groesse="1.1em" />Neuer Termin
 			</button>
 		{/if}
-		<!-- Das Abo gibt es noch nicht; die Testversion zeigt, was kommt. -->
-		{#if !geraet.echt}
-			<button
-				type="button"
-				class="abo"
-				onclick={() => (aboHinweis = !aboHinweis)}
-				aria-expanded={aboHinweis}
-			>
-				Im Handy-Kalender abonnieren
+		{#if !inElternansicht()}
+			<button type="button" class="abo" onclick={() => (aboOffen = true)}>
+				<Icon name="calendar-plus" groesse="1.1em" />Abonnieren
 			</button>
 		{/if}
 	{/snippet}
 </SeitenKopf>
 
-{#if aboHinweis}
-	<div class="abstand">
-		<InfoBox titel="Kalender-Abo">
-			Im Echtbetrieb gibt es hier einen Link für deinen Google-, Apple- oder Outlook-Kalender, ohne
-			Namen.
-		</InfoBox>
-	</div>
-{/if}
+<KalenderAbo bind:offen={aboOffen} />
+
+{#if !termineBekannt()}<div class="abstand"><KalenderFehlt /></div>{/if}
 
 <div class="werkzeuge">
 	{#if mitFilter}
@@ -350,7 +359,7 @@
 			aktiv={[demo.rolle === 'eltern' && demo.kind, wirksam !== 'alle'].filter(Boolean).length}
 			kopf={ansichtWahl}
 		>
-			{#if demo.rolle === 'eltern'}
+			{#if mitKindern}
 				<div class="wahl"><KindAuswahl /></div>
 			{/if}
 			{#if filterOptionen.length > 2}
@@ -396,7 +405,7 @@
 {#if ansicht === 'liste'}
 	<div class="listen-bereich" class:mit-monat={breit}>
 		<div class="listen-spalte">
-			{#if liste.length === 0}
+			{#if liste.length === 0 && termineBekannt()}
 				<Leer
 					bild="lichtung"
 					titel="Keine Termine"
@@ -514,6 +523,9 @@
 		padding-bottom: var(--abstand-4);
 	}
 	.abo {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--abstand-2);
 		min-height: 44px;
 		padding: 0 var(--abstand-4);
 		border-radius: var(--radius-knopf);

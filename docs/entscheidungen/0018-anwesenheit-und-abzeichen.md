@@ -18,5 +18,5 @@ Stand: 26.12.2026. Baut auf 0011 (Rechte je Kind) und 0015 (gleiche App) auf.
 - `/leitung/gruppe` ist auch für echte Konten die Gruppenseite, `/konto/gruppen` führt dorthin. Eine Gruppenleitung ohne Verwaltungsrolle erreicht sie über ihre Startseite, den Leitungsraum sieht sie noch nicht.
 - Der Server zeigt nur das laufende Arbeitsjahr.
 - Bekommt ein Termin mit Liste eine andere Gruppe, bleiben die Haken gespeichert, zu sehen sind nur Kinder der neuen Gruppe.
-- Später: Anwesenheit und Abzeichen bei Aktionen und Einteilungen, Jahreswechsel, Stammblatt.
+- Anwesenheit und Abzeichen bei Aktionen: [0038](0038-dabei-bei-aktionen.md). Jahreswechsel: [0039](0039-gruppenwechsel.md), Stammblatt: [0040](0040-stammblatt.md). Später: Einteilungen.
 - Offen für die Pfarre: wie lange Anwesenheitslisten aufbewahrt werden (L2 in [datenschutz.md](../datenschutz.md)).

@@ -41,6 +41,7 @@ export const handyNavigation: NavEintrag[] = [
 		auch: [
 			'/spiele',
 			'/gruppenstunden',
+			'/basteln',
 			'/spielgeschichten',
 			'/rituale',
 			'/fundbuero',
@@ -213,7 +214,7 @@ const entdeckenEintraege: NavEintrag[] = [
 		label: 'Ideenkiste',
 		pfad: '/spiele',
 		icon: 'spiele',
-		auch: ['/gruppenstunden', '/spielgeschichten', '/rituale']
+		auch: ['/gruppenstunden', '/basteln', '/spielgeschichten', '/rituale']
 	},
 	{ id: 'fundbuero', label: 'Fundbüro', pfad: '/fundbuero', icon: 'fundbuero' },
 	// Struktur-Audit 30.11. (Nr. 6): fester Platz statt nur kleiner Links auf einzelnen Seiten.

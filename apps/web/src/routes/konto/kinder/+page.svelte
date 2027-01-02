@@ -1,21 +1,28 @@
 <script lang="ts">
 	import { geraet } from '#lib/testraum/art.ts';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Feld from '#lib/components/Feld.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Leer from '#lib/components/Leer.svelte';
+	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import RueckLink from '#lib/components/RueckLink.svelte';
 	import SeitenKopf from '#lib/components/SeitenKopf.svelte';
+	import ErkennungsFotoKarte from '#lib/components/meinkind/ErkennungsFotoKarte.svelte';
 	import FotoZustimmungWahl, {
 		type FotoVergleich
 	} from '#lib/components/meinkind/FotoZustimmungWahl.svelte';
+	import ErlaubnisAbholDialog from '#lib/components/stammblatt/ErlaubnisAbholDialog.svelte';
+	import { blattHolen } from '#lib/testraum/stammblatt.ts';
+	import KindProtokollFamilie from '#lib/components/protokoll/KindProtokollFamilie.svelte';
 	import NotfallkarteFelder from '#lib/components/meinkind/NotfallkarteFelder.svelte';
 	import { allergene, type AllergenId } from '#lib/allergene.ts';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
+	import type { IconName } from '#lib/icons.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import {
@@ -31,8 +38,15 @@
 		type Bestand,
 		type EchtesKind
 	} from '#lib/testraum/kinder.ts';
+	import {
+		erkennungsAdresse,
+		erkennungSetzen,
+		erkennungsfotoLoeschen,
+		erkennungsfotoSenden
+	} from '#lib/testraum/erkennung.ts';
+	import type { Antwort } from '#lib/testraum/konto.ts';
 	import { antragZurueckziehen, loeschungBeantragen } from '#lib/testraum/papierkorb.ts';
-	import type { KindErnaehrung, Kontaktperson } from '#lib/verwaltung/modell.ts';
+	import type { FotoSeite, KindErnaehrung, Kontaktperson } from '#lib/verwaltung/modell.ts';
 	import { fehlerFokus, kontakteFertig, kontaktFehler } from '#lib/verwaltung/notfallForm.ts';
 	import { kindUntertitel } from '#lib/verwaltung/stammblatt.ts';
 
@@ -188,6 +202,17 @@
 		await fertig('Gespeichert.');
 	}
 
+	/* Foto zum Erkennen (Entscheidung 0037). Ist es ausgeschaltet, lässt sich nur noch widerrufen. */
+	const hatErkennung = (k: EchtesKind, s: FotoSeite | undefined) =>
+		!!s && !!k.erkennungSeiten?.includes(s);
+	const erkennungSeite = (k: EchtesKind) =>
+		k.status === 'aktiv' && darfFotos(k) && (daten?.erkennung || hatErkennung(k, k.fotos.seite));
+	async function erkennungTun(was: Promise<Antwort<unknown>>) {
+		const e = await was;
+		await laden();
+		return absageText(e);
+	}
+
 	/* Löschung verlangen (Entscheidung 0034): Die Verwaltung bestätigt, erst dann ist alles weg. */
 	let loeschenOffen = $state(false);
 	const tag = (ms: number) => new Date(ms).toLocaleDateString('de-AT');
@@ -204,6 +229,62 @@
 		await laden();
 	}
 
+	/** Dessen freigegebenes Protokoll gerade offen ist. */
+	let protokollVon = $state('');
+	async function protokollZeigen(k: EchtesKind) {
+		protokollVon = protokollVon === k.id ? '' : k.id;
+		await tick();
+		document.getElementById(`protokoll-${k.id}`)?.focus();
+	}
+
+	/* Erlaubnisse und Abholung (Entscheidung 0040). */
+	let blattDialog = $state<ErlaubnisAbholDialog>();
+	async function blattZeigen(k: EchtesKind) {
+		if (beschaeftigt) return;
+		beschaeftigt = true;
+		const e = await blattHolen(k.id);
+		beschaeftigt = false;
+		if (e.art === 'ok') blattDialog?.oeffnen(k, e.daten, e.daten.abholung ?? []);
+		else melden(absageText(e)!);
+	}
+
+	const beantragt = (k: EchtesKind) => !!k.loeschantrag && !k.loeschantrag.abgelehntAm;
+	/** Was man selten braucht, liegt im Menü neben dem Namen. */
+	const menue = (k: EchtesKind) => [
+		...(k.protokoll
+			? [
+					{
+						text: protokollVon === k.id ? 'Protokoll schließen' : 'Protokoll ansehen',
+						aktion: () => void protokollZeigen(k)
+					}
+				]
+			: []),
+		...(k.karte
+			? [
+					{
+						text: 'Einwilligung widerrufen…',
+						gefahr: true,
+						aktion: () => {
+							kind = k;
+							widerrufOffen = true;
+						}
+					}
+				]
+			: []),
+		...(beantragt(k)
+			? []
+			: [
+					{
+						text: 'Löschung beantragen…',
+						gefahr: true,
+						aktion: () => {
+							kind = k;
+							loeschenOffen = true;
+						}
+					}
+				])
+	];
+
 	let widerrufOffen = $state(false);
 	async function widerrufen() {
 		if (!kind) return;
@@ -212,6 +293,36 @@
 		await fertig('Einwilligung widerrufen. Die Notfallkarte ist gelöscht.');
 	}
 </script>
+
+{#snippet kachel(
+	k: EchtesKind,
+	icon: IconName,
+	titel: string,
+	stand: string,
+	/** Mit Marke: erledigt oder noch offen. */
+	fertigIst: boolean | undefined,
+	aktion: (() => void) | undefined
+)}
+	<svelte:element
+		this={aktion ? 'button' : 'div'}
+		type={aktion ? 'button' : undefined}
+		role={aktion ? undefined : 'group'}
+		class="kachel"
+		disabled={aktion ? beschaeftigt : undefined}
+		onclick={aktion}
+	>
+		<Icon name={icon} groesse={22} />
+		<span class="inhalt">
+			<strong>{titel}<span class="unsichtbar"> von {k.vorname}:</span></strong>
+			<span
+				class:marke={fertigIst !== undefined}
+				class:offen={fertigIst === false}
+				class:leise={fertigIst === undefined}>{stand}</span
+			>
+		</span>
+		{#if aktion}<Icon name="chevron-right" groesse={18} />{/if}
+	</svelte:element>
+{/snippet}
 
 <svelte:head><title>Daten und Notfallkarte · Jungschar-Hub</title></svelte:head>
 
@@ -239,37 +350,52 @@
 		{/if}
 		{#each kinder as k (k.id)}
 			<section class="karte" aria-labelledby="kind-{k.id}">
-				<div>
-					<h2 id="kind-{k.id}">{name(k)}</h2>
-					<p class="leise">{kindUntertitel(k.geburtsdatum ?? undefined, heute, gruppen(k))}</p>
+				<div class="kopf">
+					<div>
+						<h2 id="kind-{k.id}">{name(k)}</h2>
+						<p class="leise">{kindUntertitel(k.geburtsdatum ?? undefined, heute, gruppen(k))}</p>
+					</div>
+					{#if menue(k).length}<MehrMenue bezeichnung={k.vorname} eintraege={menue(k)} />{/if}
 				</div>
 				{#if k.status === 'gesperrt'}
 					<p class="marke offen">Nicht mehr dabei</p>
 				{/if}
-				<dl>
-					<div>
-						<dt>Rufname</dt>
-						<dd>{k.rufname || 'offen'}</dd>
-					</div>
-					<div>
-						<dt>T-Shirt</dt>
-						<dd>{k.tshirt || 'offen'}</dd>
-					</div>
-					<div>
-						<dt>Notfallkarte</dt>
-						<dd>
-							<span class="marke" class:offen={!k.karte}>{k.karte ? 'Ausgefüllt' : 'Fehlt'}</span>
-						</dd>
-					</div>
-					<div>
-						<dt>Fotos</dt>
-						<dd>
-							<span class="marke" class:offen={fotoStandVon(k.fotos) !== 'ja'}
-								>{FOTO_TEXT[fotoStandVon(k.fotos)]}</span
-							>
-						</dd>
-					</div>
-				</dl>
+				<div class="kacheln">
+					{@render kachel(
+						k,
+						'id-card',
+						'Daten',
+						[k.rufname && `„${k.rufname}“`, k.tshirt ? `T-Shirt ${k.tshirt}` : 'T-Shirt offen']
+							.filter(Boolean)
+							.join(' · '),
+						undefined,
+						() => datenOeffnen(k)
+					)}
+					{@render kachel(
+						k,
+						'heart-pulse',
+						'Notfallkarte',
+						k.karte ? 'Ausgefüllt' : 'Fehlt',
+						k.karte,
+						() => void karteZeigen(k)
+					)}
+					{@render kachel(
+						k,
+						'user-round-check',
+						'Erlaubnisse, Abholung',
+						k.blatt ? 'Ausgefüllt' : 'Noch offen',
+						!!k.blatt,
+						() => void blattZeigen(k)
+					)}
+					{@render kachel(
+						k,
+						'camera',
+						'Fotos',
+						FOTO_TEXT[fotoStandVon(k.fotos)],
+						fotoStandVon(k.fotos) === 'ja',
+						darfFotos(k) ? () => fotosOeffnen(k) : undefined
+					)}
+				</div>
 				{#if k.loeschantrag?.abgelehntAm}
 					<InfoBox art="fehlt" titel="Löschung abgelehnt">
 						Dein Antrag vom {tag(k.loeschantrag.am)} wurde nicht umgesetzt. Begründung: „{k
@@ -282,48 +408,40 @@
 						Bis dahin bleibt alles, wie es ist.
 					</InfoBox>
 				{/if}
-				<div class="knoepfe">
-					<Knopf aria-label="Daten ändern: {k.vorname}" onclick={() => datenOeffnen(k)}
-						>Daten ändern</Knopf
-					>
+				{#if beantragt(k)}
 					<Knopf
-						variante={k.karte ? undefined : 'haupt'}
-						disabled={beschaeftigt}
-						aria-label="{k.karte ? 'Notfallkarte öffnen' : 'Notfallkarte ausfüllen'}: {k.vorname}"
-						onclick={() => void karteZeigen(k)}
-						>{k.karte ? 'Notfallkarte öffnen' : 'Notfallkarte ausfüllen'}</Knopf
+						aria-label="Löschantrag zurückziehen: {k.vorname}"
+						onclick={() => void loeschenZurueck(k)}>Löschantrag zurückziehen</Knopf
 					>
-					{#if darfFotos(k)}
-						<Knopf aria-label="Foto-Zustimmung: {k.vorname}" onclick={() => fotosOeffnen(k)}
-							>Foto-Zustimmung</Knopf
-						>
-					{/if}
-					{#if k.karte}
-						<Knopf
-							variante="gefahr"
-							aria-label="Einwilligung widerrufen: {k.vorname}"
-							onclick={() => {
-								kind = k;
-								widerrufOffen = true;
-							}}>Einwilligung widerrufen</Knopf
-						>
-					{/if}
-					{#if k.loeschantrag && !k.loeschantrag.abgelehntAm}
-						<Knopf
-							aria-label="Löschantrag zurückziehen: {k.vorname}"
-							onclick={() => void loeschenZurueck(k)}>Löschantrag zurückziehen</Knopf
-						>
-					{:else}
-						<Knopf
-							variante="gefahr"
-							aria-label="Löschung beantragen: {k.vorname}"
-							onclick={() => {
-								kind = k;
-								loeschenOffen = true;
-							}}>Löschung beantragen</Knopf
-						>
-					{/if}
-				</div>
+				{/if}
+				{#if erkennungSeite(k)}
+					<section class="abschnitt" aria-labelledby="erkennung-{k.id}">
+						<h3 id="erkennung-{k.id}">Foto zum Erkennen</h3>
+						<ErkennungsFotoKarte
+							vorname={k.vorname}
+							istSelbst={k.fotos.seite === 'selbst'}
+							beide={k.fotos.zaehlt.length === 2}
+							eingeschaltet={hatErkennung(k, k.fotos.seite)}
+							andereAn={hatErkennung(k, k.fotos.seite === 'selbst' ? 'eltern' : 'selbst')}
+							wirksam={!!daten.erkennung && k.fotos.zaehlt.every((s) => hatErkennung(k, s))}
+							foto={erkennungsAdresse(k)}
+							onschalten={(an) => erkennungTun(erkennungSetzen(k.id, an))}
+							onfoto={(bild) => erkennungTun(erkennungsfotoSenden(k.id, bild))}
+							onloeschen={() => erkennungTun(erkennungsfotoLoeschen(k.id))}
+						/>
+					</section>
+				{/if}
+				{#if k.protokoll && protokollVon === k.id}
+					<section
+						class="abschnitt"
+						id="protokoll-{k.id}"
+						tabindex="-1"
+						aria-labelledby="protokoll-titel-{k.id}"
+					>
+						<h3 id="protokoll-titel-{k.id}">Protokoll</h3>
+						<KindProtokollFamilie kindId={k.id} />
+					</section>
+				{/if}
 			</section>
 		{:else}
 			<Leer
@@ -416,6 +534,8 @@
 	</div>
 </Bestaetigung>
 
+<ErlaubnisAbholDialog bind:this={blattDialog} onfertig={() => fertig('Gespeichert.')} />
+
 <Bestaetigung
 	bind:offen={fotosOffen}
 	groesse="mittel"
@@ -456,6 +576,17 @@
 </Bestaetigung>
 
 <style>
+	.abschnitt {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: var(--abstand-2);
+		padding-top: var(--abstand-3);
+		border-top: 1px solid var(--farbe-linie);
+	}
+	.abschnitt h3 {
+		margin: 0;
+	}
 	.fehler {
 		margin: 0;
 		color: var(--warnung);
@@ -496,20 +627,68 @@
 		color: var(--text-leise);
 		font-size: var(--text-mittel);
 	}
-	dl {
-		margin: 0;
+	.unsichtbar {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.kopf {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-2) var(--abstand-5);
+		justify-content: space-between;
+		gap: var(--abstand-2);
+		width: 100%;
 	}
-	dt {
-		color: var(--text-leise);
-		font-size: var(--text-etikett);
+	.kopf > div {
+		min-width: 0;
 	}
-	dd {
-		margin: 0;
-		font-weight: 700;
+	.kacheln {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+		gap: var(--abstand-2);
+		width: 100%;
+	}
+	.kachel {
+		display: flex;
+		align-items: center;
+		gap: var(--abstand-3);
+		min-width: 0;
+		min-height: 60px;
+		padding: var(--abstand-2) var(--abstand-3);
+		border: 1.5px solid var(--farbe-linie);
+		border-radius: var(--radius-mittel);
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+	}
+	button.kachel {
+		cursor: pointer;
+	}
+	button.kachel:hover {
+		border-color: var(--akzent);
+	}
+	.inhalt {
+		flex: 1;
+		display: grid;
+		justify-items: start;
+		gap: 2px;
+		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	@media (max-width: 479px) {
+		.inhalt {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--abstand-1) var(--abstand-2);
+		}
+		.kachel {
+			min-height: 52px;
+		}
 	}
 	.marke {
 		padding: 1px var(--abstand-2);
@@ -522,11 +701,6 @@
 	.offen {
 		background: var(--hinweis-flaeche);
 		color: var(--hinweis-text);
-	}
-	.knoepfe {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--abstand-2);
 	}
 	.formular {
 		display: flex;

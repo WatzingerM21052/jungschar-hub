@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
 	import zeichen from '#lib/assets/jungschar-zeichen.png';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import { PFARRE } from '#lib/ort.ts';
 	import type { PassAbzeichen } from '#lib/pass/blaetter.ts';
 	import { ALLE_JAHRE, erlebnisse, passSeiten, passTag, type PassUmfang } from '#lib/pass/druck.ts';
@@ -30,7 +29,7 @@
 	} = $props();
 
 	const seiten = $derived(passSeiten(abzeichen, umfang));
-	const motive = $derived([...new Set(abzeichen.map((a) => abzeichenBild(a.motiv ?? a.id)))]);
+	const motive = $derived([...new Set(abzeichen.map((a) => abzeichenSrc(a.motiv ?? a.id)))]);
 	const titel = $derived(
 		/[sßxz]$/i.test(vorname) ? `Abenteuer-Pass von ${vorname}` : `${vorname}s Abenteuer-Pass`
 	);
@@ -40,7 +39,7 @@
 </script>
 
 <svelte:head>
-	{#each motive as m (m)}<link rel="preload" as="image" href={asset(m)} />{/each}
+	{#each motive as m (m)}<link rel="preload" as="image" href={m} />{/each}
 </svelte:head>
 
 <DruckBlatt art="Abenteuer-Pass" {bunt} seite="quer">
@@ -85,7 +84,7 @@
 						style:left="{((120 + platz * 320) / 1123) * 297}mm"
 						style:top="{(HOCH[Math.round(platz)] / 794) * 210}mm"
 					>
-						<img src={asset(abzeichenBild(a.motiv ?? a.id))} alt="" />
+						<img src={abzeichenSrc(a.motiv ?? a.id)} alt="" />
 						<h2>{a.titel}</h2>
 						<p class="datum">{passTag(a.datum)}</p>
 						<p>{a.wofuer}</p>
@@ -101,7 +100,7 @@
 						<ul>
 							{#each block as z, i (i)}
 								{#if z.art === 'jahr'}<li class="jahr">{z.text}</li>{:else}<li>
-										<img src={asset(abzeichenBild(z.motiv))} alt="" />
+										<img src={abzeichenSrc(z.motiv)} alt="" />
 										<p><b>{z.titel}</b><span>{z.zeile}</span></p>
 									</li>{/if}
 							{/each}

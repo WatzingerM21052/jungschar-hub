@@ -435,6 +435,7 @@ export type ProtokollAktion =
 	| 'sichtbarkeit-geaendert'
 	| 'gruppe-angelegt'
 	| 'gruppe-geloescht'
+	| 'gruppe-aufgeloest'
 	| 'gl-ernannt'
 	| 'gl-entfernt'
 	| 'person-angelegt'
@@ -499,6 +500,8 @@ export type ProtokollAktion =
 	| 'anfrage-gestellt'
 	| 'anhang-geloescht'
 	| 'anhang-zurueckgeholt'
+	| 'erkennung-ausgeschaltet'
+	| 'erkennung-eingeschaltet'
 	| 'fotos-ausgeschaltet'
 	| 'fotos-eingeschaltet'
 	| 'fotos-freigabe-zurueck'
@@ -536,6 +539,7 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'wiederhergestellt',
 	'massen-loeschung',
 	'gruppe-geloescht',
+	'gruppe-aufgeloest',
 	'aufloesung-bestaetigt',
 	'gl-ernannt',
 	'gl-entfernt',
@@ -573,6 +577,8 @@ export const HEIKLE_AKTIONEN: readonly ProtokollAktion[] = [
 	'minis-vergeben',
 	'minis-entzogen',
 	// Echte Konten (Entscheidung 0027): wer hinein darf und wer was darf.
+	'erkennung-ausgeschaltet',
+	'erkennung-eingeschaltet',
 	'fotos-ausgeschaltet',
 	'fotos-eingeschaltet',
 	'endgueltig-geloescht',

@@ -257,7 +257,7 @@ describe('MeineMinis (§0b.3)', () => {
 	};
 	const lena: MeinMini = { id: 'k-lena', name: 'Lena', zahlen: { dienste: 1 }, kannNicht: 0 };
 
-	it('je Kind Avatar, Name, „Team 1 · seit Sept. 2023 · 24 Dienste“, ⋯ und Chips mit Namen', async () => {
+	it('je Kind Avatar, Name, „Team 1 · Tarzisius · seit Sept. 2023 · 24 Dienste“, ⋯ und Chips mit Namen', async () => {
 		const geklickt: string[] = [];
 		await render(MeineMinis, {
 			minis: [jonas, lena],
@@ -282,7 +282,7 @@ describe('MeineMinis (§0b.3)', () => {
 		expect(kinder).toHaveLength(2);
 		expect(kinder[0].querySelector('h3')!.textContent).toBe('Jonas');
 		expect(kinder[0].querySelector('.zahlen')!.textContent).toBe(
-			'Team 1 · seit Sept. 2023 · 24 Dienste'
+			'Team 1 · Tarzisius · seit Sept. 2023 · 24 Dienste'
 		);
 		// Fehlende Teile fallen weg.
 		expect(kinder[1].querySelector('.zahlen')!.textContent).toBe('1 Dienst');

@@ -32,11 +32,13 @@ export async function ablegen(
 	tabelle: Tabelle,
 	id: string,
 	einfuegen: D1PreparedStatement,
-	dateien: Datei[]
+	dateien: Datei[],
+	/** So viele Bytes kommen noch extra nach. Erst dann ist es fertig. */
+	spaeter = 0
 ) {
 	const db = c.env.DB;
 	const ich = c.get('ich');
-	const bytes = dateien.reduce((s, d) => s + d.inhalt.length, 0);
+	const bytes = dateien.reduce((s, d) => s + d.inhalt.length, spaeter);
 	const [neu, , da, platz] = await db.batch<{ fertig?: number; ja?: number }>([
 		einfuegen,
 		db.prepare('UPDATE speicher SET bytes = bytes + ?1 WHERE id = 1 AND changes() > 0').bind(bytes),
@@ -57,7 +59,7 @@ export async function ablegen(
 			})
 		)
 	);
-	await db.prepare(`UPDATE ${tabelle} SET fertig = 1 WHERE id = ?1`).bind(id).run();
+	if (!spaeter) await db.prepare(`UPDATE ${tabelle} SET fertig = 1 WHERE id = ?1`).bind(id).run();
 	return c.json({ ok: true });
 }
 

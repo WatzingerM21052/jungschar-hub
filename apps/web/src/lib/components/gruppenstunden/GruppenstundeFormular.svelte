@@ -25,6 +25,7 @@
 		ZEITRAUM_TEXT,
 		achtungListe,
 		anlassText,
+		gehtDaheim,
 		materialListe,
 		type Anlass,
 		type Gruppenstunde,
@@ -51,9 +52,12 @@
 	let {
 		offen = $bindable(false),
 		gruppenstunde,
+		basteln = false,
 		ongespeichert
 	}: {
 		offen?: boolean;
+		/** Neue Idee aus dem Reiter „Basteln“. */
+		basteln?: boolean;
 		gruppenstunde?: Gruppenstunde;
 		ongespeichert?: (id: string) => void;
 	} = $props();
@@ -68,6 +72,7 @@
 		anlass: Anlass;
 		ort: Ort;
 		abends: boolean;
+		daheim: boolean;
 		bild: IdeenBildWert;
 		alterVon: number | null;
 		alterBis: number | null;
@@ -95,17 +100,20 @@
 		titel: '',
 		kurz: '',
 		ziel: '',
-		art: 'gruppenstunde',
+		art: basteln ? 'basteln' : 'gruppenstunde',
 		anlass: 'ganzjaehrig',
 		ort: 'drinnen',
 		abends: false,
+		daheim: false,
 		bild: '',
 		alterVon: 6,
 		alterBis: 12,
 		material: '',
 		achtung: '',
 		varianten: '',
-		phasen: [phase('Ankommen', 10), phase('Hauptteil', 40), phase('Abschluss', 10)]
+		phasen: basteln
+			? [phase('Vorbereiten', 10), phase('Basteln', 30), phase('Fertig machen', 10)]
+			: [phase('Ankommen', 10), phase('Hauptteil', 40), phase('Abschluss', 10)]
 	});
 	let form = $state<Form>(leer());
 	let weitereOffen = $state(false);
@@ -118,6 +126,7 @@
 		anlass: g.anlass,
 		ort: g.ort,
 		abends: !!g.abends,
+		daheim: gehtDaheim(g),
 		bild: g.bild ?? '',
 		alterVon: g.alterVon,
 		alterBis: g.alterBis,
@@ -194,6 +203,7 @@
 		anlass: form.anlass,
 		ort: form.ort,
 		abends: form.abends,
+		...(form.art === 'basteln' ? { daheim: form.daheim } : {}),
 		...(istEigenesBild(form.bild) ? { bild: form.bild } : {}),
 		alterVon: stunde.alterVon,
 		alterBis: stunde.alterBis,
@@ -224,7 +234,7 @@
 			{
 				id: 'eck',
 				titel: 'Eckdaten',
-				felder: ['art', 'anlass', 'ort', 'alterVon', 'alterBis', 'abends', 'bild'],
+				felder: ['art', 'anlass', 'ort', 'alterVon', 'alterBis', 'abends', 'daheim', 'bild'],
 				info: `${ART_TEXT[form.art]} · ${anlassText(form.anlass)} · ${stunde.alterVon}–${stunde.alterBis} J.`
 			},
 			{
@@ -264,7 +274,7 @@
 	bind:offen
 	bind:form
 	{lauf}
-	formular="gruppenstunde"
+	formular={basteln ? 'basteln' : 'gruppenstunde'}
 	anfang={() => (gruppenstunde ? ausStunde(gruppenstunde) : leer())}
 	{leer}
 	name={(f) => f.titel}
@@ -358,6 +368,9 @@
 				<span aria-hidden="true">Jahre</span>
 			</div>
 		</fieldset>
+		{#if form.art === 'basteln'}
+			<Schalter id="gs-daheim-{uid}" label="Geht auch daheim" bind:an={form.daheim} />
+		{/if}
 		<Schalter
 			id="gs-abends-{uid}"
 			label="Braucht Dunkelheit"

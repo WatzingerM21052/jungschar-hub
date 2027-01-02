@@ -3,14 +3,14 @@
 	import type { Snippet } from 'svelte';
 	import KindMarke from './KindMarke.svelte';
 	import {
-		eigeneKinder,
+		kalenderKinder,
 		istElternKonto,
 		kinderFuerAnzeige,
 		kinderImDienst
 	} from '#lib/demo/familie.svelte.ts';
 	import { gruppenMarke } from '#lib/demo/gruppenNamen.svelte.ts';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { istAbgesagt } from '#lib/demo/termineJetzt.svelte.ts';
 	import { formatTag, formatUhrzeit } from '#lib/format.ts';
 	import { mehrtaegig } from '#lib/kalender.ts';
 	import { gruppenFarbe } from '#lib/gruppenFarben.ts';
@@ -44,7 +44,7 @@
 		jetzt?: Date;
 	} = $props();
 
-	const abgesagt = $derived(demo.abgesagt.includes(termin.id));
+	const abgesagt = $derived(istAbgesagt(termin.id));
 	const vorbei = $derived.by(() => {
 		if (!jetzt || abgesagt) return false;
 		const schluss = termin.ende
@@ -54,9 +54,9 @@
 	});
 	// Welche eigenen Kinder betrifft der Termin? Die Leitung sieht nur die Gruppe.
 	// P9a (E-P9a-5): bei Gottesdiensten nur Kinder, die in dieser Woche dienen.
-	const kinder = $derived(nurGruppe ? [] : kinderFuerAnzeige(termin, eigeneKinder()));
+	const kinder = $derived(nurGruppe ? [] : kinderFuerAnzeige(termin, kalenderKinder()));
 	const dienst = $derived(
-		nurGruppe ? { kinder: [], alle: false } : kinderImDienst(termin, eigeneKinder())
+		nurGruppe ? { kinder: [], alle: false } : kinderImDienst(termin, kalenderKinder())
 	);
 	// Pille für die eigene Dienstwoche: Eltern mit Namen, Jugendliche und Mitglieder ohne.
 	const dienstPille = $derived(

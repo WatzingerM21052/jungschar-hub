@@ -33,6 +33,7 @@ const maske = (text: string): string =>
 /** Zeilen über 75 Oktette falten; Folgezeilen beginnen mit einem Leerzeichen. */
 function falten(zeile: string): string {
 	const enc = new TextEncoder();
+	if (enc.encode(zeile).length <= 75) return zeile;
 	const teile: string[] = [];
 	let teil = '';
 	let oktette = 0;
@@ -108,17 +109,56 @@ function termin(t: IcsTermin, jetzt: Date): string[] {
 	];
 }
 
+const datei = (kopf: readonly string[], eintraege: readonly string[]): string =>
+	['BEGIN:VCALENDAR', 'VERSION:2.0', ...kopf, ...zeitzone, ...eintraege, 'END:VCALENDAR']
+		.map(falten)
+		.join(CRLF) + CRLF;
+
 /** Der Text der `.ics`-Datei für die gegebenen Dienste, in ihrer Reihenfolge. */
-export function icsText(termine: readonly IcsTermin[], jetzt: Date): string {
-	const zeilen = [
-		'BEGIN:VCALENDAR',
-		'VERSION:2.0',
-		'PRODID:-//Jungschar-Hub//Minis//DE',
-		'CALSCALE:GREGORIAN',
-		'METHOD:PUBLISH',
-		...zeitzone,
-		...termine.flatMap((t) => termin(t, jetzt)),
-		'END:VCALENDAR'
-	];
-	return zeilen.map(falten).join(CRLF) + CRLF;
-}
+export const icsText = (termine: readonly IcsTermin[], jetzt: Date): string =>
+	datei(
+		['PRODID:-//Jungschar-Hub//Minis//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'],
+		termine.flatMap((t) => termin(t, jetzt))
+	);
+
+/** Ein Termin im Kalender-Abo (Entscheidung 0048), mit fertigem Titel und ohne Erinnerung. */
+export type KalenderEintrag = {
+	id: string;
+	start: string;
+	ende?: string;
+	titel: string;
+	ort: string;
+	hinweis?: string;
+	abgesagt?: true;
+};
+
+/*
+ * Abgesagtes bleibt mit „Abgesagt“ im Titel stehen: Mit `STATUS:CANCELLED`
+ * verschwände es in manchen Kalendern ohne ein Wort.
+ */
+const abonniert = (t: KalenderEintrag, jetzt: Date): string[] => [
+	'BEGIN:VEVENT',
+	`UID:${maske(t.id)}@jungschar-hub`,
+	`DTSTAMP:${stempel(jetzt)}`,
+	`DTSTART;TZID=${ZONE}:${kompakt(t.start)}`,
+	`DTEND;TZID=${ZONE}:${kompakt(t.ende && t.ende > t.start ? t.ende : plusMinuten(t.start, DAUER_MINUTEN))}`,
+	`SUMMARY:${maske(t.abgesagt ? `Abgesagt: ${t.titel}` : t.titel)}`,
+	...(t.ort ? [`LOCATION:${maske(t.ort)}`] : []),
+	...(t.hinweis ? [`DESCRIPTION:${maske(t.hinweis)}`] : []),
+	...(t.abgesagt ? ['TRANSP:TRANSPARENT'] : []),
+	'END:VEVENT'
+];
+
+/** Die Datei hinter dem Kalender-Abo. Kalender sehen etwa alle sechs Stunden nach. */
+export const kalenderText = (eintraege: readonly KalenderEintrag[], jetzt: Date): string =>
+	datei(
+		[
+			'PRODID:-//Jungschar-Hub//Kalender//DE',
+			'CALSCALE:GREGORIAN',
+			'METHOD:PUBLISH',
+			'X-WR-CALNAME:Jungschar-Hub',
+			'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
+			'X-PUBLISHED-TTL:PT6H'
+		],
+		eintraege.flatMap((t) => abonniert(t, jetzt))
+	);

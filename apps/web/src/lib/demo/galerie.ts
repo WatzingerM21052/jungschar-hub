@@ -145,6 +145,8 @@ export type AlbumFoto = {
 	hoehe: number;
 	text?: string;
 	klein?: string;
+	/** Ein Video: `src` ist dann das Standbild. */
+	film?: { src: string; sekunden: number };
 };
 
 /** Illustrationen als Platzhalter-Fotos der Testversion (Bildwelt, keine echten Personen). */

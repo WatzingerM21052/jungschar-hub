@@ -57,6 +57,7 @@ beforeEach(() => {
 		const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status });
 		const pfad = new URL(adresse, location.href).pathname;
 		if (pfad === '/api/aktionen') return json(stand);
+		if (pfad === '/api/fahrten') return json({ darf: [], fahrten: [] });
 		const { kind } = JSON.parse(String(init?.body ?? '{}')) as { kind: string };
 		if (absage) return json(absage[1], absage[0]);
 		if (pfad.endsWith('/liste')) {
@@ -69,9 +70,10 @@ beforeEach(() => {
 			});
 		}
 		stand.meine = stand.meine.filter((m) => m.kind !== kind);
-		if (pfad.endsWith('/anmelden')) stand.meine.push({ aktion: 'a1', kind, wartet: false });
+		if (pfad.endsWith('/anmelden'))
+			stand.meine.push({ aktion: 'a1', kind, wartet: false, team: '' });
 		stand.aktionen[0].angemeldet = stand.meine.length;
-		return json({ zahl: stand.meine.length, dabei: true, wartet: false });
+		return json({ zahl: stand.meine.length, dabei: true, wartet: false, team: '' });
 	});
 	serverAktionenSetzen(structuredClone(stand));
 });
@@ -121,7 +123,7 @@ describe('Anmeldung am Server', () => {
 	});
 
 	it('Warteliste steht auch so da', async () => {
-		stand.meine = [{ aktion: 'a1', kind: 'k1', wartet: true }];
+		stand.meine = [{ aktion: 'a1', kind: 'k1', wartet: true, team: '' }];
 		serverAktionenSetzen(structuredClone(stand));
 		await render(Liste);
 		await expect.element(page.getByText('Ida auf der Warteliste')).toBeVisible();
@@ -140,6 +142,8 @@ describe('Anmeldung am Server', () => {
 
 	it('Gruppenleitung sieht ihre Kinder, und die Zahl der übrigen, ohne Aussage zu Allergien', async () => {
 		kontoStand.wert = konto([{ art: 'gl', gruppe: 'g', gruppenname: 'Füchse' }], true);
+		// Die Leitung liest Aktionen aus den Inhalten, die sie selbst pflegt (Entscheidung 0036).
+		demo.aktionen = [structuredClone(lager)];
 		await zeigen();
 		await expect.element(page.getByText('Lea Test', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Dazu 2 Kinder aus anderen Gruppen.')).toBeVisible();

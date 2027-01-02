@@ -241,7 +241,7 @@ export function kennzahlen(heute: string): Kennzahl[] {
 			titel: 'Kinder',
 			zahl: zahlKurz(kinderAnzahl()),
 			unter: gruppen.length === 1 ? `Gruppe ${gruppen[0].name}` : `in ${gruppen.length} Gruppen`,
-			pfad: '/leitung/gruppe'
+			pfad: '/leitung/gruppe#kinder'
 		});
 		const a = anwesenheitVierWochen(
 			gruppen.map((g) => g.id),
@@ -253,7 +253,7 @@ export function kennzahlen(heute: string): Kennzahl[] {
 				titel: 'Anwesenheit',
 				zahl: `${a.prozent} %`,
 				unter: 'letzte 4 Wochen',
-				pfad: '/leitung/gruppe',
+				pfad: '/leitung/gruppe#anwesenheit',
 				saeulen: a.wochen
 			});
 	}

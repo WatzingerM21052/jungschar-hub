@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Adventkalender from '#lib/components/jahreskreis/Adventkalender.svelte';
+	import ErsteSchritte from '#lib/components/jahreskreis/ErsteSchritte.svelte';
+	import Jahresrueckblick from '#lib/components/jahreskreis/Jahresrueckblick.svelte';
+	import Umfragen from '#lib/components/umfragen/Umfragen.svelte';
 	import InfoBox from '#lib/components/InfoBox.svelte';
 	import KontoRollen from '#lib/components/konto/KontoRollen.svelte';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
@@ -14,6 +18,8 @@
 	import MinisGeladen from '#lib/components/minis/MinisGeladen.svelte';
 	import { naechsteDienstwoche, wochenZeitraum } from '#lib/demo/minis.ts';
 	import { jetztLokal } from '#lib/demo/minisAktionen.svelte.ts';
+	import { istAbgesagt, termineJetzt } from '#lib/demo/termineJetzt.svelte.ts';
+	import { formatTag } from '#lib/format.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { inElternansicht } from '#lib/echt/elternansicht.ts';
 	import { LEITUNG, rolleText } from '#lib/testraum/einladungen.ts';
@@ -34,6 +40,12 @@
 		].join(' · ')
 	);
 	const ungelesen = $derived(serverUngelesen().length);
+	/** Der nächste Termin, der stattfindet. */
+	const termin = $derived(
+		termineJetzt()
+			.filter((t) => (t.ende ?? t.start) >= jetztLokal() && !t.feiertag && !istAbgesagt(t.id))
+			.sort((a, b) => a.start.localeCompare(b.start))[0]
+	);
 	const dienstwoche = $derived(
 		naechsteDienstwoche(demo.dienstwochen, eigeneMinis(), [...minisTermine()], jetztLokal())
 	);
@@ -46,6 +58,17 @@
 						pfad: '/neuigkeiten',
 						icon: 'mail',
 						hinweis: ungelesen ? `${ungelesen} noch nicht gelesen` : 'Infos und Elternbriefe'
+					} as const
+				]
+			: []),
+		...(k && (k.rollen.length || k.kinder.length)
+			? [
+					{
+						id: 'kalender',
+						label: 'Kalender',
+						pfad: '/kalender',
+						icon: 'calendar-days',
+						hinweis: termin ? `${termin.titel}, ${formatTag(termin.start)}` : 'Alle Termine'
 					} as const
 				]
 			: []),
@@ -173,6 +196,14 @@
 			<nav aria-label="Schnellzugriffe">
 				<Schnellkacheln wege={meineSchnellwege('familie')} />
 			</nav>
+		{/if}
+		{#if !inElternansicht() && !(leitet && !k.stark)}
+			<ErsteSchritte leitung={leitet && !k.kinder.length} />
+		{/if}
+		{#if k.kinder.length}
+			<Umfragen nurOffene />
+			<Adventkalender />
+			<Jahresrueckblick ort="start" />
 		{/if}
 		<div class:paare={karten.length === 4}><UebersichtKarten eintraege={karten} /></div>
 	</div>

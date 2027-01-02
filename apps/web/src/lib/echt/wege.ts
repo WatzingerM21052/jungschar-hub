@@ -22,6 +22,8 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	// Schreiben darf jedes Konto, lesen nur die Verwaltung (Entscheidung 0026).
 	'/feedback',
 	'/aktionen',
+	// Familien sehen, was der Server ihnen zeigt (Entscheidung 0036).
+	'/kalender',
 	'/aktionen/[id]',
 	'/profil',
 	'/einstellungen',
@@ -42,34 +44,40 @@ const FUER_ALLE: ReadonlySet<string> = new Set([
 	'/spiele',
 	'/spiele/[id]',
 	'/gruppenstunden',
+	'/basteln',
 	'/gruppenstunden/[id]',
 	'/spielgeschichten',
 	'/spielgeschichten/[id]',
 	'/rituale',
 	'/rituale/[id]'
 ]);
-/** Dazu für Admin und Verantwortliche: Nur sie laden Termine und Rezepte vom Server. */
-const FUER_VERWALTUNG: ReadonlySet<string> = new Set([
+/** Dazu für Gruppenleitungen, und damit auch für die Verwaltung (Entscheidung 0036). */
+const FUER_LEITUNG: ReadonlySet<string> = new Set([
 	'/aktionen/[id]/organisation',
 	'/aktionen/[id]/programm',
-	'/kalender',
 	'/aktivitaeten',
 	'/organisation',
 	'/leitung',
 	'/leitung/aktionen',
+	// Welche Kinder jemand sieht, entscheidet der Server (Entscheidung 0040).
+	'/leitung/gruppe/[kind]',
 	'/leitung/aufgaben',
-	'/leitung/elternabend/[id]',
-	'/leitung/elternbriefe',
-	'/leitung/elternbriefe/[id]',
 	'/leitung/werkzeuge',
-	'/leitung/verwaltung',
-	// Wer es sehen darf, prüft auch der Server (Entscheidung 0027).
-	'/leitung/verwaltung/protokoll',
 	'/leitung/rezepte',
 	'/leitung/rezepte/[id]',
 	'/leitung/rezepte/sammlungen',
 	'/leitung/rezepte/sammlungen/[id]'
 ]);
+/** Dazu nur für Admin und Verantwortliche. */
+const FUER_VERWALTUNG: ReadonlySet<string> = new Set([
+	'/leitung/elternabend/[id]',
+	'/leitung/elternbriefe',
+	'/leitung/elternbriefe/[id]',
+	'/leitung/verwaltung',
+	// Wer es sehen darf, prüft auch der Server (Entscheidung 0027).
+	'/leitung/verwaltung/protokoll'
+]);
+export type Zugang = 'alle' | 'gl' | 'verwaltung';
 /** Diese freien Seiten gehören zur Testversion. */
 const NUR_TEST: ReadonlySet<string> = new Set([
 	'/einloggen',
@@ -97,20 +105,23 @@ export const hinweisFuer = (pfad: string): string | undefined =>
 	Object.hasOwn(EIGENER_HINWEIS, pfad) ? EIGENER_HINWEIS[pfad] : undefined;
 
 /** Speichert der Server alles, was man auf dieser Seite ändern kann? `null` ist die Fehlerseite. */
-export const seiteFertig = (routeId: string | null, verwaltet: boolean): boolean =>
+export const seiteFertig = (routeId: string | null, zugang: Zugang): boolean =>
 	routeId === null ||
 	FUER_ALLE.has(routeId) ||
-	(verwaltet && FUER_VERWALTUNG.has(routeId)) ||
+	(zugang !== 'alle' && FUER_LEITUNG.has(routeId)) ||
+	(zugang === 'verwaltung' && FUER_VERWALTUNG.has(routeId)) ||
 	(istFrei(routeId) && !NUR_TEST.has(routeId));
 
-export const seiteOffen = (routeId: string | null, verwaltet: boolean): boolean =>
-	verwaltet ? routeId === null || !NUR_TEST.has(routeId) : seiteFertig(routeId, verwaltet);
+export const seiteOffen = (routeId: string | null, zugang: Zugang): boolean =>
+	zugang === 'verwaltung'
+		? routeId === null || !NUR_TEST.has(routeId)
+		: seiteFertig(routeId, zugang);
 
 /** Wohin ein Menüpunkt oder Werkzeug führt. `null`: gibt es für dieses Konto noch nicht. */
-export function wegFuer(pfad: string, verwaltet: boolean): string | null {
+export function wegFuer(pfad: string, zugang: Zugang): string | null {
 	// „Aufnehmen“ heißt am Server: einladen und Anfragen bestätigen.
 	if (pfad === '/leitung/gruppe#aufnehmen') return '/konto/einladen';
 	const seite = pfad.split(/[?#]/)[0];
 	if (hatUmweg(seite)) return UMWEG[seite];
-	return seiteOffen(seite, verwaltet) ? pfad : null;
+	return seiteOffen(seite, zugang) ? pfad : null;
 }

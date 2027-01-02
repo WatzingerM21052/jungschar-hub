@@ -16,24 +16,42 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 | Bereich                                                                  | Testkonto        | Echtes Konto                                                                                                                                                                                                                           |
 | ------------------------------------------------------------------------ | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Einloggen, zweiter Faktor, Passkeys, Einladungen, Rollen                 | ja               | ja ([0007](entscheidungen/0007-einloggen.md) bis [0013](entscheidungen/0013-kein-test-code.md))                                                                                                                                        |
-| Termine, Ideenkiste, Rezepte, Materialkiste, Aktionen                    | ja               | ja, Admin und Verantwortliche ([0015](entscheidungen/0015-echtes-konto-gleiche-app.md))                                                                                                                                                |
+| Einloggen, zweiter Faktor, Passkeys, Einladungen, Rollen                 | ja               | ja ([0007](entscheidungen/0007-einloggen.md) bis [0013](entscheidungen/0013-kein-test-code.md)), auch mit Google und GitHub ([0041](entscheidungen/0041-google-und-github.md))                                                         |
+| Termine, Ideenkiste, Rezepte, Materialkiste, Aktionen                    | ja               | ja, die Leitung plant, Familien sehen ihre Termine ([0015](entscheidungen/0015-echtes-konto-gleiche-app.md), [0036](entscheidungen/0036-gruppenleitungen-planen-mit.md))                                                               |
 | Gruppen, Kinder, Notfallkarten                                           | ja               | ja, mit Rechten je Kind ([0011](entscheidungen/0011-rechte-gruppen-und-kinder.md))                                                                                                                                                     |
 | Anmeldungen zu Aktionen                                                  | ja               | ja, Familien melden an, die Leitung sieht ihre Kinder ([0016](entscheidungen/0016-anmeldungen.md)), dazu die Küchenübersicht ([0017](entscheidungen/0017-kuechenuebersicht.md))                                                        |
 | Anwesenheit, Abzeichen, Abenteuer-Pass                                   | ja               | ja, mit Rechten je Kind ([0018](entscheidungen/0018-anwesenheit-und-abzeichen.md))                                                                                                                                                     |
 | Elternbriefe, Infos, Elternabende                                        | ja               | ja, an ganze Gruppen, mit Lesestand und Zusagen ([0019](entscheidungen/0019-elternbriefe-und-infos.md))                                                                                                                                |
 | Minis-Dienstplan                                                         | ja               | ja, Familien nur fürs eigene Kind ([0020](entscheidungen/0020-minis-dienstplan.md))                                                                                                                                                    |
-| Lagerplanung (Programm, Organisation)                                    | ja               | ja, für Admin und Verantwortliche ([0022](entscheidungen/0022-lagerplanung.md))                                                                                                                                                        |
+| Lagerplanung (Programm, Organisation)                                    | ja               | ja, für die Leitung ([0022](entscheidungen/0022-lagerplanung.md))                                                                                                                                                                      |
 | Fundbüro                                                                 | ja               | ja, für alle Konten, mit Vorlage oder eigenem Foto ([0023](entscheidungen/0023-fundbuero.md))                                                                                                                                          |
 | Galerie                                                                  | ja               | ja, Fotos hinter einem Schalter des Admins ([0029](entscheidungen/0029-fotos-und-anhaenge.md))                                                                                                                                         |
 | Archiv                                                                   | ja               | ja, Termine nur für Admin und Verantwortliche ([0025](entscheidungen/0025-archiv.md))                                                                                                                                                  |
 | Feedback & Kontakt                                                       | ja, ohne Versand | ja, Antwort per E-Mail ([0026](entscheidungen/0026-feedback.md))                                                                                                                                                                       |
 | Verwaltung: Gruppen, Leitung, Anfragen, Konten, Ursprungs-Admin          | ja               | ja, ohne Übergabe-Antrag ([0021](entscheidungen/0021-ursprungs-admin-und-verwaltung.md)), Papierkorb für Kinder ([0034](entscheidungen/0034-papierkorb.md)), Rechte einschränken ([0035](entscheidungen/0035-rechte-einschraenken.md)) |
-| Protokoll                                                                | ja               | ja, noch ohne Freigabe für Familien, PDF und Archiv-Datei ([0027](entscheidungen/0027-protokoll.md))                                                                                                                                   |
+| Protokoll                                                                | ja               | ja, mit Freigabe für Familien, PDF und Archiv-Datei ([0027](entscheidungen/0027-protokoll.md))                                                                                                                                         |
 | Alles Übrige (Marke „Speichert noch nicht“, Liste in `lib/echt/wege.ts`) | ja               | noch nicht                                                                                                                                                                                                                             |
 
 ## Zuletzt erledigt
 
+- **1.1. (Rezepte):** Aus dem Link einer Webseite oder von einem Foto ([0043](entscheidungen/0043-rezepte-aus-link-und-foto.md)).
+- **2.1. (Durchs Jahr):** Adventkalender, Festtagsgrüße, Jahresrückblick und „Erste Schritte“, ohne neue Menüpunkte ([0053](entscheidungen/0053-durchs-jahr.md)).
+- **2.1. (Umfragen):** Die Leitung fragt ihre Familien, gezeigt werden nur Zahlen ([0052](entscheidungen/0052-umfragen.md)).
+- **2.1. (Lagermodus ohne Internet):** „Offline mitnehmen“ bei Aktionen ([0051](entscheidungen/0051-lagermodus-offline.md)).
+- **2.1. (Fahrgemeinschaften):** Angemeldete Familien bieten bei einer Aktion Plätze an oder suchen welche ([0050](entscheidungen/0050-fahrgemeinschaften.md)).
+- **2.1. (Mitbringliste):** Familien sagen bei einer Aktion zu, was sie mitbringen ([0049](entscheidungen/0049-mitbringliste.md)).
+- **2.1. (Kalender-Abo):** Termine kommen über einen geheimen Link in den eigenen Kalender ([0048](entscheidungen/0048-kalender-abo.md)).
+- **1.1. (Patron-Teams):** Minis-Teams können einen Patron haben ([0047](entscheidungen/0047-patron-teams.md)).
+- **1.1. (Mini-Führerschein):** Neue Minis sammeln zehn Haken bis zur Aufnahme ([0046](entscheidungen/0046-mini-fuehrerschein.md)).
+- **1.1. (Gruppen unterwegs):** Sternsingen und Ratschen mit Einteilung in kleine Gruppen, Vorlagen zur passenden Zeit ([0045](entscheidungen/0045-gruppen-unterwegs.md)).
+- **1.1. (Videos):** Kurze Videos in Alben, am Gerät verkleinert, mit denselben Regeln wie Fotos ([0044](entscheidungen/0044-videos-in-alben.md)).
+- **1.1. (Wochenordnung):** Gottesdienste aus dem PDF der Pfarre übernehmen, ohne Namen und nur mit Haken ([0042](entscheidungen/0042-wochenordnung.md)).
+- **1.1. (Kalender und Leitungsraum für alle):** Familien sehen im echten Konto den Kalender, Gruppenleitungen dazu Leitungsraum, Rezepte und Lagerplanung ([0036](entscheidungen/0036-gruppenleitungen-planen-mit.md)).
+- **1.1. (Gruppen löschen und auflösen):** Leere Gruppen lassen sich löschen, Gruppen mit Kindern auflösen. 30 Tage lang holt man sie samt Kindern zurück.
+- **1.1. (Protokoll):** Für die Familie freigeben, als PDF und als Archiv-Datei ([0027](entscheidungen/0027-protokoll.md)).
+- **1.1. (Foto zum Erkennen):** Familien können ein Foto erlauben, das nur die Gruppenleitung sieht. Der Schalter ist aus, bis das Datenschutzreferat zustimmt ([0037](entscheidungen/0037-foto-zum-erkennen.md)).
+- **1.1. (Eigene Bilder):** Auch Abzeichen und Gruppen nehmen ein eigenes Bild, dazu gibt es zehn neue Aufnäher ([0028](entscheidungen/0028-eigene-bilder.md)).
+- **1.1. (Rezept-Import):** Mengen bleiben auch bei „zum Bestreuen“ erhalten, lange Zutatenlisten brechen nicht mehr ab, das Gewicht in Klammern zählt vor Tasse und Löffel.
 - **1.1. (Weniger Text):** Untertitel, die nur den Seitennamen umschreiben, sind weg, lange Erklärungen gekürzt oder hinter dem ⓘ. Einwilligungen, Datenschutz und Warnungen vor dem Löschen bleiben ausführlich.
 - **1.1. (Rechte einschränken):** Der Admin nimmt einer Gruppenleitung auch im echten Konto einzelne Rechte weg und gibt sie zurück. Ansehen bleibt erlaubt, der Server prüft jede Änderung selbst ([0035](entscheidungen/0035-rechte-einschraenken.md)).
 - **31.12. (Papierkorb):** Gelöschte Kinder bleiben im echten Konto 30 Tage im Papierkorb, der Admin holt sie zurück. Verlangt die Familie die Löschung, ist nach der Bestätigung sofort alles weg. Beide Fristen stellt der Admin ein, auch für ein einzelnes Kind ([0034](entscheidungen/0034-papierkorb.md)).
@@ -58,9 +76,9 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
 
 ## Als Nächstes
 
-1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Übergabe-Antrag, leere Gruppen löschen). Dabei wird der Code des Bereichs gleich aufgeräumt.
+1. **Übrige Bereiche an den Server anschließen**, der Reihe nach: der Rest der Verwaltung (Übergabe-Antrag). Dabei wird der Code des Bereichs gleich aufgeräumt.
 2. **Bedienung:** ganz am Schluss alle Ansichten am Handy noch einmal verbessern.
-3. **E-Mails, Push, Sicherungen, Wochenordnung und Rezept-Import** ([backend.md](backend.md)).
+3. **E-Mails, Push, Sicherungen** ([backend.md](backend.md)).
 4. **Sicherheitsdurchgang vor echten Daten** ([backend.md](backend.md)), dazu mindestens zwei Admins.
 5. **Organisatorisch (Phase 0)** und Rechtstexte (#39): macht die Projektleitung, unabhängig vom Programmieren.
 
@@ -98,7 +116,7 @@ Aktueller Stand, nächste Schritte und offene Punkte. Was die App kann, steht in
   - **Anleitungen gut strukturiert und verständlich,** damit sich alle auskennen, mit einem festen Aufbau für jedes Spiel: Worum geht's, Vorbereitung, Ablauf in Schritten, Regeln/Sonderfälle, Varianten, Material, Alter/Gruppe/Dauer. Heute: `ablauf` wird auf der Detailseite in Schritte zerlegt, dazu optional `regeln`, `varianten` (seit 8.12.) und `quelle`.
   - **Detailseite je Spiel** (`/spiele/[id]`, **seit #156 da**): Dort ist Platz für die volle Anleitung mit Schritten, Regeln, Varianten, Material, Anhängen und ggf. Illustration (Bildwelt aus dem Rework). Die Übersicht bleibt kompakt mit Karte bzw. Zeile und Link zur Detailseite statt Aufklappen.
   - **Anhänge:** Anleitungen zusätzlich als PDF oder andere Datei anhängen, auch offizielle Anleitungen. Das braucht das Backend (R2), Upload-Grenzen, Dateitypen und eine Sicherheitsprüfung (offen wie bei den Termin-Anhängen, Rework-Brief §18). Fremde Dokumente möglichst als Link anhängen, Dateien nur mit Erlaubnis bzw. eigene.
-  - **Später eigener Bereich** für Gruppenstunden und Aktionen wie Basteln usw.
+  - **Eigener Bereich Basteln:** seit 1.1.2027 als Reiter der Ideenkiste (`/basteln`), mit Filter „Auch daheim“.
 - **Mehrere Jungscharen aus verschiedenen Orten.** Heute gibt es nur Gruppen einer Jungschar, dann müssen Sicht und Teamarbeit je Jungschar getrennt werden.
 - **Design-Runde** (Wünsche vom 19.10.):
   - Mehr mit Dialogen arbeiten. Icon-Knöpfe und ein „ⓘ“ mit Erklärung statt großer Knöpfe.

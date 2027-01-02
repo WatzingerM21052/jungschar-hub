@@ -11,6 +11,7 @@
 
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import Umfragen from '#lib/components/umfragen/Umfragen.svelte';
 	import Blaettern from '#lib/components/Blaettern.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
@@ -247,6 +248,8 @@
 		/>
 	{/if}
 {/snippet}
+
+{#if wirksam === 'alle'}<Umfragen />{/if}
 
 <div class="neuigkeiten">
 	{#if geraet.echt && !postErreichbar()}

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassUmblaettern from '#lib/components/pass/PassUmblaettern.svelte';
 	import PassWege from '#lib/components/pass/PassWege.svelte';
@@ -155,12 +154,7 @@
 								<li style:left="{p.x}%" style:top="{p.y}%" style:--i={i}>
 									<button type="button" class="stern" onclick={() => w.waehle(a.id)}>
 										<span class="licht" aria-hidden="true"></span>
-										<img
-											src={asset(abzeichenBild(a.motiv ?? a.id))}
-											alt=""
-											width="52"
-											height="52"
-										/>
+										<img src={abzeichenSrc(a.motiv ?? a.id)} alt="" width="52" height="52" />
 										<span class="schrift">
 											<strong
 												>{a.titel}{#if w.istNeu(a)}<span class="unsichtbar">, neu</span

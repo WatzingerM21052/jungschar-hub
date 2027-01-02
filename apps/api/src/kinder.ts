@@ -1,3 +1,8 @@
+import { istEigenesBild } from '../../web/src/lib/eigenesBild';
+import { istMotiv } from '../../web/src/lib/gruppe/symbol';
+import { bildPasst } from './bilder';
+import { ERKENNUNG_AN, ERKENNUNG_FOTO, ERKENNUNG_SEITEN } from './erkennung';
+import { FREIGEGEBEN } from './protokollFreigabe';
 import { PFEFFER_FASSUNG } from './konto';
 import { FOTO_FASSUNG } from '../../web/src/lib/verwaltung/fotoZustimmung';
 import { FOTO_ANMERKUNG_MAX } from '../../web/src/lib/verwaltung/fotos';
@@ -93,13 +98,15 @@ export const kinder = eingeloggt();
 kinder.get('/', async (c) => {
 	const db = c.env.DB;
 	const ich = c.get('ich');
-	const [liste, gruppen] = await Promise.all([
+	const [liste, gruppen, an] = await Promise.all([
 		db
 			.prepare(
 				`SELECT k.id, k.vorname, k.nachname, k.rufname, k.geburtsdatum, k.tshirt, k.status, k.stand,
 					${LEITET} AS leitung, ${FAMILIE} AS familie, NOT ${DARF_DATUM} AS datumFest,
 					(SELECT json_group_array(gruppe) FROM kind_gruppen WHERE kind = k.id) AS gruppen,
 					EXISTS (SELECT 1 FROM notfallkarten n WHERE n.kind = k.id) AS karte,
+					EXISTS (SELECT 1 FROM stammblaetter s WHERE s.kind = k.id AND s.teil = 'familie') AS blatt, ${FREIGEGEBEN} AS protokoll,
+					${ERKENNUNG_FOTO} AS erkennungsfoto, ${ERKENNUNG_SEITEN} AS erkennungSeiten,
 					${WIRKSAM} AS fotosGelten, ${ELTERN_ZAEHLEN} AS elternZaehlen, ${SELBST_ZAEHLT} AS selbstZaehlt, ${AUF_PAPIER} AS aufPapier,
 					(SELECT art FROM kind_konten m WHERE m.kind = k.id AND m.zugang = ?2) AS seite,
 					(SELECT json_group_object(z.seite, json_object('zugestimmt', json(iif(z.zugestimmt, 'true', 'false')),
@@ -115,6 +122,7 @@ kinder.get('/', async (c) => {
 					id: string;
 					gruppen: string;
 					fotoSeiten: string;
+					erkennungSeiten: string;
 					loeschantrag: string | null;
 				}
 			>(),
@@ -127,16 +135,28 @@ kinder.get('/', async (c) => {
 				ORDER BY gr.name, gr.id`
 			)
 			.bind(...wer(ich))
-			.all<Record<string, unknown>>()
+			.all<Record<string, unknown>>(),
+		db.prepare(`SELECT ${ERKENNUNG_AN} AS an`).bind(ich.raum).first<number>('an')
 	]);
+	const erkennung = !!an;
 	return c.json({
+		erkennung,
 		gruppen: gruppen.results.map((g) => ({
 			...g,
 			leitung: !!g.leitung,
 			minis: !!g.minis
 		})),
 		kinder: liste.results.map(
-			({ fotosGelten, elternZaehlen, selbstZaehlt, aufPapier, seite, fotoSeiten, ...k }) => ({
+			({
+				fotosGelten,
+				elternZaehlen,
+				selbstZaehlt,
+				aufPapier,
+				seite,
+				fotoSeiten,
+				erkennungSeiten,
+				...k
+			}) => ({
 				...k,
 				fotos: {
 					gilt: !!fotosGelten,
@@ -145,10 +165,13 @@ kinder.get('/', async (c) => {
 					...(k.leitung && aufPapier ? { aufPapier: true } : {}),
 					seiten: JSON.parse(fotoSeiten) as Record<string, unknown>
 				},
+				erkennungSeiten: JSON.parse(erkennungSeiten) as string[],
 				gruppen: JSON.parse(k.gruppen) as string[],
 				leitung: !!k.leitung,
 				familie: !!k.familie,
 				karte: !!k.karte,
+				blatt: !!k.blatt,
+				protokoll: !!k.protokoll,
 				datumFest: !!k.datumFest,
 				loeschantrag: k.loeschantrag ? (JSON.parse(k.loeschantrag) as object) : null
 			})
@@ -161,7 +184,10 @@ kinder.get('/', async (c) => {
 kinder.post('/gruppe/speichern', async (c) => {
 	const d = await daten(c);
 	const name = textForm(d.name, 30, true);
-	const symbol = textForm(d.symbol, 4);
+	const symbol =
+		typeof d.symbol === 'string' && (istMotiv(d.symbol) || istEigenesBild(d.symbol))
+			? d.symbol
+			: textForm(d.symbol, 4);
 	const { alterVon: von, alterBis: bis } = d as {
 		alterVon: number;
 		alterBis: number;
@@ -177,7 +203,7 @@ kinder.post('/gruppe/speichern', async (c) => {
 			db
 				.prepare(
 					`INSERT INTO gruppen (id, raum, name, symbol, alter_von, alter_bis)
-					SELECT ?4, ?1, ?5, ?6, ?7, ?8 WHERE ${VERWALTUNG}`
+					SELECT ?4, ?1, ?5, ?6, ?7, ?8 WHERE ${VERWALTUNG} AND ${bildPasst('?6')}`
 				)
 				.bind(raum, zugang, stark, id, name, symbol, von, bis),
 			protokoll(c, 'gruppe-angelegt', '', { gruppe: id })
@@ -186,17 +212,22 @@ kinder.post('/gruppe/speichern', async (c) => {
 	}
 	const id = String(d.id);
 	const darf = `${leitetGruppe('?4')} AND ${darfNoch('gruppe-bearbeiten')}`;
+	const bild = istEigenesBild(symbol) ? symbol : null;
 	const [r] = await db.batch<{ stand: number }>([
 		db
 			.prepare(
 				`UPDATE gruppen SET name = ?5, symbol = ?6, alter_von = ?7, alter_bis = ?8, stand = stand + 1
-				WHERE id = ?4 AND raum = ?1 AND stand = ?9 AND ${darf} RETURNING stand`
+				WHERE id = ?4 AND raum = ?1 AND stand = ?9 AND ${darf}
+					AND ${bildPasst('?6')} RETURNING stand`
 			)
 			.bind(raum, zugang, stark, id, name, symbol, von, bis, Number(d.stand)),
 		protokoll(c, 'gruppe-bearbeitet', '', { gruppe: id })
 	]);
 	if (r.results[0]) return c.json({ id, stand: r.results[0].stand });
-	const da = await db.prepare(`SELECT 1 WHERE ${darf}`).bind(raum, zugang, stark, id).first();
+	const da = await db
+		.prepare(`SELECT 1 WHERE ${darf} AND ${bildPasst('?5')}`)
+		.bind(raum, zugang, stark, id, bild)
+		.first();
 	return da ? c.json({ fehler: 'inzwischen-geaendert' }, 409) : weg(c);
 });
 

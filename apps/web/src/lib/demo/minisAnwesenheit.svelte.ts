@@ -249,6 +249,20 @@ export function meineMiniZahlen(kindId: string): MiniZahlen | undefined {
 	};
 }
 
+/** Dienste eines eigenen Kindes in einem Kalenderjahr (Jahresrückblick, 0053). */
+export function diensteImJahr(kindId: string, jahr: string): number {
+	if (!istMeinKind(kindId)) return 0;
+	const d = zaehlDaten();
+	return (
+		einsaetze({
+			...d,
+			gottesdienste: d.gottesdienste.filter((g) => g.start.startsWith(jahr)),
+			extraDienste: d.extraDienste.filter((x) => x.start.startsWith(jahr)),
+			seit: '0000-01-01'
+		}).get(kindId)?.da ?? 0
+	);
+}
+
 /** Nur Leitung: Dienste je Mini (für „Neuer Plan“ und die Vorschläge). */
 export const dienstZaehlungJetzt = (): Map<string, number> => dienstZaehlung(einsaetzeJetzt());
 

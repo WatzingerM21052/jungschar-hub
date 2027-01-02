@@ -6,6 +6,8 @@ export default defineConfig({
 	webServer: {
 		command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
 		url: 'http://127.0.0.1:4173',
+		// Der Bau dauert auf einem ausgelasteten PC länger als die üblichen 60 Sekunden.
+		timeout: 240_000,
 		// Dieselbe Adresse wie im Betrieb: `/api` beantwortet server.e2e.ts selbst, sonst fragt niemand an.
 		env: { VITE_API_URL: '/' }
 	},

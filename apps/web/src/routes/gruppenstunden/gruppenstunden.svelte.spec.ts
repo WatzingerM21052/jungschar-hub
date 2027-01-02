@@ -6,9 +6,10 @@ import { anmelden } from '#lib/demo/sitzung.svelte.ts';
 import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { meldungen, meldungRueckgaengig } from '#lib/meldung.svelte.ts';
 import Liste from './+page.svelte';
+import Basteln from '../basteln/+page.svelte';
 import Detail from './[id]/+page.svelte';
 import SpielSeite from '../spiele/[id]/+page.svelte';
-import { zumTeil } from '#lib/teile-test.ts';
+import { weiter, zumTeil } from '#lib/teile-test.ts';
 
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(() => Promise.resolve()),
@@ -47,6 +48,38 @@ describe('Gruppenstunden: Liste', () => {
 		anmelden('leitung');
 		await render(Liste);
 		await expect.element(page.getByRole('button', { name: /Idee anlegen/ })).toBeVisible();
+	});
+});
+
+describe('Basteln: eigener Reiter', () => {
+	beforeEach(() => demoZuruecksetzen());
+
+	it('zeigt nur Bastelideen, die Gruppenstunden zeigen sie nicht mehr', async () => {
+		anmelden('eltern');
+		const { unmount } = await render(Basteln);
+		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Basteln');
+		await page.getByRole('searchbox').fill('windräder');
+		await expect.poll(karten).toEqual(['Windräder']);
+		await unmount();
+		await render(Liste);
+		await page.getByRole('searchbox').fill('windräder');
+		await expect.poll(karten).toEqual([]);
+	});
+
+	it('neue Idee ist gleich eine Bastelidee, „Geht auch daheim“ bleibt gespeichert', async () => {
+		anmelden('leitung');
+		await render(Basteln);
+		await page.getByRole('button', { name: /Idee anlegen/ }).click();
+		const dialog = page.getByRole('dialog');
+		await dialog.getByRole('textbox', { name: /^Name/ }).fill('Knopfbilder');
+		await weiter();
+		await expect.element(dialog.getByRole('radio', { name: 'Basteln' })).toBeChecked();
+		await dialog.getByRole('switch', { name: 'Geht auch daheim' }).click();
+		await weiter(3);
+		await dialog.getByRole('button', { name: 'Anlegen' }).click();
+		await expect
+			.poll(() => demo.gruppenstunden.find((g) => g.titel === 'Knopfbilder'))
+			.toMatchObject({ art: 'basteln', daheim: true });
 	});
 });
 

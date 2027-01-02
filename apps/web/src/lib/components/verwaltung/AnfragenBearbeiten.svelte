@@ -242,11 +242,13 @@
 
 	const anzahlKinder = (gruppeId: string) =>
 		demo.kinder.filter((k) => k.gruppen.includes(gruppeId)).length;
+	const nurIn = (gruppeId: string) =>
+		demo.kinder.filter((k) => k.gruppen.length === 1 && k.gruppen[0] === gruppeId).length;
 
 	/** Die Folgen wie im Dialog „Gruppe auflösen“ (GruppeAufloesen.svelte). */
 	function folgen(a: Aufloesungsanfrage): string {
 		const ziel = a.wahl.art === 'verschieben' ? gruppeName(a.wahl.zielGruppe) : undefined;
-		return aufloesungFolgen(a.wahl.art, anzahlKinder(a.gruppeId), ziel);
+		return aufloesungFolgen(a.wahl.art, ziel ? anzahlKinder(a.gruppeId) : nurIn(a.gruppeId), ziel);
 	}
 
 	function bestaetigen() {

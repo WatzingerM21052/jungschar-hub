@@ -160,7 +160,9 @@ describe('Freigabe', () => {
 		expect(await frei(familie)).toBe(404);
 		expect(await frei(gl2)).toBe(200);
 		// Familien erfahren weder Namen noch Stand der Freigabe.
-		expect(await liste(familie)).toEqual([{ id: F(1), breite: 600, hoehe: 400, text: '' }]);
+		expect(await liste(familie)).toEqual([
+			{ id: F(1), breite: 600, hoehe: 400, sekunden: 0, text: '' }
+		]);
 		expect(await frei(gl, false)).toBe(200);
 		expect(await holen(familie)).toBe(404);
 		await laden(admin, F(2));
@@ -406,7 +408,7 @@ describe('Öffentlich, ohne Konto', () => {
 		});
 		const fotos = ((await (await offen('/a1')).json()) as { fotos: object[] }).fotos;
 		expect(fotos).toHaveLength(1);
-		expect(Object.keys(fotos[0]).sort()).toEqual(['breite', 'hoehe', 'id', 'text']);
+		expect(Object.keys(fotos[0]).sort()).toEqual(['breite', 'hoehe', 'id', 'sekunden', 'text']);
 		const r = await offen(`/foto/${F(1)}/gross`);
 		expect(r.status).toBe(200);
 		expect(r.headers.get('X-Robots-Tag')).toContain('noindex');

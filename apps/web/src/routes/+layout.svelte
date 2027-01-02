@@ -12,6 +12,8 @@
 	import { beforeNavigate, goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import AktualisierungsHinweis from '#lib/components/AktualisierungsHinweis.svelte';
+	import Festgruss from '#lib/components/jahreskreis/Festgruss.svelte';
+	import { neuheitenOffen, ungeseheneNeuheiten } from '#lib/neuInDerApp.svelte.ts';
 	import NeuInDerApp from '#lib/components/NeuInDerApp.svelte';
 	import AppRahmen from '#lib/components/AppRahmen.svelte';
 	import Fusszeile from '#lib/components/Fusszeile.svelte';
@@ -21,13 +23,14 @@
 	import NichtGeladen from '#lib/components/echt/NichtGeladen.svelte';
 	import NochNicht from '#lib/components/echt/NochNicht.svelte';
 	import SpeichertNochNicht from '#lib/components/echt/SpeichertNochNicht.svelte';
-	import { kontoVerwaltet, routeOffen, speichertNochNicht } from '#lib/echt/offen.svelte.ts';
+	import { hatInhalte, routeOffen, speichertNochNicht } from '#lib/echt/offen.svelte.ts';
 	import { endetAnsicht, inElternansicht } from '#lib/echt/elternansicht.ts';
 	import { artVeraltet, geraet } from '#lib/testraum/art.ts';
 	import { server } from '#lib/testraum/abgleich.svelte.ts';
 	import Meldungen from '#lib/components/Meldungen.svelte';
 	import { sitzung } from '#lib/demo/sitzung.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { altesAuspacken } from '#lib/mitnehmen.svelte.ts';
 	import { pwaStarten } from '#lib/pwa/zustand.svelte.ts';
 	import { wortschatz } from '#lib/wortschatz.ts';
 	import { seitenAufbau } from '#lib/suche/oeffnen.svelte.ts';
@@ -57,6 +60,8 @@
 
 	// PWA (Rework P9e2): Verbindung, neue Version und Installation beobachten.
 	$effect(() => pwaStarten());
+	// Mitgenommene Aktionen von gestern und früher weg (Entscheidung 0051).
+	$effect(() => untrack(() => altesAuspacken(new Date())));
 	// Paket 2 (Designplan 29.11.): Tageszeit am <html> für Seitenhimmel und Szenen.
 	$effect(() => tageszeitAmDokument());
 	// Themes-Editor (6.12.): gewähltes Farbkleid und Zeit des Kirchenjahrs am <html>.
@@ -215,14 +220,17 @@
 	<AppRahmen wiese={mitWiese} himmel={mitHimmel}>
 		{#if !routeOffen(page.route.id)}
 			<NochNicht />
-		{:else if page.route.id === '/' && geraet.echt && !kontoVerwaltet()}
+		{:else if page.route.id === '/' && geraet.echt && !hatInhalte()}
 			<EchtStart />
 		{:else}
 			{#if speichertNochNicht(page.route.id)}<SpeichertNochNicht />{/if}
 			{#key seitenAufbau()}{@render children()}{/key}
 		{/if}
 	</AppRahmen>
-	{#if !inElternansicht()}<NeuInDerApp />{/if}
+	{#if !inElternansicht()}
+		<!-- Nie zwei Leisten übereinander. -->
+		{#if ungeseheneNeuheiten().length || neuheitenOffen()}<NeuInDerApp />{:else}<Festgruss />{/if}
+	{/if}
 {/if}
 <AktualisierungsHinweis />
 <Feier />
@@ -278,5 +286,13 @@
 		.schlank {
 			padding: var(--abstand-6) 40px 48px;
 		}
+	}
+
+	/* Eigenes Bild als Aufnäher (`abzeichenSrc`): rund mit Rand wie die gestickten. */
+	:global(img[src$='#rund']) {
+		aspect-ratio: 1;
+		object-fit: cover;
+		border-radius: 50%;
+		border: 3px solid var(--farbe-petrol-500);
 	}
 </style>

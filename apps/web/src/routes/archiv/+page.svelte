@@ -4,7 +4,7 @@
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import { archivDa, archivFehlt, archivLaden } from '#lib/echt/archiv.svelte.ts';
-	import { kontoVerwaltet } from '#lib/echt/offen.svelte.ts';
+	import { hatInhalte } from '#lib/echt/offen.svelte.ts';
 	import { geraet } from '#lib/testraum/art.ts';
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { resolve } from '$app/paths';
@@ -39,7 +39,7 @@
 	 */
 	const sichtbar: Partial<Record<ArchivBereich, () => boolean>> = {
 		infos: () => geraet.echt || demo.rolle === 'eltern' || demo.rolle === 'leitung',
-		termine: () => !geraet.echt || kontoVerwaltet()
+		termine: () => !geraet.echt || hatInhalte()
 	};
 	const bereiche = $derived(ARCHIV_BEREICHE.filter((b) => sichtbar[b.id]?.() ?? true));
 	const da = $derived(!geraet.echt || archivDa());

@@ -4,6 +4,7 @@
 	import AbzeichenVergeben from '#lib/components/leitung/AbzeichenVergeben.svelte';
 	import Anwesenheit from '#lib/components/leitung/Anwesenheit.svelte';
 	import InfosSchicken from '#lib/components/leitung/InfosSchicken.svelte';
+	import GruppenBild from '#lib/components/GruppenBild.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import Ladegeruest from '#lib/components/Ladegeruest.svelte';
 	import Leer from '#lib/components/Leer.svelte';
@@ -12,29 +13,49 @@
 	import { demoStichtag } from '#lib/demo/termine.ts';
 	import { gruppenBestand } from '#lib/echt/gruppenBestand.svelte.ts';
 	import { serverQuelle } from '#lib/echt/gruppenQuelle.svelte.ts';
+	import {
+		alsWechselKind,
+		ankommend,
+		serverWechselQuelle,
+		wechselLaden,
+		wechselStand
+	} from '#lib/echt/wechsel.svelte.ts';
 	import { rechtFehlt } from '#lib/echt/offen.svelte.ts';
 	import { mehrzahl } from '#lib/format.ts';
 	import type { GruppenQuelle } from '#lib/gruppe/quelle.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { randVerlauf } from '#lib/randVerlauf.ts';
+	import { istJahreswechselZeit, jahreswechselVorschlaege } from '#lib/verwaltung/gruppen.ts';
 	import AbzeichenAmKind from './AbzeichenAmKind.svelte';
 	import Gruppenraum from './Gruppenraum.svelte';
 	import GruppenLaden from './GruppenLaden.svelte';
+	import Jahreswechsel from './Jahreswechsel.svelte';
+	import WechselAnnehmen from './WechselAnnehmen.svelte';
 	import KinderAmServer, { OHNE, WEG } from './KinderAmServer.svelte';
 
 	/*
 	 * „Gruppe“ für echte Konten (Entscheidung 0018): derselbe Aufbau und dieselben
 	 * Teile wie in der Testversion, nur kommen Kinder, Anwesenheit und Abzeichen
-	 * vom Server. „Aufnehmen“ steht unter „Einladen“, der Jahreswechsel folgt.
+	 * vom Server. „Aufnehmen“ steht unter „Einladen“.
 	 */
-	type Teil = 'ueberblick' | 'anwesenheit' | 'kinder' | 'abzeichen' | 'infos';
-	const TEILE: Teil[] = ['ueberblick', 'anwesenheit', 'kinder', 'abzeichen', 'infos'];
+	type Teil = 'ueberblick' | 'anwesenheit' | 'kinder' | 'abzeichen' | 'infos' | 'jahreswechsel';
+	const TEILE: Teil[] = [
+		'ueberblick',
+		'anwesenheit',
+		'kinder',
+		'abzeichen',
+		'infos',
+		'jahreswechsel'
+	];
 	const ausHash = page.url.hash.slice(1) as Teil;
 	let teil = $state<Teil>(TEILE.includes(ausHash) ? ausHash : 'ueberblick');
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
 	const b = gruppenBestand();
-	onMount(b.laden);
+	onMount(() => {
+		void b.laden();
+		void wechselLaden();
+	});
 	let liste = $state<KinderAmServer>();
 	/** Dialoge gehören zum Teil „Kinder“: In einem ausgeblendeten Teil sähe man sie nicht. */
 	async function inDerListe(tun: (l: KinderAmServer) => void) {
@@ -85,6 +106,29 @@
 		untrack(() => void quelleLaden());
 	});
 
+	/* Jahreswechsel: im September und Oktober, sonst sobald jemand zu alt ist oder kommen soll. */
+	const wechselQuelle = $derived(
+		gruppe &&
+			serverWechselQuelle(
+				gruppe.id,
+				() => kinder,
+				(id) => void inDerListe((l) => l.kindOeffnen(id))
+			)
+	);
+	const kommen = $derived(gruppe ? ankommend(gruppe.id) : []);
+	const wechselOffen = $derived.by(() => {
+		const s = wechselStand();
+		if (!gruppe || !s) return 0;
+		const zuAlt = jahreswechselVorschlaege(
+			kinder.map(alsWechselKind),
+			s.gruppen,
+			gruppe.id,
+			heute
+		).filter((v) => !s.wechsel.some((w) => w.kind === v.kind.id));
+		return zuAlt.length + kommen.length;
+	});
+	const wechselGruppe = $derived(wechselStand()?.gruppen.find((g) => g.id === gruppe?.id));
+
 	const titel = $derived(
 		gruppe
 			? `Gruppe ${gruppe.name}`
@@ -104,7 +148,15 @@
 		{ id: 'anwesenheit', label: 'Anwesenheit' },
 		{ id: 'kinder', label: `Kinder (${anzahl})` },
 		{ id: 'abzeichen', label: 'Abzeichen' },
-		{ id: 'infos', label: 'Infos' }
+		{ id: 'infos', label: 'Infos' },
+		...(istJahreswechselZeit(heute) || wechselOffen || teil === 'jahreswechsel'
+			? [
+					{
+						id: 'jahreswechsel' as const,
+						label: wechselOffen ? `Jahreswechsel (${wechselOffen})` : 'Jahreswechsel'
+					}
+				]
+			: [])
 	]);
 </script>
 
@@ -114,6 +166,9 @@
 	{titel}
 	untertitel={auswahl ? `${alter}${mehrzahl(anzahl, 'Kind', 'Kinder')}` : undefined}
 >
+	{#snippet bild()}
+		{#if gruppe?.symbol}<GruppenBild name={gruppe.name} symbol={gruppe.symbol} groesse={56} />{/if}
+	{/snippet}
 	{#snippet aktionen()}
 		{#if b.gruppen.length && !rechtFehlt('aufnehmen')}<Knopf
 				variante="haupt"
@@ -168,6 +223,22 @@
 
 		{#if gruppe && teil === 'infos'}
 			{#key gruppe.id}<InfosSchicken gruppen={[gruppe]} />{/key}
+		{:else if gruppe && teil === 'jahreswechsel'}
+			{#if !wechselStand()}
+				<Ladegeruest karten={2} />
+			{:else if wechselGruppe && wechselQuelle}
+				{#if kommen.length}
+					<WechselAnnehmen
+						liste={kommen}
+						gruppenname={(id) => wechselStand()?.gruppen.find((g) => g.id === id)?.name ?? ''}
+						gesperrt={rechtFehlt('wechsel')}
+						onfertig={() => Promise.all([b.laden(), wechselLaden()])}
+					/>
+				{/if}
+				{#key gruppe.id}
+					<Jahreswechsel gruppe={wechselGruppe} stichtag={heute} quelle={wechselQuelle} />
+				{/key}
+			{/if}
 		{:else if gruppe && teil !== 'kinder'}
 			{#if fehler}
 				<Leer titel="Gerade nicht erreichbar" text={fehler}>

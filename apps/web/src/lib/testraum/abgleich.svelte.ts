@@ -4,9 +4,11 @@ import { melden } from '../meldung.svelte';
 import { TESTFAMILIE_ID, testfamilieAbzeichen } from '../demo/testfamilie';
 import { demo } from '../demo/zustand.svelte';
 import { artVeraltet, geraet, kontoMarke, ohneTestraum } from './art';
+import { termineLaden } from '../echt/termine.svelte';
 import { aktionenLaden } from '../echt/aktionen.svelte';
 import { alsKontoAnmelden, gruppenLaden } from '../echt/anmelden.svelte';
-import { verwaltet } from '../echt/identitaet';
+import { GL_SCHREIBT } from '../echt/glInhalte';
+import { imLeitungsraum, verwaltet } from '../echt/identitaet';
 import { listenLaden } from '../echt/listen.svelte';
 import {
 	minisBeobachten,
@@ -15,12 +17,13 @@ import {
 	minisStatus
 } from '../echt/minis.svelte';
 import { rueckmeldungenLaden } from '../echt/feedback.svelte';
+import { wechselLaden } from '../echt/wechsel.svelte';
 import { fundLaden } from '../echt/fund.svelte';
 import { galerieLaden } from '../echt/galerie.svelte';
 import { postLaden } from '../echt/post.svelte';
 import { ausloggenAmServer, kontoMerken, ohneTestraumMerken } from './konto';
 import { kontoLaden, kontoStand } from './kontoStand.svelte';
-import { BETRIEB_SAMMLUNGEN, REGELN, VERSCHMELZEN } from './sammlungen';
+import { BETRIEB_SAMMLUNGEN, INHALTE, REGELN, VERSCHMELZEN } from './sammlungen';
 import {
 	altenCodeVergessen,
 	hatServer,
@@ -77,6 +80,8 @@ type Drei = [basis: unknown, mein: unknown, server: unknown];
 
 const INFO = '_info';
 const NAMEN = geraet.echt ? BETRIEB_SAMMLUNGEN : Object.keys(REGELN);
+/** Was dieses Konto ändern darf. Nur das wird beobachtet und geschickt. */
+let schreibbar: readonly string[] = NAMEN;
 const zustand = demo as unknown as Record<string, unknown>;
 
 let epoche = 1;
@@ -303,7 +308,7 @@ const SAMMELN_MS = 500;
 
 function beobachten(): void {
 	$effect.root(() => {
-		for (const s of NAMEN) {
+		for (const s of schreibbar) {
 			$effect(() => {
 				// Liest die ganze Sammlung und läuft darum bei jeder Änderung darin.
 				lokal(s);
@@ -333,10 +338,20 @@ async function laden(): Promise<void> {
 	for (const [s, id, pos, st, weg, wert] of alles.saetze)
 		vonSammlung(s).set(id, { j: weg ? null : JSON.stringify(wert), pos, stand: st });
 
+	// Gruppenleitungen füllen nichts auf: Was der Server nicht schickt, ist für sie leer.
+	if (schreibbar !== NAMEN) return NAMEN.forEach(einsetzen);
 	const gefuellt = vonSammlung(INFO).has('gefuellt');
 	// Eine Sammlung ganz ohne Datensätze ist neu in der App: Dann gelten die Startdaten.
 	const da = NAMEN.filter((s) => vonSammlung(s).size > 0);
 	if (gefuellt) {
+		// Neu mitgelieferte Ideen kommen dazu. Gelöschtes kennt der Server noch, es bleibt weg.
+		const dazu = da
+			.filter((s) => INHALTE.includes(s))
+			.flatMap((s) => unterschiede(s).filter((a) => a.j !== null && !vonSammlung(s).has(a.id)));
+		for (const p of pakete(dazu)) {
+			const a = await senden(epoche, p);
+			bestaetigen(p, a.stand, a.abgelehnt);
+		}
 		for (const s of da) einsetzen(s);
 		const neue = NAMEN.filter((s) => !da.includes(s)).flatMap(unterschiede);
 		for (const p of pakete(neue)) {
@@ -419,12 +434,14 @@ async function echtStarten(): Promise<void> {
 		minisLaden(),
 		fundLaden(),
 		galerieLaden(),
-		...(verwaltet(konto) ? [rueckmeldungenLaden()] : [])
+		// Gruppenleitungen brauchen daraus die Namen der anderen Gruppen.
+		verwaltet(konto) ? rueckmeldungenLaden() : termineLaden()
 	]);
-	if (verwaltet(konto)) {
+	if (imLeitungsraum(konto)) {
+		if (!verwaltet(konto)) schreibbar = GL_SCHREIBT;
 		try {
 			if (!(await gruppenLaden())) throw new ServerFehler('server');
-			await Promise.all([abgleichStarten(), listenLaden()]);
+			await Promise.all([abgleichStarten(), listenLaden(), wechselLaden()]);
 		} catch (e) {
 			return nichtGeladen(e);
 		}

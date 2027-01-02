@@ -13,7 +13,7 @@
 	import { uebergabenPruefen } from '#lib/demo/uebergabeAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { listenLaden } from '#lib/echt/listen.svelte.ts';
-	import { kontoVerwaltet } from '#lib/echt/offen.svelte.ts';
+	import { hatInhalte } from '#lib/echt/offen.svelte.ts';
 	import { tagSchluessel } from '#lib/kalender.ts';
 	import { geraet } from '#lib/testraum/art.ts';
 	import { nurMinisErlaubt, ohneBasis } from '#lib/navigation.ts';
@@ -24,15 +24,14 @@
 	 * Im Leitungsbereich wirkt die Leitungsrolle (GL zugleich Elternteil), vor
 	 * dem ersten Rendern. Testversion: Wer den Leitungsbereich direkt aufruft,
 	 * sieht ihn als Leitung (`bereichBetreten` setzt dann die Hauptrolle).
-	 * Echte Gruppenleitung ohne Verwaltung bleibt im Familienbereich: Für sie gibt
-	 * es hier vorerst nur ihre Gruppen (Entscheidung 0018), für
-	 * Minis-Verantwortliche nur den Dienstplan (0020).
+	 * Echte Minis-Verantwortliche ohne Gruppe bleiben im Familienbereich: Für sie
+	 * gibt es hier nur den Dienstplan (Entscheidung 0020).
 	 */
-	const ohneRaum = $derived(geraet.echt && !kontoVerwaltet());
+	const ohneRaum = $derived(geraet.echt && !hatInhalte());
 	untrack(() => ohneRaum || bereichBetreten('leitung'));
 	onMount(() => {
 		// Vielleicht hat inzwischen jemand anderes eine Anwesenheit eingetragen.
-		if (kontoVerwaltet()) void listenLaden();
+		if (hatInhalte()) void listenLaden();
 	});
 	/*
 	 * Paket 7: Fristen der Admin-Übergabe prüfen (verfallene Entwürfe,

@@ -17,6 +17,7 @@ import type { Spiel } from './spiele';
 import { startGruppenstunden as ersteIdeen } from './gruppenstundenDaten';
 import { jahrGruppenstunden } from './gruppenstundenJahr';
 import { neueGruppenstunden } from './gruppenstundenNeu';
+import { bastelideen } from './gruppenstundenBasteln';
 
 /** Alle mitgelieferten Ideen: die ersten 24 und der Jahreskreis-Ausbau (13.12.). */
 /**
@@ -59,7 +60,7 @@ export function mitRitualen<T extends { id: string; phasen: Phase[] }>(
 }
 
 export const startGruppenstunden: Gruppenstunde[] = mitRitualen(
-	[...ersteIdeen, ...jahrGruppenstunden, ...neueGruppenstunden],
+	[...ersteIdeen, ...jahrGruppenstunden, ...neueGruppenstunden, ...bastelideen],
 	RITUALE_START
 );
 
@@ -165,6 +166,8 @@ export type Gruppenstunde = {
 	ort: Ort;
 	/** Braucht Dunkelheit (Lagerabend, Nachtspiele). */
 	abends?: boolean;
+	/** Bastelideen: geht auch daheim, mit Dingen aus dem Haushalt. */
+	daheim?: boolean;
 	alterVon: number;
 	alterBis: number;
 	/** Minuten, immer die Summe der Phasen. */
@@ -182,6 +185,18 @@ export type Gruppenstunde = {
 	/** Wann die Leitung die Idee angelegt hat (JJJJ-MM-TT); mitgelieferte haben keins. */
 	angelegt?: string;
 };
+
+/** Frühere Bastelideen, die auch daheim gehen (in bestehenden Konten ohne das Merkmal gespeichert). */
+const DAHEIM = new Set([
+	'ba-blaetterlichter',
+	'ba-sterne',
+	'ba-kronen',
+	'ba-masken',
+	'ba-steine',
+	'ba-schneeflocken',
+	'ba-sonnenfaenger'
+]);
+export const gehtDaheim = (g: Pick<Gruppenstunde, 'id' | 'daheim'>) => g.daheim ?? DAHEIM.has(g.id);
 
 /** Summe der Phasen in Minuten. */
 export const phasenMinuten = (g: Pick<Gruppenstunde, 'phasen'>) =>
@@ -341,7 +356,7 @@ export type GruppenstundenFilter = {
 	art?: GruppenstundeArt | 'alle';
 	/** 'alle', ein Zeitraum (`zeit:advent`) oder ein Anlass (`anlass:advent-2`). */
 	wann?: string;
-	ort?: Ort | 'alle';
+	ort?: Ort | 'alle' | 'daheim';
 	alter?: number | null;
 };
 
@@ -359,7 +374,9 @@ export function filterGruppenstunden(
 			(wann === 'alle' ||
 				(wann.startsWith('zeit:') && zeitraumVon(g.anlass) === wann.slice(5)) ||
 				(wann.startsWith('anlass:') && g.anlass === wann.slice(7))) &&
-			(!f.ort || f.ort === 'alle' || g.ort === f.ort || g.ort === 'beides') &&
+			(!f.ort ||
+				f.ort === 'alle' ||
+				(f.ort === 'daheim' ? gehtDaheim(g) : g.ort === f.ort || g.ort === 'beides')) &&
 			(!f.alter || (g.alterVon <= f.alter && g.alterBis >= f.alter))
 	);
 }

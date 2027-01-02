@@ -10,7 +10,9 @@ import {
 } from './aufraeumen';
 import { alteAnhaengeLoeschen } from './anhaenge';
 import { alteBilderLoeschen } from './bilder';
+import { alteFahrtenLoeschen } from './fahrten';
 import { alteFotosLoeschen } from './fotos';
+import { alteUmfragenLoeschen } from './umfragen';
 import { papierkorbLeeren } from './papierkorb';
 
 /** Einstieg für Cloudflare: Anfragen beantwortet `app`, einmal in der Nacht wird aufgeräumt. */
@@ -20,6 +22,8 @@ export default {
 		await papierkorbLeeren(env.DB);
 		await alteAnfragenLoeschen(env.DB);
 		await alteDiensteLoeschen(env.DB);
+		await alteFahrtenLoeschen(env.DB);
+		await alteUmfragenLoeschen(env.DB);
 		await alteFundeLoeschen(env.DB);
 		await alteFundNamenLoeschen(env.DB);
 		await alteFotosLoeschen(env.DB, env.DATEIEN);

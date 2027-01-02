@@ -178,7 +178,7 @@ describe('echtes Konto', () => {
 			for (const t of alleTreffer(bestand)) {
 				const route = routeVon(t.pfad);
 				expect(route, t.pfad).toBeDefined();
-				expect(seiteOffen(route!, kontoVerwaltet()), t.pfad).toBe(true);
+				expect(seiteOffen(route!, kontoVerwaltet() ? 'verwaltung' : 'alle'), t.pfad).toBe(true);
 			}
 		});
 

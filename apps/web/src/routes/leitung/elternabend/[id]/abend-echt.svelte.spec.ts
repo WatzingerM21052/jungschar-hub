@@ -6,6 +6,7 @@ import { demo, demoZuruecksetzen } from '#lib/demo/zustand.svelte.ts';
 import { postLaden, serverPostSetzen } from '#lib/echt/post.svelte.ts';
 import { tagSchluessel } from '#lib/kalender.ts';
 import { geraet } from '#lib/testraum/art.ts';
+import { kontoStand } from '#lib/testraum/kontoStand.svelte.ts';
 import { istVerwaltung } from '#lib/verwaltung/rechte.ts';
 import Seite from './+page.svelte';
 
@@ -24,6 +25,10 @@ let standDa: boolean;
 beforeEach(() => {
 	demoZuruecksetzen();
 	geraet.echt = true;
+	kontoStand.wert = {
+		...{ id: 'ich', name: 'Hanna', email: 'h@example.org', stark: true },
+		rollen: [{ art: 'admin', gruppe: '' }]
+	} as unknown as typeof kontoStand.wert;
 	const person = { ...demo.personen.find(istVerwaltung)!, id: 'ich', name: 'Hanna' };
 	const abend = {
 		...{ id: 'ea', titel: 'Abend', datum: TAG, beginn: '19:30', ort: 'Heim', gruppen: ['g-1'] },
@@ -55,6 +60,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 	serverPostSetzen(null);
 	geraet.echt = false;
+	kontoStand.wert = null;
 	demoZuruecksetzen();
 });
 

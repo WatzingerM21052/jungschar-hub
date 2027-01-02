@@ -18,7 +18,7 @@ const TEXTE: Record<GlRecht, { titel?: string; text: string }> = {
 	},
 	herausnehmen: { text: 'Aus der Gruppe nehmen, „nicht mehr dabei“ melden' },
 	'gruppe-bearbeiten': { text: 'Name, Symbol und Alter der Gruppe ändern' },
-	planen: { titel: 'Infos', text: 'Infos an die Gruppe schicken und zurückziehen' }
+	planen: { text: 'Termine, Infos, Rezepte, Materialkiste und Lager' }
 };
 export const RECHTE_ECHT: typeof GL_RECHTE = GL_RECHTE.map((r) => ({ ...r, ...TEXTE[r.recht] }));
 

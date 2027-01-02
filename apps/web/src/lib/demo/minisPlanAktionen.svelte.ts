@@ -459,6 +459,8 @@ export function merkmalSetzen(kindId: string, merkmal: Merkmal, wert: boolean): 
 	const neu: MiniMerkmale = { ...alt };
 	if (wert) neu[merkmal] = true;
 	else delete neu[merkmal];
+	// Der Führerschein gilt nur bis zur Aufnahme (Entscheidung 0046).
+	if (merkmal === 'inVorbereitung' && !wert) delete neu.kann;
 	merkmaleSchreiben(kindId, neu);
 	// P9f2b §4.1: mit Datum für den Verlauf.
 	const eintrag: MerkmalAenderung = {

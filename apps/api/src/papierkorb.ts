@@ -2,14 +2,14 @@ import type { D1Database } from '@cloudflare/workers-types';
 import {
 	begruendungFehler,
 	FRIST_HOECHSTENS,
-	FRIST_STANDARD,
 	fristFuer,
 	istFrist,
 	TAG_MS,
 	tageMoeglich,
-	type Fristen,
 	type LoeschGrund
 } from '../../web/src/lib/verwaltung/fristen';
+import { fristenVon } from './fristenServer';
+import { gruppenWege } from './gruppenPapierkorb';
 import { FAMILIE, VERWALTUNG, wer } from './kindrechte';
 import { daten, eingeloggt, kennung, protokoll, ungueltig, weg, type C } from './mitKonto';
 import { IST_ADMIN } from './zustimmung';
@@ -21,19 +21,10 @@ import { IST_ADMIN } from './zustimmung';
  * andere geht über die Verweise mit.
  */
 export const papierkorb = eingeloggt();
+gruppenWege(papierkorb);
 
 const OFFEN = 'a.antwort_am IS NULL';
 const geaendert = (c: C) => c.json({ fehler: 'inzwischen-geaendert' }, 409);
-
-async function fristenVon(db: D1Database, raum: string): Promise<Fristen> {
-	const r = await db
-		.prepare('SELECT grund, tage FROM fristen WHERE raum = ?1')
-		.bind(raum)
-		.all<{ grund: LoeschGrund; tage: number }>();
-	const f: Fristen = { ...FRIST_STANDARD };
-	for (const { grund, tage } of r.results) f[grund] = Math.min(tage, FRIST_HOECHSTENS[grund]);
-	return f;
-}
 
 /** Fristen, offene Anträge und was im Papierkorb liegt. Nur für die Verwaltung. */
 papierkorb.get('/', async (c) => {
@@ -41,7 +32,7 @@ papierkorb.get('/', async (c) => {
 	const ich = c.get('ich');
 	const werte = wer(ich);
 	const jetzt = Date.now();
-	const [recht, antraege, eintraege] = await db.batch<Record<string, unknown>>([
+	const [recht, antraege, eintraege, gruppen] = await db.batch<Record<string, unknown>>([
 		db
 			.prepare(`SELECT ${VERWALTUNG} AS verwaltet, ${IST_ADMIN} AS admin WHERE ?1 IS NOT NULL`)
 			.bind(...werte.slice(0, 3)),
@@ -63,6 +54,14 @@ papierkorb.get('/', async (c) => {
 				WHERE k.raum = ?1 AND k.weg_bis > ?4 AND ${VERWALTUNG}
 				ORDER BY k.weg_am DESC, k.id`
 			)
+			.bind(...werte.slice(0, 3), jetzt),
+		db
+			.prepare(
+				`SELECT p.id, p.name, p.symbol, p.weg_am AS am, p.weg_bis AS bis, z.name AS vonName,
+					json_array_length(p.zurueck, '$.aktive') AS kinder
+				FROM gruppen_papierkorb p LEFT JOIN zugaenge z ON z.id = p.weg_von
+				WHERE p.raum = ?1 AND p.weg_bis > ?4 AND ${VERWALTUNG} ORDER BY p.weg_am DESC, p.id`
+			)
 			.bind(...werte.slice(0, 3), jetzt)
 	]);
 	if (!recht.results[0]?.verwaltet) return weg(c);
@@ -70,6 +69,7 @@ papierkorb.get('/', async (c) => {
 	return c.json({
 		admin: !!recht.results[0].admin,
 		fristen,
+		gruppen: gruppen.results,
 		antraege: antraege.results.map((a) => ({
 			...a,
 			gruppen: JSON.parse(a.gruppen as string) as string[],
@@ -284,5 +284,9 @@ papierkorb.post('/antrag/ablehnen', async (c) => {
 
 /** Jede Nacht: Abgelaufenes ist schon vorher unsichtbar und verschwindet hier ganz. */
 export async function papierkorbLeeren(db: D1Database, jetzt = Date.now()): Promise<void> {
-	await db.prepare('DELETE FROM kinder WHERE weg_bis <= ?1').bind(jetzt).run();
+	await db.batch(
+		['kinder', 'gruppen_papierkorb'].map((t) =>
+			db.prepare(`DELETE FROM ${t} WHERE weg_bis <= ?1`).bind(jetzt)
+		)
+	);
 }

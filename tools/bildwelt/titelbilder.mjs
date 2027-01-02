@@ -803,6 +803,79 @@ abzeichen(
   (b) =>
     `<path d="M0 74Q50 50 100 66T200 58V200H0Z" fill="#4f8a50"/>${b.fichte(30, 98, 52, "#1f5552", "#3c7f73")}${b.fichte(172, 94, 50, "#1f5552", "#3c7f73")}<path d="M60 74L54 36L84 56ZM140 74L146 36L116 56Z" fill="#c9702f"/><path d="M63 66L60 46L76 57ZM137 66L140 46L124 57Z" fill="#5a2d14"/><path d="M52 96Q52 52 100 52T148 96Q146 122 122 134L100 156L78 134Q54 122 52 96Z" fill="${b.lin("#e8934a", "#c9662a")}"/><path d="M52 98Q74 96 86 112Q94 124 100 124T114 112Q126 96 148 98Q146 122 122 134L100 156L78 134Q54 122 52 98Z" fill="#fff6e6"/><circle cx="80" cy="94" r="6.4" fill="#2b1c0e"/><circle cx="120" cy="94" r="6.400" fill="#2b1c0e"/><circle cx="82" cy="91.500" r="2.200" fill="#fff"/><circle cx="122" cy="91.500" r="2.200" fill="#fff"/><ellipse cx="100" cy="140" rx="9" ry="7" fill="#2b1c0e"/><ellipse cx="97" cy="137.500" rx="3" ry="1.800" fill="#fff" opacity=".5"/>`,
 );
+/* Weitere Aufnäher für eigene Abzeichen und Gruppen (1.1.2027). */
+abzeichen(
+  "lagerfeuer",
+  GEL[0],
+  ["#2f4a7a", "#16264c"],
+  (b) =>
+    `<circle cx="44" cy="52" r="1.8" fill="#fff"/><circle cx="76" cy="34" r="1.5" fill="#fff"/><circle cx="150" cy="44" r="1.8" fill="#fff"/><circle cx="168" cy="78" r="1.5" fill="#fff"/><path d="M0 150Q60 138 110 146T200 142V200H0Z" fill="#26505a"/><circle cx="100" cy="112" r="84" fill="${b.rad("#ffb13c", 0.85)}"/><path d="M100 36C112 62 142 78 140 112C139 138 122 150 100 150C78 150 61 138 60 112C59 92 74 84 78 64C88 70 92 78 93 86C100 72 102 54 100 36Z" fill="${b.lin("#f7a234", "#d9482c")}"/><path d="M101 82C106 98 122 104 121 122C120 138 112 146 100 146C88 146 80 138 80 124C80 112 90 108 92 98C98 102 100 92 101 82Z" fill="#ffd45e"/><path d="M101 112C104 120 111 124 110 133C109 141 106 145 100 145C94 145 90 141 90 134C90 126 99 124 101 112Z" fill="#fff3c4"/><g stroke-linecap="round"><path d="M58 164L142 142" stroke="#5b3517" stroke-width="15"/><path d="M58 142L142 164" stroke="#7d4c22" stroke-width="15"/><path d="M62 141L138 161" stroke="#a46a35" stroke-width="3"/></g><circle cx="142" cy="164" r="6" fill="#d9a866"/><circle cx="58" cy="164" r="6" fill="#c4904f"/>`,
+);
+abzeichen(
+  "ball",
+  PET[0],
+  ["#a5d6e0", "#dff0e4"],
+  (b) =>
+    `<path d="M0 140Q60 126 120 134T200 128V200H0Z" fill="#6fa95c"/><path d="M0 158Q70 146 200 154V200H0Z" fill="#5a9450"/><ellipse cx="104" cy="156" rx="42" ry="8" fill="#1f4a2a" opacity=".3"/><circle cx="100" cy="106" r="47" fill="#fff"/><path d="M100 59A47 47 0 0 1 147 106Q124 98 100 106Q106 80 100 59Z" fill="#d9483c"/><path d="M147 106A47 47 0 0 1 100 153Q110 130 100 106Q124 98 147 106Z" fill="#fdc638"/><path d="M100 153A47 47 0 0 1 53 106Q76 116 100 106Q110 130 100 153Z" fill="#178089"/><circle cx="100" cy="106" r="8" fill="#fffaf0"/><path d="M66 84Q74 68 90 66" fill="none" stroke="#cfe3e3" stroke-width="5" stroke-linecap="round"/><path d="M138 130A46 46 0 0 1 100 152" fill="none" stroke="#000" stroke-width="5" opacity=".12"/>`,
+);
+abzeichen(
+  "buch",
+  ROT[0],
+  ["#f6e3b8", "#e6c98e"],
+  (b) =>
+    `<g fill="#f0a92c"><path d="M100 34l5 11 12 1.500-9 8 2.500 12-10.500-6-10.500 6 2.500-12-9-8 12-1.500z"/><circle cx="58" cy="54" r="4"/><circle cx="144" cy="50" r="4"/></g><path d="M100 150Q66 130 30 142V82Q66 70 100 92Q134 70 170 82V142Q134 130 100 150Z" fill="#7a1c1b"/><path d="M100 142Q68 122 38 132V78Q68 68 100 88Z" fill="#fffaf0"/><path d="M100 142Q132 122 162 132V78Q132 68 100 88Z" fill="#f3e9d4"/><path d="M50 90Q70 84 90 95M50 103Q70 97 90 108M50 116Q70 110 90 121M110 95Q130 84 150 90M110 108Q130 97 150 103" fill="none" stroke="#b99a62" stroke-width="3.400" stroke-linecap="round"/><path d="M128 72V116L135 109L142 117V73Z" fill="#178089"/><path d="M100 88V142" stroke="#c9b184" stroke-width="2.400"/>`,
+);
+abzeichen(
+  "herz",
+  ROT[0],
+  ["#fbe3d4", "#f2b9a4"],
+  (b) =>
+    `<circle cx="100" cy="98" r="74" fill="${b.rad("#fff", 0.8)}"/><path d="M100 158C60 128 42 106 44 82C46 58 78 48 100 74C122 48 154 58 156 82C158 106 140 128 100 158Z" fill="${b.lin("#e4583e", "#a8312a")}"/><path d="M58 84C58 70 70 62 82 66" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"/><path d="M100 149C66 123 51 104 52 83M100 149C134 123 149 104 148 83" fill="none" stroke="#fff3c4" stroke-width="2.400" stroke-dasharray="6 6" opacity=".8"/>`,
+);
+abzeichen(
+  "gipfel",
+  PET[0],
+  ["#8fcbd8", "#e6f1df"],
+  (b) =>
+    `<circle cx="52" cy="56" r="14" fill="#ffe08a"/><path d="M4 156L66 82L104 124L144 84L198 150V200H4Z" fill="#6fa8ac"/><path d="M36 168L106 56L176 168Z" fill="${b.lin("#4f8f93", "#2c6468")}"/><path d="M106 56L176 168H120L98 120Z" fill="#1f5257" opacity=".45"/><path d="M106 56L128 92L116 88L107 98L95 87L84 92Z" fill="#fff"/><path d="M0 156Q60 142 110 154T200 148V200H0Z" fill="#6fa95c"/>${b.fichte(40, 166, 40, "#174a48", "#2f6f66")}${b.fichte(160, 164, 44, "#174a48", "#2f6f66")}<path d="M106 58V30M97 40H115" stroke="#6e4a22" stroke-width="5" stroke-linecap="round"/>`,
+);
+abzeichen(
+  "fisch",
+  PET[0],
+  ["#7fd0dc", "#1f8b9c"],
+  (b) =>
+    `<path d="M0 52Q16 42 33 52T66 52T100 52T133 52T166 52T200 52V0H0Z" fill="#dff3f2"/><path d="M0 52Q16 42 33 52T66 52T100 52T133 52T166 52T200 52" fill="none" stroke="#fff" stroke-width="4"/><path d="M34 190Q28 160 40 142M46 190Q54 166 46 150M160 190Q154 168 164 152" fill="none" stroke="#2f7f5a" stroke-width="7" stroke-linecap="round"/><path d="M128 108L166 78Q160 108 168 138Z" fill="#e07a2c"/><path d="M42 108Q74 62 134 104Q138 108 134 112Q74 154 42 108Z" fill="${b.lin("#ffc04a", "#e8802c")}"/><path d="M84 80Q96 60 116 72L108 90ZM88 136Q100 150 112 142L106 126Z" fill="#e07a2c"/><path d="M78 84Q92 108 78 132" fill="none" stroke="#fff6e0" stroke-width="7"/><path d="M104 84Q116 108 104 132" fill="none" stroke="#fff6e0" stroke-width="6"/><circle cx="62" cy="102" r="6" fill="#fff"/><circle cx="60.500" cy="102" r="3.400" fill="#2b1c0e"/><g fill="none" stroke="#fff" stroke-width="2.600"><circle cx="34" cy="86" r="5"/><circle cx="42" cy="70" r="3.400"/></g>`,
+);
+abzeichen(
+  "gitarre",
+  GEL[0],
+  ["#f9e2a4", "#eebf63"],
+  (b) =>
+    `<g fill="#178089"><path d="M44 62V94" stroke="#178089" stroke-width="5"/><ellipse cx="37" cy="95" rx="9" ry="7"/><path d="M44 62q14 2 15 16" fill="none" stroke="#178089" stroke-width="5" stroke-linecap="round"/><path d="M150 112V138" stroke="#178089" stroke-width="4.500"/><ellipse cx="144" cy="139" rx="8" ry="6"/></g><g transform="rotate(38 100 104)"><rect x="93" y="22" width="14" height="74" rx="3" fill="#5b3517"/><path d="M90 12h20l-2 20h-16z" fill="#7d4c22"/><circle cx="87" cy="18" r="3.400" fill="#e9dcc0"/><circle cx="87" cy="27" r="3.400" fill="#e9dcc0"/><circle cx="113" cy="18" r="3.400" fill="#e9dcc0"/><circle cx="113" cy="27" r="3.400" fill="#e9dcc0"/><path d="M100 82C122 82 128 94 122 106C118 114 138 122 138 144C138 166 120 176 100 176C80 176 62 166 62 144C62 122 82 114 78 106C72 94 78 82 100 82Z" fill="${b.lin("#d98a3c", "#a8561f")}"/><path d="M100 88C118 88 122 97 117 106C111 117 131 124 131 144C131 161 117 169 100 169C83 169 69 161 69 144C69 124 89 117 83 106C78 97 82 88 100 88Z" fill="none" stroke="#ffe3ac" stroke-width="2"/><circle cx="100" cy="124" r="14" fill="#3d2210"/><rect x="84" y="150" width="32" height="7" rx="3" fill="#3d2210"/><path d="M96 30V153M100 30V153M104 30V153" stroke="#fff6e0" stroke-width="1.300"/></g>`,
+);
+abzeichen(
+  "kochtopf",
+  PET[0],
+  ["#fbe7c0", "#f0c988"],
+  (b) =>
+    `<g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"><path d="M78 66q-8-10 0-20t0-18M102 62q-8-10 0-20t0-18M126 66q-8-10 0-20t0-18"/></g><path d="M130 84L158 44" stroke="#9a6a34" stroke-width="8" stroke-linecap="round"/><path d="M38 104H162" stroke="#0b4a50" stroke-width="11" stroke-linecap="round"/><path d="M50 92H150V136Q150 158 128 158H72Q50 158 50 136Z" fill="${b.quer("#1b7f88", "#3aa3a8", "#0c5a61")}"/><ellipse cx="100" cy="92" rx="52" ry="13" fill="#0b4a50"/><ellipse cx="100" cy="93" rx="45" ry="9" fill="#d9583c"/><circle cx="84" cy="92" r="5" fill="#ffd45e"/><circle cx="106" cy="96" r="5" fill="#7fae48"/><circle cx="122" cy="91" r="4.400" fill="#ffd45e"/><path d="M62 112V136" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/><path d="M70 166q8-12 14 0t14 0t14 0t16 0" fill="none" stroke="#e8802c" stroke-width="7" stroke-linecap="round"/>`,
+);
+abzeichen(
+  "kerze",
+  ROT[0],
+  ["#3c5a55", "#1c3532"],
+  (b) =>
+    `<circle cx="100" cy="66" r="72" fill="${b.rad("#ffd45e", 0.95)}"/><path d="M100 32C110 48 116 56 114 67C113 76 107 80 100 80C93 80 87 76 86 67C85 56 94 48 100 32Z" fill="#f7a234"/><path d="M100 50C105 58 108 63 107 69C106 74 104 76 100 76C96 76 94 74 93 69C93 63 97 58 100 50Z" fill="#fff3c4"/><path d="M100 76V90" stroke="#2b1c0e" stroke-width="3.400"/><path d="M80 92Q100 84 120 92V150H80Z" fill="${b.quer("#c23a30", "#e4583e", "#96281f")}"/><path d="M80 92Q100 84 120 92Q118 100 112 98Q110 112 104 99Q92 102 88 99Q82 100 80 92Z" fill="#f0826a"/><g fill="#2f6f4a"><path d="M40 152Q52 130 74 142Q64 162 40 152ZM160 152Q148 130 126 142Q136 162 160 152Z"/></g><path d="M56 166Q66 142 92 150Q84 172 56 166ZM144 166Q134 142 108 150Q116 172 144 166Z" fill="#4f9460"/><circle cx="92" cy="156" r="7.500" fill="#e0443a"/><circle cx="108" cy="157" r="7.500" fill="#c23a30"/><circle cx="100" cy="147" r="7" fill="#ef6a52"/>`,
+);
+abzeichen("schneeflocke", PET[0], ["#3f7fae", "#1f4a7c"], (b) => {
+  let punkte = "";
+  for (let i = 0; i < 22; i++)
+    punkte += `<circle cx="${r(b.z() * 200)}" cy="${r(b.z() * 200)}" r="${r(1.4 + b.z() * 2.4)}" fill="#fff" opacity=".6"/>`;
+  let arme = "";
+  for (let i = 0; i < 6; i++)
+    arme += `<path transform="rotate(${i * 60})" d="M0 0V-62M0-26L-15-39M0-26L15-39M0-44L-11-54M0-44L11-54"/>`;
+  return `${punkte}<circle cx="100" cy="100" r="76" fill="${b.rad("#dff3ff", 0.55)}"/><g transform="translate(100 102)" fill="none" stroke="#173a62" stroke-width="10" stroke-linecap="round" opacity=".35">${arme}</g><g transform="translate(100 99)" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round">${arme}</g><circle cx="100" cy="99" r="8" fill="#cfe8f6"/>`;
+});
 /* ── Hausschuh 200 × 200, Paar von schräg oben ─────────────────── */
 {
   const b = new Bild(200, 200, 2);

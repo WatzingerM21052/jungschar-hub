@@ -3,7 +3,7 @@
  * Argon2id rechnet daraus einen Schlüssel, nur der geht an den Server.
  */
 import type { GlRecht } from '../verwaltung/modell';
-import { kontoMarke, lesen, MARKE, OHNE_TESTRAUM } from './art';
+import { kontoMarke, lesen, MARKE, MITGENOMMEN, OHNE_TESTRAUM } from './art';
 import { apiHolen } from './verbindung';
 export { kontoMarke, ohneTestraum } from './art';
 
@@ -38,6 +38,8 @@ const merken = (k: string, wert: string | null): boolean => {
 	}
 };
 export const kontoMerken = (email: string | null): boolean => {
+	// Ausgeloggt oder ein anderes Konto: Mitgenommenes gehört nicht mehr hierher.
+	if (email !== kontoMarke()) merken(MITGENOMMEN, null);
 	if (email === null) {
 		merken(ANSICHT, null);
 		merken(OHNE_TESTRAUM, null);
@@ -50,6 +52,7 @@ export const codeOffen = (): boolean => {
 	const bis = Number(lesen(CODE_OFFEN));
 	return bis > Date.now() && bis <= Date.now() + CODE_OFFEN_MS;
 };
+export const codeMerken = (): void => void merken(CODE_OFFEN, String(Date.now() + CODE_OFFEN_MS));
 export const codeVergessen = (): void => void merken(CODE_OFFEN, null);
 /** Zuletzt gewählte Ansicht: gilt mit Konto auch in neuen Tabs und in der installierten App. */
 export const letzteAnsicht = (): string | null => (kontoMarke() ? lesen(ANSICHT) : null);
@@ -85,8 +88,11 @@ type Absage =
 	| 'abgelaufen'
 	| 'ausgeloggt'
 	| 'schon-aktiv'
+	/** Google oder GitHub, zum Beispiel gerade in einem anderen Tab. */
+	| 'schon-verknuepft'
 	| 'zu-viele'
 	| 'email-vergeben'
+	| 'vergeben'
 	| 'einladung-ungueltig'
 	| 'link-ungueltig'
 	| 'schon-dabei'
@@ -97,6 +103,8 @@ type Absage =
 	| 'zu-viele-einladungen'
 	| 'nicht-gefunden'
 	| 'inzwischen-geaendert'
+	/** Gruppe löschen: Jemand wartet noch auf Antwort. */
+	| 'anfrage-offen'
 	/** Post: Der erste Versuch kam an, mit anderem Inhalt. */
 	| 'schon-geschickt'
 	| 'einwilligung-fehlt'
@@ -129,8 +137,10 @@ const VOM_SERVER: readonly string[] = [
 	'abgelaufen',
 	'ausgeloggt',
 	'schon-aktiv',
+	'schon-verknuepft',
 	'zu-viele',
 	'email-vergeben',
+	'vergeben',
 	'einladung-ungueltig',
 	'link-ungueltig',
 	'schon-dabei',
@@ -141,6 +151,7 @@ const VOM_SERVER: readonly string[] = [
 	'zu-viele-einladungen',
 	'nicht-gefunden',
 	'inzwischen-geaendert',
+	'anfrage-offen',
 	'schon-geschickt',
 	'einwilligung-fehlt',
 	'geschlossen',
@@ -190,7 +201,7 @@ export async function auswerten(r: Response): Promise<Ergebnis> {
 		return { art: 'ok', email: d.email };
 	}
 	if (r.ok && d.weiter === 'code') {
-		merken(CODE_OFFEN, String(Date.now() + CODE_OFFEN_MS));
+		codeMerken();
 		return { art: 'code' };
 	}
 	return absage(r.status, d);
@@ -261,6 +272,16 @@ export const ruf = <T>(pfad: string, daten: unknown, bereich?: string): Promise<
 export const formularSenden = (pfad: string, form: FormData) =>
 	antwortAus<unknown>(
 		apiHolen(pfad, { method: 'POST', body: form, signal: AbortSignal.timeout(60_000) })
+	);
+/** Schickt eine einzelne große Datei, so wie sie ist. */
+export const dateiSenden = (pfad: string, datei: Blob) =>
+	antwortAus<unknown>(
+		apiHolen(pfad, {
+			method: 'POST',
+			headers: { 'Content-Type': datei.type },
+			body: datei,
+			signal: AbortSignal.timeout(10 * 60_000)
+		})
 	);
 /** Passwort (und Code) oder die Unterschrift eines Passkeys (Entscheidung 0012). */
 export type Beweis = { passwort: string; code?: string } | { antwort: unknown };
@@ -406,7 +427,9 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		abgelaufen: 'Das hat zu lange gedauert. Bitte logg dich noch einmal ein.',
 		ausgeloggt: 'Deine Sitzung ist abgelaufen. Bitte logg dich neu ein.',
 		'schon-aktiv': 'Der zweite Faktor ist schon eingeschaltet. Lade die Seite neu.',
+		'schon-verknuepft': 'Das ist schon verknüpft. Lade die Seite neu.',
 		'zu-viele': 'Mehr Passkeys gehen nicht. Lösch zuerst einen, den du nicht mehr brauchst.',
+		vergeben: 'Da war jemand schneller. Schau, was noch gebraucht wird.',
 		'email-vergeben':
 			'Zu dieser E-Mail gibt es schon ein Konto. Logg dich damit ein und öffne die Einladung noch einmal.',
 		'einladung-ungueltig':
@@ -423,6 +446,8 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		'nicht-gefunden': 'Das gibt es nicht mehr, oder dein Konto darf es nicht. Lade die Seite neu.',
 		'inzwischen-geaendert':
 			'Jemand anderes hat das gerade geändert. Schließ das Fenster und schau dir den neuen Stand an.',
+		'anfrage-offen':
+			'Für diese Gruppe gibt es noch eine offene Anfrage. Beantworte sie zuerst unter „Anfragen“.',
 		'schon-geschickt':
 			'Das ist schon beim ersten Versuch angekommen, aber mit dem früheren Text. Zieh es zurück, wenn du es ändern willst.',
 		geschlossen: 'Die Anmeldung ist schon beendet. Frag bitte die Leitung.',

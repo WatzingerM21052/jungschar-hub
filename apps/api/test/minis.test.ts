@@ -86,7 +86,8 @@ it('Familien sehen Plan und Vornamen, von anderen Kindern sonst nichts', async (
 		zeilen: [
 			zeile('zeitraeume', 'z1', 'emil', '{"von":"2027-01-01","bis":"2027-01-02"}'),
 			zeile('merkmale', '', 'lena', '{"obermini":true}'),
-			zeile('merkmale', '', 'emil', '{"obermini":true}')
+			zeile('merkmale', '', 'emil', '{"obermini":true}'),
+			zeile('merkmale', '', 'ben', '{"inVorbereitung":true,"kann":["gewand"]}')
 		]
 	});
 	await satz('termine', 't1', { ...TERMIN, fuer: ['emil'], programm: { id: 'x' } });
@@ -100,6 +101,8 @@ it('Familien sehen Plan und Vornamen, von anderen Kindern sonst nichts', async (
 	expect(privat.map((z: { kind: string }) => z.kind)).toEqual(['emil', 'lena']);
 	expect(JSON.stringify(d)).not.toContain('2027-01-02');
 	expect(JSON.stringify(d)).not.toContain('Muster');
+	// Der Mini-Führerschein geht nur die eigene Familie etwas an (Entscheidung 0046).
+	expect(JSON.stringify(d)).not.toContain('gewand');
 });
 
 it('mit altem Stand speichert die Leitung nichts, auch nicht zum Teil', async () => {

@@ -16,6 +16,7 @@
 		type VerlaufEintrag,
 		type VerlaufSumme
 	} from '#lib/minis/verlauf.ts';
+	import { teamName } from '#lib/demo/minisPatrone.svelte.ts';
 	import { teamFarbe } from '#lib/minis/wochenband.ts';
 	import MinisStatus from './MinisStatus.svelte';
 
@@ -55,7 +56,7 @@
 	 */
 	const farbe = $derived(teamFarbe(team));
 	const rolle = $derived(
-		[obermini && !ehemalig ? 'Obermini' : '', team && !ehemalig ? `Team ${team}` : '']
+		[obermini && !ehemalig ? 'Obermini' : '', team && !ehemalig ? teamName(team) : '']
 			.filter(Boolean)
 			.join(' · ')
 	);

@@ -139,12 +139,24 @@
 	{#if foto}
 		<div class="spalten">
 			<div class="buehne" bind:this={buehne}>
-				<img
-					src={fotoAdresse(foto.id, 'gross')}
-					alt={foto.text || 'Foto aus dem Album'}
-					width={foto.breite}
-					height={foto.hoehe}
-				/>
+				{#if foto.sekunden}
+					<!-- svelte-ignore a11y_media_has_caption -->
+					<video
+						src={fotoAdresse(foto.id, 'film')}
+						poster={fotoAdresse(foto.id, 'gross')}
+						aria-label={foto.text || 'Video aus dem Album'}
+						controls
+						playsinline
+						preload="metadata"
+					></video>
+				{:else}
+					<img
+						src={fotoAdresse(foto.id, 'gross')}
+						alt={foto.text || 'Foto aus dem Album'}
+						width={foto.breite}
+						height={foto.hoehe}
+					/>
+				{/if}
 			</div>
 			<div class="angaben">
 				<div class="feld">
@@ -247,7 +259,8 @@
 		overflow: hidden;
 		background: #0d1718;
 	}
-	.buehne img {
+	.buehne img,
+	.buehne video {
 		display: block;
 		width: 100%;
 		height: 100%;

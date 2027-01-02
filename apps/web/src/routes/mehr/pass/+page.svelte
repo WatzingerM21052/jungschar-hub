@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import Jahresrueckblick from '#lib/components/jahreskreis/Jahresrueckblick.svelte';
 	import PassAlbum from '#lib/components/pass/PassAlbum.svelte';
 	import PassHeft from '#lib/components/pass/PassHeft.svelte';
 	import PassReisepass from '#lib/components/pass/PassReisepass.svelte';
@@ -106,6 +107,7 @@
 
 {#snippet kopfAktionen()}
 	{@render kinderwahl()}
+	<Jahresrueckblick ort="pass" />
 	{#if kind}<Knopf
 			class="nur-symbol-schmal"
 			aria-label="Drucken"

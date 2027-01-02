@@ -18,7 +18,11 @@
 	import OrgaKassa from '#lib/components/lager/orga/OrgaKassa.svelte';
 	import OrgaPackliste from '#lib/components/lager/orga/OrgaPackliste.svelte';
 	import OrgaTodos from '#lib/components/lager/orga/OrgaTodos.svelte';
-	import { darfOrgaAendern, darfOrgaSehen } from '#lib/demo/lagerorgaAktionen.svelte.ts';
+	import {
+		darfKassaFuehren,
+		darfOrgaAendern,
+		darfOrgaSehen
+	} from '#lib/demo/lagerorgaAktionen.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 	import { lagerKuecheLaden, lagerTeamLaden } from '#lib/echt/lager.svelte.ts';
 	import { geraet } from '#lib/testraum/art.ts';
@@ -142,7 +146,7 @@
 				{:else if reiter === 'dienste'}
 					<OrgaDienste aktionId={aktion.id} {orga} {plan} {darf} />
 				{:else}
-					<OrgaKassa aktionId={aktion.id} {orga} {darf} />
+					<OrgaKassa aktionId={aktion.id} {orga} darf={darfKassaFuehren()} />
 				{/if}
 			</div>
 		{/key}

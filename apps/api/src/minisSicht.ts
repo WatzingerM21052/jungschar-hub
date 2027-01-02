@@ -8,7 +8,7 @@ import type { KindZeile, Lage } from './minisLage';
  */
 const SAETZE: readonly SatzArt[] = [
 	...(['wochen', 'ausgaben', 'geaendert', 'extras', 'anwesenheit'] as const),
-	...(['ferien', 'abfragen', 'vorDienst'] as const)
+	...(['ferien', 'abfragen', 'vorDienst', 'patrone', 'fuehrerschein'] as const)
 ];
 const EIGENE: readonly KindArt[] = [
 	...(['einteilung', 'zeitraeume', 'extraMeldungen', 'probenAntworten', 'da'] as const),

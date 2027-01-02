@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Klappwahl from './Klappwahl.svelte';
 	import KindMarke from './KindMarke.svelte';
-	import { familie, gruppenText } from '#lib/demo/familie.svelte.ts';
+	import { gruppenText, kalenderKinder } from '#lib/demo/familie.svelte.ts';
 	import { demo } from '#lib/demo/zustand.svelte.ts';
 
 	/*
@@ -11,7 +11,8 @@
 	 * bleibt beim Seitenwechsel erhalten.
 	 */
 	const uid = $props.id();
-	const gewaehlt = $derived(familie.kinder.find((k) => k.id === demo.kind));
+	const kinder = $derived(kalenderKinder());
+	const gewaehlt = $derived(kinder.find((k) => k.id === demo.kind));
 </script>
 
 <div class="auswahl">
@@ -23,7 +24,7 @@
 			wert={demo.kind ?? ''}
 			optionen={[
 				{ wert: '', text: 'Alle Kinder' },
-				...familie.kinder.map((kind) => ({
+				...kinder.map((kind) => ({
 					wert: kind.id,
 					text: `${kind.vorname} · ${gruppenText(kind)}`
 				}))

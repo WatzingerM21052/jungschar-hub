@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { asset, resolve } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { resolve } from '$app/paths';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import type { AbzeichenArt } from '#lib/demo/gruppen.ts';
@@ -115,7 +115,7 @@
 				<li>
 					<img
 						class="aufnaeher"
-						src={asset(abzeichenBild(a.art.motiv ?? a.art.id))}
+						src={abzeichenSrc(a.art.motiv ?? a.art.id)}
 						alt=""
 						width="40"
 						height="40"

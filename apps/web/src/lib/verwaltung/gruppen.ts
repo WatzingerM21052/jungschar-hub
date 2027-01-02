@@ -47,18 +47,19 @@ export function codeAusEingabe(eingabe: string): string {
  * das Alter enthält (falls es eine gibt). Kinder ohne Geburtsdatum und
  * gesperrte Kinder tauchen nie auf.
  */
-export function jahreswechselVorschlaege(
-	kinder: Kind[],
-	gruppen: Verwaltungsgruppe[],
+export function jahreswechselVorschlaege<
+	K extends Pick<Kind, 'gruppen' | 'geburtsdatum'> & { status: string },
+	G extends Pick<Verwaltungsgruppe, 'id' | 'alterVon' | 'alterBis'>
+>(
+	kinder: readonly K[],
+	gruppen: readonly G[],
 	gruppeId: string,
 	stichtag: string
-): { kind: Kind; alter: number; ziel?: Verwaltungsgruppe }[] {
+): { kind: K; alter: number; ziel?: G }[] {
 	const quelle = gruppen.find((g) => g.id === gruppeId);
 	if (!quelle) return [];
 	return kinder
-		.filter(
-			(k) => k.status === 'aktiv' && k.gruppen.includes(gruppeId) && k.geburtsdatum !== undefined
-		)
+		.filter((k) => k.status === 'aktiv' && k.gruppen.includes(gruppeId) && k.geburtsdatum)
 		.map((k) => ({ kind: k, alter: alterAm(k.geburtsdatum!, stichtag) }))
 		.filter(({ alter }) => alter > quelle.alterBis)
 		.map(({ kind, alter }) => ({
@@ -127,7 +128,8 @@ export const AUFLOESUNG_ANDERE_GRUPPEN =
 /**
  * Was mit den Kindern einer aufgelösten Gruppe passiert, als ein Satz für
  * beide Dialoge. Beim Verschieben ohne Zielgruppe (die wird im Dialog erst
- * gewählt) bleibt nur die Annahme durch die neue Leitung.
+ * gewählt) bleibt nur die Annahme durch die neue Leitung. Sonst zählen nur
+ * Kinder ohne andere Gruppe, alle übrigen bleiben dort.
  */
 export function aufloesungFolgen(
 	art: AufloesungsWahl['art'],
@@ -141,6 +143,7 @@ export function aufloesungFolgen(
 		if (!zielName) return annahme;
 		return `${kinder} ${eins ? 'wechselt' : 'wechseln'} zu ${zielName}. ${annahme}`;
 	}
+	if (!anzahl) return 'Alle bleiben in ihrer anderen Gruppe.';
 	if (art === 'herausnehmen')
 		return `${kinder} ${eins ? 'steht' : 'stehen'} dann bei den Verantwortlichen unter ‚Nicht zugeordnet‘.`;
 	return `${kinder} ${eins ? 'wird' : 'werden'} gesperrt, und es entsteht je Kind eine Löschanfrage.`;

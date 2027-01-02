@@ -51,15 +51,29 @@ async function ueberall() {
 	await w.db.batch(
 		[
 			`INSERT INTO notfallkarten VALUES ('${KIND}', 'geheim', 1, 1, 'z-mutter', 1)`,
-			`INSERT INTO aktion_anmeldungen VALUES ('${RAUM}', 'lager', '${KIND}', 'z-mutter', 1)`,
+			`INSERT INTO aktion_anmeldungen (raum, aktion, kind, zugang, am, da_von) VALUES ('${RAUM}', 'lager', '${KIND}', 'z-mutter', 1, 'z-gl')`,
+			`INSERT INTO aktion_fahrten VALUES ('${RAUM}', 'lager', '${KIND}', 'biete', 1, 'x', 1, 'z-mutter', 1)`,
+			`INSERT INTO aktion_beitraege VALUES ('${RAUM}', 'lager', 'kuchen', '${KIND}', 1, 'z-mutter', 1)`,
+			`INSERT INTO gruppen_wechsel (id, kind, von, nach, am) VALUES ('wechsel', '${KIND}', 'eins', 'zwei', 1)`,
 			`INSERT INTO anwesenheit VALUES ('${RAUM}', 'stunde', '${KIND}', 'z-gl', 1)`,
 			`INSERT INTO abzeichen_vergaben VALUES ('${RAUM}', '${KIND}', 'feuer', '2026-01-01', 'z-gl', 1)`,
 			`INSERT INTO minis_kind (raum, sammlung, id, kind) VALUES ('${RAUM}', 'gewand', 'g', '${KIND}')`,
 			`INSERT INTO minis_vertretungen (raum, id, woche, termin, tag, von) VALUES ('${RAUM}', 'v', 'w', 't', '2030-01-01', '${KIND}')`,
+			`INSERT INTO protokoll_freigaben VALUES ('${KIND}', 'z-mutter', 1, 'z-admin')`,
+			`INSERT INTO erkennung_zustimmungen VALUES ('${KIND}', 'eltern', 1, 'z-mutter')`,
+			`INSERT INTO erkennungsfotos VALUES ('${KIND}', 'x', 1, 1, 'z-mutter')`,
 			`INSERT INTO foto_zustimmungen (kind, seite, zugestimmt, fassung, am) VALUES ('${KIND}', 'eltern', 1, 'x', 1)`,
 			`INSERT INTO einladungen (id, raum, pruefwert, art, von, erstellt, bis, kind) VALUES ('e', '${RAUM}', 'pw', 'person', 'z-gl', 1, 99999999999999, '${KIND}')`
 		].map((s) => w.db.prepare(s))
 	);
+	// Verschlüsselt, darum über die echten Wege.
+	const blatt = { id: KIND, stand: 0 };
+	const abholung = [{ name: 'Oma', beziehung: 'Oma', telefon: '0660 1234567' }];
+	for (const r of [
+		await p.mutter.ruf('/../stammblatt/speichern', { ...blatt, erlaubnisse: {}, abholung }),
+		await p.gl.ruf('/../stammblatt/hinweis', { ...blatt, hinweis: `${NAME} mag Kakao` })
+	])
+		expect(r.status).toBe(200);
 }
 const mitVerweis = async () => {
 	const t = await w.db
@@ -103,7 +117,7 @@ describe('Löschen und zurückholen', () => {
 		expect(await aktionen()).toEqual(['kind-geloescht', 'wiederhergestellt']);
 	});
 
-	it('alles kommt zurück, auch die Notfallkarte, nur alte Einladungen nicht', async () => {
+	it('alles kommt zurück, auch die Notfallkarte, nur alte Einladungen und das Foto zum Erkennen nicht', async () => {
 		await ueberall();
 		const vorher = await anzahl();
 		// Jede Tabelle mit Verweis auf ein Kind ist in diesem Test befüllt.
@@ -115,7 +129,13 @@ describe('Löschen und zurückholen', () => {
 		).toEqual(['loeschantraege.kind', 'minis_vertretungen.uebernimmt']);
 		await loeschen(p.admin);
 		await p.admin.ruf('/zurueckholen', { id: KIND });
-		expect(await anzahl()).toEqual({ ...vorher, 'einladungen.kind': 0 });
+		expect(await anzahl()).toEqual({
+			...vorher,
+			'einladungen.kind': 0,
+			'erkennungsfotos.kind': 0
+		});
+		// Ein offener Gruppenwechsel ist erledigt, sobald das Kind gelöscht wird.
+		expect(await w.db.prepare('SELECT count(*) AS n FROM gruppen_wechsel').first('n')).toBe(0);
 	});
 
 	it('wer schon „nicht mehr dabei“ war, ist es nachher auch', async () => {
@@ -162,7 +182,8 @@ describe('Kein Weg zeigt ein gelöschtes Kind', () => {
 			['anwesenheit/stunden', { gruppe: 'eins' }],
 			['abzeichen/liste', { gruppe: 'eins' }],
 			['aktionen/liste', { aktion: 'lager' }],
-			['post/empfaenger', { gruppen: ['eins'] }]
+			['post/empfaenger', { gruppen: ['eins'] }],
+			['stammblatt', { id: KIND }]
 		] as const)
 			texte[`POST ${weg}`] = JSON.stringify((await wer.ruf(`/../${weg}`, daten)).d);
 		return texte;
@@ -180,6 +201,8 @@ describe('Kein Weg zeigt ein gelöschtes Kind', () => {
 				'/api/kinder',
 				'/api/leitung',
 				'/api/minis',
+				'/api/wechsel',
+				'POST stammblatt',
 				'POST anwesenheit/stunden',
 				'POST abzeichen/liste',
 				'POST aktionen/liste'
@@ -191,7 +214,8 @@ describe('Kein Weg zeigt ein gelöschtes Kind', () => {
 		await loeschen(p.admin);
 		for (const wer of Object.values(p)) expect(mit(await allesGelesen(wer))).toEqual([]);
 		await sql('UPDATE gruppen SET minis = 0');
-	});
+		// Fragt für jede Person alle Lese-Wege ab, das dauert mit jedem neuen Weg länger.
+	}, 180_000);
 
 	it('auch „wieder dabei“ und andere Änderungen gehen nicht', async () => {
 		await loeschen(p.admin);

@@ -144,7 +144,7 @@
 	hoechstens={Math.min(JE_ANFRAGE, Math.max(0, JE_ALBUM - fotos.length))}
 	senden={(p) => fotoSenden(album, p)}
 	onfertig={(n) => {
-		melden(`${wort(n)} hochgeladen.`);
+		melden(`${mehrzahl(n, 'Aufnahme', 'Aufnahmen')} hochgeladen.`);
 		void laden();
 	}}
 />

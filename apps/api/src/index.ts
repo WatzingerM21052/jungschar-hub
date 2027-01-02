@@ -1,24 +1,34 @@
+import { wechsel } from './wechsel';
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
+import { GL_LIEST } from '../../web/src/lib/echt/glInhalte';
 import konto, { bremse, zugangAus, type Zugang } from './konto';
 import { einladung, leitung } from './einladungen';
 import { elternansicht } from './elternansicht';
 import { einrichtung } from './einrichtung';
 import { abzeichen } from './abzeichen';
 import { aktionen } from './aktionen';
+import { fahrten } from './fahrten';
 import { alben } from './alben';
 import { anwesenheit } from './anwesenheit';
 import { anhaenge } from './anhaenge';
+import anbieter from './anbieter';
 import { bilder } from './bilder';
 import { feedback } from './feedback';
+import { erkennung } from './erkennung';
+import { filme } from './film';
 import { fotos } from './fotos';
 import { fundbuero } from './fundbuero';
 import { galerie } from './galerie';
+import { GL_DARF, glDarfSchreiben } from './inhalteRechte';
+import { kalenderAbo, kalenderDatei } from './kalenderAbo';
 import { kinder } from './kinder';
 import { kueche } from './kueche';
 import { minis } from './minis';
+import { rezeptSeite } from './rezeptSeite';
+import { wochenordnung } from './wochenordnung';
 import { neuesPasswort } from './neues-passwort';
 import { papierkorb } from './papierkorb';
 import { post } from './post';
@@ -33,6 +43,9 @@ import {
 	schreiben,
 	type Aenderung
 } from './testraum';
+import { stammblatt } from './stammblatt';
+import { termine } from './termine';
+import { umfragen } from './umfragen';
 import { zusagen } from './zusagen';
 
 // Bewusst nur Hono-APIs verwenden: Das Backend soll auch außerhalb von
@@ -46,13 +59,21 @@ export type Env = {
 	DATEIEN?: R2Bucket;
 	/** Geheimnis für die Passwörter: 32 zufällige Bytes in Base64 (Entscheidung 0007). */
 	PFEFFER?: string;
+	/** Einloggen mit Google und GitHub (Entscheidung 0041). Fehlt etwas, gibt es den Anbieter nicht. */
+	GOOGLE_ID?: string;
+	GOOGLE_GEHEIMNIS?: string;
+	GITHUB_ID?: string;
+	/** Seite der Pfarre mit den Wochenordnungen (0042). Leer: nur Hochladen. */
+	WOCHENORDNUNG?: string;
+	GITHUB_GEHEIMNIS?: string;
 	/** Grobe Bremse je Anschluss, bevor die Datenbank gefragt wird. */
 	BREMSE?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 };
 export type App = {
 	Bindings: Env;
 	/** `ansicht`: Diese Anfrage läuft als Beispielfamilie (Entscheidung 0031). */
-	Variables: { raum: string; ansicht?: Zugang };
+	/** `gl`: Gruppenleitung ohne Verwaltung, für sie gilt `inhalteRechte.ts`. */
+	Variables: { raum: string; ansicht?: Zugang; gl?: Zugang };
 };
 
 const app = new Hono<App>();
@@ -103,6 +124,8 @@ const zutritt: MiddlewareHandler<App> = async (c, next) => {
 };
 app.use('/api/konto/*', bremse);
 app.route('/api/konto', konto);
+app.use('/api/anbieter/*', bremse);
+app.route('/api/anbieter', anbieter);
 app.use('/api/einladung/*', bremse);
 app.route('/api/einladung', einladung);
 app.use('/api/neues-passwort/*', bremse);
@@ -113,8 +136,22 @@ app.use('/api/leitung/*', bremse);
 app.route('/api/leitung', leitung);
 app.use('/api/kinder/*', bremse);
 app.route('/api/kinder', kinder);
+app.use('/api/stammblatt/*', bremse);
+app.route('/api/stammblatt', stammblatt);
+app.use('/api/wechsel/*', bremse);
+app.route('/api/wechsel', wechsel);
 app.use('/api/aktionen/*', bremse);
 app.route('/api/aktionen', aktionen);
+app.use('/api/fahrten/*', bremse);
+app.route('/api/fahrten', fahrten);
+app.use('/api/umfragen/*', bremse);
+app.route('/api/umfragen', umfragen);
+app.use('/api/termine/*', bremse);
+app.route('/api/termine', termine);
+// Ohne Login: Kalender-Programme holen die Datei selbst, der Link ist das Geheimnis (0048).
+app.get('/api/kalender-abo/datei/:datei', kalenderDatei);
+app.use('/api/kalender-abo/*', bremse);
+app.route('/api/kalender-abo', kalenderAbo);
 app.use('/api/kueche/*', bremse);
 app.route('/api/kueche', kueche);
 app.use('/api/anwesenheit/*', bremse);
@@ -134,7 +171,11 @@ app.use('/api/zusagen/*', bremse);
 app.route('/api/zusagen', zusagen);
 
 app.use('/api/minis/*', bremse);
+app.use('/api/wochenordnung/*', bremse);
+app.use('/api/rezept-seite/*', bremse);
 app.route('/api/minis', minis);
+app.route('/api/wochenordnung', wochenordnung);
+app.route('/api/rezept-seite', rezeptSeite);
 
 app.use('/api/fundbuero/*', bremse);
 app.route('/api/fundbuero', fundbuero);
@@ -151,6 +192,10 @@ app.route('/api/alben', alben);
 
 app.use('/api/fotos/*', bremse);
 app.route('/api/fotos', fotos);
+app.use('/api/filme/*', bremse);
+app.route('/api/filme', filme);
+/** Foto zum Erkennen beim Abhaken (Entscheidung 0037). */
+app.route('/api/erkennung', erkennung);
 
 app.use('/api/anhaenge/*', bremse);
 app.route('/api/anhaenge', anhaenge);
@@ -158,14 +203,17 @@ app.route('/api/anhaenge', anhaenge);
 app.use('/api/testraum', zutritt);
 app.use('/api/testraum/*', zutritt);
 
-/** Inhalte des echten Betriebs (Entscheidung 0015): nur wer ohnehin alles sehen und ändern darf. */
+/** Inhalte des echten Betriebs: für die Verwaltung ganz (0015), für Gruppenleitungen zum Teil (0036). */
 app.use('/api/inhalte', async (c, next) => {
 	const zugang = await zugangAus(c);
 	if (!zugang) return c.json({ fehler: 'ausgeloggt' }, 401);
 	if (zugang.raum !== BETRIEB || zugang.testkonto || !zugang.stark)
 		return c.json({ fehler: 'kein-zutritt' }, 403);
-	if (!istVerwaltung(await rollenVon(c.env.DB, zugang.id)))
-		return c.json({ fehler: 'kein-zutritt' }, 403);
+	const rollen = await rollenVon(c.env.DB, zugang.id);
+	if (!istVerwaltung(rollen)) {
+		if (!rollen.some((r) => r.art === 'gl')) return c.json({ fehler: 'kein-zutritt' }, 403);
+		c.set('gl', zugang);
+	}
 	c.set('raum', zugang.raum);
 	return next();
 });
@@ -181,7 +229,15 @@ app.on('GET', ['/api/testraum', '/api/inhalte'], async (c) => {
 	if (!Number.isSafeInteger(seit) || seit < 0) return c.json({ fehler: 'seit ungültig' }, 400);
 	const s = c.req.query('nachSammlung');
 	const id = c.req.query('nachId');
-	return alsJson(await lesen(c.env.DB, c.get('raum'), seit, s && id ? { s, id } : null));
+	return alsJson(
+		await lesen(
+			c.env.DB,
+			c.get('raum'),
+			seit,
+			s && id ? { s, id } : null,
+			c.get('gl') ? GL_LIEST : null
+		)
+	);
 });
 
 app.on(
@@ -194,11 +250,13 @@ app.on(
 	async (c) => {
 		const daten = await c.req.json<{ epoche?: unknown; aenderungen?: unknown }>().catch(() => null);
 		if (!daten || !Number.isSafeInteger(daten.epoche)) return c.json({ fehler: 'ungültig' }, 400);
-		const fehler = formFehler(
-			daten.aenderungen,
-			c.get('raum') === BETRIEB ? NUR_INHALTE : undefined
-		);
+		const gl = c.get('gl');
+		const erlaubt = gl ? GL_DARF : c.get('raum') === BETRIEB ? NUR_INHALTE : undefined;
+		const fehler = formFehler(daten.aenderungen, erlaubt);
 		if (fehler) return c.json({ fehler }, 400);
+		// 400 wie bei einem falschen Datensatz: Die App teilt das Paket und schickt den Rest trotzdem.
+		if (gl && !(await glDarfSchreiben(c.env.DB, gl, daten.aenderungen as Aenderung[])))
+			return c.json({ fehler: 'nicht erlaubt' }, 400);
 		const e = await schreiben(
 			c.env.DB,
 			c.get('raum'),
@@ -213,8 +271,8 @@ app.on(
 app.post('/api/testraum/zuruecksetzen', async (c) => c.json(await leeren(c.env.DB, c.get('raum'))));
 
 app.onError((fehler, c) => {
-	// Nur die Art ins Log, nie Inhalte.
-	console.error(c.req.method, c.req.path, fehler.name);
+	// Nur die Art ins Log, nie Inhalte und nie den Link eines Kalender-Abos.
+	console.error(c.req.method, c.req.path.replace(/(\/datei\/).+/, '$1…'), fehler.name);
 	return c.json({ fehler: 'server' }, 500);
 });
 

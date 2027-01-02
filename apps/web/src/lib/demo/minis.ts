@@ -41,6 +41,8 @@ import { startKinder } from './verwaltung';
 export type MiniMerkmale = {
 	obermini?: true;
 	inVorbereitung?: true;
+	/** Mini-Führerschein (Entscheidung 0046): was schon geht, nur während der Vorbereitung. */
+	kann?: string[];
 	/** P9f2b/P9f2c: Gewandgröße als Freitext (z. B. „140“, „M“, „2“; 1–10 Zeichen). */
 	gewand?: string;
 	/** P9f2b §3.3: ab `am` kein aktiver Mini mehr (Daten bleiben). */
@@ -96,7 +98,10 @@ export const startMinisMerkmale: Record<string, MiniMerkmale> = {
 	'k-hannah': { obermini: true, gewand: '135' },
 	'k-katharina': { obermini: true, gewand: '150' },
 	'k-jonas': { gewand: '130' },
-	'k-amelie': { inVorbereitung: true },
+	'k-amelie': {
+		inVorbereitung: true,
+		kann: ['sakristei', 'gewand', 'kreuzzeichen', 'einzug']
+	},
 	'k-rafael': { inVorbereitung: true }
 };
 

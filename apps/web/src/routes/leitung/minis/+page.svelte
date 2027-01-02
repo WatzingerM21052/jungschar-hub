@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { familieErfaehrt } from '#lib/echt/minis.svelte.ts';
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { design } from '#lib/darstellung/designs.svelte.ts';
@@ -25,6 +26,8 @@
 	import { kontextZeile } from '#lib/tageszeit.ts';
 	import MinisStatus from '#lib/components/minis/MinisStatus.svelte';
 	import ExtraDialog from '#lib/components/minis/extras/ExtraDialog.svelte';
+	import WochenordnungDialog from '#lib/components/minis/WochenordnungDialog.svelte';
+	import { nachWochenordnungSehen, neueWochenordnung } from '#lib/echt/wochenordnung.svelte.ts';
 	import ProbeDialog from '#lib/components/minis/extras/ProbeDialog.svelte';
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import NeuerPlan from '#lib/components/minis/NeuerPlan.svelte';
@@ -501,6 +504,15 @@
 		extraNr += 1;
 		extraOffen = true;
 	}
+	let ordnungOffen = $state(false);
+	let ordnungNr = $state(0);
+	function ordnungOeffnen() {
+		ordnungNr += 1;
+		ordnungOffen = true;
+	}
+	$effect(() => {
+		if (darf) untrack(() => void nachWochenordnungSehen());
+	});
 	function probeOeffnen(vorlage?: ProbeSicht) {
 		probeVorlage = vorlage;
 		probeNr += 1;
@@ -776,6 +788,8 @@
 						onoeffnen={demnaechstOeffnen}
 						oneintragen={() => extraOeffnen()}
 						onansetzen={() => probeOeffnen()}
+						onwochenordnung={ordnungOeffnen}
+						neueWochenordnung={neueWochenordnung()}
 						onganzerPlan={() => (bereich = 'plan')}
 					/>
 				</div>
@@ -899,6 +913,9 @@
 		{/key}
 	{/if}
 
+	{#key ordnungNr}
+		{#if ordnungNr}<WochenordnungDialog bind:offen={ordnungOffen} {jetzt} />{/if}
+	{/key}
 	{#key extraNr}
 		{#if extraNr}
 			<ExtraDialog

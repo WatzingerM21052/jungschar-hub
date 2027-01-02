@@ -1,3 +1,4 @@
+import { resolve } from '$app/paths';
 import type { AbzeichenArt } from '../demo/gruppen';
 import type { KalenderTermin } from '../demo/termine';
 import { jetztLokal } from '../demo/minisAktionen.svelte';
@@ -14,6 +15,7 @@ import {
 	stundenHolen,
 	vergabenHolen
 } from '../testraum/gruppe';
+import { erkennungsAdresse } from '../testraum/erkennung';
 import { absageText, type EchtesKind, type Gruppe } from '../testraum/kinder';
 import type { Antwort } from '../testraum/konto';
 import type { VergebenesAbzeichen } from '../verwaltung/modell';
@@ -186,8 +188,11 @@ export async function serverQuelle(
 		get speichert() {
 			return unterwegs > 0;
 		},
-		foto: () => undefined,
-		stammblatt: () => undefined,
+		foto: (id) => {
+			const k = alleKinder.find((x) => x.id === id);
+			return k && erkennungsAdresse(k);
+		},
+		stammblatt: (id) => `${resolve('/leitung/gruppe/[kind]', { kind: id })}?gruppe=${gruppe.id}`,
 		umschalten(termin, kind) {
 			const da = !anwesenheit[termin]?.includes(kind);
 			lokal(termin, [kind], da);

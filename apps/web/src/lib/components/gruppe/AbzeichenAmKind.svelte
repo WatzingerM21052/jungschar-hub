@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import Bestaetigung from '#lib/components/Bestaetigung.svelte';
 	import Knopf from '#lib/components/Knopf.svelte';
 	import type { GruppenQuelle } from '#lib/gruppe/quelle.ts';
 	import { melden } from '#lib/meldung.svelte.ts';
 	import { datumText } from '#lib/verwaltung/stammblatt.ts';
 
-	/* Abzeichen eines Kindes ansehen und einzeln abnehmen, solange es am Server kein Stammblatt gibt. */
+	/* Abzeichen eines Kindes ansehen und einzeln abnehmen. */
 	let { quelle, kind }: { quelle: GruppenQuelle; kind: { id: string; vorname: string } } = $props();
 
 	let offen = $state(false);
@@ -20,7 +19,7 @@
 				return {
 					...v,
 					titel: (art?.titel ?? 'Abzeichen').replaceAll('\u00ad', ''),
-					bild: asset(abzeichenBild(art?.motiv ?? v.id))
+					bild: abzeichenSrc(art?.motiv ?? v.id)
 				};
 			})
 	);

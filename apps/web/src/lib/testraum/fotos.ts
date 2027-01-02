@@ -10,6 +10,8 @@ export type ServerFoto = {
 	breite: number;
 	hoehe: number;
 	text: string;
+	/** Länge des Videos, 0 bei einem Foto. */
+	sekunden?: number;
 	/** Alles Weitere bekommt nur die Leitung. */
 	frei?: boolean;
 	/** Können es Familien gerade sehen? */
@@ -30,12 +32,13 @@ export const fotoBearbeiten = (id: string, text: string, kinder: string[]) =>
 export const fotosWeg = (fotos: string[], weg: boolean) => anFotos('/weg', { fotos, weg });
 export const fotosSchalten = (an: boolean) => anFotos('/schalter', { an });
 
-export const fotoAdresse = (id: string, groesse: 'klein' | 'gross') =>
-	`${API}/api/fotos/${id}/${groesse}`;
+export type FotoTeil = 'klein' | 'gross' | 'film';
+export const fotoAdresse = (id: string, groesse: FotoTeil) => `${API}/api/fotos/${id}/${groesse}`;
 export const alsAlbumFoto = (f: ServerFoto, adresse = fotoAdresse): AlbumFoto => ({
 	src: adresse(f.id, 'gross'),
 	klein: adresse(f.id, 'klein'),
 	breite: f.breite,
 	hoehe: f.hoehe,
-	...(f.text ? { text: f.text } : {})
+	...(f.text ? { text: f.text } : {}),
+	...(f.sekunden ? { film: { src: adresse(f.id, 'film'), sekunden: f.sekunden } } : {})
 });

@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { teamName } from '#lib/demo/minisPatrone.svelte.ts';
 	import type { IconName } from '#lib/icons.ts';
 	import type { MiniZahlen } from '#lib/demo/minisAnwesenheit.svelte.ts';
 
@@ -55,7 +56,7 @@
 	const TRENNER = ' · ';
 	const zahlenText = (z: MiniZahlen | undefined) =>
 		[
-			z?.team ? `Team ${z.team}` : '',
+			z?.team ? teamName(z.team) : '',
 			z?.seit ? `seit ${monatJahrKurz(z.seit)}` : '',
 			z ? mehrzahl(z.dienste, 'Dienst', 'Dienste') : ''
 		]

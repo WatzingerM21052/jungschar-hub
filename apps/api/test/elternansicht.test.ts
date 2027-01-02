@@ -49,6 +49,15 @@ describe('Elternansicht', () => {
 		expect(text).not.toContain('lena');
 	});
 
+	it('zeigt den Kalender der gewählten Gruppe', async () => {
+		const admin = await person('admin', [['admin']]);
+		const start = '2099-01-01T16:00';
+		await satz('termine', 't-eins', { start, gruppe: 'eins' });
+		await satz('termine', 't-zwei', { start, gruppe: 'zwei' });
+		const { d } = await wie(admin, 'eins', 'termine');
+		expect(d.termine.map((t: { id: string }) => t.id)).toEqual(['t-eins']);
+	});
+
 	it('kennt das eigene Konto nicht, auch nicht die eigenen Kinder', async () => {
 		const admin = await person('admin', [['admin']]);
 		await kind('eigenes', 'zwei', [[admin]]);

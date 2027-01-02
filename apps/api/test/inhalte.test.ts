@@ -90,7 +90,8 @@ describe('Inhalte des echten Betriebs', () => {
 	it('Alle anderen bleiben draußen, beim Lesen und beim Schreiben', async () => {
 		const wer = [
 			await konto('admin', { stark: 0 }),
-			await konto('gl'),
+			await konto('gl', { stark: 0 }),
+			await konto('gl', { raum: 'testdaten' }),
 			await konto('minis'),
 			await konto('eltern'),
 			await konto('jugend'),

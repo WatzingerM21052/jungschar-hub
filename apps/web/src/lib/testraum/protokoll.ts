@@ -2,7 +2,7 @@
 import type { ProtokollEintrag } from '../verwaltung/modell';
 import type { ProtokollFilter } from '../verwaltung/protokoll';
 import { SERVER_AKTIONEN } from '../verwaltung/protokollServer';
-import { ruf } from './konto';
+import { ruf, type Antwort } from './konto';
 
 export type ServerEintrag = {
 	id: string;
@@ -21,7 +21,8 @@ export type ServerEintrag = {
 };
 export type Marke = { am: number; id: string };
 export type ProtokollWahl = {
-	zeitraum: ProtokollFilter['zeitraum'];
+	/** `archiv`: alles, was älter als ein Jahr ist, nur für den Admin und ohne andere Filter. */
+	zeitraum: ProtokollFilter['zeitraum'] | 'archiv';
 	heikel: boolean;
 	kind: string;
 	person: string;
@@ -32,10 +33,26 @@ export type ProtokollSeite = {
 	eintraege: ServerEintrag[];
 	personen: { id: string; name: string }[];
 	weiter: Marke | null;
+	/** So viele Einträge liegen im Archiv. 0, wenn man nicht Admin ist. */
+	archiv: number;
 };
 /** Nur auf der Seite selbst aufrufen: Jeder Besuch steht im Protokoll. */
 export const protokollHolen = (wahl: ProtokollWahl) =>
 	ruf<ProtokollSeite>('/liste', wahl, 'protokoll');
+/** Alle Seiten nacheinander, für Dateien. */
+export async function allesHolen(
+	wahl: Pick<ProtokollWahl, 'zeitraum' | 'kind'>
+): Promise<Antwort<ServerEintrag[]>> {
+	const alle: ServerEintrag[] = [];
+	let nach: Marke | undefined;
+	do {
+		const e = await protokollHolen({ ...wahl, heikel: false, person: '', gruppe: '', nach });
+		if (e.art !== 'ok') return e;
+		alle.push(...e.daten.eintraege);
+		nach = e.daten.weiter ?? undefined;
+	} while (nach);
+	return { art: 'ok', daten: alle };
+}
 
 type Titel = {
 	aktion: (id: string) => string | undefined;

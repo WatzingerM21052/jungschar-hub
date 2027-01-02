@@ -12,12 +12,12 @@
  * nicht zurückgeholt; nur die Galerie im Hub blendet das Kind von selbst aus.
  */
 /** Welchem Text die Familie zustimmt. Ändert sich `umfang`, braucht es einen neuen Wert. */
-export const FOTO_FASSUNG = 'fotos-2026-12';
+export const FOTO_FASSUNG = 'fotos-2027-01';
 
 export const FOTO_ZUSTIMMUNG = {
 	titel: 'Fotos in der Jungschar',
 	einleitung:
-		'Bei Gruppenstunden, Aktionen und im Lager entstehen Fotos. Mit eurer Zustimmung dürfen wir sie so verwenden:',
+		'Bei Gruppenstunden, Aktionen und im Lager entstehen Fotos und kurze Videos mit Ton. Mit eurer Zustimmung dürfen wir sie so verwenden:',
 	/** Wo Fotos verwendet werden. */
 	umfang: [
 		'in der Galerie des Jungschar-Hubs',
@@ -29,13 +29,13 @@ export const FOTO_ZUSTIMMUNG = {
 	/** Wozu wir uns verpflichten. */
 	versprechen: [
 		'Zu einem Foto kann der Name stehen, etwa in einem Bericht oder bei einer Gratulation. Sensible persönliche Daten veröffentlichen wir nicht.',
-		'Wir zeigen keine Fotos, die ein Kind bloßstellen.',
+		'Wir zeigen keine Aufnahmen, die ein Kind bloßstellen.',
 		'Für die Fotos gibt es kein Entgelt.',
 		'Ihr könnt jederzeit im Hub oder bei der Leitung widerrufen. Der Widerruf gilt für neue Fotos und künftige Veröffentlichungen; was bis dahin gedruckt oder veröffentlicht wurde, bleibt.'
 	],
 	/** Der Satz zum Ankreuzen auf Papier (Eltern). */
 	zustimmung:
-		'Ja, unser Kind darf fotografiert werden, und die Fotos dürfen wie beschrieben verwendet werden.',
+		'Ja, unser Kind darf fotografiert und gefilmt werden, und die Aufnahmen dürfen wie beschrieben verwendet werden.',
 	anmerkung: 'Anmerkung (freiwillig), zum Beispiel was ihr nicht möchtet',
 	/** Ab 14 entscheidet das Kind mit (dieselbe Altersregel wie `fotoRegel`). */
 	abVierzehn: 'Ab 14 Jahren unterschreibt auch das Kind selbst.'
@@ -47,6 +47,6 @@ export const FOTO_ZUSTIMMUNG = {
  */
 export function fotoZustimmungSatz(wer: 'eltern' | 'selbst', vorname: string): string {
 	return wer === 'selbst'
-		? 'Ja, ich darf fotografiert werden, und die Fotos dürfen wie beschrieben verwendet werden.'
-		: `Ja, ${vorname} darf fotografiert werden, und die Fotos dürfen wie beschrieben verwendet werden.`;
+		? 'Ja, ich darf fotografiert und gefilmt werden, und die Aufnahmen dürfen wie beschrieben verwendet werden.'
+		: `Ja, ${vorname} darf fotografiert und gefilmt werden, und die Aufnahmen dürfen wie beschrieben verwendet werden.`;
 }

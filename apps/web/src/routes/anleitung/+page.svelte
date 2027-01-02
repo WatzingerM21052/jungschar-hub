@@ -84,12 +84,12 @@
 				{
 					wo: START,
 					titel: 'Was als Nächstes ansteht',
-					text: `Auf „${wortschatz.start.name}“ siehst du, was als Nächstes ansteht und was du erledigen sollst.`
+					text: `Auf „${wortschatz.start.name}“ siehst du, was als Nächstes ansteht und was du erledigen sollst. Umfragen der Leitung beantwortest du dort mit einem Tipp.`
 				},
 				{
 					wo: KALENDER,
 					titel: 'Alle Termine',
-					text: 'Der Kalender zeigt die Termine der Gruppen deiner Kinder. Du kannst nach einem Kind filtern.'
+					text: 'Der Kalender zeigt die Termine der Gruppen deiner Kinder. Du kannst nach einem Kind filtern und ihn in deinen Handy-Kalender holen.'
 				},
 				{
 					wo: AKTIV,
@@ -97,9 +97,14 @@
 					text: 'Unter „Aktivitäten“ findest du Aktionen wie Ausflüge und Lager sowie die Minis.'
 				},
 				{
+					wo: AKTIV,
+					titel: 'Rund um eine Aktion',
+					text: 'Auf der Seite einer Aktion meldest du dein Kind an, sagst zu, was du mitbringst, und findest Fahrgemeinschaften. „Offline mitnehmen“ zeigt dir alles auch ohne Internet.'
+				},
+				{
 					wo: BEREICH,
 					titel: 'Alles zu deinen Kindern',
-					text: `Unter „Mein Bereich“ liegen die Stammblätter deiner Kinder, die Infos der Leitung und der ${wortschatz.abenteuerPass.name}.`
+					text: `Unter „Mein Bereich“ liegen die Stammblätter deiner Kinder, die Infos der Leitung und der ${wortschatz.abenteuerPass.name} mit dem Rückblick auf euer Jahr.`
 				},
 				{ wo: PROFIL, titel: 'Profil und Einstellungen', text: profilText }
 			]
@@ -118,7 +123,7 @@
 				{
 					wo: KALENDER,
 					titel: 'Gruppe und Pfarre',
-					text: 'Der Kalender zeigt die Termine deiner Gruppe und der Pfarre.'
+					text: 'Der Kalender zeigt die Termine deiner Gruppe und der Pfarre. Du kannst ihn in deinen Handy-Kalender holen.'
 				},
 				{
 					wo: AKTIV,
@@ -172,6 +177,11 @@
 					wo: L_ORGA,
 					titel: 'Deine Werkzeuge',
 					text: 'Unter „Organisation“ liegen deine Werkzeuge, je nach deinen Aufgaben z. B. Gruppe, Planen und der Minis-Dienstplan.'
+				},
+				{
+					wo: L_ORGA,
+					titel: 'Familien fragen',
+					text: 'Bei den Neuigkeiten startest du eine Umfrage. Du siehst, wie viele was gewählt haben, aber nie wer.'
 				},
 				{
 					wo: L_KALENDER,

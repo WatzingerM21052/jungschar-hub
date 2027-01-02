@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { IconName } from '#lib/icons.ts';
 
-	/** Die vier Sammlungen der Ideenkiste, in dieser Reihenfolge (Rituale seit Block D). */
+	/** Die fünf Sammlungen der Ideenkiste, in dieser Reihenfolge (Rituale seit Block D). */
 	export const IDEEN_SEITEN = [
 		{
 			id: 'spiele',
@@ -14,10 +14,18 @@
 		{
 			id: 'gruppenstunden',
 			titel: 'Gruppenstunden',
-			kurz: 'Fertige Stunden, Basteln',
+			kurz: 'Fertige Stunden',
 			pfad: '/gruppenstunden',
 			icon: 'notebook-pen',
 			ton: 'var(--zweit-text)'
+		},
+		{
+			id: 'basteln',
+			titel: 'Basteln',
+			kurz: 'Durchs ganze Jahr',
+			pfad: '/basteln',
+			icon: 'palette',
+			ton: 'var(--akzent)'
 		},
 		{
 			id: 'spielgeschichten',
@@ -30,7 +38,7 @@
 		{
 			id: 'rituale',
 			titel: 'Rituale',
-			kurz: 'Einstieg, Abschluss, Impulse',
+			kurz: 'Einstieg, Abschluss',
 			pfad: '/rituale',
 			icon: 'flame',
 			ton: 'var(--warnung-dunkel)'

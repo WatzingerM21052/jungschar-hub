@@ -1,8 +1,7 @@
 <script lang="ts">
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { tick } from 'svelte';
-	import { asset } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import PassBlattwende from '#lib/components/pass/PassBlattwende.svelte';
 	import { passBewegung } from '#lib/pass/bewegung.svelte.ts';
@@ -388,12 +387,7 @@
 								{#each [letztes && { a: letztes, was: 'Zuletzt erlebt' }, { a: erstes, was: 'Erstes Abenteuer' }].filter((x) => !!x) as e (e.was)}
 									<li>
 										<button type="button" onclick={() => finden(e.a.id)}>
-											<img
-												src={asset(abzeichenBild(e.a.motiv ?? e.a.id))}
-												alt=""
-												width="52"
-												height="52"
-											/>
+											<img src={abzeichenSrc(e.a.motiv ?? e.a.id)} alt="" width="52" height="52" />
 											<span class="text">
 												<span class="was">{e.was}</span>
 												<strong>{ohneTrenner(e.a.titel)}</strong>
@@ -490,17 +484,12 @@
 									>
 										<span class="bild" style:--neigung="{neigung(i)}deg" style:--i={i}>
 											<span class="naht" aria-hidden="true"></span>
-											<img
-												src={asset(abzeichenBild(a.motiv ?? a.id))}
-												alt=""
-												width="96"
-												height="96"
-											/>
+											<img src={abzeichenSrc(a.motiv ?? a.id)} alt="" width="96" height="96" />
 											{#if istNeu(a)}
 												<span
 													class="glanz"
 													aria-hidden="true"
-													style:mask-image="url({asset(abzeichenBild(a.motiv ?? a.id))})"
+													style:mask-image="url({abzeichenSrc(a.motiv ?? a.id)})"
 												></span>
 											{/if}
 										</span>
@@ -517,7 +506,7 @@
 							{#if blatt.frei}
 								<li class="platz frei">
 									<span class="bild"
-										><img src={asset(abzeichenBild('frei'))} alt="" width="96" height="96" /></span
+										><img src={abzeichenSrc('frei')} alt="" width="96" height="96" /></span
 									>
 									<span class="titel">noch frei</span>
 									<span class="datum">BALD</span>

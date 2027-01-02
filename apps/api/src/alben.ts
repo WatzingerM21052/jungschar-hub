@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { App } from './index';
+import { filmAusliefern } from './film';
 import { tagVor } from './kindrechte';
 import { ausliefern, KENNUNG } from './lager';
 import { kennung, type C } from './mitKonto';
@@ -41,7 +42,7 @@ alben.get('/:id', async (c) => {
 	const id = kennung(c.req.param('id'));
 	if (!id) return c.json({ fehler: 'nicht-gefunden' }, 404);
 	const r = await c.env.DB.prepare(
-		`SELECT f.id, f.breite, f.hoehe, f.text FROM fotos f JOIN alben al ON ${OFFEN} AND al.id = ?5
+		`SELECT f.id, f.breite, f.hoehe, f.text, f.sekunden FROM fotos f JOIN alben al ON ${OFFEN} AND al.id = ?5
 		WHERE ${FOTO} ORDER BY f.erstellt, f.id`
 	)
 		.bind(...NIEMAND, tagVor(18), id)
@@ -55,12 +56,16 @@ alben.get('/foto/:id/:groesse', async (c) => {
 	const { id, groesse } = c.req.param();
 	const da =
 		KENNUNG.test(id) &&
-		(groesse === 'klein' || groesse === 'gross') &&
+		['klein', 'gross', 'film'].includes(groesse) &&
 		(await c.env.DB.prepare(
-			`SELECT 1 FROM fotos f JOIN alben al ON ${OFFEN} WHERE f.id = ?5 AND ${FOTO}`
+			`SELECT f.film FROM fotos f JOIN alben al ON ${OFFEN} WHERE f.id = ?5 AND ${FOTO}`
 		)
 			.bind(...NIEMAND, tagVor(18), id)
-			.first());
+			.first<{ film: number }>());
+	if (da && groesse === 'film')
+		return da.film
+			? filmAusliefern(c as unknown as C, id, da.film)
+			: c.json({ fehler: 'nicht-gefunden' }, 404);
 	return da
 		? ausliefern(c as unknown as C, `fotos/${id}/${groesse}.jpg`, { typ: 'image/jpeg' })
 		: c.json({ fehler: 'nicht-gefunden' }, 404);

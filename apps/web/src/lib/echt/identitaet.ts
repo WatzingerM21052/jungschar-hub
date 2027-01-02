@@ -31,25 +31,35 @@ export const stufeVon = (k: KontoStand): Stufe | undefined =>
 	k.stark ? STUFEN.find((s) => hat(k, s)) : undefined;
 
 /**
- * Admin und Verantwortliche: Nur sie laden und speichern Inhalte am Server
+ * Admin und Verantwortliche: Nur sie dürfen an den Inhalten alles ändern
  * (Entscheidung 0015). Wen das Testkonto einlädt, der bleibt im Testbereich,
  * und den lässt der Server nicht an die Inhalte des echten Betriebs.
  */
 export const verwaltet = (k: KontoStand): boolean =>
 	!k.testbereich && ['admin', 'verantwortlich'].includes(stufeVon(k) ?? '');
 
-/** Gruppenleitung und Minis arbeiten vorerst auf den Seiten unter `/konto`, ohne Leitungsraum. */
+/**
+ * Wer mit den Inhalten am Server arbeitet und den Leitungsraum hat: die
+ * Verwaltung und Gruppenleitungen (Entscheidung 0036). Was eine Gruppenleitung
+ * ändern darf, prüft der Server je Datensatz.
+ */
+export const imLeitungsraum = (k: KontoStand): boolean =>
+	!k.testbereich && ['admin', 'verantwortlich', 'gl'].includes(stufeVon(k) ?? '');
+
+/** Reine Minis-Verantwortliche haben nur ihren Dienstplan, ohne Leitungsraum. */
 export function rolleVon(k: KontoStand): Rolle {
-	if (verwaltet(k)) return 'leitung';
+	if (imLeitungsraum(k)) return 'leitung';
 	const selbst = hat(k, 'jugend') || k.kinder.some((x) => x.art === 'selbst');
 	return selbst && !hat(k, 'eltern') ? 'jugend' : 'eltern';
 }
 
 export const personVon = (k: KontoStand): Person | undefined => {
 	const stufe = stufeVon(k);
-	return stufe && verwaltet(k)
-		? { id: k.id, name: k.name, stufe, minis: hat(k, 'minis') || undefined }
-		: undefined;
+	if (!stufe || !imLeitungsraum(k)) return undefined;
+	return {
+		...{ id: k.id, name: k.name, stufe, minis: hat(k, 'minis') || undefined },
+		...(k.entzogen?.length ? { eingeschraenkt: [...k.entzogen] } : {})
+	};
 };
 
 export const initialen = (name: string): string => {

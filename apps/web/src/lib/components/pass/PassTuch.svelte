@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassUmblaettern from '#lib/components/pass/PassUmblaettern.svelte';
 	import PassWege from '#lib/components/pass/PassWege.svelte';
@@ -168,12 +167,7 @@
 									<li>
 										<button type="button" class="fleck" onclick={() => (gewaehltId = a.id)}>
 											<span class="bild" style:--neigung="{neigung(i)}deg" style:--i={i}>
-												<img
-													src={asset(abzeichenBild(a.motiv ?? a.id))}
-													alt=""
-													width="96"
-													height="96"
-												/>
+												<img src={abzeichenSrc(a.motiv ?? a.id)} alt="" width="96" height="96" />
 											</span>
 											<span
 												class="anhaenger"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { gruppenEmoji } from '#lib/gruppe/symbol.ts';
 	import Klappwahl from '#lib/components/Klappwahl.svelte';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/Icon.svelte';
@@ -100,7 +101,7 @@
 
 	const gruppenVon = (p: Person) => demo.gruppen.filter((g) => g.leitung.includes(p.id));
 	const freieGruppen = (p: Person) => demo.gruppen.filter((g) => !g.leitung.includes(p.id));
-	const gruppeText = (g: Verwaltungsgruppe) => `${g.symbol ? `${g.symbol} ` : ''}${g.name}`;
+	const gruppeText = (g: Verwaltungsgruppe) => `${gruppenEmoji(g.symbol)} ${g.name}`;
 
 	/*
 	 * Rework P12c (E-P12c-1): Suche in Name und Gruppenname, dazu eine Rolle

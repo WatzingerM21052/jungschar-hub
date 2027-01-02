@@ -50,7 +50,7 @@ test('Minis: Überblick klickbar, Mini in ein anderes Team und zurück', async (
 	await ueberblick.getByRole('region', { name: 'Teams' }).getByRole('button').first().click();
 
 	const d = page.locator('dialog[open]').last();
-	await expect(d.getByRole('heading', { level: 2, name: /^Team \d+$/ })).toBeVisible();
+	await expect(d.getByRole('heading', { level: 2, name: /^Team \d+( · |$)/ })).toBeVisible();
 	const bereich = d.getByRole('region', { name: 'In ein anderes Team' });
 	await expect(bereich.getByText(/Gilt für die Wochen von/)).toBeVisible();
 

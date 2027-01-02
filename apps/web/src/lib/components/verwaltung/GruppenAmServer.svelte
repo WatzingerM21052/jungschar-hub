@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import GruppenBild from '#lib/components/GruppenBild.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Leer from '#lib/components/Leer.svelte';
 	import MehrMenue from '#lib/components/MehrMenue.svelte';
 	import GruppeDialog from '#lib/components/gruppe/GruppeDialog.svelte';
+	import GruppeLoeschen from './GruppeLoeschen.svelte';
 	import { OHNE, WEG } from '#lib/components/gruppe/KinderAmServer.svelte';
 	import { mehrzahl } from '#lib/format.ts';
 	import type { Uebersicht } from '#lib/testraum/einladungen.ts';
@@ -13,15 +15,27 @@
 	let {
 		bestand,
 		konten,
+		admin,
+		tage,
 		laden
-	}: { bestand: Bestand; konten: Uebersicht['konten']; laden: () => Promise<void> } = $props();
+	}: {
+		bestand: Bestand;
+		konten: Uebersicht['konten'];
+		admin: boolean;
+		/** Frist im Papierkorb. Fehlt sie, lässt sich gerade nichts löschen. */
+		tage?: number;
+		laden: () => Promise<void>;
+	} = $props();
 
 	let dialog = $state<GruppeDialog>();
+	let weg = $state<GruppeLoeschen>();
 	export const neuOeffnen = () => dialog?.oeffnen();
 
 	const gruppen = $derived(bestand.gruppen.filter((g) => g.leitung));
 	const aktive = $derived(bestand.kinder.filter((k) => k.leitung && k.status === 'aktiv'));
 	const kinderIn = (id: string) => aktive.filter((k) => k.gruppen.includes(id)).length;
+	const nurIn = (id: string) =>
+		aktive.filter((k) => k.gruppen.length === 1 && k.gruppen[0] === id).length;
 	const leitung = (id: string) =>
 		konten
 			.filter((k) => k.rollen.some((r) => r.art === 'gl' && r.gruppe === id))
@@ -45,7 +59,7 @@
 		{#each gruppen as g (g.id)}
 			{@const namen = leitung(g.id)}
 			<li class="gruppe">
-				<span class="symbol" aria-hidden="true">{g.symbol || [...g.name][0]}</span>
+				<GruppenBild name={g.name} symbol={g.symbol} />
 				<div class="text">
 					<strong
 						><a class="ziel" href="{resolve('/leitung/gruppe')}?gruppe={encodeURIComponent(g.id)}"
@@ -65,7 +79,18 @@
 				<span class="menue"
 					><MehrMenue
 						bezeichnung="Gruppe {g.name}"
-						eintraege={[{ text: 'Bearbeiten…', aktion: () => dialog?.oeffnen(g) }]}
+						eintraege={[
+							{ text: 'Bearbeiten…', aktion: () => dialog?.oeffnen(g) },
+							...(tage !== undefined && (admin || !kinderIn(g.id))
+								? [
+										{
+											text: kinderIn(g.id) ? 'Auflösen…' : 'Löschen…',
+											aktion: () => weg?.oeffnen(g),
+											gefahr: true
+										}
+									]
+								: [])
+						]}
 					/></span
 				>
 				<span class="pfeil" aria-hidden="true"><Icon name="chevron-right" groesse={18} /></span>
@@ -90,6 +115,7 @@
 {/if}
 
 <GruppeDialog bind:this={dialog} {gruppen} verwaltet {laden} />
+<GruppeLoeschen bind:this={weg} {gruppen} {kinderIn} {nurIn} tage={tage ?? 0} {laden} />
 
 <style>
 	.gruppen {
@@ -141,17 +167,6 @@
 		display: grid;
 		place-items: center;
 		color: var(--text-leise);
-	}
-	.symbol {
-		width: 40px;
-		height: 40px;
-		flex-shrink: 0;
-		border-radius: var(--radius-klein);
-		background: var(--akzent-hell);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-size: var(--text-h2);
 	}
 	.text {
 		flex: 1;

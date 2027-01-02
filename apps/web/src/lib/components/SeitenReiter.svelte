@@ -137,6 +137,11 @@
 			min-height: 48px;
 			padding: 6px 10px;
 		}
+		/* Bei ungerader Zahl füllt der letzte die Reihe. */
+		.reiter-link:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+			justify-content: center;
+		}
 		.zeichen {
 			width: 28px;
 			height: 28px;

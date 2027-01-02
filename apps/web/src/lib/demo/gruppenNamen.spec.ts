@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { geraet } from '../testraum/art';
 import { gruppenMarke, gruppenName } from './gruppenNamen.svelte';
 import { demo, demoZuruecksetzen } from './zustand.svelte';
 
@@ -15,6 +16,15 @@ describe('Gruppennamen', () => {
 	});
 	it('gibt unbekannte IDs zurück', () => {
 		expect(gruppenName('g-neu')).toBe('g-neu');
+	});
+	it('sagt im echten Konto, dass es die Gruppe nicht mehr gibt', () => {
+		geraet.echt = true;
+		try {
+			expect(gruppenName('0b9c-weg')).toBe('Gelöschte Gruppe');
+			expect(gruppenMarke('0b9c-weg')).toBe('Gelöschte Gruppe');
+		} finally {
+			geraet.echt = false;
+		}
 	});
 	it('fällt nicht auf vererbte Object-Eigenschaften herein (Object.hasOwn statt `in`)', () => {
 		expect(gruppenName('constructor')).toBe('constructor');

@@ -2,6 +2,10 @@
  * Gemeinsamer Zustand der Testversion. Lebt nur im Browser-Tab und wird beim
  * Neuladen zurückgesetzt. Im Echtbetrieb kommt das aus dem Backend.
  */
+import { startUmfragen, startUmfrageStimmen } from './umfragenBeispiel';
+import type { DemoUmfrage } from './umfragen.svelte';
+import type { FahrtEingabe } from '../fahrten';
+import type { FuehrerscheinPunkt } from '../minis/fuehrerschein';
 import { neueKennung } from '../kennung';
 import type { Benachrichtigung } from '../benachrichtigung/modell';
 import { geraet } from '../testraum/art';
@@ -213,6 +217,10 @@ function startzustand() {
 		minisGewaender: structuredClone(startGewaender) as Gewand[],
 		/** P9f2b: Text der Karte „Vor dem Dienst“; null = Standardtext. */
 		minisVorDienstText: null as string | null,
+		/** Eigene Punkte im Mini-Führerschein; null = Standard (Entscheidung 0046). */
+		minisFuehrerschein: null as FuehrerscheinPunkt[] | null,
+		/** Patron je Team, die erste Stelle gehört zu Team 1 (Entscheidung 0047). */
+		minisPatrone: ['tarzisius', 'florian', 'klara'] as string[],
 		/** P9f2b: Schulferien der Pfarre (Start: OÖ-Tabelle), von der Leitung änderbar. */
 		// Jedes Schuljahr von selbst (Schulzeitgesetz), voriges bis nächstes.
 		minisFerien: ooeFerien(tagSchluessel(demoJetzt())),
@@ -334,6 +342,12 @@ function startzustand() {
 		 */
 		aktionAnmeldungen: [] as AktionAnmeldung[],
 		aktionAbmeldungen: [] as AktionAnmeldung[],
+		/** Fahrgemeinschaften (Entscheidung 0050). */
+		aktionFahrten: [] as ({ aktionId: string; kindId: string } & FahrtEingabe)[],
+		/** Mitbringliste: wer bringt was (Entscheidung 0049). */
+		aktionBeitraege: [] as { aktionId: string; ding: string; kindId: string; menge: number }[],
+		/** In welcher Gruppe ein angemeldetes Kind unterwegs ist (`kindId` ist die Kennung der Anmeldung). */
+		aktionTeams: [] as { aktionId: string; kindId: string; team: string }[],
 		/** Anmeldungen über den Gruppen-Code, die auf die GL warten. */
 		wartend: structuredClone(startWartend) as WartendeAnmeldung[],
 		/** Offene Wechselanfragen zwischen Gruppen (Spez. §2.1). */
@@ -361,6 +375,13 @@ function startzustand() {
 		 * Backend (#38).
 		 */
 		protokollArchivGeloeschtBis: undefined as string | undefined,
+		/** Umfragen und Stimmen je Konto (Entscheidung 0052). */
+		umfragen: startUmfragen(demoStichtag(tagSchluessel(new Date()))) as DemoUmfrage[],
+		umfrageStimmen: startUmfrageStimmen() as {
+			umfrageId: string;
+			kontoId: string;
+			antworten: string[];
+		}[],
 		infos: startInfos(demoStichtag(tagSchluessel(new Date()))),
 		/** Termine, die abgesagt wurden (bleiben sichtbar, damit Familien es merken). */
 		abgesagt: [] as string[],
@@ -1063,6 +1084,7 @@ export function gruppenstundeSpeichern(daten: GruppenstundeDaten, id?: string): 
 		const g = demo.gruppenstunden.find((x) => x.id === id);
 		if (!g) return null;
 		delete g.abends;
+		delete g.daheim;
 		delete g.bild;
 		delete g.achtung;
 		delete g.varianten;

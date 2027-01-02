@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { asset, resolve } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { resolve } from '$app/paths';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import AusweisSzene from '#lib/components/meinkind/AusweisSzene.svelte';
 	import type { KalenderTermin } from '#lib/demo/termine.ts';
@@ -136,12 +136,7 @@
 					<ul>
 						{#each pass.sichtbar as a, i (i)}
 							<li title={a.titel}>
-								<img
-									src={asset(abzeichenBild(a.motiv ?? a.id))}
-									alt={a.titel}
-									width="36"
-									height="36"
-								/>
+								<img src={abzeichenSrc(a.motiv ?? a.id)} alt={a.titel} width="36" height="36" />
 							</li>
 						{/each}
 						{#if pass.mehr}

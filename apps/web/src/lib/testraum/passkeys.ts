@@ -60,7 +60,9 @@ export type Aktion =
 	| 'admin-rolle'
 	| 'rollen-setzen'
 	| 'rechte-setzen'
-	| 'ursprung';
+	| 'ursprung'
+	| 'anbieter-verknuepfen'
+	| 'anbieter-loesen';
 type AnmeldeOptionen = Parameters<typeof startAuthentication>[0]['optionsJSON'];
 /** Eingeloggt noch einmal zeigen, dass man es ist. */
 export async function mitPasskeyBestaetigen(aktion: Aktion): Promise<Antwort<unknown>> {

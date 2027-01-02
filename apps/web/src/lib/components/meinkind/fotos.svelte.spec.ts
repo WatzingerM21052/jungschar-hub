@@ -64,7 +64,9 @@ describe('Fotos im Stammblatt (Eltern)', () => {
 		for (const u of FOTO_ZUSTIMMUNG.umfang)
 			await expect.element(dialog.getByText(u, { exact: true })).toBeVisible();
 		expect(dialog.getByRole('switch').elements()).toHaveLength(1);
-		await expect.element(schalter()).toHaveAccessibleName(/^Ja, Lena darf fotografiert werden/);
+		await expect
+			.element(schalter())
+			.toHaveAccessibleName(/^Ja, Lena darf fotografiert und gefilmt werden/);
 		await expect.element(schalter()).toBeChecked();
 		// Die alten Einzelpunkte und Verzichts-Sätze gibt es nicht mehr.
 		expect(dialog.element().textContent).not.toMatch(
@@ -135,7 +137,9 @@ describe('Fotos im Stammblatt (Jugendliche, 14–17)', () => {
 		await expect.element(zeile().getByText(/Es gilt, wenn du und deine Eltern/)).toBeVisible();
 		await page.getByRole('button', { name: 'Fotos ändern' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Fotos von dir' });
-		await expect.element(schalter()).toHaveAccessibleName(/^Ja, ich darf fotografiert werden/);
+		await expect
+			.element(schalter())
+			.toHaveAccessibleName(/^Ja, ich darf fotografiert und gefilmt werden/);
 		await expect.element(schalter()).toHaveAccessibleDescription('Eltern: ja, du: ja, gilt: ja');
 		await schalter().click();
 		await expect

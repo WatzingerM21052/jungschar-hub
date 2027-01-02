@@ -361,6 +361,25 @@ async function codePruefen(
 	return null;
 }
 
+/**
+ * Das Passwort stimmt, oder Google oder GitHub kennt die Person: Mit zweitem
+ * Faktor fehlt jetzt noch der Code, sonst beginnt eine Sitzung ohne Leitungsrechte.
+ */
+export async function nachPasswort(c: Context<MitPfeffer>, id: string): Promise<'code' | 'ok'> {
+	if (!(await faktorStand(c.env.DB, id)).aktiv) {
+		await sitzungBeginnen(c as unknown as Context<App>, id, false);
+		return 'ok';
+	}
+	const token = neuerToken();
+	await c.env.DB.prepare(
+		'INSERT INTO halbe_anmeldungen (abdruck, zugang, erstellt) VALUES (?1, ?2, ?3)'
+	)
+		.bind(alsBase64(await abdruck(token)), id, Date.now())
+		.run();
+	setCookie(c, COOKIE_HALB, token, { ...COOKIE_REGELN, maxAge: HALB_MS / 1000 });
+	return 'code';
+}
+
 konto.post('/einloggen', async (c) => {
 	const d = await daten(c as unknown as Context<App>);
 	const email = emailForm(d.email);
@@ -368,18 +387,9 @@ konto.post('/einloggen', async (c) => {
 	if (!email || !schluessel) return c.json({ fehler: 'ungültig' }, 400);
 	const id = await passwortPruefen(c, email, schluessel);
 	if (typeof id !== 'string') return id;
-	if ((await faktorStand(c.env.DB, id)).aktiv) {
-		const token = neuerToken();
-		await c.env.DB.prepare(
-			'INSERT INTO halbe_anmeldungen (abdruck, zugang, erstellt) VALUES (?1, ?2, ?3)'
-		)
-			.bind(alsBase64(await abdruck(token)), id, Date.now())
-			.run();
-		setCookie(c, COOKIE_HALB, token, { ...COOKIE_REGELN, maxAge: HALB_MS / 1000 });
-		return c.json({ weiter: 'code' });
-	}
-	await sitzungBeginnen(c as unknown as Context<App>, id, false);
-	return c.json(await wer(c.env.DB, id));
+	return c.json(
+		(await nachPasswort(c, id)) === 'code' ? { weiter: 'code' } : await wer(c.env.DB, id)
+	);
 });
 
 /** Zweiter Schritt beim Einloggen. Erst hier entsteht die Sitzung. */
@@ -422,7 +432,9 @@ const AKTIONEN = [
 	'admin-rolle',
 	'rollen-setzen',
 	'rechte-setzen',
-	'ursprung'
+	'ursprung',
+	'anbieter-verknuepfen',
+	'anbieter-loesen'
 ] as const;
 export type Aktion = (typeof AKTIONEN)[number];
 
@@ -621,10 +633,10 @@ async function neuSetzen(
 	return c.json({ ok: true });
 }
 
-const hierAbdruck = async (c: Context<MitPfeffer>) =>
+export const hierAbdruck = async (c: Context<MitPfeffer>) =>
 	alsBase64(await abdruck(getCookie(c, COOKIE, 'host')!));
 /** Alles außer dieser Sitzung, auch angefangene Anmeldungen. */
-const andereBeenden = async (c: Context<MitPfeffer>, zugang: string) => [
+export const andereBeenden = async (c: Context<MitPfeffer>, zugang: string) => [
 	c.env.DB.prepare('DELETE FROM halbe_anmeldungen WHERE zugang = ?1').bind(zugang),
 	c.env.DB.prepare('DELETE FROM sitzungen WHERE zugang = ?1 AND abdruck <> ?2').bind(
 		zugang,

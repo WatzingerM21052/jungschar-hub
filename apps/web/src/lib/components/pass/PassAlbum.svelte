@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
-	import { abzeichenBild } from '#lib/bilder.ts';
+	import { abzeichenSrc } from '#lib/bilder.ts';
 	import PassAbzeichenDialog from '#lib/components/pass/PassAbzeichenDialog.svelte';
 	import PassUmblaettern from '#lib/components/pass/PassUmblaettern.svelte';
 	import PassWege from '#lib/components/pass/PassWege.svelte';
@@ -249,7 +248,7 @@
 											<span class="ecke ru" aria-hidden="true"></span>
 											<img
 												class="aufnaeher"
-												src={asset(abzeichenBild(a.motiv ?? a.id))}
+												src={abzeichenSrc(a.motiv ?? a.id)}
 												alt=""
 												width="64"
 												height="64"

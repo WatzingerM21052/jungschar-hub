@@ -6,6 +6,8 @@
 	import Namensmarke from '#lib/components/Namensmarke.svelte';
 	import { teamDerWoche } from '#lib/demo/minisAnwesenheit.svelte.ts';
 	import { dieseWoche, minisDerWoche } from '#lib/minis/leitung.ts';
+	import { ohnePatron, patroneVorschlagen, teamName } from '#lib/demo/minisPatrone.svelte.ts';
+	import FuehrerscheinDialog from './FuehrerscheinDialog.svelte';
 	import { teamFarbe, teamsJetzt, teamUebersicht } from '#lib/minis/wochenband.ts';
 	import { dranText } from '#lib/minis/zuletzt.ts';
 	import { miniName } from '#lib/minis/namen.ts';
@@ -202,6 +204,9 @@
 			m.inVorbereitung
 				? { text: 'Nicht mehr in Vorbereitung', aktion: () => merkmal(m, 'inVorbereitung', false) }
 				: { text: 'In Vorbereitung setzen', aktion: () => merkmal(m, 'inVorbereitung', true) },
+			...(m.inVorbereitung
+				? [{ text: 'Mini-Führerschein', aktion: () => goto(verlaufPfad(m.id)) }]
+				: []),
 			{ text: 'Geschwister verbinden …', aktion: () => verbindenOeffnen(m.id) },
 			...(handVerbunden(m.id)
 				? [{ text: 'Geschwister-Verbindung lösen', aktion: () => loesen(m.id), gefahr: true }]
@@ -322,6 +327,7 @@
 	}
 
 	let vorDienstOffen = $state(false);
+	let scheinOffen = $state(false);
 	// Detail-Dialog je Mini (Wunschliste 30.11.).
 	let detailId = $state<string | null>(null);
 	let detailOffen = $state(false);
@@ -457,6 +463,11 @@
 			: []
 	);
 	const teamZeilen = $derived(teamUebersicht(veroeffentlicht, teamDerWoche, heute));
+	const teamNrn = $derived(teamZeilen.map((t) => t.nr));
+	function patroneFuellen() {
+		const umkehr = patroneVorschlagen(teamNrn);
+		if (umkehr) melden('Jedes Team hat jetzt einen Patron.', { rueckgaengig: umkehr });
+	}
 	const gewandFehlt = $derived(minis.filter((m) => !demo.minisMerkmale[m.id]?.gewand).length);
 	const abwesendListe = $derived(
 		demo.zeitraeume
@@ -693,7 +704,7 @@
 					{:else}
 						<p class="gross">
 							<span class="punkt" aria-hidden="true"></span>{dieseTeam
-								? `Team ${dieseTeam}`
+								? teamName(dieseTeam)
 								: minisZahl(dieseMinis.length)}
 						</p>
 						{#if dieseMinis.length}
@@ -739,8 +750,10 @@
 									onclick={() => teamOeffnen(t)}
 								>
 									<span class="wer-team"
-										><span class="punkt" aria-hidden="true"></span><b>Team {t.nr}</b
-										>{TRENNER}{minisZahl(t.anzahl)}</span
+										><span class="punkt" aria-hidden="true"></span><b>{teamName(t.nr)}</b><span
+											class="anzahl"
+											><span class="trenner">{TRENNER}</span>{minisZahl(t.anzahl)}</span
+										></span
 									>
 									<span class="wann" class:jetzt={t.laeuft}
 										>{t.laeuft ? 'diese Woche' : tagKurz(t.beginn)}<Icon
@@ -752,6 +765,11 @@
 							</li>
 						{/each}
 					</ul>
+					{#if darfPlanFuehren() && ohnePatron(teamNrn).length}
+						<button type="button" class="link-knopf" onclick={patroneFuellen}
+							>Patrone vorschlagen</button
+						>
+					{/if}
 				</section>
 			{/if}
 			<section class="glas-karte auffaellig" aria-labelledby="auffaellig-{uid}">
@@ -822,6 +840,18 @@
 					></span
 				><Icon name="chevron-right" groesse={18} /></button
 			>
+			{#if darfPlanFuehren()}
+				<button
+					type="button"
+					class="glas-karte vor-dienst-knopf"
+					aria-haspopup="dialog"
+					onclick={() => (scheinOffen = true)}
+					><Icon name="sparkles" groesse={18} /><span
+						><b>Mini-Führerschein</b><span class="leise-text">Punkte für Neulinge anpassen</span
+						></span
+					><Icon name="chevron-right" groesse={18} /></button
+				>
+			{/if}
 		</aside>
 
 		<section class="alle" aria-label="Alle Minis">
@@ -920,6 +950,7 @@
 	</div>
 </div>
 
+<FuehrerscheinDialog bind:offen={scheinOffen} />
 <Bestaetigung
 	bind:offen={vorDienstOffen}
 	titel="Vor dem Dienst"
@@ -1136,6 +1167,9 @@
 </Bestaetigung>
 
 <style>
+	.anzahl {
+		white-space: nowrap;
+	}
 	/*
 	 * Fläche „mehr Leben“ (P9f2c Teil B): Karten links, Überblick rechts ab
 	 * 960 px Inhaltsbreite, darunter am Handy eine Spalte (Überblick zuerst).
@@ -1345,6 +1379,27 @@
 	.wann.jetzt {
 		color: var(--akzent-dunkel);
 		font-weight: 700;
+	}
+	.wann {
+		white-space: nowrap;
+	}
+	@container (min-width: 960px) {
+		/* Schmale Spalte: die Anzahl steht unter dem Namen des Teams. */
+		.wer-team {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			row-gap: 0;
+			padding-block: 6px;
+			line-height: 1.35;
+		}
+		.anzahl {
+			grid-column: 2;
+			color: var(--text-leise);
+		}
+		.trenner {
+			display: none;
+		}
 	}
 	.link-knopf {
 		min-height: 44px;

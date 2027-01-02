@@ -27,17 +27,22 @@
 	import { kontoVerwaltet, leitetGruppe } from '#lib/echt/offen.svelte.ts';
 	import AnsichtKnopf from '#lib/components/elternansicht/AnsichtKnopf.svelte';
 	import AktionHeute from './AktionHeute.svelte';
+	import AktionBeitraege from './AktionBeitraege.svelte';
+	import Fahrten from './Fahrten.svelte';
+	import Mitnehmen from './Mitnehmen.svelte';
 	import AktionMenue from './AktionMenue.svelte';
 	import AnmeldeKasten from './AnmeldeKasten.svelte';
+	import AktionTeams from './AktionTeams.svelte';
 	import AnmeldeListe from './AnmeldeListe.svelte';
 	import { darfAktionenPflegen } from '#lib/demo/aktionPflege.svelte.ts';
-	import { demo } from '#lib/demo/zustand.svelte.ts';
+	import { demo, demoJetzt } from '#lib/demo/zustand.svelte.ts';
 	import { geraet } from '#lib/testraum/art.ts';
 	import { goto } from '$app/navigation';
 
 	let { aktion }: { aktion: AktionDetail } = $props();
 	const status = $derived(aktionStatus(aktion, demoStichtag(tagSchluessel(new Date()))));
 	const beendet = $derived(status === 'geschlossen');
+	const vorbei = $derived(aktion.ende.slice(0, 10) < tagSchluessel(demoJetzt()));
 	const text = $derived(
 		aktionText(
 			aktion,
@@ -100,6 +105,7 @@
 				<LagerAnlegen aktionId={aktion.id} />
 			{/if}
 		{/if}
+		{#if aktion.art === 'gruppen' && darfLagerSehen()}<AktionTeams {aktion} />{/if}
 		<ElternbriefKarte aktionId={aktion.id} vorlage={aktion.art === 'lager' ? 'lager' : 'aktion'} />
 		<section class="karte">
 			<h2>Worum geht's?</h2>
@@ -126,6 +132,7 @@
 					</div>
 				{/if}
 			</dl>
+			{#if !vorbei}<div><Mitnehmen {aktion} /></div>{/if}
 		</section>
 
 		{#if aktion.ablauf.length}
@@ -150,6 +157,8 @@
 				</ul>
 			</section>
 		{/if}
+		<AktionBeitraege {aktion} leitung={!!listenWeg} />
+		<Fahrten aktionId={aktion.id} />
 	</div>
 
 	<aside class="anmeldung" id="anmeldung" aria-labelledby="anmeldung-titel">
