@@ -2061,6 +2061,45 @@ test('Echter Betrieb: Admin-Übergabe, vorschlagen, zu zweit bestätigen, der Ad
 	});
 	if (process.env.BILD)
 		await a.screenshot({ path: `${process.env.BILD}/uebergabe-${test.info().project.name}.png` });
+
+	// Sicherung (0054) und Nachrichten aufs Handy (0055) sieht der Admin im selben Konto.
+	const paar = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+		...(['sign', 'verify'] as const)
+	]);
+	const roh = await crypto.subtle.exportKey('raw', paar.publicKey);
+	const { d } = await crypto.subtle.exportKey('jwk', paar.privateKey);
+	Object.assign(welt.env, {
+		...{ PUSH_SCHLUESSEL: Buffer.from(roh).toString('base64url'), PUSH_GEHEIMNIS: d }
+	});
+	await db
+		.prepare(
+			"INSERT INTO sicherungen (id, tag, begonnen, fertig) VALUES ('s-1', '2027-01-01', ?1, ?1)"
+		)
+		.bind(Date.now() - 3_600_000)
+		.run();
+	// Der Testbrowser sperrt Benachrichtigungen von Haus aus, am echten Gerät ist die Frage noch offen.
+	await a.addInitScript(() =>
+		Object.defineProperty(Notification, 'permission', { get: () => 'default' })
+	);
+	for (const [weg, teil, name] of [
+		['/leitung/verwaltung#papierkorb', a.getByRole('region', { name: 'Sicherung' }), 'sicherung'],
+		[
+			'/einstellungen#benachrichtigungen',
+			a.getByRole('switch', { name: 'Auf diesem Gerät' }),
+			'push'
+		]
+	] as const) {
+		await a.goto(weg);
+		await expect(teil).toBeVisible();
+		await teil.scrollIntoViewIfNeeded();
+		await ohneVerstoss(a, name);
+		expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+		if (process.env.BILD)
+			await a.screenshot({
+				path: `${process.env.BILD}/${name}-${test.info().project.name}.png`
+			});
+	}
+	await a.goto('/leitung/verwaltung#anfragen');
 	await a.getByRole('button', { name: 'Widersprechen…' }).click();
 	await a.getByRole('dialog').getByRole('button', { name: 'Widersprechen', exact: true }).click();
 	await expect(a.getByText('Ben und Vera', { exact: true })).toBeVisible();

@@ -158,9 +158,10 @@ describe('Löschen und zurückholen', () => {
 		for (const { name } of tabellen.results) {
 			const alles = JSON.stringify((await w.db.prepare(`SELECT * FROM "${name}"`).all()).results);
 			if (alles.includes(KIND) || alles.includes(NAME)) uebrig.push(name);
-			expect(name === 'zugriffe' && alles.includes(NAME)).toBe(false);
+			expect(alles.includes(NAME), `Name in ${name}`).toBe(false);
 		}
-		expect(uebrig).toEqual(['zugriffe']);
+		// Der Merker hält nur die Kennung, damit eine alte Sicherung das Kind nicht zurückbringt (0054).
+		expect(uebrig.sort()).toEqual(['geloescht_merker', 'zugriffe']);
 	});
 });
 
