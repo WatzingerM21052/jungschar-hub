@@ -43,6 +43,7 @@ import {
 	schreiben,
 	type Aenderung
 } from './testraum';
+import { push } from './push';
 import { sicherung } from './sicherung';
 import { stammblatt } from './stammblatt';
 import { termine } from './termine';
@@ -60,6 +61,9 @@ export type Env = {
 	DATEIEN?: R2Bucket;
 	/** Geheimnis für die Passwörter: 32 zufällige Bytes in Base64 (Entscheidung 0007). */
 	PFEFFER?: string;
+	/** Schlüsselpaar für Nachrichten aufs Handy (Entscheidung 0055). Der erste Teil ist nicht geheim. */
+	PUSH_SCHLUESSEL?: string;
+	PUSH_GEHEIMNIS?: string;
 	/** Einloggen mit Google und GitHub (Entscheidung 0041). Fehlt etwas, gibt es den Anbieter nicht. */
 	GOOGLE_ID?: string;
 	GOOGLE_GEHEIMNIS?: string;
@@ -166,6 +170,7 @@ app.use('/api/protokoll/*', bremse);
 app.route('/api/protokoll', protokollWege);
 app.use('/api/papierkorb/*', bremse);
 app.route('/api/papierkorb', papierkorb);
+app.route('/api/push', push);
 app.route('/api/sicherung', sicherung);
 app.use('/api/post/*', bremse);
 app.route('/api/post', post);
