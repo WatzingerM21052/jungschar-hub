@@ -16,6 +16,7 @@ import { alteUmfragenLoeschen } from './umfragen';
 import { papierkorbLeeren } from './papierkorb';
 import { melden } from './pushMelden';
 import { sichern } from './sicherung';
+import { uebergabenPruefen } from './uebergabe';
 
 /** Dieselben Zeiten stehen in wrangler.toml. Alles andere ist das Aufräumen. */
 export const SICHERN_UM = '*/2 3-4 * * *';
@@ -33,6 +34,7 @@ export default {
 			await sichern(env.DB, env.DATEIEN, env.PFEFFER);
 			return;
 		}
+		await uebergabenPruefen(env.DB);
 		await papierkorbLeeren(env.DB);
 		await alteAnfragenLoeschen(env.DB);
 		await alteDiensteLoeschen(env.DB);

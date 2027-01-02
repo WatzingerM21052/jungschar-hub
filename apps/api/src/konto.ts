@@ -433,6 +433,7 @@ const AKTIONEN = [
 	'rollen-setzen',
 	'rechte-setzen',
 	'ursprung',
+	'uebergabe',
 	'anbieter-verknuepfen',
 	'anbieter-loesen'
 ] as const;

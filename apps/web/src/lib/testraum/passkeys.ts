@@ -61,6 +61,7 @@ export type Aktion =
 	| 'rollen-setzen'
 	| 'rechte-setzen'
 	| 'ursprung'
+	| 'uebergabe'
 	| 'anbieter-verknuepfen'
 	| 'anbieter-loesen';
 type AnmeldeOptionen = Parameters<typeof startAuthentication>[0]['optionsJSON'];

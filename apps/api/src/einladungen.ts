@@ -25,11 +25,14 @@ import { alsBase64, ausBase64, zufall, type Pfeffer } from './krypto';
 import { protokoll, type C } from './mitKonto';
 import { LINK_MS, linkWert } from './neues-passwort';
 import { alsUrl } from './passkeys';
+import { uebergabeWege } from './uebergabe';
 import {
 	BETRIEB,
 	darfEinladen,
 	darfGruppe,
 	ENTZOGEN,
+	GESCHUETZT,
+	hatRolle,
 	entzogenAus,
 	entzogenVon,
 	istAdmin,
@@ -400,7 +403,7 @@ einladung.post('/annehmen', async (c) => {
 		: c.json({ fehler: 'einladung-ungueltig' }, 404);
 });
 
-type MitLeitung = MitPfeffer & {
+export type MitLeitung = MitPfeffer & {
 	Variables: { ich: Zugang; rollen: Rolle[]; entzogen: GlRecht[] };
 };
 export const leitung = new Hono<MitLeitung>();
@@ -415,6 +418,7 @@ leitung.use('*', passkeyGross, mitPfeffer, async (c, next) => {
 	c.set('entzogen', await entzogenVon(c.env.DB, ich.id));
 	return next();
 });
+uebergabeWege(leitung);
 const nein = (c: Context) => c.json({ fehler: 'kein-zutritt' }, 403);
 /** Familien einladen und aufnehmen: Das kann der Admin einer Gruppenleitung wegnehmen (Entscheidung 0035). */
 const darfAufnehmen = (c: Context<MitLeitung>) => !c.get('entzogen').includes('aufnehmen');
@@ -426,12 +430,6 @@ const gruppenVon = async (c: Context<MitLeitung>) => {
 	return r.results.filter((g) => darfGruppe(c.get('rollen'), g.id));
 };
 
-/** Passkey oder eingeschaltete Code-App: ohne das gäbe es kein Admin-Konto (`z` ist das Konto). */
-const GESCHUETZT = `(EXISTS (SELECT 1 FROM passkeys WHERE zugang = z.id)
-	OR EXISTS (SELECT 1 FROM zweite_faktoren WHERE zugang = z.id AND aktiv_seit IS NOT NULL))`;
-
-const hatRolle = (konto: string, ...arten: RollenArt[]) =>
-	`EXISTS (SELECT 1 FROM rollen WHERE zugang = ${konto} AND art IN (${arten.map((a) => `'${a}'`).join(', ')}))`;
 const ursprung = (konto: string) =>
 	`EXISTS (SELECT 1 FROM rollen WHERE zugang = ${konto} AND ursprung = 1)`;
 /**
