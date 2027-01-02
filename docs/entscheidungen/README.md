@@ -106,3 +106,4 @@ Was ändert sich (Konzept, Code, Formulare, DSFA)?
 | [0053](0053-durchs-jahr.md)                        | Durchs Jahr und Erste Schritte                                                                                     | angenommen                                      |
 | [0054](0054-sicherung.md)                          | Sicherung der Datenbank                                                                                            | angenommen                                      |
 | [0055](0055-nachrichten-aufs-handy.md)             | Nachrichten aufs Handy                                                                                             | angenommen                                      |
+| [0056](0056-admin-uebergabe.md)                    | Admin-Übergabe am Server                                                                                           | angenommen                                      |

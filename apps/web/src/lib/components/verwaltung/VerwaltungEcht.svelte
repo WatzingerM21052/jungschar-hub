@@ -12,6 +12,7 @@
 	import Umschalter from '#lib/components/Umschalter.svelte';
 	import { offeneRueckmeldungen } from '#lib/echt/feedback.svelte.ts';
 	import { galerieLaden, serverGalerie } from '#lib/echt/galerie.svelte.ts';
+	import { serverUebergabe, uebergabeLaden } from '#lib/echt/uebergabe.svelte.ts';
 	import { gruppenBestand } from '#lib/echt/gruppenBestand.svelte.ts';
 	import { randVerlauf } from '#lib/randVerlauf.ts';
 	import { ANFRAGE_TAGE } from '#lib/testraum/anfragen.ts';
@@ -27,6 +28,7 @@
 	import PapierkorbAmServer from './PapierkorbAmServer.svelte';
 	import SicherungKarte from './SicherungKarte.svelte';
 	import RueckmeldungenAmServer from './RueckmeldungenAmServer.svelte';
+	import UebergabeAmServer from './UebergabeAmServer.svelte';
 
 	/*
 	 * „Verwaltung“ für echte Konten (Entscheidung 0021): derselbe Aufbau wie in der
@@ -42,15 +44,21 @@
 		'rueckmeldungen',
 		'konten'
 	];
-	const ausHash = page.url.hash.slice(1) as Teil;
-	let gewaehlt = $state<Teil>(TEILE.includes(ausHash) ? ausHash : 'gruppen');
+	// Auch wenn die Seite schon offen ist: Glocke und Handy-Nachricht führen direkt zu einem Teil.
+	const ausHash = $derived(page.url.hash.slice(1) as Teil);
+	let gewaehlt = $derived<Teil>(TEILE.includes(ausHash) ? ausHash : 'gruppen');
 
 	const b = gruppenBestand();
 	let daten = $state.raw<Uebersicht>();
 	let papierkorb = $state.raw<PapierkorbStand>();
 	let absage = $state('');
 	async function laden() {
-		const [e, p] = await Promise.all([uebersichtHolen(), papierkorbHolen(), b.laden()]);
+		const [e, p] = await Promise.all([
+			uebersichtHolen(),
+			papierkorbHolen(),
+			b.laden(),
+			uebergabeLaden()
+		]);
 		if (e.art === 'ok') daten = e.daten;
 		if (p) papierkorb = p;
 		absage = e.art === 'ok' ? b.absage : fehlerText(e);
@@ -66,6 +74,10 @@
 	const teil = $derived(gewaehlt === 'konten' && !daten?.admin ? 'gruppen' : gewaehlt);
 	const kinder = $derived(b.daten?.kinder.filter((k) => k.leitung && k.status === 'aktiv') ?? []);
 	const antraege = $derived(papierkorb?.antraege ?? []);
+	const uebergabe = $derived(serverUebergabe().antrag);
+	const offeneAnfragen = $derived(
+		(daten?.anfragen.length ?? 0) + antraege.length + Number(!!uebergabe)
+	);
 	let gruppen = $state<GruppenAmServer>();
 </script>
 
@@ -148,7 +160,7 @@
 			optionen={[
 				{ id: 'gruppen', label: 'Gruppen' },
 				{ id: 'leitung', label: 'Leitung' },
-				{ id: 'anfragen', label: `Anfragen (${daten.anfragen.length + antraege.length})` },
+				{ id: 'anfragen', label: `Anfragen (${offeneAnfragen})` },
 				{ id: 'papierkorb', label: 'Papierkorb' },
 				{ id: 'rueckmeldungen', label: `Rückmeldungen (${offeneRueckmeldungen().length})` },
 				...(daten.admin ? [{ id: 'konten' as const, label: 'Konten' }] : [])
@@ -171,12 +183,13 @@
 	{:else if teil === 'anfragen'}
 		<!-- Immer da: Sonst verschwindet mit dem letzten Antrag auch ein offener Dialog samt Meldung. -->
 		<LoeschantraegeAmServer {antraege} {laden} />
+		<UebergabeAmServer {daten} {laden} />
 		{#if daten.anfragen.length}
 			<section class="karte" aria-label="Anfragen">
 				<p>Ohne Antwort werden sie nach {ANFRAGE_TAGE} Tagen gelöscht.</p>
 				<AnfragenAmServer {daten} {kinder} {laden} />
 			</section>
-		{:else if !antraege.length}
+		{:else if !offeneAnfragen}
 			<Leer
 				titel="Keine offenen Anfragen"
 				text="Wer einen Gruppen-Code verwendet, erscheint hier."

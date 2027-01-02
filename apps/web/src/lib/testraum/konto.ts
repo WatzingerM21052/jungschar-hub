@@ -115,6 +115,9 @@ type Absage =
 	| 'schon-verbunden'
 	| 'konto-ungeschuetzt'
 	| 'letzter-ursprung'
+	/** Admin-Übergabe (Entscheidung 0056). */
+	| 'uebergabe-offen'
+	| 'uebergabe-vorbei'
 	/** Elternansicht der Leitung: Dort ändert niemand etwas (Entscheidung 0031). */
 	| 'nur-ansehen'
 	/** Nur mit Passwort eingeloggt, obwohl es für die Leitung schon einen Passkey gibt. */
@@ -160,6 +163,8 @@ const VOM_SERVER: readonly string[] = [
 	'schon-verbunden',
 	'konto-ungeschuetzt',
 	'letzter-ursprung',
+	'uebergabe-offen',
+	'uebergabe-vorbei',
 	'passkey-noetig',
 	'passkey-falsch',
 	'speicher-voll',
@@ -457,6 +462,9 @@ export function fehlerText(e: Exclude<Ergebnis, { art: 'ok' | 'code' }>): string
 		'schon-verbunden': 'Dieses Mitglied hat schon ein eigenes Konto.',
 		'letzter-ursprung':
 			'Du bist der einzige Ursprungs-Admin. Gib die Rolle zuerst an jemand anderen weiter.',
+		'uebergabe-offen': 'Es gibt schon einen offenen Antrag. Du findest ihn unter „Anfragen“.',
+		'uebergabe-vorbei':
+			'Dieser Antrag ist nicht mehr offen, oder du darfst das gerade nicht. Lade die Seite neu.',
 		'konto-ungeschuetzt':
 			'Diese Person braucht zuerst einen Passkey oder den zweiten Faktor. Das richtet sie selbst unter „Konto & Sicherheit“ ein.',
 		'passkey-noetig':

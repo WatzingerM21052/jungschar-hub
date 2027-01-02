@@ -31,8 +31,8 @@
 	 */
 	type Teil = 'gruppen' | 'leitung' | 'anfragen' | 'papierkorb';
 	const teile: Teil[] = ['gruppen', 'leitung', 'anfragen', 'papierkorb'];
-	const ausHash = page.url.hash.slice(1) as Teil;
-	let teil = $state<Teil>(teile.includes(ausHash) ? ausHash : 'gruppen');
+	const ausHash = $derived(page.url.hash.slice(1) as Teil);
+	let teil = $derived<Teil>(teile.includes(ausHash) ? ausHash : 'gruppen');
 
 	const darf = $derived(demo.rolle === 'leitung' && istVerwaltung(ich()));
 	let leitung = $state<LeitungVerwalten>();

@@ -1,6 +1,15 @@
 <script module lang="ts">
 	export type KontoAktion =
-		'rollen' | 'rechte' | 'link' | 'loeschen' | 'admin' | 'admin-weg' | 'ursprung' | 'abgeben';
+		| 'rollen'
+		| 'rechte'
+		| 'link'
+		| 'loeschen'
+		| 'admin'
+		| 'admin-weg'
+		| 'ursprung'
+		| 'abgeben'
+		| 'uebergabe'
+		| 'uebergabe-bestaetigen';
 </script>
 
 <script lang="ts">
@@ -30,6 +39,8 @@
 	import { RECHTE_ECHT } from '#lib/echt/rechte.ts';
 	import RechteSchalter, { entzogenAus, erlaubtAus } from './RechteSchalter.svelte';
 	import { nachweiseHolen, type Beweis, type Nachweise } from '#lib/testraum/konto.ts';
+	import { uebergabeBeantragen, uebergabeBestaetigen } from '#lib/testraum/uebergabe.ts';
+	import { ENTWURF_TAGE, FRIST_TAGE } from '#lib/verwaltung/uebergabe.ts';
 	import { kontoLaden } from '#lib/testraum/kontoStand.svelte.ts';
 	import type { Aktion } from '#lib/testraum/passkeys.ts';
 
@@ -47,7 +58,9 @@
 		admin: 'Zum Admin machen',
 		'admin-weg': 'Admin-Rechte nehmen',
 		ursprung: 'Ursprungs-Rolle weitergeben',
-		abgeben: 'Ursprungs-Rolle abgeben'
+		abgeben: 'Ursprungs-Rolle abgeben',
+		uebergabe: 'Als Admin vorschlagen',
+		'uebergabe-bestaetigen': 'Übergabe bestätigen'
 	};
 	const KNOPF: Record<KontoAktion, string> = {
 		rollen: 'Speichern',
@@ -57,7 +70,9 @@
 		admin: 'Zum Admin machen',
 		'admin-weg': 'Rechte nehmen',
 		ursprung: 'Weitergeben',
-		abgeben: 'Abgeben'
+		abgeben: 'Abgeben',
+		uebergabe: 'Beantragen',
+		'uebergabe-bestaetigen': 'Bestätigen'
 	};
 	const AKTION: Record<KontoAktion, Aktion> = {
 		rollen: 'rollen-setzen',
@@ -67,7 +82,9 @@
 		admin: 'admin-rolle',
 		'admin-weg': 'admin-rolle',
 		ursprung: 'ursprung',
-		abgeben: 'ursprung'
+		abgeben: 'ursprung',
+		uebergabe: 'uebergabe',
+		'uebergabe-bestaetigen': 'uebergabe'
 	};
 	const GEFAHR: readonly KontoAktion[] = ['loeschen', 'admin-weg', 'abgeben'];
 
@@ -107,7 +124,9 @@
 		};
 	});
 
-	export async function oeffnen(k: Konto, w: KontoAktion) {
+	/** Nur beim Bestätigen einer Übergabe: um welchen Antrag es geht. */
+	let antrag = '';
+	export async function oeffnen(k: Konto, w: KontoAktion, antragId = '') {
 		if (beschaeftigt) return;
 		beschaeftigt = true;
 		nachweise = await nachweiseHolen();
@@ -125,6 +144,7 @@
 		versucht = false;
 		ziel = k;
 		was = w;
+		antrag = antragId;
 		dialog?.showModal();
 	}
 
@@ -147,6 +167,10 @@
 				return ursprungWeitergeben(k.id, modus!, email, beweis);
 			case 'abgeben':
 				return ursprungAbgeben(email, beweis);
+			case 'uebergabe':
+				return uebergabeBeantragen(k.id, email, beweis);
+			case 'uebergabe-bestaetigen':
+				return uebergabeBestaetigen(antrag, email, beweis);
 			case 'loeschen':
 				return kontoEntfernen(k.id, email, beweis);
 			default:
@@ -165,7 +189,9 @@
 				modus === 'ersetzen'
 					? `${name} ist jetzt Ursprungs-Admin, du bist normaler Admin.`
 					: `${name} ist jetzt zusätzlich Ursprungs-Admin.`,
-			abgeben: 'Du bist jetzt normaler Admin.'
+			abgeben: 'Du bist jetzt normaler Admin.',
+			uebergabe: 'Beantragt. Jetzt muss eine zweite Person bestätigen.',
+			'uebergabe-bestaetigen': 'Bestätigt. Die Admins bekommen Bescheid.'
 		})[was];
 
 	async function ausfuehren(ereignis: SubmitEvent) {
@@ -327,6 +353,17 @@
 								: ' Wieder dazunehmen kann nur ein Admin.'}
 						</p>
 					{/if}
+				{:else if was === 'uebergabe'}
+					<p>
+						<strong>{ziel.name}</strong> soll zusätzlich Admin werden. Eine zweite verantwortliche
+						Person muss das in {ENTWURF_TAGE} Tagen bestätigen, danach kann jeder Admin {FRIST_TAGE} Tage
+						lang widersprechen.
+					</p>
+				{:else if was === 'uebergabe-bestaetigen'}
+					<p>
+						Widerspricht in {FRIST_TAGE} Tagen kein Admin, ist <strong>{ziel.name}</strong> zusätzlich
+						Admin und sieht alle Kinder und Konten.
+					</p>
 				{:else}
 					<p>
 						Das Konto von <strong>{ziel.name}</strong> wird endgültig gelöscht und auf allen Geräten ausgeloggt.

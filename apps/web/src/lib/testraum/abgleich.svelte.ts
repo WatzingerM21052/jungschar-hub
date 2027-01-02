@@ -17,6 +17,7 @@ import {
 	minisStatus
 } from '../echt/minis.svelte';
 import { rueckmeldungenLaden } from '../echt/feedback.svelte';
+import { uebergabeLaden } from '../echt/uebergabe.svelte';
 import { wechselLaden } from '../echt/wechsel.svelte';
 import { fundLaden } from '../echt/fund.svelte';
 import { galerieLaden } from '../echt/galerie.svelte';
@@ -435,7 +436,7 @@ async function echtStarten(): Promise<void> {
 		fundLaden(),
 		galerieLaden(),
 		// Gruppenleitungen brauchen daraus die Namen der anderen Gruppen.
-		verwaltet(konto) ? rueckmeldungenLaden() : termineLaden()
+		verwaltet(konto) ? Promise.all([rueckmeldungenLaden(), uebergabeLaden()]) : termineLaden()
 	]);
 	if (imLeitungsraum(konto)) {
 		if (!verwaltet(konto)) schreibbar = GL_SCHREIBT;

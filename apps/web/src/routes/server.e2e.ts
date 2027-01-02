@@ -1983,6 +1983,91 @@ test('Echter Betrieb: Der Admin nimmt einer Gruppenleitung Rechte weg und gibt s
 	await expect(g.getByRole('button', { name: 'Link erstellen' })).toBeVisible();
 });
 
+test('Echter Betrieb: Admin-Übergabe, vorschlagen, zu zweit bestätigen, der Admin widerspricht', async ({
+	welt
+}) => {
+	test.setTimeout(240_000);
+	const [a, v] = [(await welt.geraet(0)).page, (await welt.geraet(1)).page];
+	const { db } = welt;
+	await erstenAdminAusfuellen(a, welt, 'u');
+	await a.getByRole('button', { name: 'Admin-Konto anlegen' }).click();
+	await expect(a.getByRole('heading', { name: 'Fast geschafft!' })).toBeVisible({
+		timeout: 30_000
+	});
+	await starkMachen(welt);
+	await a.goto('/konto/einladen?rolle=verantwortlich');
+	await a.getByRole('button', { name: 'Link erstellen' }).click();
+	await v.goto((await a.locator('code').filter({ hasText: '/einladung#' }).textContent())!);
+	await v.getByLabel('Dein Name').fill('Vera');
+	await v.getByLabel('E-Mail').fill('vera@example.org');
+	await v.getByLabel('Passwort', { exact: true }).fill(PASSWORT);
+	await v.getByLabel('Passwort wiederholen').fill(PASSWORT);
+	await v.getByRole('button', { name: 'Konto anlegen' }).click();
+	await expect(v.getByRole('heading', { name: 'Geschafft!' })).toBeVisible({ timeout: 30_000 });
+	await db.prepare('UPDATE sitzungen SET stark = 1').run();
+	for (const name of ['Cleo', 'Ben'])
+		await db.batch([
+			db
+				.prepare(
+					"INSERT INTO zugaenge (id, email, raum, salz, verfahren, pruefwert, pfeffer, erstellt, testkonto, name) VALUES (?1, ?1 || '@example.org', 'betrieb', '', '{}', '', 1, 0, 0, ?1)"
+				)
+				.bind(name),
+			db
+				.prepare("INSERT INTO rollen (zugang, art, erstellt) VALUES (?1, 'verantwortlich', 0)")
+				.bind(name),
+			db
+				.prepare(
+					"INSERT INTO passkeys (id, zugang, schluessel, zaehler, wege, name, erstellt) VALUES ('pk-' || ?1, ?1, '', 0, '[]', '', 0)"
+				)
+				.bind(name)
+		]);
+
+	const dialog = v.getByRole('dialog');
+	const bestaetigen = async (knopf: string) => {
+		await dialog.getByLabel('Dein Passwort').fill(PASSWORT);
+		await dialog.getByRole('button', { name: knopf, exact: true }).click();
+		await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+	};
+	await v.goto('/leitung/verwaltung#leitung');
+	await v.getByRole('button', { name: 'Weitere Aktionen: Cleo' }).click();
+	await v.getByRole('button', { name: 'Als Admin vorschlagen…' }).click();
+	await ohneVerstoss(v, 'Vorschlagen');
+	await bestaetigen('Beantragen');
+	await v.goto('/leitung/verwaltung#anfragen');
+	await expect(v.getByText('Cleo soll zusätzlich Admin werden')).toBeVisible();
+	await v.getByRole('button', { name: 'Zurückziehen…' }).click();
+	await dialog.getByRole('button', { name: 'Zurückziehen', exact: true }).click();
+	await expect(v.getByText('Cleo soll zusätzlich Admin werden')).toHaveCount(0);
+
+	await db
+		.prepare(
+			"INSERT INTO uebergaben (id, raum, ziel, von, gestellt) VALUES ('u-1', 'betrieb', 'Cleo', 'Ben', ?1)"
+		)
+		.bind(new Date().toISOString().slice(0, 10))
+		.run();
+	await v.reload();
+	await v.getByRole('button', { name: 'Bestätigen…' }).click();
+	await bestaetigen('Bestätigen');
+	await expect(v.getByText('Beantragt von Ben und Vera')).toBeVisible();
+
+	await a.goto('/leitung');
+	await expect(a.getByText('Admin-Übergabe ansehen').first()).toBeVisible();
+	await a.goto('/leitung/verwaltung#anfragen');
+	await hellUndDunkel(a, async (modus) => {
+		await expect(a.getByText('Beantragt von Ben und Vera')).toBeVisible();
+		await ohneVerstoss(a, `Übergabe ${modus}`);
+		expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	});
+	if (process.env.BILD)
+		await a.screenshot({ path: `${process.env.BILD}/uebergabe-${test.info().project.name}.png` });
+	await a.getByRole('button', { name: 'Widersprechen…' }).click();
+	await a.getByRole('dialog').getByRole('button', { name: 'Widersprechen', exact: true }).click();
+	await expect(a.getByText('Ben und Vera', { exact: true })).toBeVisible();
+	expect(await db.prepare("SELECT status FROM uebergaben WHERE id = 'u-1'").first('status')).toBe(
+		'widersprochen'
+	);
+});
+
 test('Echter Betrieb: Jahreswechsel, eine Gruppe schlägt vor, die andere nimmt an', async ({
 	welt
 }) => {

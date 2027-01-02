@@ -51,7 +51,8 @@ describe('Elternansicht (Entscheidung 0031)', () => {
 		const vorbei = Object.entries(dateien)
 			.filter(([p, t]) => !/\.(spec|e2e)\.ts$/.test(p) && /fetch\(\s*`?\$\{API\}/.test(t))
 			.map(([p]) => p);
-		expect(vorbei).toEqual(['/src/lib/testraum/verbindung.ts']);
+		// Der Service Worker holt nur Nachrichten für das eigene Konto, auch wenn eine Ansicht offen ist.
+		expect(vorbei).toEqual(['/src/lib/testraum/verbindung.ts', '/src/service-worker/index.ts']);
 	});
 	it('Einloggen beendet die Ansicht, auch eine liegen gebliebene', () => {
 		const merker = new Map<string, string>();

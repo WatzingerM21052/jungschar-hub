@@ -47,8 +47,8 @@
 		'infos',
 		'jahreswechsel'
 	];
-	const ausHash = page.url.hash.slice(1) as Teil;
-	let teil = $state<Teil>(TEILE.includes(ausHash) ? ausHash : 'ueberblick');
+	const ausHash = $derived(page.url.hash.slice(1) as Teil);
+	let teil = $derived<Teil>(TEILE.includes(ausHash) ? ausHash : 'ueberblick');
 	const heute = demoStichtag(tagSchluessel(new Date()));
 
 	const b = gruppenBestand();
